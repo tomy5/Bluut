@@ -3590,7 +3590,7 @@ GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth
 1. `npm run package` で zip、`npm run vscode:package` で .vsix を作る
 2. `gh release create v0.3.0 release/frogel-0.3.0.zip` の形で載せる。説明は、CHANGELOG のその版の節から取る
 
-ハンドブックと紹介ページは releases/latest を指す。最新の版にする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
+ハンドブックと、マクロの説明の samples/macros/README.md は releases/latest を指す。最新の版にする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
 
 ### セキュリティの方針
 

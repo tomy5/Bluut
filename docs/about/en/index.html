@@ -31,7 +31,7 @@
       <div class="wrap">
         <p class="eyebrow">A new kind of spreadsheet in your browser · Even at a million rows · Free · Open source</p>
         <h1>Any data —<br>fast, clear and <em>intact</em>.</h1>
-        <p class="lead">Frogel is a spreadsheet built around tables whose columns have types. Text sneaking into number columns, tables falling apart when you sort, freezing on a big CSV — it is designed so these problems can't happen in the first place.</p>
+        <p class="lead">Frogel is a browser-based spreadsheet built around tables whose columns have types. It is designed so that tables don’t break in the first place.</p>
         <div class="actions">
           <a class="button primary" href="https://tomy5.github.io/frogel/">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -46,7 +46,7 @@
             Watch the video (about 2 min)
           </a>
         </div>
-        <p class="note">No install, no account. Just open it in your browser. The interface is available in English, Japanese, Simplified Chinese and French. It follows your browser’s language, and you can switch at the top right.</p>
+        <p class="note">No install, no account. Available in English, Japanese, Simplified Chinese and French.</p>
         <div class="shot">
           <img src="../../images/overview.png" alt="The Frogel window: a ribbon of buttons at the top, a list of tables on the left, and a table with date, branch, staff and amount columns on the right" width="1280" height="760">
         </div>
@@ -60,13 +60,12 @@
           <h2>Sound familiar?</h2>
         </div>
         <ul class="pains">
-          <li><strong>Totals that don't add up</strong><span>Values like "$1,200" or "TBD" were typed into the amount column and silently left out of the sum.</span></li>
-          <li><strong>Sorting broke the table</strong><span>Subtotal rows in the middle and merged cells scattered everything as soon as you sorted or filtered.</span></li>
-          <li><strong>Leading zeros vanished</strong><span>Zip codes and IDs like "007" became "7", and long numbers had their last digits turned into zeros.</span></li>
-          <li><strong>Colors nobody understands</strong><span>"Red means urgent" was a rule in someone's head — new people couldn't tell, and you couldn't filter by it.</span></li>
-          <li><strong>Big files freeze</strong><span>You opened a CSV with a few hundred thousand rows and the screen locked up.</span></li>
+          <li><strong>Totals that don't add up</strong><span>Text like “TBD” in the amount column was silently left out of the sum.</span><span class="fix">Text can’t go into a number column.</span></li>
+          <li><strong>Sorting broke the table</strong><span>Subtotal rows and merged cells scattered everything.</span><span class="fix">Totals go below the table, and nothing is merged.</span></li>
+          <li><strong>Leading zeros vanished</strong><span>An ID like “007” became “7”.</span><span class="fix">Opening a file never changes a value.</span></li>
+          <li><strong>Colors nobody understands</strong><span>“Red means urgent” meant nothing to new people.</span><span class="fix">Colors belong to choices that have names.</span></li>
+          <li><strong>Big files freeze</strong><span>A CSV with a few hundred thousand rows locked up the screen.</span><span class="fix">Even a million rows stay smooth.</span></li>
         </ul>
-        <p class="answer">Frogel is built so that <em>none of this can happen</em>.</p>
       </div>
     </section>
 
@@ -75,23 +74,23 @@
         <div class="section-head">
           <p class="kicker">Start by viewing</p>
           <h2>Start by just looking at your data</h2>
-          <p>Frogel doesn’t try to replace Excel — it takes on the jobs Excel struggles with. When you are done, export to Excel or CSV and carry on with your usual tools.</p>
+          <p>Frogel doesn’t try to replace Excel — it takes on the jobs Excel struggles with. When you are done, go back to your usual tools.</p>
         </div>
         <div class="features">
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></div>
             <h3>CSVs that weigh Excel down</h3>
-            <p>Open a CSV with hundreds of thousands — even a million — rows in about 1.7 seconds and scroll right away. Sort, filter and search to get where you need.</p>
+            <p>Open a million-row CSV in about 1.7 seconds, then scroll, sort and search right away.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></div>
             <h3>Wide data, one record at a time</h3>
-            <p>“Swap rows and columns” turns each record into a column, so you read wide data top to bottom instead of scrolling sideways to find a field.</p>
+            <p>Swap rows and columns to read wide data one record at a time, top to bottom.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M17 8h1M17 12h1M6 8h5M6 12h5M6 16h3"/></svg></div>
             <h3>Data with long text</h3>
-            <p>Support tickets, logs and other long text read comfortably in the full-text side panel, without stretching the table.</p>
+            <p>Read the full text of support tickets and logs in the side panel, without stretching the table.</p>
           </article>
         </div>
       </div>
@@ -107,32 +106,32 @@
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
             <h3>Your data stays clean</h3>
-            <p>Every column has a type — number, date, choice and more. Values that don't fit are refused, with a reason. Opening a file never changes a value: leading zeros stay, “1-2” doesn’t turn into a date, and IDs longer than 15 digits aren’t rounded. Instead of merged cells, “Hide duplicates” makes groups look merged while sorting, filtering and copying still work row by row. Pasting while filtered never lands in hidden rows.</p>
+            <p>Values that don't fit a column’s type are refused, with a reason. Pasting while filtered never changes hidden rows.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></div>
             <h3>Formulas and totals by column name</h3>
-            <p>Write formulas with column names instead of cell addresses — <code>[Minutes] / 60 * {HourlyRate}</code> — and every row is calculated at once. Add rows and there’s nothing to copy down. Keep fixed values such as tax rates or unit prices as named constants; change one and every formula that uses it is recalculated. The totals row under the table gives a sum, an average and more for each column (only the visible rows while filtered).</p>
+            <p>Write <code>[Price] * [Quantity]</code> once with column names, and every row is calculated. Pick a sum or an average right below the table.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
             <h3>Your data never leaves your computer</h3>
-            <p>Files you open and values you type are saved only to files on your computer (downloaded in Safari and Firefox), and never sent anywhere. No account needed. Install it and it works offline, too.</p>
+            <p>Your work is saved only to files on your computer, and never sent anywhere.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M3 13h9M9 10l3 3-3 3"/></svg></div>
             <h3>Works with Excel and CSV</h3>
-            <p>Opens Excel workbooks (.xlsx and legacy .xls) with each sheet as a table, and CSV or TSV files, including Japanese Shift_JIS files saved from Excel, without garbled text. Save straight back to the file you opened (.xls and macro-enabled .xlsm files are never overwritten; they are saved as a new .xlsx file), or save as Excel, CSV, TSV or Frogel's own format, and keep using the tools you already have.</p>
+            <p>Open Excel workbooks and CSV files as they are, and export to Excel or CSV.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg></div>
             <h3>Quick with the mouse or the keyboard</h3>
-            <p>Change the column order by selecting a column and dragging its header (or with ⇧⌥⌘← →). Everything can also be done with the keyboard: press ⌘K (Ctrl+K) to search for any command by name — no more hunting through menus.</p>
+            <p>Press ⌘K (Ctrl+K on Windows) and type a name to run any command.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></div>
             <h3>Free and open source</h3>
-            <p>Licensed under Apache License 2.0. Anyone can use it for free, read how it works, and change it.</p>
+            <p>Licensed under Apache License 2.0. Anyone can use it for free.</p>
           </article>
         </div>
         <div class="shot" id="video">
@@ -140,7 +139,7 @@
             <source src="../../videos/intro-en.mp4" type="video/mp4">
           </video>
         </div>
-        <p class="stats-note">A video of about 2 min 20 s (no sound): open a list of customer inquiries and see column types, formulas, constants, totals, grouping, the side panel for long text, URL decoding, moving columns and swapping rows and columns — all in the real app.</p>
+        <p class="stats-note">A video of about 2 min 20 s, with no sound.</p>
       </div>
     </section>
 
@@ -149,12 +148,7 @@
         <div class="split">
           <div>
             <h3>When it says no, it tells you why — and what to do instead</h3>
-            <p>Try to put something that isn't a number into a number column, and Frogel stops right there and explains why. It never quietly accepts it as text, only for your totals to be wrong later.</p>
-            <ul class="checks">
-              <li>Zip codes and employee IDs go in text columns, leading zeros intact</li>
-              <li>Numbers longer than 15 digits are kept out of number columns, so digits never get lost</li>
-              <li>When opening a CSV, column types are inferred from the values; mixed columns become text, with a notice, instead of losing data</li>
-            </ul>
+            <p>It never quietly accepts a bad value, only for your totals to be wrong later.</p>
           </div>
           <div class="mock" role="img" aria-label="An example screen: typing TBD into the Amount column is refused with the message “Not a number: TBD”">
             <div class="mock-grid" aria-hidden="true">
@@ -166,19 +160,6 @@
             <div class="mock-error" aria-hidden="true">Not a number: “TBD”</div>
             <p class="mock-caption" aria-hidden="true">Values you don't know yet can simply stay empty (empty and 0 are different things).</p>
           </div>
-        </div>
-
-        <div class="table-scroll">
-          <table class="instead">
-            <thead><tr><th scope="col">What people often do in other spreadsheets</th><th scope="col">The Frogel way</th></tr></thead>
-            <tbody>
-              <tr><td>Type numbers as text</td><td>Use a number or currency column. Anything that isn't a number is refused</td></tr>
-              <tr><td>Merge cells to make headings</td><td>Use column names as headings. Printable documents will be made in upcoming "report" layouts</td></tr>
-              <tr><td>Insert subtotal rows in the middle of a table</td><td>Show totals in the summary row below the table. Keep data rows pure</td></tr>
-              <tr><td>Give meaning with color alone</td><td>Add a choice column such as "Status". Choices can have colors, and you can filter by them</td></tr>
-              <tr><td>Type the same values again and again, spelled differently each time</td><td>Pick from fixed values in a choice column</td></tr>
-            </tbody>
-          </table>
         </div>
       </div>
     </section>
@@ -196,7 +177,7 @@
           <div class="stat"><b>41<small>ms</small></b><span>to edit a cell and redraw</span></div>
           <div class="stat"><b>0.8<small>s</small></b><span>to reopen a saved million-row file</span></div>
         </div>
-        <p class="stats-note">Measured on macOS with Chromium (December 2026). Calculations run in a separate Web Worker, and the grid is drawn on a Canvas by Frogel's own renderer.</p>
+        <p class="stats-note">Measured on macOS with Chromium, December 2026.</p>
       </div>
     </section>
 
@@ -209,36 +190,22 @@
         <div class="split">
           <div>
             <h3>Long text without wrecking the layout</h3>
-            <p>Inside the table every row has the same height and shows one line (line breaks appear as “↵”). The full text opens in a side panel, where you can read and edit it, line breaks included. Support logs and meeting notes stay easy to scan.</p>
+            <p>The table shows one line per row. Read and edit the full text in the side panel.</p>
           </div>
           <figure class="figure"><img src="../../images/text-panel.png" alt="The full text of the selected address cell shown on two lines in the side panel" width="1280" height="760" loading="lazy"></figure>
         </div>
-        <div class="split reverse">
-          <div>
-            <h3>Find any command by name</h3>
-            <p>Press ⌘K (Ctrl+K on Windows) and type what you want to do. The command appears instantly, along with its shortcut, so you learn the keys as you go.</p>
-          </div>
-          <figure class="figure"><img src="../../images/command-palette.png" alt="The command search box listing commands related to columns" width="1280" height="760" loading="lazy"></figure>
-        </div>
-        <div class="split">
-          <div>
-            <h3>Filter, find and replace</h3>
-            <p>Filter each column by picking values. Find and replace work across the whole table, and however many cells you replace, a single ⌘Z puts them all back.</p>
-          </div>
-          <figure class="figure"><img src="../../images/filter.png" alt="The filter popup for the branch column with one value unchecked" width="1280" height="760" loading="lazy"></figure>
-        </div>
-        <div class="gallery" style="margin-top: 88px">
+        <div class="gallery">
           <figure>
             <img src="../../images/hide-repeats-on.png" alt="A table with Group turned on for the branch and staff columns, so values that repeat the row above are not shown" width="410" height="384" loading="lazy">
-            <figcaption><strong>Group</strong>Don’t show values that repeat the row above, so groups stand out. The values themselves stay.</figcaption>
+            <figcaption><strong>Group</strong>Hides values that repeat the row above. The values themselves stay.</figcaption>
           </figure>
           <figure>
             <img src="../../images/stripes.png" alt="A table with every other row shaded light gray" width="650" height="328" loading="lazy">
-            <figcaption><strong>Stripes</strong>Shade every other row or column so wide tables are easier to follow.</figcaption>
+            <figcaption><strong>Stripes</strong>Make wide tables easier to follow.</figcaption>
           </figure>
           <figure>
             <img src="../../images/dark.png" alt="The Frogel window in dark colors" width="1280" height="760" loading="lazy">
-            <figcaption><strong>Dark theme</strong>One “Theme” switch turns everything dark, down to the table itself. The first time you open it, it matches your OS.</figcaption>
+            <figcaption><strong>Dark theme</strong>One switch turns everything dark, down to the table itself.</figcaption>
           </figure>
         </div>
       </div>
@@ -251,54 +218,23 @@
           <h2>Three steps to get going</h2>
         </div>
         <ol class="steps">
-          <li><strong>Open the app</strong><p>Just open it in your browser. In Chrome or Edge you can “Install” it as an app that also works offline. Once installed, you can open .frogel, CSV and Excel files by double-clicking them.</p></li>
-          <li><strong>Drop in a file</strong><p>Drag an Excel workbook, CSV or TSV onto the table. Column types are set from the values automatically.</p></li>
-          <li><strong>Tidy up and save</strong><p>Sort, filter and replace, then press ⌘S to save back to the file you opened (.xls and .xlsm are saved as a new .xlsx file). Use “Save As” to save as Excel or CSV instead (in Safari and Firefox, download it).</p></li>
+          <li><strong>Open the app</strong><p>Just open it in your browser. Install it, and it works offline too.</p></li>
+          <li><strong>Drop in a file</strong><p>Drop an Excel or CSV file onto the table. Column types are set automatically.</p></li>
+          <li><strong>Tidy up and save</strong><p>Sort and filter, then press ⌘S (Ctrl+S on Windows) to save.</p></li>
         </ol>
-        <div class="section-head" style="margin: 56px auto 0">
-          <p>Sample data to try (the contents are in Japanese). Download a file and drop it onto the app.</p>
-        </div>
+        <p class="stats-note">Frogel is still in development. Keep a copy of important data in Excel or CSV format as well.</p>
+        <p class="downloads-lead">Sample data to try (the contents are in Japanese). Download a file and drop it onto the app.</p>
         <div class="downloads">
           <a href="https://tomy5.github.io/frogel/samples/01_%E5%A3%B2%E4%B8%8A_%E5%9F%BA%E6%9C%AC.csv" download>Sales table<span>30 rows × 9 columns · 3 KB</span></a>
           <a href="https://tomy5.github.io/frogel/samples/14_%E9%95%B7%E3%81%84%E6%96%87%E7%AB%A0.csv" download>Table with long text<span>12 rows × 6 columns · 26 KB</span></a>
           <a href="https://tomy5.github.io/frogel/samples/15_%E6%95%B0%E5%BC%8F.frogel" download>Tables with computed columns (formulas)<span>4 tables · 17 computed columns · 9 KB</span></a>
           <a href="https://tomy5.github.io/frogel/samples/large/%E5%A3%B2%E4%B8%8A_10%E4%B8%87%E8%A1%8C.csv" download>100,000 sales rows<span>100,000 rows × 20 columns · 18 MB</span></a>
         </div>
+        <p class="stats-note">See everything else it can do in the <a href="https://tomy5.github.io/frogel/docs/#features">handbook</a> (Japanese).</p>
       </div>
     </section>
 
-    <section class="tint">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Now</p>
-          <h2>Under active development</h2>
-          <p>We are growing it step by step into a tool you can rely on every day.</p>
-        </div>
-        <div class="roadmap">
-          <div>
-            <h3>Available now</h3>
-            <ul>
-              <li>Typed columns: text, number, currency, date, date &amp; time, true/false, choice</li>
-              <li>Open Excel (.xlsx, .xls), CSV, TSV and Frogel files; save back to the file you opened (except .xls and .xlsm), or as Excel, CSV and more</li>
-              <li>Calculated columns written with column names (<code>[Price] * [Quantity]</code>). Start typing “=” in an empty column to make one, with suggestions for column and function names and hints for function arguments. A plain reason for every row that cannot be calculated, and a filter to show just those rows</li>
-              <li>A summary row below the table (sum, average, median, count and more; only the visible rows while filtering). Write your own with a formula such as <code>SUM([Amount], [Branch] = "Tokyo")</code>, and use aggregates inside calculated columns too, like <code>[Sales] / SUM([Sales])</code> for a share of the total</li>
-              <li>Look up values in another table (<code>LOOKUP([Product code], Products[Code], Products[Price])</code>) and check whether a value exists there (<code>EXISTS</code>). Rows with no match, or more than one, show the reason</li>
-              <li>Named constants such as a tax rate (<code>{TaxRate}</code>). Change the value and every column that uses it recalculates; rename it and the formulas follow</li>
-              <li>Sort (by several columns too), filter, find and replace, remove duplicates (with a count before anything is removed), move columns (drag the header)</li>
-              <li>Full-text side panel, grouping, stripes, transposed view (rows and columns swapped, read-only), dark theme, Ctrl+click to open web and email addresses (and turn percent-encoded URLs back into readable text), a Quick Access Toolbar for your favorite buttons, and a collapsible ribbon for more room</li>
-              <li>Double-click the handle at the bottom-right of a selection to fill down to the last row (1, 2 → 3, 4…, dates, A-001 → A-002…)</li>
-              <li>Make a table read-only so it cannot be changed by mistake (turn it off any time)</li>
-              <li>Undo and redo</li>
-              <li>Automate routine steps with TypeScript macros run from the terminal (<code>npm run macro -- run reminders.ts sales.frogel</code>). VS Code suggests your table names, column names and types; macros are type-checked first and run without network access. Run them step by step with <code>--slow</code> to watch the open book change on screen, or stop at VS Code breakpoints to inspect them. With the <a href="https://github.com/tomy5/frogel/releases/latest">Frogel extension for VS Code</a>, just write a .ts file, press F5 and pick a book from the list</li>
-              <li>For organizations: no data sent anywhere (enforced with a Content-Security-Policy), a zip to host on your internal server at any path, and a version number and changelog</li>
-              <li>Interface in English, Japanese, Simplified Chinese and French (follows your browser’s language; switch at the top right)</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="enterprise">
+    <section class="tint" id="enterprise">
       <div class="wrap">
         <div class="section-head">
           <p class="kicker">For organizations</p>
@@ -309,17 +245,17 @@
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
             <h3>No data leaves the browser</h3>
-            <p>The app talks only to the place it is served from, and a Content-Security-Policy makes the browser enforce it. Nothing is stored in the browser either — only in files on your computer.</p>
+            <p>The app talks only to the place it is served from, and the browser enforces it.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
             <h3>Host it on your own server</h3>
-            <p>Just static files: put the release zip on any internal web server, at any path. No server program or database. Works with no internet connection.</p>
+            <p>Just put the files from the zip on an internal web server. Works with no internet connection.</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></div>
             <h3>Versions you can track</h3>
-            <p>Apache License 2.0, free for business use, with the full source on GitHub. The version is shown in the app, every change goes in the changelog, and only React and one font ship inside.</p>
+            <p>Free for business use. The source and the changelog are all on GitHub.</p>
           </article>
         </div>
       </div>
