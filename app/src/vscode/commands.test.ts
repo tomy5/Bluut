@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Session } from "./commands";
+import { Session, taskkillPath } from "./commands";
 
 const node = process.execPath;
 const forever = ["-e", "console.log('始めた'); setInterval(() => {}, 1000)"];
@@ -38,5 +38,12 @@ describe("拡張が起こすコマンド（Session）", () => {
     const ended = next.run(node, ["-e", "setTimeout(() => {}, 300)"], {});
     await before.stop();
     expect(await ended).toBe(0);
+  });
+});
+
+describe("Windows の taskkill の場所", () => {
+  it("システムフォルダの絶対パスにする", () => {
+    expect(taskkillPath("D:\\Win")).toBe("D:\\Win\\System32\\taskkill.exe");
+    expect(taskkillPath(undefined)).toBe("C:\\Windows\\System32\\taskkill.exe");
   });
 });

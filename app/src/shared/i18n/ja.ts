@@ -2009,7 +2009,7 @@ export const ja = {
     programDescription: "動かすマクロの .ts ファイル。既定は開いているファイル",
     bookDescription: "マクロを動かすブックの .frogel ファイル。書かなければ、動かすたびに一覧から選ぶ",
     slowDescription: "1手ごとにブックへ書き戻し、このミリ秒だけ待つ",
-    nodePathDescription: "マクロを動かす Node の場所。25 以上が要ります。空なら PATH の node を使います",
+    nodePathDescription: "マクロを動かす Node の場所。25 以上が要ります。空なら PATH の node を使います。ワークスペースの設定に書いても使われません",
     notTs: (file: string) => `${file} は TypeScript のマクロではありません。マクロの .ts を開いてから F5 を押してください。JavaScript では書けません。`,
     noFile: "動かすマクロが分かりません。マクロの .ts を開いてから F5 を押してください。",
     pickBook: "マクロを動かす .frogel のブックを選んでください",

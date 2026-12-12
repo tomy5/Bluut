@@ -6,9 +6,13 @@
 // 知らせてくるのは閉じたあとしばらくしてからなので、「いま動いているもの」を止めると、次に始めたコマンドまで止めてしまう
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { win32 } from "node:path";
 
 /** コマンドの終わり方。数は終了コード、null は起こせなかったか落ちた、"stopped" は使う人が止めた */
 export type Ended = number | null | "stopped";
+
+/** Windows の taskkill の絶対パス。名前だけで起こすと、今のフォルダに置かれた同じ名前のものが動き得る（nodePath.ts と同じ理由） */
+export const taskkillPath = (systemRoot: string | undefined) => win32.join(systemRoot || "C:\\Windows", "System32", "taskkill.exe");
 
 export class Session {
   private child: ChildProcess | null = null;
@@ -44,7 +48,7 @@ export class Session {
     if (child) {
       // コマンドは、合図を受けるとマクロの子のプロセスも止めて片付ける（cli/frogel.ts）。
       // Windows には合図がないので、子ごと止める
-      if (process.platform === "win32" && child.pid !== undefined) spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" }).on("error", () => child.kill());
+      if (process.platform === "win32" && child.pid !== undefined) spawn(taskkillPath(process.env["SystemRoot"]), ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" }).on("error", () => child.kill());
       else child.kill();
     }
     await this.ended;

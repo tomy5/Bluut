@@ -15,6 +15,11 @@ describe("VS Code の拡張の宣言", () => {
     }
   });
 
+  it("動かす Node の場所は、開いたフォルダの設定では決められない", () => {
+    const m = extensionManifest("1.2.3") as { contributes: { configuration: { properties: Record<string, { scope?: string }> } } };
+    expect(m.contributes.configuration.properties["frogel.nodePath"]!.scope).toBe("machine");
+  });
+
   it("版は渡したものになり、デバッガーの種類は frogel", () => {
     const m = extensionManifest("1.2.3") as { version: string; contributes: { debuggers: { type: string }[] } };
     expect(m.version).toBe("1.2.3");

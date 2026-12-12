@@ -1972,7 +1972,7 @@ export default {
     programDescription: "Le fichier .ts de la macro à exécuter. Par défaut, le fichier ouvert",
     bookDescription: "Le classeur .frogel sur lequel exécuter la macro. S’il est omis, vous le choisissez dans une liste à chaque fois",
     slowDescription: "Réécrire le classeur après chaque étape et attendre ce nombre de millisecondes",
-    nodePathDescription: "Chemin du Node utilisé pour exécuter les macros. La version 25 ou plus est nécessaire. Vide : node du PATH",
+    nodePathDescription: "Chemin du Node utilisé pour exécuter les macros. La version 25 ou plus est nécessaire. Vide : node du PATH. Les paramètres de l’espace de travail sont ignorés",
     notTs: (file: string) => `${file} n’est pas une macro TypeScript. Ouvrez le fichier .ts de la macro, puis appuyez sur F5. Les macros ne s’écrivent pas en JavaScript.`,
     noFile: "Aucune macro à exécuter. Ouvrez le fichier .ts de la macro, puis appuyez sur F5.",
     pickBook: "Choisissez le classeur .frogel sur lequel exécuter la macro",

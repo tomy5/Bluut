@@ -1972,7 +1972,7 @@ export default {
     programDescription: "要运行的宏的 .ts 文件。默认是打开的文件",
     bookDescription: "运行宏的工作簿的 .frogel 文件。不写的话，每次从列表中选择",
     slowDescription: "每一步都写回工作簿，并等待指定的毫秒数",
-    nodePathDescription: "运行宏的 Node 的路径。需要 25 或更高版本。为空时使用 PATH 中的 node",
+    nodePathDescription: "运行宏的 Node 的路径。需要 25 或更高版本。为空时使用 PATH 中的 node。写在工作区设置中不会生效",
     notTs: (file: string) => `${file} 不是 TypeScript 宏。请打开宏的 .ts 文件后再按 F5。不能用 JavaScript 编写。`,
     noFile: "不知道要运行哪个宏。请打开宏的 .ts 文件后再按 F5。",
     pickBook: "请选择运行宏的 .frogel 工作簿",

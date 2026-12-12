@@ -12,7 +12,7 @@
 //
 // run の流れ：TypeScript だけを受け付け、型の確かめを外す書き方（@ts-ignore など）を断る → 手元の tsc で、
 // 決めた設定（strict など）とブックから作った型で確かめる → 子のプロセスを Node の権限の仕組みで起こし
-// （通信・ほかのプロセス・ワーカーを使えず、書けるのは一時フォルダだけ）、その中でマクロを動かす →
+// （通信・ほかのプロセス・ワーカーを使えず、書けるのは一時フォルダだけ。環境変数も要るものだけを渡す）、その中でマクロを動かす →
 // 最後まで動いたら、一時フォルダに書いたブックで元のファイルを置き換える。途中で止まったら元のファイルは変えない。
 // 1手ずつ（--slow・debug）のときは、ブックを変える操作のたびに子がブックへ直接書き戻す（アプリが読み直して、画面が1手ずつ変わる）。
 // 始める前に親が「<名前>.before.frogel」に写しを残し、最後まで動いたら消す。途中で止まったら写しを残して、戻し方を出す。
@@ -30,6 +30,7 @@ import { detectLocale, isLocale, msg, setLocale, type Locale } from "../shared/i
 import { Workbook } from "../engine/workbook";
 import { FileFormatError, FILE_EXTENSION, readFrogelInto, writeFrogel, writeFrogelSync } from "../engine/file/frogel";
 import { backupOf } from "./backup";
+import { childEnv } from "./childEnv";
 import { defaultContext } from "../engine/types/values";
 import { emptyStats, macroBook, type MacroStats } from "../macro/api";
 import { MacroError } from "../macro/values";
@@ -173,7 +174,7 @@ async function typeCheck(macro: string, wb: Workbook, work: string): Promise<voi
   // VS Code に入っている TypeScript には tsc（コマンド）がなく、ライブラリ（typescript.js）だけがあるので、その入口を呼ぶ
   const args = basename(tsc) === "typescript.js" ? ["-e", TSC_FROM_LIBRARY, tsc, ...tscArgs] : [tsc, ...tscArgs];
   const { code, output } = await new Promise<{ code: number | null; output: string }>((done, fail) => {
-    const child = spawn(process.execPath, args, { cwd: work, env: childEnv() });
+    const child = spawn(process.execPath, args, { cwd: work, env: childEnv(process.env, realBase) });
     activeChild = child;
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString("utf-8")));
@@ -243,14 +244,6 @@ function portFree(port: number): Promise<boolean> {
     server.once("error", () => done(false));
     server.listen(port, "127.0.0.1", () => server.close(() => done(true)));
   });
-}
-
-/** 子のプロセスに渡す環境。VS Code のデバッガーが足す NODE_OPTIONS（自動でつなぐ仕組み）は外す（権限を絞った子では通信できず、つながらないため） */
-function childEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, FROGEL_REAL_BASE: realBase };
-  delete env["NODE_OPTIONS"];
-  delete env["VSCODE_INSPECTOR_OPTIONS"];
-  return env;
 }
 
 /** いま動かしている子のプロセス（型の確かめ・マクロ） */
@@ -333,7 +326,7 @@ async function run(macroArg: string, bookArg: string, mode: RunMode = { live: fa
       mode.live ? String(mode.slow) : "once",
     ];
     const code = await new Promise<number | null>((done, fail) => {
-      const child = spawn(process.execPath, args, { stdio: "inherit", env: childEnv() });
+      const child = spawn(process.execPath, args, { stdio: "inherit", env: childEnv(process.env, realBase) });
       activeChild = child;
       child.on("error", fail);
       child.on("close", done);

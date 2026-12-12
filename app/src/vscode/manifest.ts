@@ -50,7 +50,8 @@ export function extensionManifest(version: string): Record<string, unknown> {
       configuration: {
         title: "Frogel",
         properties: {
-          "frogel.nodePath": { type: "string", default: "", description: "%nodePathDescription%" },
+          // ここに書いたものは、権限を絞らずに動く。開いたフォルダの .vscode/settings.json で決められないよう、使う人の設定だけで効かせる
+          "frogel.nodePath": { type: "string", scope: "machine", default: "", description: "%nodePathDescription%" },
         },
       },
     },
@@ -82,7 +83,7 @@ export function extensionReadme(): string {
     "2. Press F5, then choose the book. The first time, choose “Frogel Macro” as the debugger. Types are checked first; breakpoints work, and a book open in Frogel in Chrome or Edge is reloaded after each step.",
     "3. Ctrl+F5 runs without the debugger.",
     "",
-    "Requires Node 25 or later. Set `frogel.nodePath` if `node` is not on the PATH. Macros run without network access and can only write to the book.",
+    "Requires Node 25 or later. Set `frogel.nodePath` in your user settings if `node` is not on the PATH. Workspace settings are ignored for it. Macros run without network access and can only write to the book.",
     "",
     "---",
     "",
@@ -94,7 +95,7 @@ export function extensionReadme(): string {
     "2. F5 を押し、ブックを選びます。初めてのときは、デバッガーの選択で「Frogel マクロ」を選びます。型を確かめてから動き、ブレークポイントで止められます。Chrome・Edge の Frogel で開いているブックは、1手ごとに読み直されます。",
     "3. Ctrl+F5 では、デバッガーなしで動かします。",
     "",
-    "Node 25 以上が要ります。PATH に node がなければ、設定 `frogel.nodePath` に場所を書きます。マクロは通信のできない環境で動き、書けるのはブックだけです。",
+    "Node 25 以上が要ります。PATH に node がなければ、ユーザー設定の `frogel.nodePath` に場所を書きます。ワークスペースの設定に書いても使われません。マクロは通信のできない環境で動き、書けるのはブックだけです。",
     "",
   ].join("\n");
 }

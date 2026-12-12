@@ -14,7 +14,7 @@
 
 - 拡張は自動では新しくならない。Frogel が新しくなったら入れ直す
 - Windows では、まだ動きを確かめていない
-- Node が見つからないと出たら、VS Code の設定「frogel.nodePath」に Node の場所を書く
+- Node が見つからないと出たら、VS Code のユーザー設定の「frogel.nodePath」に Node の場所を書く。ワークスペースの設定に書いても使われない
 
 ## 例を動かす
 

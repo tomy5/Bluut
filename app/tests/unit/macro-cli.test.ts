@@ -48,9 +48,13 @@ afterEach(() => {
 });
 
 function cli(...args: string[]): { code: number | null; out: string } {
+  return cliWith({}, ...args);
+}
+
+function cliWith(extra: Record<string, string>, ...args: string[]): { code: number | null; out: string } {
   const result = spawnSync(process.execPath, [CLI, ...args], {
     cwd: APP,
-    env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja" },
+    env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja", ...extra },
     encoding: "utf-8",
   });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
@@ -192,6 +196,24 @@ export default function (book: Book): void {
     expect(r.code).toBe(1);
     expect(r.out).toContain("ERR_ACCESS_DENIED");
     expect(existsSync(target)).toBe(false);
+  }, 30_000);
+
+  it("マクロからは、動かすのに要る環境変数だけが見える", () => {
+    write(
+      "環境.ts",
+      `import type { Book } from "frogel";
+type Process = { env: Record<string, string | undefined> };
+export default function (book: Book): void {
+  void book;
+  const { env } = (globalThis as unknown as { process: Process }).process;
+  console.log("秘密=" + String(env["FROGEL_TEST_SECRET"]) + " PATH=" + String(env["PATH"]) + " TZ=" + String(env["TZ"]));
+}
+`,
+    );
+    const { code, out } = cliWith({ FROGEL_TEST_SECRET: "himitsu", TZ: "Asia/Tokyo" }, "run", "macros/環境.ts", "売上.frogel");
+    expect(code, out).toBe(0);
+    expect(out).toContain("秘密=undefined PATH=undefined TZ=Asia/Tokyo");
+    expect(out).not.toContain("himitsu");
   }, 30_000);
 
   it("Frogel 形式でないブックは断る", () => {

@@ -24,6 +24,7 @@ import { dropBackup, hasBackup, restoreBackup } from "../cli/backup";
 import { DEBUG_PORT } from "../macro/frogelTypes";
 import { bookChoices, MIN_NODE_MAJOR, nodeMajor, rememberBook, type BookChoice } from "./bookPicker";
 import { Session } from "./commands";
+import { isRunnable, resolveNode } from "./nodePath";
 
 const DEBUG_TYPE = "frogel";
 const RECENT_KEY = "frogel.recentBooks";
@@ -155,9 +156,11 @@ function realOrSame(path: string): string {
   }
 }
 
-/** 外の Node（設定 frogel.nodePath。空なら PATH の node）。見つからない・古いときは理由を出す */
+/** 外の Node の絶対パス（設定 frogel.nodePath。空なら PATH の node）。見つからない・古いときは理由を出す */
 async function findNode(): Promise<string> {
-  const node = vscode.workspace.getConfiguration("frogel").get<string>("nodePath")?.trim() || "node";
+  const setting = vscode.workspace.getConfiguration("frogel").get<string>("nodePath")?.trim() || "node";
+  const node = resolveNode(setting, process.env["PATH"] ?? "", process.platform, isRunnable);
+  if (node === null) throw new ShownError(msg.vscode.noNode(setting));
   const version = await new Promise<string | null>((done) => execFile(node, ["--version"], (error, stdout) => done(error ? null : stdout)));
   if (version === null) throw new ShownError(msg.vscode.noNode(node));
   const major = nodeMajor(version);

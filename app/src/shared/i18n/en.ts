@@ -1972,7 +1972,7 @@ export default {
     programDescription: "The macro’s .ts file to run. Defaults to the open file",
     bookDescription: "The .frogel book to run the macro on. If omitted, you choose from a list each time",
     slowDescription: "Write back to the book after each step and wait this many milliseconds",
-    nodePathDescription: "Path to the Node used to run macros. Version 25 or later is needed. If empty, node on the PATH is used",
+    nodePathDescription: "Path to the Node used to run macros. Version 25 or later is needed. If empty, node on the PATH is used. Workspace settings are ignored",
     notTs: (file: string) => `${file} is not a TypeScript macro. Open the macro’s .ts file, then press F5. Macros cannot be written in JavaScript.`,
     noFile: "No macro to run. Open the macro’s .ts file, then press F5.",
     pickBook: "Choose the .frogel book to run the macro on",
