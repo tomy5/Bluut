@@ -47,7 +47,7 @@ const INTRO_SAMPLES: readonly [string, string][] = [
   ["large/売上_10万行.csv", "large/売上_10万行.csv"],
 ];
 
-/** ハンドブックのページ：使い方・設計思想と決めたこと・企業で使うとき */
+/** ハンドブックのページ：使い方・設計思想・企業で使うとき */
 const HANDBOOK_PAGES = ["index.html", "philosophy.html", "enterprise.html"];
 
 function introSite(): Plugin {

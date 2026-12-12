@@ -74,7 +74,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   // ハンドブックも docs/ に載る
   // 左の目次の上のリンクで3つのページを行き来でき、どれも見た目（handbook.css）と写真が届く
   await page.goto("/docs/");
-  for (const [name, id] of [["ハンドブック（使い方）", "performance"], ["設計思想と決めたこと", "decisions-policy"], ["企業で使うとき", "intranet"]] as const) {
+  for (const [name, id] of [["ハンドブック（使い方）", "features"], ["設計思想", "usable-over-capable"], ["企業で使うとき", "intranet"]] as const) {
     await page.locator(".pages").getByRole("link", { name }).click();
     await expect(page.locator(".pages [aria-current]")).toHaveText(name);
     await expect(page.locator(`#${id}`)).toBeVisible();
@@ -87,11 +87,9 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     }
   }
   // 前の URL で来ても、案内から移した先へ進める
-  for (const [from, to] of [["enterprise", "enterprise.html"], ["screens-intranet", "enterprise.html#intranet"], ["decisions", "philosophy.html"], ["decisions-data", "philosophy.html#decisions-data"]] as const) {
+  for (const [from, to] of [["enterprise", "enterprise.html"], ["screens-intranet", "enterprise.html#intranet"]] as const) {
     await page.goto(`/docs/#${from}`);
-    const heading = page.locator(`#${from}`);
-    const link = from === "decisions-data" ? heading.locator("a") : heading.locator("xpath=following-sibling::p[1]//a");
-    await expect(link).toHaveAttribute("href", to);
+    await expect(page.locator(`#${from} a`)).toHaveAttribute("href", to);
   }
   await page.goto("/about/");
 

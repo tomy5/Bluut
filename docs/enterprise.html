@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="handbook.css">
 </head>
 <body>
-  <!-- 情報システム・セキュリティの担当に向けた説明。操作の説明は index.html、決めた理由は philosophy.html。見た目は handbook.css。
+  <!-- 情報システム・セキュリティの担当に向けた説明。操作の説明は index.html、設計思想は philosophy.html。見た目は handbook.css。
        外から指されている見出し：#intranet（社内向けの zip の README.txt） -->
   <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
   <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span>企業で使うとき</span></header>
@@ -17,7 +17,7 @@
       <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
       <ol class="pages">
           <li><a href="index.html">ハンドブック（使い方）</a></li>
-          <li><a href="philosophy.html">設計思想と決めたこと</a></li>
+          <li><a href="philosophy.html">設計思想</a></li>
           <li><a href="enterprise.html" aria-current="page">企業で使うとき</a></li>
       </ol>
       <p class="toc-title">目次</p>
@@ -42,7 +42,7 @@
           <li><strong>手元のファイルだけ</strong>：開いたデータも保存したデータも、使う人のパソコンのファイルにだけあります。サーバーには送らず、ブラウザの中（IndexedDB など）にも置きません。閉じると、ブラウザの中には何も残りません。</li>
           <li><strong>アカウントは要らない</strong>：ログインも、使う人の登録もありません。</li>
         </ul>
-        <p>保存のしかたは、ハンドブックの<a href="index.html#about-data">データの置き場所</a>にあります。</p>
+        <p>保存のしかたは、ハンドブックの<a href="index.html#about-data">保存とファイル</a>にあります。</p>
 
         <hr>
 
@@ -51,7 +51,7 @@
           <thead><tr><th>通信</th><th>中身</th></tr></thead>
           <tbody>
             <tr><td>アプリを配るための取得</td><td>アプリを置いた場所（公開版なら <code>tomy5.github.io</code>、社内に置いたらそのサーバー）から、画面・計算エンジンのプログラム、フォント、アイコンを読み込むだけです。外のフォント・アクセス解析・エラーの報告は使っていません。</td></tr>
-            <tr><td>紹介ページの訪問数</td><td>公開の場所の紹介ページ（about/）だけは、見られた回数・どこから来たか・国・ブラウザを GoatCounter で数えています（Cookie を使わず、人を見分けません）。ほかには入れていません。</td></tr>
+            <tr><td>紹介ページの訪問数</td><td>公開の場所の紹介ページ（about/）だけは、見られた回数・どこから来たか・国・ブラウザを GoatCounter で数えています。どこから見に来ているかを知るためです。Cookie は使わず、人を見分けません。ほかには入れていません。</td></tr>
             <tr><td>使う人が押したときだけの移動</td><td>「Frogel について」の紹介ページ、「GitHub」、「不具合を報告」、セルの値の Web のアドレス（⌘・Ctrl+クリック）。新しいタブで開くだけで、ブックのデータは送りません。「不具合を報告」は、Frogel のバージョン・ブラウザと OS の情報・画面の言葉を、GitHub の入力画面に渡します。</td></tr>
             <tr><td>データを送る通信</td><td><strong>ありません。</strong></td></tr>
           </tbody>
@@ -71,7 +71,6 @@
             <tr><td>Content-Security-Policy</td><td>付けています</td><td>付けていません</td><td>付けていません</td></tr>
           </tbody>
         </table></div>
-        <p class="related">決めた理由：<a href="philosophy.html#csp">外へ通信しない</a>、<a href="philosophy.html#analytics">訪問数の計測</a></p>
 
         <hr>
 
@@ -98,7 +97,7 @@
             <tr><td>アプリとしてインストール</td><td>できます。ファイルのダブルクリックでも開けます</td><td>Safari（Mac）はできます。Firefox はブラウザのタブで使います</td></tr>
           </tbody>
         </table></div>
-        <p>手順は、ハンドブックの<a href="index.html#about-data">データの置き場所</a>と<a href="index.html#screens-files-install">アプリとして入れる・ネットなしで使う</a>にあります。</p>
+        <p>手順は、ハンドブックの<a href="index.html#about-data">保存とファイル</a>と<a href="index.html#screens-files-install">アプリとして入れる</a>にあります。</p>
         <p>どのブラウザも、最新の版で使うことを前提にしています。自動のテストは Chromium（Chrome・Edge のもと）で流しています。</p>
 
         <hr>

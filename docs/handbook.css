@@ -36,7 +36,6 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .toc-top:first-child { margin-top: 0 !important; }
 .toc-top a { color: var(--text); font-weight: 600; }
 .toc-sub a { padding-left: 12px; }
-.toc-deep a { padding-left: 24px; }
 .doc { padding: 56px 40px 120px; max-width: 800px; min-width: 0; }
 /* 目次は popover。広い画面では、いつも左に出しておく */
 .toc { display: block; inset: auto; top: 0; width: auto; height: auto; margin: 0; border: 0; background: none; color: inherit; }
@@ -49,7 +48,6 @@ h1.brand { display: flex; align-items: center; gap: 14px; font-size: 40px; }
 h1.brand img { width: 56px; height: 56px; }
 .doc-lead { color: var(--muted); margin: 0 0 28px; }
 h2 { font-size: 28px; line-height: 1.45; margin: 0 0 12px; padding-top: 8px; }
-h2 + .lead { color: var(--muted); margin: 0 0 24px; }
 h3 { font-size: 22px; line-height: 1.5; margin: 44px 0 12px; }
 h4 { font-size: 17.5px; line-height: 1.55; margin: 30px 0 10px; }
 /* 左の列が項目の名前の表（「企業で使うとき」）。名前を折り返さない */
@@ -69,7 +67,6 @@ kbd { font-family: var(--sans); font-size: 12.5px; border: 1px solid var(--line)
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.65; border: 1px solid var(--line); }
 th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
 th { background: var(--head-bg); font-weight: 500; color: var(--muted); white-space: nowrap; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* 補足の枠 */
 .callout { display: flex; gap: 10px; background: #f7f7f5; border-left: 3px solid var(--faint); padding: 12px 16px; margin: 0 0 22px; font-size: 14.5px; line-height: 1.75; }
@@ -79,71 +76,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .callout.warning { border-left-color: #c9a227; }
 .callout.warning svg { color: #8a6d00; }
 
-/* カード（大事にしていること など） */
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; }
-@media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
-.card { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
-.card .card-title { font-weight: 650; margin: 0 0 4px; }
-.card p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.7; }
-.card .card-title { color: var(--text); }
-
-/* 状況の印（色だけでなく文字で書く） */
-.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; line-height: 1; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
-.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.badge.done { background: #e9f5ee; color: #1f6b43; }
-
-/* 決めたこと */
+/* 設計思想の1項目 */
 .decision { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 0 0 22px; }
 .decision-title { font-weight: 650; margin: 0 0 2px; }
 .decision-why { color: var(--muted); margin: 0 0 6px; }
 .decision p:last-child { margin-bottom: 0; }
-/* 操作の説明と、決めた理由の行き来 */
+/* くわしい説明へのリンク */
 .related { font-size: 13.5px; color: var(--muted); }
 
 /* 写真 */
 figure { margin: 6px 0 26px; }
 figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 figcaption { font-size: 13.5px; color: var(--faint); margin-top: 6px; text-align: center; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
-.shot { position: relative; }
-.pin { position: absolute; transform: translate(-50%, -50%); z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 700; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9); }
-.legend { list-style: none; padding: 0; counter-reset: pin; }
-.legend li { counter-increment: pin; position: relative; padding-left: 32px; margin: 0 0 8px; }
-.legend li::before { content: counter(pin); position: absolute; left: 0; top: 3px; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; }
-
-/* 大きな数字 */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; }
-@media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
-.stat { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
-.stat-label { font-size: 13.5px; color: var(--muted); }
-.stat-value { font-size: 28px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
-.stat-value small { font-size: 15px; font-weight: 600; margin-left: 2px; }
-.stat-target { font-size: 13px; color: var(--faint); }
-
-/* 横棒のグラフ（目標に対する割合）。数字は棒の横に書く */
-.chart { border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px 12px; margin: 0 0 24px; }
-.chart-title { font-weight: 650; margin: 0 0 2px; }
-.chart-sub { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; }
-.chart-row { display: grid; grid-template-columns: 180px minmax(0, 1fr) 118px; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; }
-.chart-row .label { line-height: 1.4; }
-.chart-row .value { text-align: right; font-variant-numeric: tabular-nums; line-height: 1.35; }
-.chart-row .value small { display: block; color: var(--faint); font-size: 12px; }
-.track { position: relative; height: 22px; }
-.track .bar { position: absolute; left: 0; top: 5px; height: 12px; background: #4f7cc9; border-radius: 0 4px 4px 0; }
-.track .goal { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: 0.55; }
-.chart-axis { display: grid; grid-template-columns: 180px minmax(0, 1fr) 118px; gap: 12px; font-size: 12px; color: var(--faint); margin-top: 2px; }
-.chart-axis .ticks { position: relative; height: 16px; }
-.chart-axis .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.chart-key { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin: 10px 0 0; flex-wrap: wrap; }
-.chart-key span { display: inline-flex; align-items: center; gap: 6px; }
-.key-bar { width: 16px; height: 10px; border-radius: 0 3px 3px 0; background: #4f7cc9; }
-.key-goal { width: 2px; height: 14px; background: var(--text); opacity: 0.55; }
-@media (max-width: 640px) {
-  .chart-row { grid-template-columns: 1fr 100px; }
-  .chart-row .track { grid-column: 1 / -1; grid-row: 2; }
-  .chart-axis { display: none; }
-}
 
 /* 狭い画面：目次は上の帯の「目次」で、左から出す */
 @media screen and (max-width: 960px) {
@@ -156,7 +100,6 @@ figcaption { font-size: 13.5px; color: var(--faint); margin-top: 6px; text-align
   .toc::backdrop { background: rgba(0, 0, 0, 0.35); }
   .toc a { padding: 7px 0; }
   .toc-sub a { padding-left: 12px; }
-  .toc-deep a { padding-left: 24px; }
   .toc-close { display: block; margin: 0 0 14px auto; }
   .doc { padding: 28px 20px 80px; margin: 0 auto; }
 }
