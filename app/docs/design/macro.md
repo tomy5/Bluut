@@ -160,7 +160,7 @@ VS Code の言語から選び、コマンドにも FROGEL_LANG で渡す。文�
 
 ### ビルドと配り方
 
-`npm run vscode:package` が、app/release/frogel-macro-<版>.vsix を作る。scripts/vscodePackage.ts。
+`npm run vscode:package` が、app/release/frogel-macro-<バージョン>.vsix を作る。scripts/vscodePackage.ts。
 
 - 拡張は、vite.vscode.config.ts で CommonJS の extension.cjs にする。コマンドの frogel.js と、宣言・nls・README・LICENSE・NOTICE・アイコンをまとめる
 - .vsix は ZIP なので、エンジンの writeZipSync で作る。src/vscode/vsix.ts。node_modules は入れない

@@ -228,7 +228,7 @@ export function drawTypeIcon(
   ctx.restore();
 }
 
-/** 絞り込みのボタン：じょうご。条件のある列は押した見た目（青い背景と青い線） */
+/** 絞り込みのボタン。条件のある列は押した見た目（青い背景と青い線） */
 export function drawFilterButton(ctx: CanvasRenderingContext2D, rect: ButtonRect, hover: boolean, on: boolean): void {
   const c = theme.colors;
   if (on || hover) {

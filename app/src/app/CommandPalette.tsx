@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ShowReason } from "./ActionButton";
 import { searchCommands, type Command } from "./commands";
 import { formatShortcut, SHORTCUTS } from "./shortcuts";
 import { msg } from "../shared/i18n";
@@ -7,19 +8,22 @@ export type { Command };
 
 /**
  * 操作を名前で探して実行する画面（⌘K / Ctrl+K）。打つと絞り込み、↑↓で選び、Enter で実行、Esc で閉じる。
- * ショートカットキーのない操作も含め、すべての操作をキーボードだけで行えるようにする
+ * ショートカットキーのない操作も含め、すべての操作をキーボードだけで行えるようにする。
+ * 使えない操作を選ぶと、閉じて理由を下の欄に出す（右クリックのメニューと同じ）
  */
 export function CommandPalette({ commands, onClose }: { commands: Command[]; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // ↑↓ やマウスで選んだ位置。まだ選んでいなければ null で、使える最初の操作を選んでおく
+  const [active, setActive] = useState<number | null>(null);
+  const showReason = useContext(ShowReason);
   const listId = useId();
   const titleId = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const shown = useMemo(() => searchCommands(commands, query), [commands, query]);
-  const enabled = shown.filter((c) => !c.disabledReason);
-  const current = enabled[Math.min(active, enabled.length - 1)] ?? null;
+  const index = active === null ? Math.max(0, shown.findIndex((c) => !c.disabledReason)) : Math.min(active, shown.length - 1);
+  const current = shown[index] ?? null;
 
-  useEffect(() => setActive(0), [query]);
+  useEffect(() => setActive(null), [query]);
   useEffect(() => {
     if (!current) return;
     listRef.current?.querySelector(`[data-command="${current.id}"]`)?.scrollIntoView({ block: "nearest" });
@@ -27,6 +31,10 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
 
   const run = (command: Command) => {
     onClose();
+    if (command.disabledReason) {
+      showReason(command.label, command.disabledReason);
+      return;
+    }
     // 画面を閉じてから実行する（実行した操作がフォーカスを移せるように）
     setTimeout(() => void command.run());
   };
@@ -52,9 +60,8 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
             if (e.nativeEvent.isComposing) return;
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              if (enabled.length === 0) return;
-              const index = current ? enabled.indexOf(current) : 0;
-              setActive((index + (e.key === "ArrowDown" ? 1 : -1) + enabled.length) % enabled.length);
+              if (shown.length === 0) return;
+              setActive((index + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
             } else if (e.key === "Enter") {
               e.preventDefault();
               if (current) run(current);
@@ -67,7 +74,7 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
         />
         <ul ref={listRef} id={listId} className="palette-list" role="listbox" aria-label={msg.palette.list}>
           {shown.length === 0 && <li className="palette-empty">{msg.palette.none(query)}</li>}
-          {shown.map((c) => {
+          {shown.map((c, i) => {
             const disabled = !!c.disabledReason;
             return (
               <li
@@ -79,8 +86,8 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
                 aria-disabled={disabled || undefined}
                 title={c.disabledReason ?? c.description}
                 className={`palette-item${c === current ? " active" : ""}${disabled ? " disabled" : ""}`}
-                onMouseMove={() => !disabled && setActive(enabled.indexOf(c))}
-                onClick={() => !disabled && run(c)}
+                onMouseMove={() => setActive(i)}
+                onClick={() => run(c)}
               >
                 <span className="palette-group">{c.group}</span>
                 <span className="palette-label">{c.label}</span>

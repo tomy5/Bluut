@@ -5,17 +5,17 @@
 Frogel の脆弱性を見つけたら、公開の Issue には書かず、GitHub の **Private vulnerability reporting**（このリポジトリの「Security」タブ →「Report a vulnerability」）で知らせてください。報告は開発者だけが読みます。日本語でも英語でもかまいません。
 
 - 受け取ったら、なるべく早く返事をします（個人で作っているので、数日かかることがあります）。
-- 直したら、変更の履歴（[docs/CHANGELOG.md](../docs/CHANGELOG.md)）に書き、新しい版を出します。報告した人の名前を載せるかは、報告した人に確かめます。
+- 直したら、変更の履歴（[docs/CHANGELOG.md](../docs/CHANGELOG.md)）に書き、新しいバージョンを出します。報告した人の名前を載せるかは、報告した人に確かめます。
 
 Please do not open a public issue. Use GitHub's **Private vulnerability reporting** (the "Security" tab of this repository → "Report a vulnerability"). Reports are read only by the maintainer, in Japanese or English. Frogel is maintained by one person, so a reply may take a few days. Fixes are listed in [docs/CHANGELOG.md](../docs/CHANGELOG.md) and released as a new version.
 
-## サポートする版 / Supported versions
+## サポートするバージョン / Supported versions
 
-最新の版だけを直します。古い版を使っているときは、最新の版に入れ替えてください。公開版（https://tomy5.github.io/frogel/ ）はいつも最新のビルドです。
+最新のバージョンだけを直します。古いバージョンを使っているときは、最新のバージョンに入れ替えてください。公開版（https://tomy5.github.io/frogel/ ）はいつも最新のビルドです。
 
 Only the latest version receives fixes. The public site (https://tomy5.github.io/frogel/) always runs the latest build.
 
-| 版 / Version | サポート / Supported |
+| バージョン / Version | サポート / Supported |
 | --- | --- |
 | 最新 / latest | ✅ |
 | それより前 / older | ❌ |

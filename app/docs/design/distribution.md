@@ -70,7 +70,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### 配布用の zip
 
-`npm run package` が、ビルドしてから app/release/frogel-<版>.zip を作る。scripts/package.ts。
+`npm run package` が、ビルドしてから app/release/frogel-<バージョン>.zip を作る。scripts/package.ts。
 
 - 中身は frogel/ のフォルダに、dist/ のうちアプリのファイルと、LICENSE・NOTICE・README.txt。about/・docs/・images/・videos/・samples/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
@@ -133,11 +133,11 @@ tests/unit/licenses.test.ts が、次のことを確かめる。
 - 配るアプリに入るのが、React の3つだけであること。落ちたら、docs/enterprise.html・NOTICE・SECURITY.md も直す
 - どのライブラリも、決めた中のライセンスであること。配るアプリに入るものは MIT・Apache-2.0・BSD・ISC・0BSD だけで、コピーレフトなし
 
-## 版と変更の履歴
+## バージョンと変更の履歴
 
 作成：2026-12-10
 
-番号の付け方・区切り・push の手順は CLAUDE.md にある。版ごとの変更は docs/CHANGELOG.md に書く。
+番号の付け方・区切り・push の手順は CLAUDE.md にある。バージョンごとの変更は docs/CHANGELOG.md に書く。
 
 ### アプリに埋める情報
 
@@ -148,7 +148,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 | バージョン | package.json の version |
 | コミット | `git rev-parse --short HEAD`。git がなければ空 |
 | ビルドした日 | PC の時刻 |
-| released | その版そのもののビルドか |
+| released | そのバージョンそのもののビルドか |
 
 released は、次のどれかなら true にする。
 
@@ -160,7 +160,7 @@ GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth
 
 ### 「バージョン」の画面
 
-リボンの「ヘルプ」の一番右に置く。部品は HelpDialogs の VersionDialog。社内に置いたものが、どの版のどのコミットかを見分けられるようにする。
+リボンの「ヘルプ」の一番右に置く。部品は HelpDialogs の VersionDialog。社内に置いたものが、どのバージョンのどのコミットかを見分けられるようにする。
 
 - 番号・ビルドした日・コミット・変更の履歴へのリンクを出す
 - released でなければ「0.4.0 のあとの変更を含むビルドです」のように出す
@@ -172,15 +172,15 @@ GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth
 開発者が指示したときだけ行う。
 
 1. `npm run package` で zip、`npm run vscode:package` で .vsix を作る
-2. `gh release create v0.3.0 release/frogel-0.3.0.zip` の形で載せる。説明は、CHANGELOG のその版の節から取る
+2. `gh release create v0.3.0 release/frogel-0.3.0.zip` の形で載せる。説明は、CHANGELOG のそのバージョンの節から取る
 
-ハンドブックと、マクロの説明の samples/macros/README.md は releases/latest を指す。最新の版にする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
+ハンドブックと、マクロの説明の samples/macros/README.md は releases/latest を指す。最新のバージョンにする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
 
 ## セキュリティの方針
 
 作成：2026-12-10
 
-- **.github/SECURITY.md**：日本語と英語で書く。脆弱性は公開の Issue に書かず、GitHub の Private vulnerability reporting で知らせてもらう。直すのは、最新の版だけ。一番上に増やさないため .github/ に置いた。GitHub はここでも認識する。開発者の決定
+- **.github/SECURITY.md**：日本語と英語で書く。脆弱性は公開の Issue に書かず、GitHub の Private vulnerability reporting で知らせてもらう。直すのは、最新のバージョンだけ。一番上に増やさないため .github/ に置いた。GitHub はここでも認識する。開発者の決定
 - **GitHub の設定**：Private vulnerability reporting と Dependabot alerts を入れてある
 - **更新のプルリクエスト**：Dependabot version updates は入れない。実行時のライブラリが React だけで、手間のわりに得るものが少ないため。開発者の決定
 
@@ -235,7 +235,7 @@ app/src/pwa/sw.js を自作した。vite-plugin-pwa は使わない。ビルド�
 
 - 入れたときに、画面・計算エンジン・アイコンをすべて取り置く。1つでも取れなければ入れない
 - index.html はネットを先に、assets/ のファイルは取り置きを先に使う。assets/ は、名前に中身の印が付き、中身が変わらないため
-- ビルドが変われば sw.js も変わり、新しい版に入れ替わる。消すのは、frogel- で始まる前の版の取り置きだけ。同じ tomy5.github.io の、ほかのページの取り置きまで消さないため
+- ビルドが変われば sw.js も変わり、新しいバージョンに入れ替わる。消すのは、frogel- で始まる前のバージョンの取り置きだけ。同じ tomy5.github.io の、ほかのページの取り置きまで消さないため
 - 取り置きを探すときは、Vary を見ない。画面は crossorigin 付きで読み込むので、「Vary: Origin」で見つからなくなるのを防ぐ
 - 受け持つのは、アプリの画面への移動だけ。about/・docs/・images/・videos/・samples/ は扱わない。どのページへの移動も取り置くと、オフライン用の画面が紹介ページに置き換わるため
 - 開発中は登録しない

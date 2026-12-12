@@ -328,14 +328,14 @@ export const SortMultiIcon = (p: Props) => (
   </Icon>
 );
 
-/** 絞り込み：じょうご */
+/** 絞り込み */
 export const FilterIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M4 5h16l-6 7.5V19l-4-1.5v-5L4 5z" />
   </Icon>
 );
 
-/** すべて表示（絞り込みをやめる）：じょうごに斜線 */
+/** すべて表示（絞り込みをやめる）：絞り込みのアイコンに斜線 */
 export const FilterOffIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M7 5h13l-5 6.2M10 12.5v5l4 1.5v-4" />

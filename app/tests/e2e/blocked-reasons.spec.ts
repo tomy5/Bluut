@@ -68,6 +68,29 @@ test("右クリックのメニューは使える項目から始まり、↑↓ �
   await expect(notice(page)).toHaveText("下へ移動：一番下のテーブルです");
 });
 
+test("「操作を探す」の使えない操作も、押すか Enter で選ぶと、閉じて理由を出す", async ({ page }) => {
+  await clickCell(page, 0, 0, W);
+  const reason = "桁区切りを付ける：桁区切りは数値の列で切り替えられます。通貨の列はいつも区切ります";
+  const palette = page.getByRole("dialog", { name: "操作を探す" });
+  await page.keyboard.press("ControlOrMeta+KeyK");
+  await page.keyboard.type("桁区切りを付ける");
+  const option = palette.getByRole("option", { name: /桁区切りを付ける/ });
+  await expect(option).toBeDisabled();
+  await option.click({ force: true });
+  await expect(palette).toHaveCount(0);
+  await expect(notice(page)).toHaveText(reason);
+
+  // ほかの知らせに変えてから、キーボードで
+  await (await ribbonButton(page, "パーセント")).click({ force: true });
+  await expect(notice(page)).not.toHaveText(reason);
+  await page.keyboard.press("ControlOrMeta+KeyK");
+  await page.keyboard.type("桁区切りを付ける");
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(palette).toHaveCount(0);
+  await expect(notice(page)).toHaveText(reason);
+});
+
 test("右下の拡大は、一番大きくすると理由を出す", async ({ page }) => {
   const zoomIn = page.getByRole("group", { name: "表示倍率" }).getByRole("button", { name: "拡大" });
   for (let i = 0; i < 10; i++) await zoomIn.click();

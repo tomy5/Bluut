@@ -108,7 +108,7 @@ app/ の中で `npm run docs:video` を流す。ffmpeg と、起動した VOICEV
 #### 動画
 
 - mp4 は git に入れない。撮り直すたびに約8MB ずつリポジトリが重くなり、.git が 156MB になっていたため
-- GitHub の Releases の media に置く。media はアプリの版ではないので、プレリリースにして、最新の版として出ないようにする
+- GitHub の Releases の media に置く。media はアプリのバージョンではないので、プレリリースにして、最新のバージョンとして出ないようにする
 - 公開版のビルドの .github/workflows/pages.yml が、`gh release download media` で docs/videos/ に取ってくる。そのあと introSite が写す
 - 撮り直したら、`npm run docs:video:upload` で上げ直す。中身は `gh release upload --clobber`
 - 手元や CI の E2E のビルドで mp4 がなければ、動画のないまま写す

@@ -414,7 +414,7 @@ test("紹介動画", async ({ page }, info) => {
   }
   await pause(1200);
   await show("summaryFilter", false, true);
-  // 担当の列のセルを選ぶと、見出しにじょうご（絞り込み）のボタンが出る
+  // 担当の列のセルを選ぶと、見出しに絞り込みのボタンが出る
   await clickCell(0, 1);
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter"))).not.toBeNull();
   const funnel = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;

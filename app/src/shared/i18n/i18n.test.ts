@@ -52,6 +52,13 @@ describe("画面の言葉", () => {
 /** 使ってよい括弧。キーを書く括弧（開発者の決定）と、正規表現の書き方（(a+)+） */
 const ALLOWED_PARENS = ["common.withKey", "find.previousTitle", "find.nextTitle", "find.closeTitle", "check.nestedRepeat"];
 
+/** 表の文言を1つずつ渡す。関数の文言は、文字として書いてある所だけにする */
+function eachText(value: unknown, visit: (text: string, path: string) => void, path = ""): void {
+  if (typeof value === "object" && value !== null) {
+    for (const [k, v] of Object.entries(value)) eachText(v, visit, path ? `${path}.${k}` : k);
+  } else visit(typeof value === "function" ? literalText(String(value)) : String(value), path);
+}
+
 /** 関数の文言から、文字として書いてある所だけを取り出す。埋め込む値（${…}）は「…」にする */
 function literalText(source: string): string {
   let out = "";
@@ -97,15 +104,24 @@ describe("括弧書きの説明", () => {
     const found: string[] = [];
     for (const id of ["ja", "en", "zh", "fr"] as const) {
       await setLocale(id);
-      const look = (value: unknown, path: string): void => {
-        if (typeof value === "object" && value !== null) {
-          for (const [k, v] of Object.entries(value)) look(v, path ? `${path}.${k}` : k);
-        } else if (!ALLOWED_PARENS.includes(path) && hasParens(typeof value === "function" ? literalText(String(value)) : String(value))) {
-          found.push(`${id}：${path}`);
-        }
-      };
-      look(msg, "");
+      eachText(msg, (text, path) => {
+        if (!ALLOWED_PARENS.includes(path) && hasParens(text)) found.push(`${id}：${path}`);
+      });
     }
+    expect(found).toEqual([]);
+  });
+});
+
+/** 定着した言葉の置き換えか。「バージョン」の意味の「版」と、絞り込みの「じょうご」。「開発版」のように定着した言い方は数えない */
+const hasReplacedWord = (text: string) => /じょうご|(?<!公開|開発|正式|最新|日本語|英語)版/.test(text);
+
+describe("定着した言葉", () => {
+  it("日本語の画面の文言で、定着した言葉を別の言葉に置き換えない。操作を探すための言葉は除く", () => {
+    expect(["新しい版があります", "じょうごを押す", "英語版もあります", "バージョン"].map(hasReplacedWord)).toEqual([true, true, false, false]);
+    const found: string[] = [];
+    eachText(ja, (text, path) => {
+      if (!path.endsWith("Keywords") && hasReplacedWord(text)) found.push(path);
+    });
     expect(found).toEqual([]);
   });
 });

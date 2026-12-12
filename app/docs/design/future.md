@@ -48,7 +48,7 @@ export function TAX(amount: number): number {
 
 ### 型の確かめ
 
-JavaScript で動く最後の版の TypeScript 6 を、マクロを動かすときだけ読み込む。手元の typescript は 7 で、ブラウザでは動かない。
+JavaScript で動く最後のバージョンの TypeScript 6 を、マクロを動かすときだけ読み込む。手元の typescript は 7 で、ブラウザでは動かない。
 
 ### 元に戻す
 

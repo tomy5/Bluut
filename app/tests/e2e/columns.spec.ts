@@ -346,6 +346,40 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
   await expect(button).toBeDisabled();
 });
 
+test("固定した列の下に半分隠れた列でも、絞り込みの欄と集計のメニューは、列を見える所へ動かしてから出す", async ({ page }) => {
+  const names = Array.from({ length: 15 }, (_, i) => `項目${i + 1}`);
+  await importCsv(page, csv("横長.csv", `${names.join(",")}\n${names.map((_, i) => i + 1).join(",")}\n`));
+  await waitForGridDrawn(page);
+  const wide = names.map(() => 120);
+  await clickCell(page, 0, 1, wide);
+  await (await ribbonButton(page, "列を固定")).click();
+  await expect(page.getByTestId("notice")).toHaveText("左から2列を固定しました");
+  await clickCell(page, 0, 2, wide);
+
+  const rectOf = (kind: "headerScreenRect" | "summaryScreenRect", col: number) => page.evaluate(([k, c]) => window.__frogel!.grid![k](c), [kind, col] as const);
+  const frozenRight = (await rectOf("headerScreenRect", 1))!.right;
+  // 3列目の左半分を、固定した列の下に隠す
+  const hideHalf = async () => {
+    await page.evaluate(() => window.__frogel!.grid!.scrollTo(60, 0));
+    await expect.poll(async () => (await rectOf("summaryScreenRect", 2))!.left).toBeLessThan(frozenRight - 30);
+  };
+
+  await hideHalf();
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  const filter = page.getByTestId("filter-popover");
+  await expect(filter).toContainText("「項目3」で絞り込む");
+  expect((await filter.boundingBox())!.x).toBeGreaterThanOrEqual(frozenRight - 1);
+  await page.keyboard.press("Escape");
+  await expect(filter).toHaveCount(0);
+
+  await hideHalf();
+  const cell = (await rectOf("summaryScreenRect", 2))!;
+  await page.mouse.click(cell.right - 15, (cell.top + cell.bottom) / 2);
+  const menu = page.getByRole("menu", { name: "集計のメニュー" });
+  await expect(menu).toBeVisible();
+  expect((await menu.boundingBox())!.x).toBeGreaterThanOrEqual(frozenRight - 1);
+});
+
 test("固定した列が画面に入りきらないときは、入りきる列までを固定し、ほかの列に入力できる", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 620 });
   await clickCell(page, 0, 3, W);

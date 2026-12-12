@@ -329,7 +329,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 samples/frogel/15_数式.frogel は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
 - 中身は app/scripts/formulaSample.ts に書き、`npm run samples` で作る。.frogel の形が変わると開けなくなるので、手では作らない
-- tests/unit/formulaSample.test.ts が、今の版で開けて、作るときの中身と同じことを確かめる。落ちたら作り直す
+- tests/unit/formulaSample.test.ts が、今のバージョンで開けて、作るときの中身と同じことを確かめる。落ちたら作り直す
 
 | テスト | 確かめること |
 | --- | --- |
@@ -369,7 +369,7 @@ schema.ts の summaryKindsFor・summaryLabel で決める。初めは「なし�
 
 - 列ごとの集計は ColumnMeta.summary に持ち、updateColumn の changes.summary で変える。null で外す
 - 型を変えて選べなくなった集計は、残したまま出さない。型を戻せば、また出る
-- .frogel には、列の summary を書く。SUMMARY_KINDS にない集計のファイルは開かない。前の版の summaryRow は読み飛ばす
+- .frogel には、列の summary を書く。SUMMARY_KINDS にない集計のファイルは開かない。前のバージョンの summaryRow は読み飛ばす
 - Excel・CSV・TSV には書かない。データの行に混ぜないため
 
 ### 計算

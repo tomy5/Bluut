@@ -9,7 +9,7 @@
 ## 用意する
 
 1. Node 25 以上と、VS Code 1.150 以上を入れる
-2. [GitHub の Releases](https://github.com/tomy5/frogel/releases/latest) から `frogel-macro-（版）.vsix` をダウンロードする
+2. [GitHub の Releases](https://github.com/tomy5/frogel/releases/latest) から `frogel-macro-（バージョン）.vsix` をダウンロードする
 3. VS Code の拡張機能の画面で、右上の「…」から「VSIX からのインストール…」を選び、ダウンロードしたファイルを指定する
 
 - 拡張は自動では新しくならない。Frogel が新しくなったら入れ直す
@@ -137,6 +137,6 @@ npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や�
 
 ## 例を作り直す
 
-Frogel を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリの版が変わって開けなくなったときや、`tests/unit/macroSample.test.ts` が落ちたときも、これで直る。
+Frogel を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/macroSample.test.ts` が落ちたときも、これで直る。
 
 マクロの `.ts` と、この README は手で書く。5つのマクロの結果は `tests/unit/macro-cli.test.ts` が確かめる。

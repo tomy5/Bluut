@@ -37,10 +37,10 @@ test("⇧⌘L の絞り込みで値を選ぶと、合う行だけを見せ、行
   await expect.poll(() => rowLabels(page, 2)).toEqual(["1", "2"]);
 });
 
-test("見出しのじょうごから数値の範囲で絞り込み、読めない値は理由を出す。列の条件を消せる", async ({ page }) => {
+test("見出しの絞り込みボタンから数値の範囲で絞り込み、読めない値は理由を出す。列の条件を消せる", async ({ page }) => {
   const grid = page.getByRole("grid", { name: "表" });
   const box = (await grid.boundingBox())!;
-  // 選んでいるセルの列（とマウスを乗せた列）の見出しに、じょうごが出る
+  // 選んでいるセルの列（とマウスを乗せた列）の見出しに、絞り込みのボタンが出る
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("hidden");
   await clickCell(page, 0, 1, W);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("off");

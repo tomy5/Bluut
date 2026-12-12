@@ -102,9 +102,9 @@ schema.ts の DATE_PATTERN_GROUPS と DATETIME_PATTERN_GROUPS に書く。列の
 
 ### 今はない形
 
-前の版の形の列は、.frogel を開くときに upgradeFormat で、同じ細かさの ISO の形に置き換える。
+前のバージョンの形の列は、.frogel を開くときに upgradeFormat で、同じ細かさの ISO の形に置き換える。
 
-| 前の版の形 | 置き換える形 |
+| 前のバージョンの形 | 置き換える形 |
 | --- | --- |
 | yyyy/MM/dd、yyyy年M月d日 | yyyy-MM-dd |
 | yyyy/MM/dd HH:mm、yyyy年M月d日 H:mm | yyyy-MM-dd HH:mm |
