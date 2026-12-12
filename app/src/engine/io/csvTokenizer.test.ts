@@ -104,7 +104,7 @@ describe("CsvTokenizer", () => {
       tokenize(['a\n"abc']);
     } catch (e) {
       expect((e as CsvSyntaxError).record).toBe(1);
-      expect((e as Error).message).toBe("引用符（\"）が閉じられていません");
+      expect((e as Error).message).toBe("引用符 \" が閉じられていません");
     }
   });
 

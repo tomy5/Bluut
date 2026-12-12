@@ -93,7 +93,7 @@ describe("読み方", () => {
     expect(compileError('"abc')).toBe('文字の終わりの " がありません');
     expect(compileError("(1 + 2")).toContain("閉じかっこ ) がありません");
     expect(compileError("1 + 2)")).toBe("閉じかっこ ) が多すぎます");
-    expect(compileError("1 2")).toContain("の前に演算子");
+    expect(compileError("1 2")).toContain("の前に、+ や & などの演算子");
     expect(compileError("1 +")).toBe("数式が途中で終わっています");
     expect(compileError("数量 * 2")).toContain("「数量」が何か分かりません。列は [数量]");
     expect(compileError("price * 2")).toContain("[PRICE] のように [ ] で囲み");
@@ -216,7 +216,7 @@ describe("行ごとのエラー", () => {
   });
 
   it("計算できない計算列を使うと、その理由も出す", () => {
-    expect(errorOf("[壊れ] + 1")).toBe("[壊れ] が計算できないため計算できません（0 で割ることはできません）");
+    expect(errorOf("[壊れ] + 1")).toBe("[壊れ] が計算できないため計算できません。原因：0 で割ることはできません");
   });
 
   it("結果は有効数字15桁に丸める。足し算・引き算の、元の数より15桁以上小さい誤差は 0 にする", () => {
@@ -392,7 +392,7 @@ describe("関数", () => {
   });
 
   it("引数の数・ない関数・別の名前・集計の関数", () => {
-    expect(compileError("ROUND(1)")).toContain("ROUND の引数は2つです（1つあります）");
+    expect(compileError("ROUND(1)")).toContain("ROUND の引数は2つですが、1つあります");
     expect(compileError("FOO(1)")).toBe("「FOO」という関数はありません");
     expect(compileError("AVG([数量])")).toContain("AVERAGE と書いてください");
     expect(compileError("COALESCE([空], 0)")).toContain("IFBLANK");

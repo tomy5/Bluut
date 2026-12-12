@@ -49,20 +49,11 @@ describe("画面の言葉", () => {
 
 });
 
-/** キーを書く括弧だけは使ってよい（開発者の決定） */
-const KEY_PARENS = ["common.withKey", "find.previousTitle", "find.nextTitle", "find.closeTitle"];
+/** 使ってよい括弧。キーを書く括弧（開発者の決定）と、正規表現の書き方（(a+)+） */
+const ALLOWED_PARENS = ["common.withKey", "find.previousTitle", "find.nextTitle", "find.closeTitle", "check.nestedRepeat"];
 
 /** まだ直していない括弧書きの数（日本語・英語・中国語・フランス語）。直したら減らし、0 になったら行を消す。増やさない */
 const PARENS_LEFT: Record<string, readonly [number, number, number, number]> = {
-  // エラー：数式・ファイルの読み込み
-  io: [13, 13, 13, 13],
-  frogel: [8, 8, 8, 8],
-  handler: [7, 7, 7, 7],
-  check: [7, 8, 8, 8],
-  workbook: [14, 14, 14, 14],
-  formula: [6, 6, 6, 6],
-  formulaCheck: [27, 28, 27, 28],
-  formulaAliases: [12, 12, 12, 12],
   // ヘルプ・マクロ
   help: [29, 28, 29, 28],
   guide: [26, 25, 25, 25],
@@ -121,7 +112,7 @@ describe("括弧書きの説明", () => {
           for (const [k, v] of Object.entries(value)) look(v, path ? `${path}.${k}` : k);
           return;
         }
-        if (KEY_PARENS.includes(path) || !hasParens(typeof value === "function" ? literalText(String(value)) : String(value))) return;
+        if (ALLOWED_PARENS.includes(path) || !hasParens(typeof value === "function" ? literalText(String(value)) : String(value))) return;
         const section = path.split(".")[0]!;
         (left[section] ??= [0, 0, 0, 0])[at]!++;
       };

@@ -190,7 +190,7 @@ test("CSV にテーブルが2つ以上あれば上書きせず、名前を付け
   await typeFirstCell(page, "1");
   await page.keyboard.press("ControlOrMeta+s");
   await page.getByRole("dialog", { name: "「売上.csv」に上書き保存" }).getByRole("button", { name: "上書き保存" }).click();
-  await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけです（今は2つ）");
+  await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけですが、今は2つあります");
   expect(await fileText(page, "売上.csv")).toBe("支店,金額\n東京,1200\n");
 
   // 名前を付けて保存：今の形式（CSV）を初めに出す。.xlsx を選べば Excel 形式で書く

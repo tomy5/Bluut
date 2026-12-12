@@ -92,10 +92,8 @@
 ### 残りの文言から、括弧書きの説明をなくす
 
 - 決まりは CLAUDE.md の「画面の言葉」。残りの数は app/src/shared/i18n/i18n.test.ts の PARENS_LEFT にある。直したら減らす
-- 2回目：エラーの文。数式の formula・formulaCheck・formulaAliases と、ファイルなどの io・frogel・handler・check・workbook
-  - 日本語のエラーでは「通貨 ¥になっています」のように、記号と次の文字がくっつく。一緒に直す
-- 3回目：アプリのヘルプと関数の説明の help・guide、マクロの macro・macroTypes・vscode
-- i18n の外にある app/src/vscode/manifest.ts の説明も、3回目に直す
+- 残っているのは、アプリのヘルプと関数の説明の help・guide、マクロの macro・macroTypes・vscode
+- i18n の外にある app/src/vscode/manifest.ts の説明も一緒に直す
 
 ### 使えないボタンを、Safari・Firefox・読み上げで確かめる
 

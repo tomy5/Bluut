@@ -82,7 +82,7 @@ describe("計算列の中の集計の関数", () => {
 
   it("集める値に計算できない行があれば、どの行もその理由のエラーにする", () => {
     result("SUM(10 / ([数量] - 2))");
-    expect(errorsOf("結果")).toEqual(Array(4).fill("SUM の中で計算できない行があります（2行目：0 で割ることはできません）"));
+    expect(errorsOf("結果")).toEqual(Array(4).fill("SUM の中で計算できない行があります。2行目：0 で割ることはできません"));
   });
 
   it("絞り込んでも、計算列の中の集計はすべての行を集める", async () => {
@@ -100,8 +100,8 @@ describe("計算列の中の集計の関数", () => {
       return p.ok ? null : p.message;
     };
     expect(bad("SUM([支店])")).toContain("SUM には数か通貨が要ります");
-    expect(bad("SUM([売上], [数量])")).toContain("2つ目には条件");
-    expect(bad("SUM(SUM([売上]))")).toContain("集計の関数の中に、集計の関数（SUM）は書けません");
+    expect(bad("SUM([売上], [数量])")).toContain("のような条件が要りますが");
+    expect(bad("SUM(SUM([売上]))")).toContain("集計の関数の中に、集計の関数 SUM は書けません");
     expect(bad('COUNTIF([支店] = "東京")')).toContain("COUNT(条件)");
     expect(bad("SUMIF([売上], [支店])")).toContain("SUM(値, 条件)");
     expect(bad("COUNTA([売上])")).toContain("COUNT と書いて");
@@ -156,7 +156,7 @@ describe("集計行の集計の式", () => {
 
   it("計算できないときは理由を出す。値を変えると計算し直す", () => {
     wb.setSummaryFormula("t1", "c3", "SUM(10 / ([数量] - 2))");
-    expect(summaryOf("c3")).toEqual({ text: "", error: "SUM の中で計算できない行があります（2行目：0 で割ることはできません）" });
+    expect(summaryOf("c3")).toEqual({ text: "", error: "SUM の中で計算できない行があります。2行目：0 で割ることはできません" });
     wb.setCell("t1", 1, "c3", "5");
     expect(summaryOf("c3")).toEqual({ text: "8.33" });
   });

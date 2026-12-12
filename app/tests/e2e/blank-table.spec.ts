@@ -30,7 +30,7 @@ test("最初に入れた値で列の型が決まり、一番下の空の行に�
   await page.keyboard.type("1200");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 0)).toBe("1200");
-  await expect(page.getByTestId("notice")).toHaveText("「列1」を数値の列にしました（型は「列の設定」で変えられます）");
+  await expect(page.getByTestId("notice")).toHaveText("「列1」を数値の列にしました。型は「列の設定」で変えられます");
 
   // Enter で一番下の空の行へ移り、そのまま入力すると行が増える
   expect((await selection(page)).anchor).toEqual({ row: 1, col: 0 });
@@ -116,7 +116,7 @@ test("表より大きい範囲を貼り付けると、行と列が増えて型�
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("ControlOrMeta+v");
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
-  await expect(page.getByTestId("notice")).toContainText("2列の型を値から決めました（列1：テキスト、列2：数値）");
+  await expect(page.getByTestId("notice")).toContainText("2列の型を値から決めました。列1：テキスト、列2：数値");
   await expect.poll(() => cellText(page, 2, 1)).toBe("300");
 });
 

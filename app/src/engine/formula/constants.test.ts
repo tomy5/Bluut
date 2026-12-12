@@ -82,7 +82,7 @@ describe("定数", () => {
     wb.updateConstant(id, { name: "税率" });
     wb.setFormula("t1", "c2", "[金額] * {税率}");
     // 値が空なら、使っている行は計算できない
-    expect(wb.table("t1").errorMessages(0, 3)?.[0]?.messages[0]).toBe("{税率} が空のため計算できません（定数の値を入れてください）");
+    expect(wb.table("t1").errorMessages(0, 3)?.[0]?.messages[0]).toBe("{税率} が空のため計算できません。定数の値を入れてください");
     wb.updateConstant(id, { value: "0.1" });
     expect(shown("t1", 1)).toEqual(["¥100", "¥200", ""]);
     expect(info("税率")).toMatchObject({ value: "0.1", usedBy: ["「売上」の「計」"] });
@@ -125,7 +125,7 @@ describe("定数", () => {
     const id = taxRate();
     wb.setFormula("t1", "c2", "[金額] * {税率}");
     expect(editError(() => wb.deleteConstant(id))).toBe(
-      "「税率」は1つの計算列（「売上」の「計」）で使っているので削除できません。数式から外してから削除してください",
+      "「税率」は1つの計算列で使っているので削除できません。数式から外してから削除してください。使っている所：「売上」の「計」",
     );
     wb.setFormula("t1", "c2", null);
     wb.deleteConstant(id);
@@ -173,7 +173,7 @@ describe("定数", () => {
     const other = new Workbook(ctx);
     other.addTable(table("t1", "別の表"));
     const pasted = other.pasteTable(copied.table, null, copied.constants);
-    expect(pasted.notice).toBe("数式で使っている定数（{税率}）も足しました");
+    expect(pasted.notice).toBe("数式で使っている定数 {税率} も足しました");
     expect(other.info().constants.map((c) => [c.name, c.value])).toEqual([["税率", "0.1"]]);
     expect(other.table(pasted.tableId).readRows(0, 3)[1]).toEqual(["¥100", "¥200", ""]);
     // 1回の元に戻すで、テーブルと定数が両方消える
@@ -184,7 +184,7 @@ describe("定数", () => {
     expect(wb.pasteTable(copied.table, null, copied.constants).notice).toBeNull();
     wb.updateConstant(id, { value: "0.08" });
     expect(wb.pasteTable(copied.table, null, copied.constants).notice).toBe(
-      "定数 {税率} は、コピーしたブックと値（か型）が違うので、このブックの値で計算しています",
+      "定数 {税率} は、コピーしたブックと値か型が違うので、このブックの値で計算しています",
     );
   });
 });

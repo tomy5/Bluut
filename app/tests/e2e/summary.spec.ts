@@ -158,7 +158,7 @@ test("集計を「式で書く…」を選ぶと、列の設定の「集計の�
   // 計算できないときは印を付け、マウスを乗せると理由が出る
   await input.fill("SUM(1 / ([金額] - 300))");
   await input.press("ControlOrMeta+Enter");
-  await expect.poll(() => summaryCell(page, 0)).toMatchObject({ label: "式", text: "", error: "SUM の中で計算できない行があります（2行目：0 で割ることはできません）" });
+  await expect.poll(() => summaryCell(page, 0)).toMatchObject({ label: "式", text: "", error: "SUM の中で計算できない行があります。2行目：0 で割ることはできません" });
   const rect = await page.evaluate(() => window.__frogel!.grid!.summaryScreenRect(0));
   await page.mouse.move((rect!.left + rect!.right) / 2, (rect!.top + rect!.bottom) / 2);
   await expect(page.locator("canvas").first()).toHaveAttribute("title", /0 で割ることはできません/);

@@ -32,7 +32,7 @@ test("Excel 形式（.xlsx）を「開く」とドロップで開ける。シー
 test("Excel のファイルでないものや、.xlsb は理由を出して断る", async ({ page }) => {
   await openApp(page);
   await chooseFileToOpen(page, { name: "偽物.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("not excel") });
-  await expect(page.getByText("「偽物.xlsx」を開けませんでした。Excel のファイルではないようです")).toBeVisible();
+  await expect(page.getByText("「偽物.xlsx」を開けませんでした。.xlsx・.xls のどちらの形式でもないため、Excel のファイルではないようです")).toBeVisible();
   await chooseFileToOpen(page, { name: "古い.xlsb", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
   await expect(page.getByText("バイナリ形式の .xlsb は読めないので")).toBeVisible();
 });

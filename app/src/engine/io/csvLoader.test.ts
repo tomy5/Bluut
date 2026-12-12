@@ -82,7 +82,7 @@ describe("previewCsv", () => {
 
   it("見出しより項目が多い行はエラーにする", async () => {
     await expect(previewCsv(blobOf("a,b\n1,2\n3,4,5\n"), ctx)).rejects.toThrow(
-      new CsvLoadError("2行目：列の数が見出しより多いため読み込めません（見出しは2列）"),
+      new CsvLoadError("2行目：見出しの2列より列の数が多いため読み込めません"),
     );
   });
 });
@@ -205,12 +205,12 @@ describe("importCsv", () => {
     await expect(load("a,b\n1,2,\n3,4\n")).resolves.toBeDefined();
     const blob = blobOf("a,b\n1,2\n3,4,5\n");
     await expect(importCsv(blob, [{ type: "number" }, { type: "number" }], { id: "t", name: "x", ctx })).rejects.toThrow(
-      new CsvLoadError("2行目：列の数が見出しより多いため読み込めません（見出しは2列）"),
+      new CsvLoadError("2行目：見出しの2列より列の数が多いため読み込めません"),
     );
   });
 
   it("引用符が閉じられていなければ、行番号を付けてエラーにする", async () => {
-    await expect(load('a\n1\n"abc\n')).rejects.toThrow(new CsvLoadError("2行目：引用符（\"）が閉じられていません"));
+    await expect(load('a\n1\n"abc\n')).rejects.toThrow(new CsvLoadError("2行目：引用符 \" が閉じられていません"));
   });
 
   it("チャンクの境目で文字や項目が分かれても同じ結果になる", async () => {

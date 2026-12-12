@@ -511,7 +511,7 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
   await clickCell(page, 0, 0, widths);
   await page.keyboard.type("あした");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".edit-error")).toContainText("日時として読めません：「あした」（例：2026/12/5 14:30）");
+  await expect(page.locator(".edit-error")).toContainText("日時として読めません：「あした」。例：2026/12/5 14:30");
   await page.keyboard.press("Escape");
 
   // ミリ秒：入れた値は残り、ミリ秒の形にすると見える。ミリ秒より細かい値は理由を出して止める
@@ -530,7 +530,7 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
   await clickCell(page, 1, 0, widths);
   await page.keyboard.type("2026-12-06 18:30:15.2501");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".edit-error")).toContainText("日時はミリ秒（秒の小数3桁）までしか持てないため、入れられません");
+  await expect(page.locator(".edit-error")).toContainText("日時はミリ秒までしか持てないため、入れられません");
   await page.keyboard.press("Escape");
 
   // 日付にする：時刻が消える行の数を先に知らせる

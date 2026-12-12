@@ -71,7 +71,7 @@ test("引いているテーブルの名前を変えると数式も書き換わ�
 
   await tableMenu(page, "社員名簿", "テーブルを削除");
   await page.getByRole("dialog").getByRole("button", { name: "削除する" }).click();
-  await expect(page.getByRole("alert")).toContainText("「社員名簿」は2つの列の数式（「受注」の「担当者」・「受注」の「担当を確認」）で使っているので削除できません");
+  await expect(page.getByRole("alert")).toContainText("「社員名簿」は2つの列の数式で使っているので削除できません。数式から外してから削除してください。使っている所：「受注」の「担当者」・「受注」の「担当を確認」");
   await expect(list(page).getByRole("button", { name: "社員名簿", exact: true })).toBeVisible();
 });
 

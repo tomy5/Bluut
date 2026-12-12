@@ -112,6 +112,11 @@ export function typeName(t: ValueType): string {
   return t.kind === "empty" ? msg.formulaCheck.typeEmpty : msg.types[t.kind];
 }
 
+/** エラーの文の中に入れる型の名前。「通貨 ¥」のままでは次の文字とくっつくので、「¥の通貨」のように書く */
+function typeInText(t: ValueType): string {
+  return t.kind === "currency" ? msg.types.currencyInText(CURRENCIES[t.code].symbol) : typeName(t);
+}
+
 /** 列の型を、式の値の型にする（選択肢はテキストとして扱う） */
 function columnValueType(meta: ColumnMeta): ValueType {
   switch (meta.type) {
@@ -266,7 +271,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
           need(x.type, BOOLEAN, node.x, msg.formulaCheck.afterNot);
           return { type: BOOLEAN, e: strict1(x.e, node.x, (v) => !v) };
         }
-        if (!isNum(x.type)) throw new FormulaError(msg.formulaCheck.signOnlyNumbers(node.op, typeName(x.type)), node.at);
+        if (!isNum(x.type)) throw new FormulaError(msg.formulaCheck.signOnlyNumbers(node.op, typeInText(x.type)), node.at);
         return { type: x.type, e: node.op === "-" ? strict1(x.e, node.x, (v) => -(v as number)) : x.e };
       }
       case "bin":
@@ -296,7 +301,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
   /** 型が want でなければ FormulaError */
   const need = (got: ValueType, want: ValueType, node: Node, where: string) => {
     if (got.kind === want.kind || got.kind === "empty") return;
-    throw new FormulaError(msg.formulaCheck.needType(where, typeName(want), typeName(got)), node.at);
+    throw new FormulaError(msg.formulaCheck.needType(where, typeInText(want), typeInText(got)), node.at);
   };
 
   /** 1つの値の計算。空やエラーならそのまま返す */
@@ -323,7 +328,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     const a = compile(an);
     const b = compile(bn);
     const mismatch = (what: string) =>
-      new FormulaError(msg.formulaCheck.cantOperate(typeName(a.type), typeName(b.type), what), at);
+      new FormulaError(msg.formulaCheck.cantOperate(typeInText(a.type), typeInText(b.type), what), at);
     switch (op) {
       case "&":
         return {
@@ -434,7 +439,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
       ea = asMs(a.type, ea);
       eb = asMs(b.type, eb);
     } else if (!unify(a.type, b.type)) {
-      throw new FormulaError(msg.formulaCheck.cantCompare(typeName(a.type), typeName(b.type)), at);
+      throw new FormulaError(msg.formulaCheck.cantCompare(typeInText(a.type), typeInText(b.type)), at);
     }
     const test = (c: number): boolean => {
       switch (op) {
@@ -541,7 +546,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     const value = args[0]!;
     const cond = args[1];
     if (cond && cond.type.kind !== "boolean" && cond.type.kind !== "empty") {
-      throw new FormulaError(msg.formulaCheck.aggregateCondition(name, typeName(cond.type), usage), node.args[1]!.at);
+      throw new FormulaError(msg.formulaCheck.aggregateCondition(name, typeInText(cond.type), usage), node.args[1]!.at);
     }
     let type: ValueType;
     const vt = value.type;
@@ -551,11 +556,11 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
         break;
       case "SUM":
       case "AVERAGE":
-        if (!isNum(vt) && vt.kind !== "empty") throw new FormulaError(msg.formulaCheck.aggregateNeedNumber(name, typeName(vt)), node.args[0]!.at);
+        if (!isNum(vt) && vt.kind !== "empty") throw new FormulaError(msg.formulaCheck.aggregateNeedNumber(name, typeInText(vt)), node.args[0]!.at);
         type = vt.kind === "empty" ? NUMBER : vt;
         break;
       default:
-        if (!isNum(vt) && !isTime(vt) && vt.kind !== "empty") throw new FormulaError(msg.formulaCheck.aggregateNeedNumberOrDate(name, typeName(vt)), node.args[0]!.at);
+        if (!isNum(vt) && !isTime(vt) && vt.kind !== "empty") throw new FormulaError(msg.formulaCheck.aggregateNeedNumberOrDate(name, typeInText(vt)), node.args[0]!.at);
         type = vt.kind === "empty" ? NUMBER : vt;
     }
     const countTrue = name === "COUNT" && vt.kind === "boolean";
@@ -662,7 +667,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     const vt = value.type;
     const comparable = vt.kind === "empty" || (unify(vt, keyType) !== null && !(isTime(vt) && isTime(keyType) && vt.kind !== keyType.kind));
     if (!comparable) {
-      throw new FormulaError(msg.formulaCheck.lookupKeyType(key.table.name, key.name, typeName(keyType), typeName(vt)), valueNode.at);
+      throw new FormulaError(msg.formulaCheck.lookupKeyType(key.table.name, key.name, typeInText(keyType), typeInText(vt)), valueNode.at);
     }
     const readKey = readColumn(key.column, key.name);
     const target = key.table;
@@ -705,7 +710,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     if (fallback) {
       const t = unify(resultType, fallback.type);
       if (!t || (isTime(resultType) && isTime(fallback.type) && resultType.kind !== fallback.type.kind)) {
-        throw new FormulaError(msg.formulaCheck.lookupFallbackType(typeName(resultType), typeName(fallback.type)), fallbackNode!.at);
+        throw new FormulaError(msg.formulaCheck.lookupFallbackType(typeInText(resultType), typeInText(fallback.type)), fallbackNode!.at);
       }
       type = t;
     }
@@ -796,17 +801,17 @@ function all(args: Arg[], nodes: Node[], h: Helpers, f: (vs: (number | string | 
 }
 
 function numberArg(fn: string, a: Arg, node: Node, where: string): void {
-  if (!isNum(a.type) && a.type.kind !== "empty") throw new FormulaError(msg.formulaCheck.numberArg(fn, where, typeName(a.type)), node.at);
+  if (!isNum(a.type) && a.type.kind !== "empty") throw new FormulaError(msg.formulaCheck.numberArg(fn, where, typeInText(a.type)), node.at);
 }
 
 function textArg(fn: string, a: Arg, node: Node, where: string): void {
   if (a.type.kind !== "text" && a.type.kind !== "empty") {
-    throw new FormulaError(msg.formulaCheck.textArg(fn, where, typeName(a.type)), node.at);
+    throw new FormulaError(msg.formulaCheck.textArg(fn, where, typeInText(a.type)), node.at);
   }
 }
 
 function timeArg(fn: string, a: Arg, node: Node, where: string): void {
-  if (!isTime(a.type) && a.type.kind !== "empty") throw new FormulaError(msg.formulaCheck.timeArg(fn, where, typeName(a.type)), node.at);
+  if (!isTime(a.type) && a.type.kind !== "empty") throw new FormulaError(msg.formulaCheck.timeArg(fn, where, typeInText(a.type)), node.at);
 }
 
 const chars = (s: string) => Array.from(s);
@@ -871,7 +876,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
       h.need(c!.type, BOOLEAN, node.args[0]!, msg.formulaCheck.ifCondition);
       const other = f ?? { type: EMPTY, e: () => null };
       const type = unify(t!.type, other.type);
-      if (!type) throw new FormulaError(msg.formulaCheck.ifTypes(typeName(t!.type), typeName(other.type)), node.at);
+      if (!type) throw new FormulaError(msg.formulaCheck.ifTypes(typeInText(t!.type), typeInText(other.type)), node.at);
       return {
         type,
         e: (s) => {
@@ -892,7 +897,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
       for (let i = 0; i < args.length; i += 2) {
         h.need(args[i]!.type, BOOLEAN, node.args[i]!, msg.formulaCheck.ifsCondition(i / 2 + 1));
         const u = unify(type, args[i + 1]!.type);
-        if (!u) throw new FormulaError(msg.formulaCheck.ifsTypes(typeName(type), typeName(args[i + 1]!.type)), node.args[i + 1]!.at);
+        if (!u) throw new FormulaError(msg.formulaCheck.ifsTypes(typeInText(type), typeInText(args[i + 1]!.type)), node.args[i + 1]!.at);
         type = u;
       }
       return {
@@ -951,7 +956,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
     max: 2,
     compile(node, [a, b]) {
       const type = unify(a!.type, b!.type);
-      if (!type) throw new FormulaError(msg.formulaCheck.ifblankTypes(typeName(a!.type), typeName(b!.type)), node.at);
+      if (!type) throw new FormulaError(msg.formulaCheck.ifblankTypes(typeInText(a!.type), typeInText(b!.type)), node.at);
       return {
         type,
         e: (s) => {
@@ -1158,7 +1163,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
         const datetimeOk = datetime && (DATETIME_PATTERNS as readonly string[]).includes(pattern);
         if (!dateOk && !datetimeOk) {
           const list = datetime ? [...new Set([...DATE_PATTERNS, ...DATETIME_PATTERNS])] : DATE_PATTERNS;
-          throw new FormulaError(msg.formulaCheck.textPatternChoice(typeName(t), list.map((p) => `"${p}"`).join(msg.formulaCheck.patternSeparator), pattern), patternNode.at);
+          throw new FormulaError(msg.formulaCheck.textPatternChoice(typeInText(t), list.map((p) => `"${p}"`).join(msg.formulaCheck.patternSeparator), pattern), patternNode.at);
         }
         const format = { ...DEFAULT_FORMAT, datePattern: pattern as DatePattern, datetimePattern: pattern as DatetimePattern };
         return {
@@ -1181,7 +1186,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
         };
         return { type: TEXT, e: h.strict1(a!.e, node.args[0]!, (v) => formatValue(meta, v as number)) };
       }
-      throw new FormulaError(msg.formulaCheck.textNeedNumberOrDate(typeName(t)), node.args[0]!.at);
+      throw new FormulaError(msg.formulaCheck.textNeedNumberOrDate(typeInText(t)), node.args[0]!.at);
     },
   },
   YEAR: datePart("YEAR", 0),
@@ -1283,9 +1288,9 @@ function minMax(name: string, f: (...v: number[]) => number): FunctionDef {
     compile(node, args, h) {
       let type: ValueType = EMPTY;
       args.forEach((a, i) => {
-        if (!isNum(a.type) && !isTime(a.type)) throw new FormulaError(msg.formulaCheck.needNumberOrDateArgs(name, typeName(a.type)), node.args[i]!.at);
+        if (!isNum(a.type) && !isTime(a.type)) throw new FormulaError(msg.formulaCheck.needNumberOrDateArgs(name, typeInText(a.type)), node.args[i]!.at);
         const u = unify(type, a.type);
-        if (!u) throw new FormulaError(msg.formulaCheck.argTypes(name, typeName(type), typeName(a.type)), node.args[i]!.at);
+        if (!u) throw new FormulaError(msg.formulaCheck.argTypes(name, typeInText(type), typeInText(a.type)), node.args[i]!.at);
         type = u;
       });
       const es = args.map((a) => ({ type: a.type, e: type.kind === "datetime" ? asMs(a.type, a.e) : a.e }));
@@ -1346,7 +1351,7 @@ function timePart(name: string, part: "h" | "m" | "s"): FunctionDef {
     max: 1,
     compile(node, [a], h) {
       if (a!.type.kind !== "datetime" && a!.type.kind !== "empty") {
-        throw new FormulaError(msg.formulaCheck.needDateTime(name, typeName(a!.type)), node.args[0]!.at);
+        throw new FormulaError(msg.formulaCheck.needDateTime(name, typeInText(a!.type)), node.args[0]!.at);
       }
       return { type: NUMBER, e: h.strict1(a!.e, node.args[0]!, (v) => partsFromDatetime(v as number)[part]) };
     },

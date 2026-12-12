@@ -163,13 +163,13 @@ describe("専用ファイル（.frogel）", () => {
     expect(await readFrogelInto(new Workbook(defaultContext), new Blob(["a,b\n1,2\n"])).catch((e: Error) => e.message)).toContain(
       "Frogel のファイルとして読めません",
     );
-    expect(await open([{ name: "a.txt", data: text("x") }])).toBe("Frogel のファイルではありません（manifest.json がありません）");
+    expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Frogel のファイルではありません");
     expect(await open([manifest({ format: "frogel", version: 3 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
     // 前の形（日時が秒）のファイルは開かない（正式リリースまでは互換性を考えない）
     expect(await open([manifest({ format: "frogel", version: 1 })])).not.toBe("開けた");
     expect(await open([manifest(table([{ ...numberColumn, type: "money" }]))])).toBe("テーブル「表」の列「金額」の型が正しくありません");
     expect(await open([manifest(table([numberColumn, { ...numberColumn, id: "c2" }]))])).toBe("テーブル「表」に同じ名前の列があります");
-    expect(await open([manifest(table([numberColumn]))])).toBe("テーブル「表」の列「金額」のデータ（columns/t1/c1.null）がありません");
+    expect(await open([manifest(table([numberColumn]))])).toBe("テーブル「表」の列「金額」のデータ columns/t1/c1.null がありません");
     const nan = new Uint8Array(new Float64Array([NaN]).buffer);
     expect(
       await open([manifest(table([numberColumn])), { name: "columns/t1/c1.null", data: new Uint8Array(1) }, { name: "columns/t1/c1.bin", data: nan }]),

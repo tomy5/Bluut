@@ -163,7 +163,7 @@ describe("集計行", () => {
     wb.undo();
     expect(t.columns[1]!.meta.summary).toBeUndefined();
     expect(() => wb.updateColumn(t.id, id(t, "商品"), { summary: "sum" })).toThrow(EditError);
-    expect(() => wb.updateColumn(t.id, id(t, "商品"), { summary: "sum" })).toThrow("「商品」（テキスト）では、その集計は選べません");
+    expect(() => wb.updateColumn(t.id, id(t, "商品"), { summary: "sum" })).toThrow("「商品」はテキストの列なので、その集計は選べません");
     wb.updateColumn(t.id, id(t, "単価"), { summary: "max" });
     wb.updateColumn(t.id, id(t, "単価"), { summary: null });
     expect(t.columns[1]!.meta.summary).toBeUndefined();

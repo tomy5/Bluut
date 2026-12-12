@@ -24,7 +24,7 @@ test("推測した型に合わない値が後ろの行にあれば、値を消�
   const rows = Array.from({ length: 1200 }, (_, i) => `品${i + 1},${i === 1100 ? "なし" : i}`).join("\n");
   await importCsv(page, csv("在庫.csv", `品名,数量\n${rows}\n`));
   await expect(page.getByTestId("notice")).toHaveText(
-    "「数量」（数値として読めない値が1件）は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます",
+    "数値として読めない値が1件ある「数量」は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます",
   );
   await expect(page.getByTestId("table-size")).toHaveText("1,200行 × 2列");
 });
@@ -32,7 +32,7 @@ test("推測した型に合わない値が後ろの行にあれば、値を消�
 test("年のない日付（12/5）の列は、日付にせずテキストで開いて知らせる", async ({ page }) => {
   await openApp(page);
   await importCsv(page, csv("納品.csv", "品名,納品日\nA,12/5\nB,1/10\n"));
-  await expect(page.getByTestId("notice")).toContainText("「納品日」の列には年のない日付（12/5 など）があるため、テキストのまま読みました");
+  await expect(page.getByTestId("notice")).toContainText("「納品日」の列には 12/5 のような年のない日付があるため、テキストのまま読みました");
   await expect.poll(() => cellText(page, 0, 1)).toBe("12/5");
 });
 
@@ -79,7 +79,7 @@ test("壊れたCSVは、行番号付きの日本語のエラーを出し、今�
   await openApp(page);
   await dropFile(page, csv("broken.csv", 'a,b\n1,2\n"3,4\n'));
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("「broken.csv」を開けませんでした。2行目：引用符（\"）が閉じられていません");
+  await expect(alert).toContainText("「broken.csv」を開けませんでした。2行目：引用符 \" が閉じられていません");
   await expect(page.getByTestId("book-name")).toHaveCount(0);
   await alert.getByRole("button", { name: "閉じる" }).click();
   await expect(alert).toBeHidden();

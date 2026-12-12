@@ -75,7 +75,7 @@ describe("createEngine", () => {
     const { result, tableId } = await importSales(send, `番号,金額\n${rows}\n`, "在庫.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["number", "text"]);
     expect(result.notice).toBe(
-      "「金額」（数値として読めない値が1件）は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます",
+      "数値として読めない値が1件ある「金額」は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます",
     );
     expect(await send({ type: "getRows", tableId, start: 1100, count: 1 })).toEqual({ start: 1100, columns: [["1101"], ["なし"]] });
   });
@@ -86,7 +86,7 @@ describe("createEngine", () => {
     const { result, tableId } = await importSales(send, "品名,割合,金額\nA,0.30000000000000004,€1.123456789012\nB,0.25,€2\nC,0.12345678915,€3\n", "割合.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["text", "number", "currency"]);
     expect(result.notice).toBe(
-      "「割合」の1件、「金額」の1件は桁が多いため、丸めて読みました（数値は有効数字15桁、通貨は小数10桁まで持てます）",
+      "「割合」の1件、「金額」の1件は桁が多いため、丸めて読みました。数値は有効数字15桁、通貨は小数10桁まで持てます",
     );
     expect(await send({ type: "getEditText", tableId, row: 0, columnId: "c2" })).toEqual({ text: "0.3" });
     expect(await send({ type: "getEditText", tableId, row: 2, columnId: "c2" })).toEqual({ text: "0.12345678915" });
@@ -99,7 +99,7 @@ describe("createEngine", () => {
     const { result, tableId } = await importSales(send, "品名,納品日,受付\nA,12/5,2026/12/5 9:00\nB,1/10,12/6 10:00\n", "納品.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["text", "text", "text"]);
     expect(result.notice).toBe(
-      "「納品日」、「受付」の列には年のない日付（12/5 など）があるため、テキストのまま読みました（年が分からず、12/5 を月/日と日/月のどちらで読むかも国によって違うため）。日付にするには、列の型を「日付」に変えてください（今年の月/日として読みます）",
+      "「納品日」、「受付」の列には 12/5 のような年のない日付があるため、テキストのまま読みました。年が分からず、月/日と日/月のどちらで読むかも国によって違うためです。日付にするには、列の型を「日付」に変えてください。今年の月/日として読みます",
     );
     expect(await send({ type: "getEditText", tableId, row: 0, columnId: "c2" })).toEqual({ text: "12/5" });
     // 年の付いた日付だけなら、今までどおり日付
@@ -114,8 +114,8 @@ describe("createEngine", () => {
     const { result } = await importSales(send, "品名,単価,送料,手数料,税\nA,¥1200,$3,1200円,€5\nB,¥980,$12.50,980円,€2\n", "通貨.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["text", "currency", "currency", "currency", "currency"]);
     expect(result.notice).toBe(
-      "「単価」の列は、円 ¥ として読みました（「¥」はほかの国の通貨にも使われるため、記号だけでは決まりません）。ほかの通貨なら、列の設定の「通貨」で変えてください。" +
-        "「送料」の列は、米ドル $ として読みました（「$」はほかの国の通貨にも使われるため、記号だけでは決まりません）。ほかの通貨なら、列の設定の「通貨」で変えてください",
+      "「単価」の列は、円 ¥ として読みました。「¥」はほかの国の通貨にも使われるため、記号だけでは決まりません。ほかの通貨なら、列の設定の「通貨」で変えてください。" +
+        "「送料」の列は、米ドル $ として読みました。「$」はほかの国の通貨にも使われるため、記号だけでは決まりません。ほかの通貨なら、列の設定の「通貨」で変えてください",
     );
   });
 
@@ -126,7 +126,7 @@ describe("createEngine", () => {
     const { result, tableId } = await importSales(send, "金額\n" + "10円\n".repeat(1000) + "€20\n", "通貨が混ざる.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["text"]);
     expect(await send({ type: "getRows", tableId, start: 1000, count: 1 })).toEqual({ start: 1000, columns: [["€20"]] });
-    expect(result.notice).toBe("「金額」（通貨として読めない値が1件）は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます");
+    expect(result.notice).toBe("通貨として読めない値が1件ある「金額」は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます");
     // 「¥」と「円」と記号のない数は、同じ円として今までどおり読む
     const same = await importSales(send, "金額\n" + "10円\n".repeat(1000) + "¥20\n30\n", "円だけ.csv");
     expect(same.result.workbook.tables[0]!.columns.map((c) => [c.type, c.format.currency])).toEqual([["currency", "JPY"]]);
@@ -170,7 +170,7 @@ describe("createEngine", () => {
     await send({ type: "open" });
     expect(await send({ type: "openCsv", file: csv('a\n"abc\n'), fileName: "x.csv" })).toEqual({
       ok: false,
-      message: "「x.csv」を開けませんでした。1行目：引用符（\"）が閉じられていません",
+      message: "「x.csv」を開けませんでした。1行目：引用符 \" が閉じられていません",
     });
     expect(await send({ type: "openCsv", file: csv(""), fileName: "空.csv" })).toEqual({
       ok: false,
@@ -274,7 +274,7 @@ describe("ブックと保存", () => {
     const created = await send({ type: "createTable" });
     expect(created.workbook.tables.map((t) => t.name)).toEqual(["テーブル1", "テーブル2"]);
     const r = await send({ type: "setCell", tableId: created.tableId, row: 0, columnId: null, input: "¥1,000" });
-    expect(r).toMatchObject({ ok: true, display: "¥1,000", typeNotice: "「列2」を通貨の列にしました（型は「列の設定」で変えられます）" });
+    expect(r).toMatchObject({ ok: true, display: "¥1,000", typeNotice: "「列2」を通貨の列にしました。型は「列の設定」で変えられます" });
   });
 });
 
@@ -610,9 +610,9 @@ describe("Excel 形式を開く", () => {
     const error = '<c t="e"><v>#N/A</v></c>';
     const skipped = await open(`<row><c><v>1</v></c>${error}</row><row>${error}${error}</row><row><c><v>3</v></c><c><v>4</v></c></row>`);
     expect(skipped.workbook.tables[0]!.rowCount).toBe(2);
-    expect(skipped.notice).toContain("エラー値（#DIV/0! など）のセル3件は、空にしました（エラー値だけの行1行は、読み飛ばしました）");
+    expect(skipped.notice).toContain("#DIV/0! などのエラー値のセル3件は、空にしました。エラー値だけの行1行は、読み飛ばしました");
     const kept = await open(`<row><c><v>1</v></c>${error}</row>`);
-    expect(kept.notice).toContain("エラー値（#DIV/0! など）のセル1件は、空にしました");
+    expect(kept.notice).toContain("#DIV/0! などのエラー値のセル1件は、空にしました");
     expect(kept.notice).not.toContain("読み飛ばしました");
   });
 
@@ -621,7 +621,7 @@ describe("Excel 形式を開く", () => {
     await send({ type: "open" });
     expect(await send({ type: "openExcel", file: csv("a,b\n1,2\n"), fileName: "x.xlsx" })).toEqual({
       ok: false,
-      message: "「x.xlsx」を開けませんでした。Excel のファイルではないようです（.xlsx・.xls のどちらの形式でもありません）",
+      message: "「x.xlsx」を開けませんでした。.xlsx・.xls のどちらの形式でもないため、Excel のファイルではないようです",
     });
     expect(await send({ type: "openExcel", file: new Blob([new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])]), fileName: "壊れ.xlsx" })).toMatchObject({
       ok: false,
@@ -684,7 +684,7 @@ describe("手元のファイルに保存する", () => {
     await send({ type: "createTable" }).then((r) => send({ type: "setCell", tableId: r.tableId, row: 0, columnId: "c1", input: "1" }));
     expect(tableId).toBeTruthy();
     const r = await send({ type: "fileContent", format: "tsv" });
-    expect(r).toMatchObject({ ok: false, message: expect.stringContaining("TSV のファイルに入るのはテーブル1つだけです（今は2つ）") });
+    expect(r).toMatchObject({ ok: false, message: expect.stringContaining("TSV のファイルに入るのはテーブル1つだけですが、今は2つあります") });
     expect(r.ok ? "" : r.message).toContain("「名前を付けて保存」");
   });
 });
