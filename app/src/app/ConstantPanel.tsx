@@ -48,7 +48,7 @@ export function ConstantPanel({
     <aside ref={ref} className="column-panel constant-panel" aria-label={msg.constant.panel} data-testid="constant-panel" onKeyDown={onKeyDown}>
       <div className="panel-header">
         <h2>{msg.constant.panel}</h2>
-        <button type="button" className="btn icon" aria-label={msg.constant.close} onClick={onClose}>
+        <button type="button" className="btn icon" aria-label={msg.constant.close} title={msg.constant.close} onClick={onClose}>
           ×
         </button>
       </div>

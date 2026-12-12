@@ -336,7 +336,7 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
   await page.setViewportSize({ width: 820, height: 620 });
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   await button.click();
-  await expect(notice).toHaveText(/^左から4列を固定しました（画面に入りきらないので、いまは[123]列）$/);
+  await expect(notice).toHaveText(/^左から4列を固定しました（画面に入りきらないので、いま固定しているのは[123]列）$/);
   // 右端の空の列では押せない
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 4 }, focus: { row: 0, col: 4 } }));
   await expect(button).toBeDisabled();
@@ -351,7 +351,7 @@ test("固定した列が画面に入りきらないときは、入りきる列�
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await panel.getByRole("button", { name: "この列まで固定" }).click();
   // 表の幅 580px に、3列目まで（440px）と残しておく 120px は入らない
-  await expect(panel).toContainText("左から4列を固定しています（画面に入りきらないので、いまは2列）");
+  await expect(panel).toContainText("左から4列を固定しています（画面に入りきらないので、いま固定しているのは2列）");
 
   // 固定していない列を選ぶと見えるところまでスクロールし、打っている文字がそのセルの場所に見える
   await page.evaluate(() => {

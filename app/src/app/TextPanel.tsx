@@ -216,7 +216,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
         }}
       />
       <div className="text-panel-header">
-        <button type="button" className="btn icon" aria-label={msg.textPanel.close} onClick={onClose}>
+        <button type="button" className="btn icon" aria-label={msg.textPanel.close} title={msg.textPanel.close} onClick={onClose}>
           ×
         </button>
       </div>

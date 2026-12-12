@@ -130,7 +130,7 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, fo
   const header = (
     <div className="panel-header">
       <h2>{msg.columnPanel.title}</h2>
-      <button type="button" className="btn icon" aria-label={msg.columnPanel.close} data-panel-close onClick={onClose}>
+      <button type="button" className="btn icon" aria-label={msg.columnPanel.close} title={msg.columnPanel.close} data-panel-close onClick={onClose}>
         ×
       </button>
     </div>

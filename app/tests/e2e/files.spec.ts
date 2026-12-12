@@ -49,7 +49,7 @@ test("「ダウンロード」で .frogel をダウンロードすると保存�
 test("「ダウンロード」で CSV を選ぶと、開いているテーブルだけを元の値で書き出す。読み込み直すと同じ値に戻る", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await (await ribbonButton(page, "ダウンロード")).hover();
-  await expect(page.getByRole("menu", { name: "ダウンロードする形式" })).toContainText("開いているテーブル「sales-small」の値だけを、カンマ区切りで");
+  await expect(page.getByRole("menu", { name: "ダウンロードする形式" })).toContainText("開いているテーブル「sales-small」の値だけを、カンマ区切りで保存します");
   const download = await downloadAs(page, "CSV");
   expect(download.suggestedFilename()).toBe("sales-small.csv");
   await expect(page.getByTestId("notice")).toHaveText("「sales-small.csv」をダウンロードしました");

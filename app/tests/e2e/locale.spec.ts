@@ -59,7 +59,7 @@ test("?lang=fr で開くとフランス語。上の帯の右端の言語の一�
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("tab", { name: "Accueil" })).toBeVisible();
   // リボンのタブを開かなくても、上の帯にいつも見えている
-  const button = page.getByRole("banner").getByRole("button", { name: "Langue: Français" });
+  const button = page.getByRole("banner").getByRole("button", { name: "Langue : Français" });
   await expect(button).toBeVisible();
   await button.click();
   await expect(page.getByRole("menu", { name: "Langue" }).getByRole("menuitemradio")).toHaveText(["日本語", "English", "简体中文", "Français"]);

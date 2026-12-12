@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matchesQuery, type Command } from "./commands";
-import { formatShortcut, matchesShortcut, SHORTCUTS } from "./shortcuts";
+import { formatShortcut, iconButtonTip, labeledButtonTip, matchesShortcut, SHORTCUTS } from "./shortcuts";
 
 const key = (code: string, opts: { meta?: boolean; ctrl?: boolean; alt?: boolean; shift?: boolean; key?: string } = {}) => ({
   code,
@@ -112,5 +112,26 @@ describe("matchesQuery", () => {
   it("全角・半角と大文字・小文字を区別しない", () => {
     expect(matchesQuery(command, "ＩＮＳＥＲＴ")).toBe(true);
     expect(matchesQuery(command, "Insert")).toBe(true);
+  });
+});
+
+describe("ボタンの説明（マウスを当てたときに出す文）", () => {
+  const save = formatShortcut(SHORTCUTS.save);
+
+  it("名前の見えるボタン：説明があればキーは次の行に、なければキーだけ。どちらもなければ出さない", () => {
+    expect(labeledButtonTip({ note: "保存する（上書き）", shortcut: "save" })).toBe(`保存する（上書き）\n${save}`);
+    expect(labeledButtonTip({ note: "値は変わりません" })).toBe("値は変わりません");
+    expect(labeledButtonTip({ shortcut: "save" })).toBe(save);
+    expect(labeledButtonTip({})).toBeUndefined();
+  });
+
+  it("アイコンだけのボタン：名前とキーを1行目に、説明を2行目に出す。説明が名前と同じなら繰り返さない", () => {
+    expect(iconButtonTip({ name: "保存", note: "ファイルに保存", shortcut: "save" })).toBe(`保存（${save}）\nファイルに保存`);
+    expect(iconButtonTip({ name: "元に戻す：セルの編集", note: "元に戻す：セルの編集" })).toBe("元に戻す：セルの編集");
+  });
+
+  it("押せないときは理由を出し、キーは出さない", () => {
+    expect(labeledButtonTip({ reason: "使えません", note: "説明", shortcut: "save" })).toBe("使えません");
+    expect(iconButtonTip({ name: "保存", reason: "使えません", note: "説明", shortcut: "save" })).toBe("保存\n使えません");
   });
 });

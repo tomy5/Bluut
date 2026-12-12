@@ -243,7 +243,7 @@ describe("BookFiles：Safari・Firefox の保存（ダウンロード）", () =>
 
     const none = fakeUi(e.engine, { activeTableId: null });
     await new BookFiles(f.access, none.ui).download("tsv");
-    expect(none.errors).toEqual(["TSV にするテーブルがありません。左の一覧でテーブルを選んでください"]);
+    expect(none.errors).toEqual(["TSV にするテーブルがありません。左の一覧の「＋」で足してください"]);
   });
 });
 

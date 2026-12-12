@@ -89,8 +89,8 @@ export function createRibbonItems(
       icon: SaveAsIcon,
       title: FILE_SAVE ? msg.ribbon.saveAsTitle : msg.ribbon.downloadTitle,
     },
-    undo: { command: cmd("undo"), icon: UndoIcon, label: msg.ribbon.undo, title: workbook.undoLabel ? cmd("undo").label : undefined },
-    redo: { command: cmd("redo"), icon: RedoIcon, label: msg.ribbon.redo, title: workbook.redoLabel ? cmd("redo").label : undefined },
+    undo: { command: cmd("undo"), icon: UndoIcon, label: msg.ribbon.undo, iconName: cmd("undo").label, title: workbook.undoLabel ? cmd("undo").label : undefined },
+    redo: { command: cmd("redo"), icon: RedoIcon, label: msg.ribbon.redo, iconName: cmd("redo").label, title: workbook.redoLabel ? cmd("redo").label : undefined },
     paste: { command: cmd("paste"), icon: PasteIcon },
     cut: { command: cmd("cut"), icon: CutIcon },
     copy: { command: cmd("copy"), icon: CopyIcon },
@@ -123,7 +123,7 @@ export function createRibbonItems(
     addColumns: { command: cmd("addColumns"), icon: AddColumnIcon, onClick: () => void insertColumns(false, true) },
     zoomIn: { command: cmd("zoomIn"), icon: ZoomInIcon },
     zoomOut: { command: cmd("zoomOut"), icon: ZoomOutIcon },
-    zoomReset: { command: cmd("zoomReset"), icon: ZoomResetIcon, label: "100%" },
+    zoomReset: { command: cmd("zoomReset"), icon: ZoomResetIcon, label: "100%", iconName: cmd("zoomReset").label },
     hideRepeats: {
       command: cmd("hideRepeats"),
       icon: HideRepeatsIcon,
@@ -181,7 +181,7 @@ export function createRibbonItems(
     shortcutList: { command: cmd("shortcutList"), icon: KeyboardIcon, label: msg.ribbon.shortcutList },
     formulaGuide: { command: cmd("formulaGuide"), icon: FormulaGuideIcon },
     commandPalette: { command: cmd("commandPalette"), icon: SearchIcon },
-    github: { command: cmd("github"), icon: CodeIcon, label: "GitHub" },
+    github: { command: cmd("github"), icon: CodeIcon, label: "GitHub", iconName: cmd("github").label },
     reportBug: { command: cmd("reportBug"), icon: BugIcon, title: msg.ribbon.reportBugTitle },
   };
 }

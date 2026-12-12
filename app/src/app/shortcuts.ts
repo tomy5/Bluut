@@ -139,7 +139,26 @@ export function formatShortcut(s: Shortcut, mac = IS_MAC): string {
   return [target.mod ? "Ctrl" : "", target.alt ? "Alt" : "", target.shift ? "Shift" : "", key].filter(Boolean).join("+");
 }
 
-/** ボタンの説明（title）に付ける形：「保存（⌘S）」 */
+/** ボタンの名前にキーを添える形：「保存（⌘S）」。文の説明に添えるときは noteWithShortcut を使う */
 export function withShortcut(label: string, id: ShortcutId): string {
   return msg.common.withKey(label, formatShortcut(SHORTCUTS[id]));
+}
+
+/** 説明の文にキーを添える形。説明の中の括弧と重ならないよう、キーは次の行に分ける */
+export function noteWithShortcut(note: string, id?: ShortcutId): string {
+  return id ? `${note}\n${formatShortcut(SHORTCUTS[id])}` : note;
+}
+
+/** 名前の見えるボタンの説明：押せない理由だけ、説明とキー、キーだけ、のどれか。どれもなければ出さない */
+export function labeledButtonTip({ reason, note, shortcut }: { reason?: string | null | undefined; note?: string | undefined; shortcut?: ShortcutId | undefined }): string | undefined {
+  if (reason) return reason;
+  if (note !== undefined) return noteWithShortcut(note, shortcut);
+  return shortcut ? formatShortcut(SHORTCUTS[shortcut]) : undefined;
+}
+
+/** アイコンだけのボタンの説明：1行目に名前とキー、2行目に説明。押せないときは、キーを出さずに理由を出す */
+export function iconButtonTip({ name, reason, note, shortcut }: { name: string; reason?: string | null | undefined; note?: string | undefined; shortcut?: ShortcutId | undefined }): string {
+  if (reason) return `${name}\n${reason}`;
+  const first = shortcut ? withShortcut(name, shortcut) : name;
+  return note !== undefined && note !== name ? `${first}\n${note}` : first;
 }

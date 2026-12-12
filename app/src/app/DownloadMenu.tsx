@@ -50,7 +50,7 @@ export function DownloadMenu({
     setPosition({ left: box.left, top: box.bottom + 2 });
   }, [open]);
 
-  const noTable = tableName === null ? msg.download.noTable : null;
+  const noTable = tableName === null ? msg.commands.reasons.noTable : null;
   const options: Option[] = [
     {
       format: "frogel",
@@ -176,7 +176,7 @@ export function DownloadMenu({
         ref={button}
         type="button"
         className={`ribbon-button${open ? " pressed" : ""}`}
-        title={disabled ? `${disabledReason}` : title}
+        title={disabledReason ?? title}
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}

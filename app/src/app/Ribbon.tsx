@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { msg } from "../shared/i18n";
 import { ChevronDownIcon, ChevronUpIcon } from "./icons";
-import { SHORTCUTS, formatShortcut } from "./shortcuts";
+import { withShortcut } from "./shortcuts";
 
 export type RibbonTab = "file" | "home" | "actions" | "view" | "help";
 
@@ -130,7 +130,7 @@ export function Ribbon({
           className="ribbon-collapse"
           aria-label={toggleLabel}
           aria-expanded={!collapsed}
-          title={`${toggleLabel}（${formatShortcut(SHORTCUTS.toggleRibbon)}）`}
+          title={withShortcut(toggleLabel, "toggleRibbon")}
           onClick={onToggleCollapsed}
         >
           {collapsed ? <ChevronDownIcon size={16} /> : <ChevronUpIcon size={16} />}

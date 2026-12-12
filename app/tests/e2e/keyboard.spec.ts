@@ -18,9 +18,9 @@ test("ボタンにマウスを当てると、名前で分かるボタンはシ�
   // ショートカットキーのないボタンには何も出さない
   await expect(await ribbonButton(page, "行の縞")).not.toHaveAttribute("title");
   // 名前から分からないこと（保存のしかた）は説明する
-  await expect(await ribbonButton(page, "保存")).toHaveAttribute("title", isMac ? "Frogel 形式（.frogel）のファイルをダウンロード（⌘S）" : "Frogel 形式（.frogel）のファイルをダウンロード（Ctrl+S）");
-  // 使えないときは理由を出す
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", /元に戻す操作はありません/);
+  await expect(await ribbonButton(page, "保存")).toHaveAttribute("title", isMac ? "Frogel 形式（.frogel）のファイルをダウンロード\n⌘S" : "Frogel 形式（.frogel）のファイルをダウンロード\nCtrl+S");
+  // 使えないときは理由だけを出す（押しても使えないキーは出さない）
+  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", "元に戻す操作はありません");
 });
 
 test("「操作を探す」で名前を打って Enter で実行する。Esc で閉じる", async ({ page }) => {

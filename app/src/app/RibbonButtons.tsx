@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { Command } from "./commands";
-import { SHORTCUTS, formatShortcut } from "./shortcuts";
+import { iconButtonTip, labeledButtonTip } from "./shortcuts";
 import { msg } from "../shared/i18n";
 
 /**
@@ -12,6 +12,8 @@ export type RibbonItem = {
   icon: (p: { size?: number }) => ReactNode;
   /** ボタンの名前（なければ操作の名前） */
   label?: string;
+  /** アイコンだけで出すとき（クイックアクセスツールバー）の名前。label だけでは何が起きるか分からないものに書く */
+  iconName?: string;
   /** 名前から推測できない説明（押せるときにマウスを当てると出す） */
   title?: string | undefined;
   /** 押したままの状態を示すトグル */
@@ -36,19 +38,17 @@ function menuKey(e: ReactKeyboardEvent<HTMLButtonElement>, open: (x: number, y: 
  * リボンのボタン。アイコンを上に、名前を下に出す。
  * マウスを当てたときは、押せないときはその理由、押せるときは名前から推測できない説明（title）だけを出す。
  * 名前で分かるボタンには説明を付けず、ショートカットキーがあればキーだけを出す（情報を増やしすぎないように。2026-12-08 に開発者が決めた）。
+ * 押せないときは、押しても使えないキーは出さず、理由だけを出す。
  * 右クリックで、クイックアクセスツールバーに足す・外すメニューを出す（押せないボタンでも出せるよう、右クリックはリボンの欄で受け取る）
  */
 export function RibbonCommand({ id, item, onMenu }: { id: string; item: RibbonItem; onMenu: QuickAccessMenuOpener }) {
   const { command, icon, label = command.label, title, pressed } = item;
-  const key = command.shortcut ? formatShortcut(SHORTCUTS[command.shortcut]) : null;
-  const text = command.disabledReason ?? title ?? null;
-  const tooltip = text !== null ? `${text}${key ? `（${key}）` : ""}` : (key ?? undefined);
   return (
     <button
       type="button"
       className={`ribbon-button${pressed ? " pressed" : ""}`}
       data-command-id={id}
-      title={tooltip}
+      title={labeledButtonTip({ reason: command.disabledReason, note: title, shortcut: command.shortcut })}
       disabled={!!command.disabledReason}
       aria-pressed={pressed}
       onClick={() => run(item)}
@@ -139,11 +139,7 @@ export function QuickAccessBar({
     <div className="quick-access" role="toolbar" aria-label={msg.shell.quickAccess} onContextMenu={(e) => ribbonContextMenu(e, onMenu, "quick")}>
       {shown.map((id, i) => {
         const item = items[id]!;
-        const { command, icon, label = command.label, title, pressed } = item;
-        const key = command.shortcut ? formatShortcut(SHORTCUTS[command.shortcut]) : null;
-        const text = command.disabledReason ?? title ?? null;
-        // アイコンだけなので名前を出す（押せないときは理由、名前から分からない説明があれば説明も）
-        const tooltip = `${label}${text !== null ? `：${text}` : ""}${key ? `（${key}）` : ""}`;
+        const { command, icon, label = command.label, iconName = label, title, pressed } = item;
         const dropClass =
           drop?.gap === i ? " drop-before" : drop?.gap === shown.length && i === shown.length - 1 ? " drop-after" : "";
         return (
@@ -152,8 +148,9 @@ export function QuickAccessBar({
             type="button"
             className={`quick-access-button${pressed ? " pressed" : ""}${drop?.id === id ? " dragging" : ""}${dropClass}`}
             data-command-id={id}
-            aria-label={label}
-            title={tooltip}
+            aria-label={iconName}
+            // アイコンだけなので名前を出す（押せないときは理由、名前から分からない説明があれば説明も）
+            title={iconButtonTip({ name: iconName, reason: command.disabledReason, note: title, shortcut: command.shortcut })}
             disabled={!!command.disabledReason}
             aria-pressed={pressed}
             onPointerDown={(e) => startDrag(e, id)}

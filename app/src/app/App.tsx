@@ -18,7 +18,7 @@ import { GridHost } from "./GridHost";
 import { ConfirmDialog, type ConfirmRequest } from "./Modal";
 import { ContextMenu } from "./ContextMenu";
 import { CommandPalette, type Command } from "./CommandPalette";
-import { SHORTCUTS, matchesShortcut, withShortcut } from "./shortcuts";
+import { SHORTCUTS, matchesShortcut, noteWithShortcut } from "./shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./RibbonButtons";
 import { loadQuickAccess, loadRibbonCollapsed, saveRibbonCollapsed } from "./quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./BookDialogs";
@@ -660,7 +660,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (command.id !== "textPanel") return;
       } else if (target?.closest("input, select, textarea:not(.cell-editor), [contenteditable]")) return;
       if (command.disabledReason) {
-        setNotice(`${command.label}：${command.disabledReason}`);
+        setNotice(msg.app.labeled(command.label, command.disabledReason));
         return;
       }
       void (async () => {
@@ -1079,7 +1079,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               !FILE_SAVE && (
                 <DownloadMenu
                   icon={<DownloadIcon size={22} />}
-                  title={withShortcut(msg.ribbon.downloadNote, "download")}
+                  title={noteWithShortcut(msg.ribbon.downloadNote, "download")}
                   disabledReason={cmd("download").disabledReason ?? null}
                   bookName={book.named ? book.name : null}
                   tableName={activeTable?.name ?? null}

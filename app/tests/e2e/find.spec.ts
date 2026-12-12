@@ -49,6 +49,8 @@ test("大文字・小文字と全角・半角は区別しない。数値は表�
   await input.fill("1.200");
   await expect(page.getByTestId("find-count")).toHaveText("見つかりません");
   await expect(page.locator(".find-hint")).toContainText("数値は 1200");
+  // 矢印のボタンの説明は、2つのキーを1つの括弧にまとめる
+  await expect(page.getByRole("button", { name: "前を検索" })).toHaveAttribute("title", /^前を検索（Shift\+Enter・(⇧⌘G|Shift\+F3)）$/);
   await input.fill("1200");
   // 選んでいるセル（「Tokyo」の (0,2)）から先のいちばん近い (2,1)
   await expect(page.getByTestId("find-count")).toHaveText("2 / 2件");

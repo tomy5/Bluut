@@ -6,7 +6,7 @@ import type { EngineClient } from "./engineClient";
 import { indexOfCell, stepFrom } from "./findNav";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from "./icons";
 import type { ConfirmRequest } from "./Modal";
-import { IS_MAC, matchesShortcut, SHORTCUTS, withShortcut } from "./shortcuts";
+import { IS_MAC, formatShortcut, matchesShortcut, SHORTCUTS, withShortcut } from "./shortcuts";
 import { msg } from "../shared/i18n";
 
 const nf = new Intl.NumberFormat("ja-JP");
@@ -329,7 +329,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
         type="button"
         className="find-toggle-replace"
         aria-label={showReplace ? msg.find.closeReplace : msg.find.openReplace}
-        title={showReplace ? msg.find.closeReplace : withShortcut(msg.find.openReplace, "replace")}
+        title={withShortcut(showReplace ? msg.find.closeReplace : msg.find.openReplace, "replace")}
         aria-expanded={showReplace}
         onClick={() => setShowReplace((v) => !v)}
       >
@@ -344,7 +344,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
               value={query}
               placeholder={msg.find.placeholder}
               aria-label={msg.find.query}
-              title={msg.find.hint}
+              title={regex ? msg.find.regexHint : msg.find.hint}
               spellCheck={false}
               data-testid="find-input"
               onChange={(e) => {
@@ -382,7 +382,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
             type="button"
             className="find-button"
             aria-label={msg.find.previous}
-            title={withShortcut(msg.find.previousTitle, "findPrevious")}
+            title={msg.find.previousTitle(formatShortcut(SHORTCUTS.findPrevious))}
             disabled={!found || found.total === 0}
             onClick={() => step(-1)}
           >
@@ -392,7 +392,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
             type="button"
             className="find-button"
             aria-label={msg.find.next}
-            title={withShortcut(msg.find.nextTitle, "findNext")}
+            title={msg.find.nextTitle(formatShortcut(SHORTCUTS.findNext))}
             disabled={!found || found.total === 0}
             onClick={() => step(1)}
           >
@@ -452,7 +452,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
             {problem}
           </p>
         )}
-        {!problem && found && found.total === 0 && !searching && <p className="find-hint">{msg.find.hint}</p>}
+        {!problem && found && found.total === 0 && !searching && <p className="find-hint">{regex ? msg.find.regexHint : msg.find.hint}</p>}
         {table.filter && (
           <p className="find-filtered" data-testid="find-filtered">
             {msg.find.filteredOnly}

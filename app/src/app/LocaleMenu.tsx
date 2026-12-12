@@ -109,7 +109,7 @@ export function LocaleMenu({
         type="button"
         className={`locale-button${open ? " pressed" : ""}`}
         title={msg.language.title}
-        aria-label={`${msg.language.label}: ${currentName}`}
+        aria-label={msg.app.labeled(msg.language.label, currentName)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
