@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createEngine, type EngineOptions } from "./handler";
 import { importCsv, previewCsv } from "./io/csvLoader";
 import { writeXlsx } from "./file/xlsx";
 import { readXlsx } from "./file/xlsxReader";
 import { writeZip } from "./file/zip";
 import { defaultContext } from "./types/values";
+import { LOCALES, setLocale, type Locale } from "../shared/i18n";
 import {
   ENGINE_PROTOCOL_VERSION,
   nothingToSave,
@@ -750,5 +751,39 @@ describe("手元のファイルに保存する", () => {
     const r = await send({ type: "fileContent", format: "tsv" });
     expect(r).toMatchObject({ ok: false, message: expect.stringContaining("TSV のファイルに入るのはテーブル1つだけですが、今は2つあります") });
     expect(r.ok ? "" : r.message).toContain("「名前を付けて保存」");
+  });
+});
+
+describe("画面の言葉によらず、値・計算結果・並び順・日付の形が同じ", () => {
+  afterEach(() => setLocale("ja"));
+
+  /** 言葉を locale にして CSV を開き、計算列を足して並べ替え、見えている値と、書き出した CSV を返す */
+  async function valuesIn(locale: Locale) {
+    const { send } = setup();
+    await send({ type: "open" });
+    await send({ type: "setLocale", locale });
+    const text = "名前,数,金額,日,日時\nZoë,1234.5,¥1200,2026/12/6,2026/12/6 9:30\nélan,-2,¥300,2026-01-02,2026-01-02 18:05\n東京,0.25,¥50,2025/3/4,2025/3/4 0:00\napple,1000000,¥7,2026/2/28,2026/2/28 23:59\n";
+    const { result, tableId } = await importSales(send, text, "例.csv");
+    const formulas = ["[金額] * [数]", "SUM([数])", '[名前] & "/" & [日]'];
+    for (const [i, formula] of formulas.entries()) {
+      const added = await send({ type: "addColumns", tableId, at: 5 + i });
+      expect(await send({ type: "setFormula", tableId, columnId: added.columnIds[0]!, formula })).toMatchObject({ ok: true });
+    }
+    await send({ type: "sortRows", tableId, keys: [{ columnId: result.workbook.tables[0]!.columns[0]!.id, direction: "asc" }] });
+    const rows = (await send({ type: "getRows", tableId, start: 0, count: 4 })).columns;
+    const csvFile = await send({ type: "exportCsv", tableId });
+    if (!csvFile.ok) throw new Error(csvFile.message);
+    // 1行目の列名は、足した列の初めの名前（列6・Column6）が言葉で変わるので比べない
+    const file = (await csvFile.file.text()).split("\r\n").slice(1);
+    return { types: result.workbook.tables[0]!.columns.map((c) => c.type), rows, file };
+  }
+
+  it("CSV を開き、計算列を足して並べ替え、書き出しても、4つの言葉で同じになる", async () => {
+    const ja = await valuesIn("ja");
+    expect(ja.types).toEqual(["text", "number", "currency", "date", "datetime"]);
+    const apple = ja.rows[0]!.indexOf("apple");
+    expect(ja.rows.slice(3, 5).map((column) => column[apple])).toEqual(["2026-02-28", "2026-02-28 23:59"]);
+    expect(ja.rows[7]![apple]).toBe("apple/2026-02-28");
+    for (const { id } of LOCALES) expect([id, await valuesIn(id)]).toEqual([id, ja]);
   });
 });
