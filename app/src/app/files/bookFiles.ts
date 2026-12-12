@@ -72,6 +72,8 @@ export type BookFilesUi = {
   hasUnsaved(): boolean;
   /** 保存していない変更を「保存する／保存しない／キャンセル」のどれにするか聞く */
   askUnsaved(): Promise<UnsavedChoice>;
+  /** セルに入力しているところか（まだ確定していない文字がある） */
+  isEditing(): boolean;
   /** 入力中のセルや開いている窓があるか（外で変わったファイルの読み直しを、終わるまで待つ） */
   isInteracting(): boolean;
   /** 表の真ん中に進み具合を出している（ほかの読み込みなどの途中）か */
@@ -125,6 +127,8 @@ export class BookFiles {
   private savingRun: Promise<boolean> | null = null;
   /** 保存中にもう一度頼まれた保存（今の保存が終わってから1回だけ） */
   private queuedSave: Promise<boolean> | null = null;
+  /** いちばん新しい保存で、書いているあいだの変更がファイルに入らずに残ったか */
+  private changedWhileSaving = false;
   /** 外で変わっていないか確かめているところか（重ねて確かめない） */
   private checkingOutside = false;
   /** 保存していない変更があって読み直さなかった、外の変更の時刻（同じ変更で何度も知らせない） */
@@ -350,14 +354,18 @@ export class BookFiles {
 
   /**
    * 保存していない変更があれば「保存する／保存しない／キャンセル」を聞く（ファイルを開く前・読み込み直す前）。
-   * 続けてよければ true（保存できなかったときやキャンセルなら false）
+   * 続けてよければ true（キャンセル・保存できなかったとき・保存しているあいだの変更が残っているときは false）
    */
   confirmDiscard = async (): Promise<boolean> => {
     if (!this.ui.hasUnsaved()) return true;
     const choice = await this.ui.askUnsaved();
     if (choice === "cancel") return false;
     if (choice === "discard") return true;
-    return this.save();
+    if (!(await this.save())) return false;
+    // 保存しているあいだの変更は、ファイルに入っていない。続けると消えるので、やめて知らせる
+    if (!this.changedWhileSaving && !this.ui.isEditing()) return true;
+    this.ui.error(msg.app.changedWhileSaving);
+    return false;
   };
 
   // ---- 保存 ----
@@ -484,6 +492,7 @@ export class BookFiles {
       }
       this.access.download(r.file, r.fileName);
       const done = await engine.request({ type: "fileSaved", revision: r.revision, name: this.ui.book().name });
+      this.changedWhileSaving = !done.saved;
       this.ui.setBook(done.book);
       this.update({ downloaded: true });
       this.ui.notice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed));
@@ -569,6 +578,7 @@ export class BookFiles {
         }
         const lastModified = await access.write(handle, r.file);
         const done = await engine.request({ type: "fileSaved", revision: r.revision, name: baseName(handle.name) });
+        this.changedWhileSaving = !done.saved;
         this.ui.setBook(done.book);
         // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
         this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });

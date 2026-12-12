@@ -36,7 +36,7 @@ import { countStale } from "./query/filter";
 import { inferType } from "./types/infer";
 import { FormulaError, columnShapeOf, todayDays, typeName } from "./formula/compile";
 import { closeParens, formulasOf, referencedConstants, referencedNames, renameColumnInFormula, renameConstantInFormula, renameTableInFormula, rewriteFormulas, type FormulaKey } from "./formula/parse";
-import { checkFormula, checkSummaryFormula, dependentsOf, foreignUsersOf, recalcBook, tableUsersOf } from "./formula/recalc";
+import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, tableUsersOf } from "./formula/recalc";
 import { editText, formatValue, parseInput, type CellRaw, type ParseContext } from "./types/values";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
@@ -162,6 +162,12 @@ export type Blanks = {
   inTables: { table: Table; rows: number[]; columns: TableColumn[] }[];
 };
 
+/**
+ * 中身が同じかを見分ける印。mark は中身を変えた操作の番号（History.contentMark）、
+ * readOnly は読み取り専用のテーブル（切り替えは元に戻すに入らないが、保存していない変更には数える）
+ */
+export type ContentStamp = { readonly mark: number; readonly readOnly: string };
+
 function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
 }
@@ -175,8 +181,8 @@ export class Workbook {
   readonly history = new History();
   /** 変更があったときに呼ぶ（保存していない変更があるかを知らせるのに使う） */
   onChange: (() => void) | null = null;
-  /** 保存したときの、中身を変えた操作の印（History.contentMark） */
-  private savedMark = 0;
+  /** 保存したときの中身の印 */
+  private saved: ContentStamp = { mark: 0, readOnly: "" };
 
   constructor(private readonly context: () => ParseContext) {}
 
@@ -200,8 +206,6 @@ export class Workbook {
 
   /** 履歴の操作が中身を変えたテーブル */
   private readonly commandTables = new WeakMap<Command, Table>();
-  /** 保存したときに読み取り専用だったテーブル（読み取り専用の切り替えも、保存していない変更に数える） */
-  private savedReadOnly = "";
 
   table(id: string): Table {
     const t = this.tables.find((x) => x.id === id);
@@ -220,10 +224,14 @@ export class Workbook {
   }
 
 
-  /** 今の状態を「保存したとき」とする */
-  markSaved(): void {
-    this.savedMark = this.history.contentMark();
-    this.savedReadOnly = this.readOnlyKey();
+  /** 今の中身の印。ファイルに書く中身を作ったときに取っておき、書けたら markSaved に渡す */
+  contentStamp(): ContentStamp {
+    return { mark: this.history.contentMark(), readOnly: this.readOnlyKey() };
+  }
+
+  /** stamp を取ったときの中身を「保存したとき」とする（省けば今の中身） */
+  markSaved(stamp: ContentStamp = this.contentStamp()): void {
+    this.saved = stamp;
   }
 
   /**
@@ -231,7 +239,8 @@ export class Workbook {
    * 元に戻すで保存したときの状態まで戻れば、変わっていないことになる
    */
   contentChanged(): boolean {
-    return this.history.contentMark() !== this.savedMark || this.readOnlyKey() !== this.savedReadOnly;
+    const now = this.contentStamp();
+    return now.mark !== this.saved.mark || now.readOnly !== this.saved.readOnly;
   }
 
   // ---- 空のテーブル・行・列 ----
@@ -256,22 +265,43 @@ export class Workbook {
     return this.constants.length === 0 && this.tables.every((t) => this.isBlankTable(t));
   }
 
+  /** 数式に関わる列：計算列・集計の式が使っている列と、集計の式を持つ列。空でも .frogel に残す（除くと、開き直したときに式が壊れる・消える） */
+  private formulaColumns(): Set<TableColumn> {
+    const out = columnsUsedByFormulas(this.tables);
+    for (const table of this.tables) for (const c of table.columns) if (c.meta.summaryFormula !== undefined) out.add(c);
+    return out;
+  }
+
+  /** どの形式のファイルにも入らない列だけか（足す・消す・移すだけなら、中身を変えた操作に数えない） */
+  private neverInFile(table: Table, columns: readonly TableColumn[]): boolean {
+    if (!columns.every((c) => this.isBlankColumn(table, c))) return false;
+    const kept = this.formulaColumns();
+    return !columns.some((c) => kept.has(c));
+  }
+
+  /** どの形式のファイルにも入らないテーブルか */
+  private tableNeverInFile(table: Table): boolean {
+    return this.isBlankTable(table) && this.neverInFile(table, table.columns);
+  }
+
   /**
    * ファイルに入れない、空のテーブル・行・列を探す。ブックのすべてが空なら、何も除かない（保存しないので）。
-   * 残すテーブルの列がすべて空なら、左端の1列は残す（列のないテーブルは作れないので）
+   * 残すテーブルの列がすべて空なら、左端の1列は残す（列のないテーブルは作れないので）。
+   * keepFormulaColumns：数式に関わる空の列を残す（formulaColumns）。数式も書く .frogel だけで使う
    */
-  findBlanks(): Blanks {
+  findBlanks(keepFormulaColumns = false): Blanks {
     if (this.isBlank()) return { tables: [], inTables: [] };
+    const kept = keepFormulaColumns ? this.formulaColumns() : new Set<TableColumn>();
     const tables: Table[] = [];
     const inTables: Blanks["inTables"] = [];
     for (const table of this.tables) {
-      if (this.isBlankTable(table)) {
+      if (this.isBlankTable(table) && !table.columns.some((c) => kept.has(c))) {
         tables.push(table);
         continue;
       }
       const rows: number[] = [];
       for (let r = 0; r < table.rowCount; r++) if (this.isBlankRow(table, r)) rows.push(r);
-      let columns = table.columns.filter((c) => this.isBlankColumn(table, c));
+      let columns = table.columns.filter((c) => this.isBlankColumn(table, c) && !kept.has(c));
       if (columns.length === table.columns.length) columns = columns.slice(1);
       if (rows.length > 0 || columns.length > 0) inTables.push({ table, rows, columns });
     }
@@ -280,10 +310,10 @@ export class Workbook {
 
   /**
    * ファイルに書き出すためのテーブル：空のテーブル・行・列を除いたもの（ブックの中身は変えない）。
-   * 値の列はもとのテーブルのものをそのまま使い、行の並びだけを作り直す
+   * 値の列はもとのテーブルのものをそのまま使い、行の並びだけを作り直す。keepFormulaColumns は findBlanks と同じ
    */
-  tablesWithoutBlanks(): Table[] {
-    const { tables, inTables } = this.findBlanks();
+  tablesWithoutBlanks(keepFormulaColumns = false): Table[] {
+    const { tables, inTables } = this.findBlanks(keepFormulaColumns);
     const dropped = new Set(tables);
     return this.tables
       .filter((t) => !dropped.has(t))
@@ -374,7 +404,7 @@ export class Workbook {
       this.tables = this.tables.filter((t) => t !== table);
     };
     add();
-    this.commit({ label, undo: remove, redo: add, neutral: this.isBlankTable(table) });
+    this.commit({ label, undo: remove, redo: add, neutral: this.tableNeverInFile(table) });
   }
 
   /** 新しいテーブルの名前（ほかと重ならない「テーブルN」） */
@@ -479,7 +509,7 @@ export class Workbook {
       this.tables = this.tables.filter((t) => t !== copy);
     };
     add();
-    this.commit({ label: msg.history.copyTable, undo: remove, redo: add, neutral: this.isBlankTable(copy) });
+    this.commit({ label: msg.history.copyTable, undo: remove, redo: add, neutral: this.tableNeverInFile(copy) });
     return copy.id;
   }
 
@@ -496,7 +526,7 @@ export class Workbook {
     apply(to);
     this.commit({
       label: msg.history.moveTable,
-      neutral: this.isBlankTable(table),
+      neutral: this.tableNeverInFile(table),
       undo: () => apply(from),
       redo: () => apply(to),
     });
@@ -550,7 +580,7 @@ export class Workbook {
         throw new EditError(msg.workbook.tableInUse(table.name, users.length, names, users.length > 3));
       }
     }
-    const neutral = doomed.every((t) => this.isBlankTable(t));
+    const neutral = doomed.every((t) => this.tableNeverInFile(t));
     // 並びの上から順に消し、戻すときは逆の順に元の位置へ入れる
     doomed.sort((a, b) => this.tables.indexOf(a) - this.tables.indexOf(b));
     const steps = doomed.map((t) => this.removeTableStep(t));
@@ -1149,7 +1179,7 @@ export class Workbook {
         );
       }
     }
-    const neutral = targets.every((t) => this.isBlankColumn(table, t.column));
+    const neutral = this.neverInFile(table, targets.map((t) => t.column));
     this.commit({
       label: msg.history.deleteColumns(targets.length, targets.length.toLocaleString("ja-JP")),
       neutral,
@@ -1194,7 +1224,7 @@ export class Workbook {
       table.columns.splice(at, 0, ...moved);
     };
     apply(start, to);
-    const neutral = table.columns.slice(to, to + count).every((c) => this.isBlankColumn(table, c));
+    const neutral = this.neverInFile(table, table.columns.slice(to, to + count));
     this.commit({
       label: msg.history.moveColumns(count, count.toLocaleString("ja-JP")),
       neutral,

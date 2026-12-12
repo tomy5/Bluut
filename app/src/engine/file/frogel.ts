@@ -17,7 +17,6 @@ import {
   upgradeFormat,
   DEFAULT_FORMAT,
   MAX_CHOICES,
-  MAX_COLUMNS,
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
   SUMMARY_KINDS,
@@ -78,7 +77,6 @@ export class FileFormatError extends Error {}
 
 const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
-const MAX_TABLES = 1000;
 
 const path = (t: string, c: string, ext: string) => `columns/${t}/${c}.${ext}`;
 
@@ -178,6 +176,9 @@ function frogelEntries(wb: FrogelSource): { name: string; data: Uint8Array }[] {
 }
 
 // ---- 読み込み ----
+//
+// 式の長さと、テーブル・列・定数の数には、読むときだけの上限を置かない。
+// ここで断ると、保存できたファイルを開けなくなるため（1,000列までの上限は、アプリの中で列を足すときだけ。CSV・Excel からはそれより多い列も入る）
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isInt = (v: unknown, min: number, max: number): v is number =>
@@ -251,7 +252,7 @@ function checkColumn(raw: unknown, tableName: string, index: number): FileColumn
   const type = raw.type as ColumnMeta["type"];
   const storage = storageFor(type);
   const encoding = raw.encoding as ColumnEncoding;
-  if (raw.formula !== undefined && (typeof raw.formula !== "string" || raw.formula.trim() === "" || raw.formula.length > 10_000)) {
+  if (raw.formula !== undefined && (typeof raw.formula !== "string" || raw.formula.trim() === "")) {
     throw new FileFormatError(msg.frogel.invalid(named, msg.frogel.field_formula));
   }
   const encodingOk =
@@ -267,7 +268,7 @@ function checkColumn(raw: unknown, tableName: string, index: number): FileColumn
   if (raw.summary !== undefined && !SUMMARY_KINDS.includes(raw.summary as SummaryKind)) throw new FileFormatError(msg.frogel.invalid(named, msg.frogel.field_summary));
   if (
     raw.summaryFormula !== undefined &&
-    (typeof raw.summaryFormula !== "string" || raw.summaryFormula.trim() === "" || raw.summaryFormula.length > 10_000 || raw.summary !== undefined)
+    (typeof raw.summaryFormula !== "string" || raw.summaryFormula.trim() === "" || raw.summary !== undefined)
   ) {
     throw new FileFormatError(msg.frogel.invalid(named, msg.frogel.field_summaryFormula));
   }
@@ -296,7 +297,7 @@ function checkManifest(raw: unknown): FileManifest {
   }
   if (raw.version !== FILE_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
   if (raw.byteOrder !== "little") throw new FileFormatError(msg.frogel.badByteOrder);
-  if (!Array.isArray(raw.tables) || raw.tables.length > MAX_TABLES) throw new FileFormatError(msg.frogel.badTableList);
+  if (!Array.isArray(raw.tables)) throw new FileFormatError(msg.frogel.badTableList);
   const tableIds = new Set<string>();
   const tableNames = new Set<string>();
   const tables = raw.tables.map((t, i): FileTable => {
@@ -309,8 +310,8 @@ function checkManifest(raw: unknown): FileManifest {
     }
     const name = t.name;
     if (!isInt(t.rowCount, 0, 0xffffffff)) throw new FileFormatError(msg.frogel.invalid(msg.frogel.tableNamed(name), msg.frogel.field_rowCount));
-    if (!Array.isArray(t.columns) || t.columns.length === 0 || t.columns.length > MAX_COLUMNS) {
-      throw new FileFormatError(msg.frogel.tableColumnCount(name, MAX_COLUMNS));
+    if (!Array.isArray(t.columns) || t.columns.length === 0) {
+      throw new FileFormatError(msg.frogel.noColumns(name));
     }
     const columns = t.columns.map((c, j) => checkColumn(c, name, j));
     const ids = new Set(columns.map((c) => c.id));
@@ -336,7 +337,7 @@ function checkManifest(raw: unknown): FileManifest {
 }
 
 function checkConstants(raw: unknown): FileConstant[] {
-  if (!Array.isArray(raw) || raw.length > MAX_COLUMNS) throw new FileFormatError(msg.frogel.badConstantList);
+  if (!Array.isArray(raw)) throw new FileFormatError(msg.frogel.badConstantList);
   const ids = new Set<string>();
   const names = new Set<string>();
   return raw.map((c, i): FileConstant => {

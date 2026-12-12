@@ -577,6 +577,7 @@ export default {
     opened: (file: string) => `« ${file} » ouvert`,
     reloading: (file: string) => `Rechargement de « ${file} »…`,
     reloadedOutside: (file: string) => `« ${file} » a été modifié ailleurs ; il a été rechargé`,
+    changedWhileSaving: "Les modifications faites pendant l’enregistrement ne sont pas encore enregistrées. Enregistrez à nouveau, puis réessayez",
     changedOutsideUnsaved: (file: string) =>
       `« ${file} » a été modifié ailleurs, mais il n’a pas été rechargé car vous avez des modifications non enregistrées. Enregistrer maintenant effacera les modifications faites ailleurs. Pour les voir, rouvrez le fichier sans enregistrer vos modifications`,
     engineNotStarted: "Le moteur de calcul n’a pas encore démarré",
@@ -927,7 +928,7 @@ export default {
     constantNamed: (name: string) => `constante « ${name} »`,
     cantSaveEndian: "Enregistrement impossible : cet environnement utilise un autre ordre des octets",
     cantOpenEndian: "Ouverture impossible : cet environnement utilise un autre ordre des octets",
-    tableColumnCount: (table: string, max: number) => `tableau « ${table} » : le nombre de colonnes n’est pas compris entre 1 et ${max}`,
+    noColumns: (table: string) => `tableau « ${table} » : aucune colonne`,
     duplicateColumnId: (table: string) => `le tableau « ${table} » contient des colonnes de même ID`,
     duplicateColumnName: (table: string) => `le tableau « ${table} » contient des colonnes de même nom`,
     notFrogel: "Ce n’est pas un fichier Frogel",

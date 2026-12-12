@@ -350,6 +350,31 @@ test("裏で保存しているあいだは、ほかのファイルを開かず�
   await expect(status(page)).toHaveAttribute("data-status", "saved", { timeout: 5000 });
 });
 
+test("読み込み直す前に「保存する」を選び、保存しているあいだに値を変えたら、読み込み直さずに知らせる。もう一度保存すれば読み込み直す", async ({ page }) => {
+  await typeFirstCell(page, "1");
+  await setFs(page, { nextSave: "裏.frogel", closeDelay: 1500 });
+  // ページの印。読み込み直すと消える
+  await page.evaluate(() => ((window as unknown as { __before?: boolean }).__before = true));
+  await page.keyboard.press("ControlOrMeta+r");
+  await page.getByRole("dialog").getByRole("button", { name: "保存する" }).click();
+  await expect(status(page)).toHaveText("保存中…");
+  const editor = page.getByTestId("cell-editor");
+  await editor.focus();
+  await page.keyboard.type("2");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("error")).toContainText("保存しているあいだに加えた変更は、まだ保存していません", { timeout: 5000 });
+  expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBe(true);
+  expect(await cellText(page, 0, 0)).toBe("2");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+
+  await setFs(page, { closeDelay: 0 });
+  await page.keyboard.press("ControlOrMeta+r");
+  const reloaded = page.waitForEvent("load");
+  await page.getByRole("dialog").getByRole("button", { name: "保存する" }).click();
+  await reloaded;
+  expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBeUndefined();
+});
+
 test("確定を待たずに ⌘S を押しても、確定し終えてから保存する（「型に合わない」とは出さない）", async ({ page }) => {
   await setFs(page, { nextSave: "速い.frogel" });
   const editor = page.getByTestId("cell-editor");

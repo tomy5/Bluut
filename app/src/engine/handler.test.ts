@@ -675,6 +675,70 @@ describe("手元のファイルに保存する", () => {
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "unsaved" });
   });
 
+  it("書いているあいだに元に戻したら、前に保存した中身に戻っても未保存にする。ファイルと同じ中身に戻れば保存済み", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    const status = () => events.at(-1);
+    const tableId = (await send({ type: "open" })).activeTableId!;
+    const input = (value: string) => send({ type: "setCell", tableId, row: 0, columnId: "c1", input: value });
+    const content = async () => {
+      const r = await send({ type: "fileContent", format: "frogel" });
+      if (!r.ok) throw new Error(r.message);
+      return r;
+    };
+    await input("42");
+    const first = await content();
+    expect(await send({ type: "fileSaved", revision: first.revision, name: "Book" })).toMatchObject({ saved: true });
+
+    await input("43");
+    const second = await content();
+    await send({ type: "undo" });
+    // まだ書けていないので、比べる元は前に保存した 42
+    expect(status()).toEqual({ type: "saveStatus", status: "saved" });
+    expect(await send({ type: "fileSaved", revision: second.revision, name: "Book" })).toMatchObject({ saved: false });
+    expect(status()).toEqual({ type: "saveStatus", status: "unsaved" });
+    await send({ type: "redo" });
+    expect(status()).toEqual({ type: "saveStatus", status: "saved" });
+  });
+
+  it("書いているあいだに変えて元に戻したら、ファイルと同じ中身なので保存済みにする", async () => {
+    const { send } = setup();
+    const tableId = (await send({ type: "open" })).activeTableId!;
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "42" });
+    const file = await send({ type: "fileContent", format: "frogel" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "43" });
+    await send({ type: "undo" });
+    expect(await send({ type: "fileSaved", revision: file.revision, name: "Book" })).toMatchObject({ saved: true });
+  });
+
+  it("書けなかったとき（fileSaved が来ない）は、前に保存した中身と比べ続ける", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    const tableId = (await send({ type: "open" })).activeTableId!;
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "42" });
+    const file = await send({ type: "fileContent", format: "frogel" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "fileSaved", revision: file.revision, name: "Book" });
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "43" });
+    await send({ type: "fileContent", format: "frogel" });
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "unsaved" });
+    await send({ type: "undo" });
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
+  });
+
+  it("1,000列を超える CSV も、.frogel に保存して開き直せる", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const numbers = Array.from({ length: 1001 }, (_, i) => i + 1);
+    await importSales(send, `${numbers.map((n) => `項目${n}`).join(",")}\n${numbers.join(",")}\n`);
+    const file = await send({ type: "fileContent", format: "frogel" });
+    if (!file.ok) throw new Error(file.message);
+    const back = await send({ type: "openFile", file: file.file, fileName: "横長.frogel" });
+    if (!back.ok) throw new Error(back.message);
+    expect(back.workbook.tables[0]!.columns).toHaveLength(1001);
+  });
+
   it("CSV・TSV にはテーブル1つだけ。空のブックは書かない", async () => {
     const { send } = setup();
     const opened = await send({ type: "open" });

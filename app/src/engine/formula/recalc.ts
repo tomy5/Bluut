@@ -10,7 +10,7 @@ import { createColumn, type Column } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import type { CellRaw } from "../types/values";
 import { RowError, columnShapeOf, compileFormula, tableRefKey, type AggregateRows, type Compiled, type FormulaColumn, type FormulaEnv, type FormulaTable } from "./compile";
-import { FormulaError, columnRefText, referencedColumns, referencedNames } from "./parse";
+import { FormulaError, columnRefText, formulasOf, referencedColumns, referencedNames } from "./parse";
 import { msg } from "../../shared/i18n";
 
 /** 計算列の行ごとのエラー。at[スロット] は messages の番号 + 1（0 はエラーなし） */
@@ -104,15 +104,31 @@ function bookRefs(tables: readonly Table[]): Map<string, { table: Table; column:
   return out;
 }
 
-/** 数式が使っている列（ブックの中の列を表す文字。読めなければ空） */
-function refsOfFormula(tables: readonly Table[], table: Table, source: string): Set<string> {
-  const keys = new Set<string>();
+/** 数式が使っている列（ブックの中で見つかったものだけ。読めなければ空） */
+function columnsOfFormula(tables: readonly Table[], table: Table, source: string): { table: Table; column: TableColumn }[] {
+  const out: { table: Table; column: TableColumn }[] = [];
   for (const ref of referencedColumns(source)) {
     const t = ref.table === undefined ? table : (tables.find((x) => x.name === ref.table) ?? (table.name === ref.table ? table : null));
     const c = t?.columns.find((x) => x.meta.name === ref.name);
-    if (t && c) keys.add(keyOf(t, c));
+    if (t && c) out.push({ table: t, column: c });
   }
-  return keys;
+  return out;
+}
+
+/** 数式が使っている列（ブックの中の列を表す文字。読めなければ空） */
+function refsOfFormula(tables: readonly Table[], table: Table, source: string): Set<string> {
+  return new Set(columnsOfFormula(tables, table, source).map((r) => keyOf(r.table, r.column)));
+}
+
+/** ブックの数式（計算列の数式と、集計行の集計の式）のどれかが使っている列 */
+export function columnsUsedByFormulas(tables: readonly Table[]): Set<TableColumn> {
+  const used = new Set<TableColumn>();
+  for (const table of tables) {
+    for (const { meta } of table.columns) {
+      for (const { source } of formulasOf(meta)) for (const r of columnsOfFormula(tables, table, source)) used.add(r.column);
+    }
+  }
+  return used;
 }
 
 /** ブックの中の列 key を（計算列を通して）使っている計算列（ブックの中の列を表す文字） */

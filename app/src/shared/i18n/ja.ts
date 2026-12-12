@@ -599,6 +599,7 @@ export const ja = {
     opened: (file: string) => `「${file}」を開きました`,
     reloading: (file: string) => `「${file}」を読み直しています…`,
     reloadedOutside: (file: string) => `「${file}」がほかで書き換えられたので、読み直しました`,
+    changedWhileSaving: "保存しているあいだに加えた変更は、まだ保存していません。もう一度保存してから、やり直してください",
     changedOutsideUnsaved: (file: string) =>
       `「${file}」がほかで書き換えられましたが、保存していない変更があるので読み直していません。このまま保存すると、ほかでの変更は消えます。ほかでの変更を見るには、今の変更を保存せずに開き直してください`,
     engineNotStarted: "計算エンジンがまだ起動していません",
@@ -955,7 +956,7 @@ export const ja = {
     constantNamed: (name: string) => `定数「${name}」`,
     cantSaveEndian: "この環境はバイトの並びが違うため、ファイルに保存できません",
     cantOpenEndian: "この環境はバイトの並びが違うため、ファイルを開けません",
-    tableColumnCount: (table: string, max: number) => `テーブル「${table}」の列の数が、1〜${max}列の範囲にありません`,
+    noColumns: (table: string) => `テーブル「${table}」に列がありません`,
     duplicateColumnId: (table: string) => `テーブル「${table}」に同じ ID の列があります`,
     duplicateColumnName: (table: string) => `テーブル「${table}」に同じ名前の列があります`,
     notFrogel: "Frogel のファイルではありません",

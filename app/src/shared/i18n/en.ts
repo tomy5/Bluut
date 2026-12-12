@@ -577,6 +577,7 @@ export default {
     opened: (file: string) => `Opened “${file}”`,
     reloading: (file: string) => `Reloading “${file}”…`,
     reloadedOutside: (file: string) => `“${file}” was changed elsewhere, so it has been reloaded`,
+    changedWhileSaving: "Changes made while saving haven’t been saved yet. Save again, then try again",
     changedOutsideUnsaved: (file: string) =>
       `“${file}” was changed elsewhere, but it was not reloaded because you have unsaved changes. Saving now will discard the changes made elsewhere. To see them, reopen the file without saving your changes`,
     engineNotStarted: "The calculation engine hasn’t started yet",
@@ -927,7 +928,7 @@ export default {
     constantNamed: (name: string) => `constant “${name}”`,
     cantSaveEndian: "Files can’t be saved because this environment uses a different byte order",
     cantOpenEndian: "Files can’t be opened because this environment uses a different byte order",
-    tableColumnCount: (table: string, max: number) => `table “${table}”: the number of columns isn’t between 1 and ${max}`,
+    noColumns: (table: string) => `table “${table}” has no columns`,
     duplicateColumnId: (table: string) => `table “${table}” has columns with the same ID`,
     duplicateColumnName: (table: string) => `table “${table}” has columns with the same name`,
     notFrogel: "It isn’t a Frogel file",

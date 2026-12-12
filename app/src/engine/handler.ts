@@ -37,7 +37,7 @@ import { defaultContext, fileContext } from "./types/values";
 import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";
 import { compileSearch } from "./search/matcher";
 import { LocalRunner } from "./search/runner";
-import { EditError, Workbook } from "./workbook";
+import { EditError, Workbook, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
 import type { ColumnFilter, FilterCondition } from "../shared/protocol";
 import { msg } from "../shared/i18n";
@@ -92,6 +92,8 @@ export function createEngine(options: EngineOptions = {}) {
   let unsaved = false;
   /** 中身が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
   let revision = 0;
+  /** いちばん新しく作った、手元のファイルに書く中身（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの中身とする */
+  let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
 
   /** 型に合わない入力などを、エラーではなく結果として返す操作 */
@@ -339,7 +341,7 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(), constants: wb.constants }, { onProgress });
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -351,7 +353,10 @@ export function createEngine(options: EngineOptions = {}) {
   async function fileContent(format: FileFormat, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
     const at = revision;
-    const tables = wb.tablesWithoutBlanks();
+    // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの中身と同じ
+    lastContent = { revision: at, wb, stamp: wb.contentStamp() };
+    // 数式も書くのは .frogel だけなので、数式が使う空の列を残すのも .frogel だけ
+    const tables = wb.tablesWithoutBlanks(format === "frogel");
     const fileName = `${safeFileName(bookName)}.${format}`;
     try {
       if (format === "csv" || format === "tsv") {
@@ -375,17 +380,18 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 手元のファイルに書けた。書いているあいだに中身が変わっていなければ「保存済み」にする */
+  /**
+   * 手元のファイルに書けた。今の中身が、書いた中身（fileContent のとき）と同じなら「保存済み」にする。
+   * 書いているあいだに変わっていても、比べる元は書いた中身に替える（前に保存した中身のままだと、元に戻したときにファイルと違うのに「保存済み」になる）
+   */
   function fileSaved(at: number, name: string): EngineResult {
     bookName = name.trim().slice(0, MAX_BOOK_NAME) || bookName;
     bookNamed = true;
-    const saved = at === revision;
-    if (saved) {
-      wb.markSaved();
-      unsaved = false;
-      notify({ type: "saveStatus", status: "saved" });
-    }
-    return { ok: true, book: bookInfo(), saved };
+    if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
+    wb.markSaved(lastContent.stamp);
+    unsaved = wb.contentChanged();
+    notify({ type: "saveStatus", status: unsaved ? "unsaved" : "saved" });
+    return { ok: true, book: bookInfo(), saved: !unsaved };
   }
 
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける（空なら今の名前のまま） */

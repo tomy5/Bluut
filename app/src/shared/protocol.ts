@@ -356,7 +356,7 @@ export type EngineRequestBody =
    * 画面側がファイルに書けたら、返した revision を付けて fileSaved を送る
    */
   | { type: "fileContent"; format: FileFormat }
-  /** 手元のファイルに保存できた。revision のあと中身が変わっていなければ「保存済み」にし、ブックの名前を name にする（以後はファイルのブック） */
+  /** 手元のファイルに保存できた。revision のときの中身を「保存したとき」とし、ブックの名前を name にする（以後はファイルのブック） */
   | { type: "fileSaved"; revision: number; name: string }
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける */
   | { type: "setBookName"; name: string }
@@ -478,6 +478,7 @@ export type EngineResultMap = {
   /** renamed：Excel 形式のときの、Excel の決まりに合わせて変えた名前 */
   /** fileName：ダウンロードするときのファイル名（ブックの名前から作る） */
   fileContent: { ok: true; file: Blob; fileName: string; revision: number; renamed: RenamedName[] } | { ok: false; message: string };
+  /** saved：今の中身が、ファイルに書いた中身と同じか（書いているあいだの変更が残っていれば false） */
   fileSaved: { ok: true; book: BookInfo; saved: boolean };
   setBookName: { book: BookInfo };
   exportCsv: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };

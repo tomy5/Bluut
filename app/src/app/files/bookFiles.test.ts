@@ -16,6 +16,8 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
   let revision = 0;
   /** fileContent を待たせる（保存中にもう一度頼まれたときを試す） */
   let hold: Promise<void> | null = null;
+  /** 保存しているあいだに中身が変わったことにする */
+  let changed = false;
   const engine: BookEngine = {
     request: (async (body: EngineRequestBody) => {
       requests.push(body);
@@ -25,7 +27,7 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
           return { ok: true, file: new Blob(["x"]), fileName: `${book.name}.${body.format}`, revision: ++revision, renamed: [] };
         case "fileSaved":
           book = { name: body.name, named: true };
-          return { ok: true, book, saved: true };
+          return { ok: true, book, saved: !changed };
         case "setBookName":
           book = { name: body.name, named: true };
           return { book };
@@ -51,6 +53,7 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
     engine,
     requests,
     types: () => requests.map((r) => r.type),
+    changeWhileSaving: (on: boolean) => (changed = on),
     holdContent(): () => void {
       let release!: () => void;
       hold = new Promise((r) => (release = r));
@@ -73,6 +76,7 @@ type Answers = {
   truncate?: boolean;
   busy?: boolean;
   interacting?: boolean;
+  editing?: boolean;
 };
 
 /** 偽物の画面。出したもの（確かめ・知らせ・誤り）を覚え、聞かれたら answers の順に答える */
@@ -117,6 +121,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
       return answers.unsavedChoice ?? "cancel";
     },
     isBusy: () => answers.busy ?? false,
+    isEditing: () => answers.editing ?? false,
     isInteracting: () => answers.interacting ?? false,
     setBusy: () => {},
     setSwitching: (on) => switching.push(on),
@@ -428,6 +433,32 @@ describe("BookFiles：開く", () => {
     expect(u.errors[0]).toContain("「メモ.docx」は開けません");
     expect(u.errors[1]).not.toBe(u.errors[0]);
     expect(e.requests).toEqual([]);
+  });
+
+  it("「保存する」を選んでも、保存しているあいだの変更が残っていれば続けない。残っていなければ続ける", async () => {
+    const e = fakeEngine();
+    const answers: Answers = { unsaved: true, unsavedChoice: "save" };
+    const u = fakeUi(e.engine, answers);
+    const f = fakeLocal();
+    const files = new BookFiles(f.access, u.ui);
+    files.bookOpened(opened("見積.frogel", "frogel", { lastModified: null }));
+    e.changeWhileSaving(true);
+    expect(await files.confirmDiscard()).toBe(false);
+    expect(f.written).toEqual(["見積.frogel"]);
+    expect(u.errors).toEqual([msg.app.changedWhileSaving]);
+    // ほかのファイルを開くときも同じ
+    await files.open({ file: file("売上.csv"), handle: null });
+    expect(u.shown).toEqual([]);
+    expect(u.switching).toEqual([true, false]);
+
+    // 保存が終わったときに、まだ確定していない入力があるときも続けない
+    e.changeWhileSaving(false);
+    answers.editing = true;
+    expect(await files.confirmDiscard()).toBe(false);
+
+    answers.editing = false;
+    expect(await files.confirmDiscard()).toBe(true);
+    expect(u.errors).toHaveLength(3);
   });
 
   it("保存していない変更があれば聞く。キャンセルなら開かない。保存中は開かない", async () => {

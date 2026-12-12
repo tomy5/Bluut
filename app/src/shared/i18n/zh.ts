@@ -577,6 +577,7 @@ export default {
     opened: (file: string) => `已打开“${file}”`,
     reloading: (file: string) => `正在重新读取“${file}”…`,
     reloadedOutside: (file: string) => `“${file}”已在别处被修改，已重新读取`,
+    changedWhileSaving: "保存过程中所做的更改尚未保存。请再次保存后重试",
     changedOutsideUnsaved: (file: string) =>
       `“${file}”已在别处被修改，但由于有未保存的更改，没有重新读取。现在保存会丢失别处的修改。要查看这些修改，请不保存当前更改并重新打开`,
     engineNotStarted: "计算引擎尚未启动",
@@ -927,7 +928,7 @@ export default {
     constantNamed: (name: string) => `常量“${name}”`,
     cantSaveEndian: "此环境的字节顺序不同，无法保存文件",
     cantOpenEndian: "此环境的字节顺序不同，无法打开文件",
-    tableColumnCount: (table: string, max: number) => `表“${table}”的列数不在 1～${max} 列的范围内`,
+    noColumns: (table: string) => `表“${table}”中没有列`,
     duplicateColumnId: (table: string) => `表“${table}”中有 ID 相同的列`,
     duplicateColumnName: (table: string) => `表“${table}”中有名称相同的列`,
     notFrogel: "不是 Frogel 文件",

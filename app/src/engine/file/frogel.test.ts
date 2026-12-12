@@ -1,5 +1,7 @@
 import type { TableInfo } from "../../shared/protocol";
 import { describe, expect, it } from "vitest";
+import { makeConstant } from "../store/constant";
+import { Table } from "../store/table";
 import { defaultContext } from "../types/values";
 import { Workbook } from "../workbook";
 import { FileFormatError, readFrogelInto, writeFrogel, writeFrogelSync } from "./frogel";
@@ -36,6 +38,52 @@ const rowsOf = (wb: Workbook, tableId: string) => {
 };
 
 describe("専用ファイル（.frogel）", () => {
+  it("空の列を使う計算列は、開き直しても式と結果が変わらない", async () => {
+    const wb = new Workbook(defaultContext);
+    const id = wb.createTable();
+    wb.setCell(id, 0, "c1", "42");
+    const [formula, blank] = wb.addColumns(id, 1, 2);
+    const blankName = wb.table(id).columns[2]!.meta.name;
+    wb.setFormula(id, formula!, `[${blankName}]&"a"`);
+    const back = new Workbook(defaultContext);
+    await readFrogelInto(back, await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }));
+    back.recalc();
+    expect(back.table(id).columnIndex(blank!)).toBe(2);
+    expect(rowsOf(back, id)).toEqual(rowsOf(wb, id));
+    expect(rowsOf(back, id)[1]).toEqual(["a"]);
+  });
+
+  it("1万文字を超える計算列の式・集計の式も、開き直せる", async () => {
+    const wb = new Workbook(defaultContext);
+    const id = wb.createTable();
+    wb.setCell(id, 0, "c1", "1");
+    const [formula] = wb.addColumns(id, 1, 1);
+    const long = `1${" ".repeat(9_998)}+1`;
+    expect(long).toHaveLength(10_001);
+    wb.setFormula(id, formula!, long);
+    wb.setSummaryFormula(id, "c1", long);
+    const back = await roundTrip(wb);
+    expect(back.table(id).columns.map((c) => [c.meta.formula, c.meta.summaryFormula])).toEqual([
+      [undefined, long],
+      [long, undefined],
+    ]);
+  });
+
+  it("1,000を超える数の定数・テーブルも、開き直せる", async () => {
+    const wb = new Workbook(defaultContext);
+    // 1つずつ足すと、そのたびにブック全体を計算し直して時間がかかるので、直接組み立てる
+    const first = wb.table(wb.createTable());
+    for (let i = 2; i <= 1001; i++) {
+      const table = new Table(`t${i}`, `表${i}`);
+      table.columns = first.columns;
+      table.resetOrder(first.rowCount);
+      wb.tables.push(table);
+    }
+    for (let i = 1; i <= 1001; i++) wb.constants.push(makeConstant(`k${i}`, `定数${i}`, "number"));
+    const back = await roundTrip(wb);
+    expect([back.constants.length, back.tables.length]).toEqual([1001, 1001]);
+  });
+
   it("待たずに書き出したもの（writeFrogelSync。圧縮しない）も、読み戻すと同じになる", async () => {
     const { wb, tableId } = sample();
     const back = new Workbook(defaultContext);

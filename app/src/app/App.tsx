@@ -436,6 +436,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         },
         askTruncate: (title, text, label) => askTruncate(title, text, label),
         showBook: (opened, keepView) => showBookRef.current(opened, keepView),
+        isEditing: () => !!grid.current?.isEditing,
         isInteracting: () => !!grid.current?.isEditing || document.querySelector("[role=dialog]") !== null,
         measureLoad: (tableId, startedAt) => {
           timing.current = { tableId, startedAt };

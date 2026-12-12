@@ -939,6 +939,58 @@ describe("保存していない変更と、空のテーブル・行・列", () =
   });
 });
 
+describe("数式に関わる空の列を、.frogel に残す", () => {
+  const columnNames = (tables: { name: string; columns: { meta: { name: string } }[] }[]) => tables.map((t) => [t.name, t.columns.map((c) => c.meta.name)]);
+
+  /** 空の列を足して、その名前を返す */
+  const addBlank = () => {
+    const [id] = wb.addColumns("t1", wb.table("t1").columns.length, 1);
+    return { id: id!, name: wb.table("t1").columns.at(-1)!.meta.name };
+  };
+
+  it("計算列が使う空の列は残し、使っていない空の列は除く。数式を書かない形式では、どちらも除く", () => {
+    const used = addBlank();
+    const unused = addBlank();
+    const formula = addBlank();
+    wb.setFormula("t1", formula.id, `[${used.name}]&"a"`);
+    expect(columnNames(wb.tablesWithoutBlanks(true))).toEqual([["売上", ["商品", "金額", "状態", used.name, formula.name]]]);
+    expect(columnNames(wb.tablesWithoutBlanks())).toEqual([["売上", ["商品", "金額", "状態", formula.name]]]);
+    expect(wb.table("t1").columns.map((c) => c.meta.name)).toContain(unused.name);
+  });
+
+  it("集計の式が使う空の列と、集計の式を持つ空の列を残す", () => {
+    const used = addBlank();
+    const holder = addBlank();
+    wb.setSummaryFormula("t1", holder.id, `COUNT([${used.name}])`);
+    expect(columnNames(wb.tablesWithoutBlanks(true))).toEqual([["売上", ["商品", "金額", "状態", used.name, holder.name]]]);
+  });
+
+  it("ほかのテーブルの数式が使う空のテーブルは、使っている列だけを残す", () => {
+    const other = wb.createTable();
+    wb.addColumns(other, 1, 2);
+    const name = wb.table(other).name;
+    const formula = addBlank();
+    wb.setFormula("t1", formula.id, `EXISTS([商品], ${name}[列2])`);
+    expect(columnNames(wb.tablesWithoutBlanks(true))).toEqual([
+      ["売上", ["商品", "金額", "状態", formula.name]],
+      [name, ["列2"]],
+    ]);
+    expect(columnNames(wb.tablesWithoutBlanks())).toHaveLength(1);
+  });
+
+  it("残す空の列を移すと、保存していない変更に数える。残さない空の列なら数えない", () => {
+    const used = addBlank();
+    const unused = addBlank();
+    const formula = addBlank();
+    wb.setFormula("t1", formula.id, `[${used.name}]&"a"`);
+    wb.markSaved();
+    wb.moveColumns("t1", wb.table("t1").columnIndex(unused.id), 1, 0);
+    expect(wb.contentChanged()).toBe(false);
+    wb.moveColumns("t1", wb.table("t1").columnIndex(used.id), 1, 0);
+    expect(wb.contentChanged()).toBe(true);
+  });
+});
+
 describe("最後の行まで続きを入れる", () => {
   /** 金額（通貨）の列に 1〜6 行目を用意する（1行目 100、2行目 200、ほかは空） */
   const sixRows = () => {
