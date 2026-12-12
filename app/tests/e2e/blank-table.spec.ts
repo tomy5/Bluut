@@ -268,6 +268,8 @@ test("左の一覧でテーブルを複数選び、まとめて削除する（Sh
   const item = (name: string) => list.getByRole("button", { name: new RegExp(name) });
   const picked = list.locator(".table-item.picked");
   const dialog = page.getByRole("dialog");
+  // マウスを当てると、省略されていても名前の全文が読め、選び方も分かる
+  await expect(item("テーブル4")).toHaveAttribute("title", /^テーブル4\nダブルクリックで名前を変更、.+\nShift\+クリックで範囲を、(⌘|Ctrl)\+クリックで1つずつ選ぶ。/);
 
   // ↑ で上のテーブルを開き、Shift+↑ で選ぶ範囲を広げる（開いているテーブルは変えない）
   await item("テーブル4").focus();

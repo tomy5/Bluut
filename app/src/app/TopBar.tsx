@@ -53,7 +53,7 @@ export function TopBar({
         Frogel
       </h1>
       {book.named && (
-        <span className="book-title" data-testid="book-name" title={msg.app.bookName}>
+        <span className="book-title" data-testid="book-name" title={`${book.name}\n${msg.app.bookName}`}>
           {book.name}
         </span>
       )}

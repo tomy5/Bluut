@@ -7,7 +7,7 @@ import type { Setter } from "./actions/context";
 import type { PickedTables, tableActions } from "./actions/tables";
 import { LockIcon, PlusIcon } from "./icons";
 import { TableNameEditor } from "./NameEditors";
-import { withShortcut } from "./shortcuts";
+import { IS_MAC, withShortcut } from "./shortcuts";
 
 /** テーブルの一覧。押して開く・複数選ぶ・ドラッグで並べ替える・名前を変える・コピーと貼り付け・消す */
 export function TableList({
@@ -114,7 +114,8 @@ export function TableList({
                   onOpen(t.id);
                 }}
                 onDoubleClick={() => startTableRename(t.id)}
-                title={msg.app.tableItemHint}
+                // 名前は幅に入りきらないと省略されるので、全文を先に出す
+                title={`${t.name}\n${msg.app.tableItemHint(IS_MAC ? "⌘" : "Ctrl", IS_MAC)}`}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   setTableMenu({ tableId: t.id, x: e.clientX, y: e.clientY });
@@ -161,7 +162,7 @@ export function TableList({
               >
                 <span className="table-name">{t.name}</span>
                 {t.readOnly && (
-                  <span className="table-lock" title={msg.app.readOnly} aria-label={msg.app.readOnly} data-testid="table-lock">
+                  <span className="table-lock" title={msg.app.readOnlyLock} aria-label={msg.app.readOnly} data-testid="table-lock">
                     <LockIcon size={12} />
                   </span>
                 )}
@@ -210,7 +211,7 @@ export function ConstantList({
           type="button"
           data-constant-id={c.id}
           className={`constant-item${openedId === c.id ? " active" : ""}`}
-          title={c.memo || msg.app.constantHint(c.name)}
+          title={[msg.app.labeled(c.name, c.display === "" ? msg.app.emptyValue : c.display), msg.app.constantHint(c.name), c.memo].filter(Boolean).join("\n")}
           onClick={() => onOpen(c.id)}
         >
           <span className="constant-name">{c.name}</span>

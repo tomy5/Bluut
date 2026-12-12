@@ -317,13 +317,17 @@ test("列の追加・固定・削除", async ({ page }) => {
 });
 
 test("リボンの「列を固定」で選んでいる列までを固定し、もう一度押すと解除する。別の列なら固定する列を変える", async ({ page }) => {
+  // 説明は、押すと何が起きるかだけ。オンでも変えない
+  const tip = "左端から選んでいる列までを、横にスクロールしても見えたままにする";
   const notice = page.getByTestId("notice");
   await clickCell(page, 0, 1, W);
   const button = await ribbonButton(page, "列を固定");
   await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(button).toHaveAttribute("title", tip);
   await button.click();
   await expect(notice).toHaveText("左から2列を固定しました");
   await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(button).toHaveAttribute("title", tip);
   await clickCell(page, 0, 0, W);
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await button.click();

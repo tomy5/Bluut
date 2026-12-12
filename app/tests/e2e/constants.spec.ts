@@ -32,6 +32,8 @@ test.beforeEach(async ({ page }) => {
 
 test("定数を足して数式で {名前} と使う。{ で候補が出て、値を変えると計算し直し、元に戻せる", async ({ page }) => {
   await addConstant(page, "税率", "0.1");
+  // マウスを当てると、省略されていても名前と値の全文が読め、数式での書き方も分かる
+  await expect(page.locator(".constant-item", { hasText: "税率" })).toHaveAttribute("title", "税率：0.1\n数式では {税率} と書きます");
   await grid(page).focus();
   await grid(page).press("ArrowRight");
   await startFormulaColumn(page);
