@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -70,6 +70,8 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
 }
 
 const scriptsOf = (path: string) => Object.keys((JSON.parse(read(path)) as { scripts: Record<string, string> }).scripts);
+/** 設計書の本文。章ごとに分けてある */
+const DESIGN = readdirSync(join(ROOT, "app/docs/design")).map((name) => `app/docs/design/${name}`);
 const APP = scriptsOf("app/package.json");
 const TOP = scriptsOf("package.json");
 
@@ -79,7 +81,7 @@ describe("文書に書いたコマンドがある", () => {
     expect(missingScripts("README.md", read("README.md"), TOP)).toEqual([]);
   });
 
-  it.each(["app/README.md", "samples/README.md", "samples/macros/README.md", "CLAUDE.md", "docs/index.html", "docs/philosophy.html", "docs/enterprise.html"])("%s のコマンドは、app/ の中で打てる", (file) => {
+  it.each(["app/README.md", "samples/README.md", "samples/macros/README.md", "CLAUDE.md", "docs/index.html", "docs/philosophy.html", "docs/enterprise.html", ...DESIGN])("%s のコマンドは、app/ の中で打てる", (file) => {
     // setup だけは、一番上の場所から入れるときのコマンドとして書いている
     expect(missingScripts(file, read(file), [...APP, "setup"])).toEqual([]);
   });
@@ -101,6 +103,7 @@ describe("文書のリンクと画像の行き先がある", () => {
     "AGENTS.md",
     "app/README.md",
     "app/docs/DESIGN.md",
+    ...DESIGN,
     "samples/README.md",
     "samples/macros/README.md",
     "docs/CHANGELOG.md",
@@ -124,5 +127,17 @@ describe("文書のリンクと画像の行き先がある", () => {
     expect(brokenLinks("docs/x.html", html, () => null)).toEqual(["docs/x.html：#b", "docs/x.html：images/no.png"]);
     const md = "## 作り（v0.1 のあと）\n[1](#作りv01-のあと) [2](#ない) [3](no.md) [4](yes.md#x) [5](yes.md#y) `[6](code.md)`\n";
     expect(brokenLinks("docs/x.md", md, (path) => (path === "docs/yes.md" ? "# x\n" : null))).toEqual(["docs/x.md：#ない", "docs/x.md：no.md", "docs/x.md：yes.md#y"]);
+  });
+});
+
+describe("設計書の本文が、GitHub で読める形に分かれている", () => {
+  // 1つのファイルが大きすぎると、GitHub は整形せずに元の文字のまま出す。正確な境目は分からないので、余裕を見た大きさにしてある
+  it.each(DESIGN)("%s は 60KB まで", (file) => {
+    expect(statSync(join(ROOT, file)).size).toBeLessThanOrEqual(60 * 1024);
+  });
+
+  it("どの章も、入口の目次からたどれる", () => {
+    const links = targetsOf("app/docs/DESIGN.md", read("app/docs/DESIGN.md")).map((target) => join("app/docs", target.replace(/#.*$/, "")));
+    expect(DESIGN.filter((file) => !links.includes(file))).toEqual([]);
   });
 });
