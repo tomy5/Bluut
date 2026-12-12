@@ -127,7 +127,7 @@ describe("定数の候補", () => {
   it("閉じる } がすぐ後ろにあれば一緒に置き換える。空の値は「（空）」と出す", () => {
     const r = sug("{税}", 2)!;
     expect(applySuggestion("{税}", r, r.items[0]!)).toEqual({ text: "{税率}", caret: 4 });
-    expect(sug("{a")?.items[0]?.detail).toBe("定数（空）");
+    expect(sug("{a")?.items[0]?.detail).toBe("値のない定数");
   });
 
   it("{ } なしで打っている途中でも、その文字を含む定数を列名の後ろに出す", () => {

@@ -53,7 +53,7 @@ beforeEach(() => {
 
 describe("計算列", () => {
   it("数式を付けると、すべての行を計算し、型は結果の型になる。元に戻すと前の値に戻る", () => {
-    expect(wb.previewFormula("t1", "c4", "[単価] * [数量]")).toEqual({ ok: true, typeLabel: "通貨（¥）", replaced: 1 });
+    expect(wb.previewFormula("t1", "c4", "[単価] * [数量]")).toEqual({ ok: true, typeLabel: "通貨 ¥", replaced: 1 });
     wb.setFormula("t1", "c4", "=[単価] * [数量]");
     expect(col("計").meta).toMatchObject({ type: "currency", formula: "[単価] * [数量]" });
     expect(shown("計")).toEqual(["¥300", "¥0", ""]);

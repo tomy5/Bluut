@@ -22,7 +22,7 @@ test("左の一覧で ⌘C を押すとテーブルをまるごとコピーし�
   await importCsv(page, SMALL_CSV);
   await tableItems(page).filter({ hasText: "sales-small" }).click();
   await page.keyboard.press("ControlOrMeta+c");
-  await expect(page.getByTestId("notice")).toHaveText(/^「sales-small」をコピーしました（5行）/);
+  await expect(page.getByTestId("notice")).toHaveText(/^「sales-small」の5行をコピーしました/);
 
   // ほかのアプリ向けのテキスト：1行目は列名、日付は 2026-12-01、数は桁区切りなし。区切り文字を含む値はそのまま
   const { text, html } = await readClipboard(page);

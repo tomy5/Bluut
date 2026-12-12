@@ -56,7 +56,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
 
   // 列の設定のチェックボックスでも切り替えられ、保存して開き直しても残る
   await page.mouse.click(box.x + 48 + 60, box.y + 22);
-  const check = page.getByRole("complementary", { name: "列の設定" }).getByRole("checkbox", { name: "グループ化（上の行と同じ値を表示しない）" });
+  const check = page.getByRole("complementary", { name: "列の設定" }).getByRole("checkbox", { name: "グループ化：上の行と同じ値を表示しない" });
   await expect(check).not.toBeChecked();
   await check.click();
   await expect(check).toBeChecked();

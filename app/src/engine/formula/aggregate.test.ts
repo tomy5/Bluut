@@ -144,7 +144,7 @@ describe("集計行の集計の式", () => {
   it("列は集計の関数の中にしか書けない。正しくない式は付けない", () => {
     expect(editError(() => wb.setSummaryFormula("t1", "c2", "[売上] * 2"))).toContain("集計行では、列は SUM などの集計の関数の中に書いてください");
     expect(editError(() => wb.setSummaryFormula("t1", "c2", "SUM([ない列])"))).toContain("「ない列」という列はありません");
-    expect(wb.previewSummaryFormula("t1", "c2", "SUM([売上]) / COUNT([売上])")).toEqual({ ok: true, typeLabel: "通貨（¥）", replaced: 0 });
+    expect(wb.previewSummaryFormula("t1", "c2", "SUM([売上]) / COUNT([売上])")).toEqual({ ok: true, typeLabel: "通貨 ¥", replaced: 0 });
   });
 
   it("絞り込み中は見えている行だけを集める", async () => {

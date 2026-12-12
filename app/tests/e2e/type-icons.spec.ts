@@ -24,7 +24,7 @@ test("見出しの型は、列名の左のアイコンで見せ、マウスを�
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   const icon = (await page.evaluate(() => window.__frogel!.grid!.typeIconBox(1)))!;
   await page.mouse.move(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
-  await expect(page.getByRole("grid", { name: "表" })).toHaveAttribute("title", "型：数値（押すと型を変えられます）");
+  await expect(page.getByRole("grid", { name: "表" })).toHaveAttribute("title", "型：数値\n押すと型を変えられます");
 });
 
 test("アイコンを押すと型のメニューが出て、選ぶと型が変わる。値が消えるときは先に確かめる", async ({ page }) => {
@@ -34,9 +34,9 @@ test("アイコンを押すと型のメニューが出て、選ぶと型が変�
   // 今の型に印が付いていて、そこにフォーカスがある
   await expect(menu.getByRole("radio", { checked: true })).toHaveAccessibleName("数値");
   await expect(menu.getByRole("radio", { name: "数値" })).toBeFocused();
-  await menu.getByRole("radio", { name: "通貨（¥）" }).click();
+  await menu.getByRole("radio", { name: "通貨 ¥" }).click();
   await expect(menu).toHaveCount(0);
-  await expect.poll(() => iconName(page, 1)).toBe("通貨（¥）");
+  await expect.poll(() => iconName(page, 1)).toBe("通貨 ¥");
   await expect.poll(() => cellText(page, 0, 1)).toBe("¥1,200");
 
   // テキストを日付にすると読めない値が空になるので、先に確かめる。やめれば変わらない
@@ -60,7 +60,7 @@ test("ヘルプの「Frogel について」に、型のアイコンの一覧を�
   await expect(page.getByTestId("type-legend").locator("li > span")).toHaveText([
     "テキスト",
     "数値",
-    "通貨（¥）。列の通貨の記号（¥ $ €）",
+    "通貨 ¥。列の通貨の記号（¥ $ €）",
     "日付",
     "日時",
     "真偽値",

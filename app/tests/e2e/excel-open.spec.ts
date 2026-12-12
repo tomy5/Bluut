@@ -34,5 +34,5 @@ test("Excel のファイルでないものや、.xlsb は理由を出して断�
   await chooseFileToOpen(page, { name: "偽物.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("not excel") });
   await expect(page.getByText("「偽物.xlsx」を開けませんでした。Excel のファイルではないようです")).toBeVisible();
   await chooseFileToOpen(page, { name: "古い.xlsb", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
-  await expect(page.getByText("バイナリ形式（.xlsb）のブックは読めないので")).toBeVisible();
+  await expect(page.getByText("バイナリ形式の .xlsb は読めないので")).toBeVisible();
 });

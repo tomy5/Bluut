@@ -39,7 +39,7 @@ test("右端の空の列で「=」から打つと、候補で列名を入れら�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 3)).toBe("300");
   expect(await cellText(page, 1, 3)).toBe("0");
-  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).toBe("数式（結果は数値）");
+  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).toBe("数式、結果は数値");
   await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", /計算列にする/);
   await (await ribbonButton(page, "元に戻す")).click();
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 3列");
@@ -114,7 +114,7 @@ test("CSV で値がひとつもない列は型がまだ決まっていない列�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 11, 7)).toBe("10400");
   expect(await cellText(page, 0, 7)).toBe("3300");
-  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(7))).toBe("数式（結果は数値）");
+  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(7))).toBe("数式、結果は数値");
 });
 
 test("終わりの「)」を書かなくても、確定すると足して計算列にする（セルでも列の設定でも）", async ({ page }) => {

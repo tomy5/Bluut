@@ -38,7 +38,7 @@ test("列を選んで右クリックで戻す。記号と空白は残し、読�
     "%E6%9D%B1",
   ]);
   await expect(page.getByTestId("notice")).toHaveText("2セルをデコードしました");
-  await expect(page.getByRole("alert")).toContainText("1セルは UTF-8 として読めないため、デコードしませんでした（3行目の「URL」");
+  await expect(page.getByRole("alert")).toContainText("1セルは UTF-8 として読めないため、デコードしませんでした。最初は3行目の「URL」");
   await (await ribbonButton(page, "元に戻す")).click();
   await expect.poll(() => cellText(page, 0, 1)).toBe("https://ja.wikipedia.org/wiki/%E6%9D%B1");
 });

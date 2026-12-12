@@ -164,7 +164,7 @@ describe("文字の中のエスケープ", () => {
 
 describe("型", () => {
   it("通貨×数値は通貨、通貨÷通貨は数値、日付−日付は数値", () => {
-    expect(run("[単価] * [数量]")).toMatchObject({ value: 3600, type: "通貨（¥）" });
+    expect(run("[単価] * [数量]")).toMatchObject({ value: 3600, type: "通貨 ¥" });
     expect(run("[単価] / [単価]").type).toBe("数値");
     expect(run("[日付] - [日付]").type).toBe("数値");
     expect(run("[日付] + 1")).toMatchObject({ value: day(2026, 2, 1), type: "日付" });
@@ -313,7 +313,7 @@ describe("関数", () => {
     expect(value("ISBLANK([空])")).toBe(true);
     expect(value("ISBLANK([数量])")).toBe(false);
     expect(value("IFBLANK([空], 0) + 1")).toBe(1);
-    expect(run("IFBLANK([単価], 0)").type).toBe("通貨（¥）");
+    expect(run("IFBLANK([単価], 0)").type).toBe("通貨 ¥");
   });
 
   it("数", () => {
@@ -327,7 +327,7 @@ describe("関数", () => {
     expect(value("ABS(-3)")).toBe(3);
     expect(value("MIN(3, 1, 2)")).toBe(1);
     expect(value("MAX([数量], 10)")).toBe(10);
-    expect(run("MAX([単価], 0)").type).toBe("通貨（¥）");
+    expect(run("MAX([単価], 0)").type).toBe("通貨 ¥");
   });
 
   it("文字（絵文字も1文字と数える）", () => {
@@ -428,7 +428,7 @@ describe("2026-12-10 に足した関数", () => {
     expect(value("MOD(-1, 3)")).toBe(2);
     expect(value("MOD(1, -3)")).toBe(-2);
     expect(value("MOD(0.3, 0.1)")).toBe(0);
-    expect(run("MOD([単価], 500)")).toMatchObject({ value: 200, type: "通貨（¥）" });
+    expect(run("MOD([単価], 500)")).toMatchObject({ value: 200, type: "通貨 ¥" });
     expect(errorOf("MOD(1, 0)")).toBe("0 で割ることはできません");
     expect(compileError("MOD(1, [単価])")).toContain("割る数には通貨ではなく数");
   });

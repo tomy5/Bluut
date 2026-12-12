@@ -17,7 +17,7 @@ test("リボンの使えないボタンを押すと、表を変えずに理由�
   await expect(thousands).toBeDisabled();
   // リボンのタブを押したので、表を選び直してから
   await clickCell(page, 0, 0, W);
-  const reason = "桁区切りを付ける：桁区切りは数値の列で切り替えられます（通貨の列はいつも区切ります）";
+  const reason = "桁区切りを付ける：桁区切りは数値の列で切り替えられます。通貨の列はいつも区切ります";
   await thousands.click({ force: true });
   await expect(notice(page)).toHaveText(reason);
   // 押しても表からフォーカスを奪わないので、続けて表を矢印で動ける

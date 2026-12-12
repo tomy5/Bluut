@@ -205,7 +205,7 @@ describe("LOOKUP", () => {
     expect(editError(() => wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード])"))).toContain("LOOKUP の引数は3〜4つです");
     expect(editError(() => wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード], 注文[数量])"))).toContain("同じテーブルの列にしてください");
     expect(editError(() => wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード], 商品[単価], \"なし\")"))).toBe(
-      "LOOKUP の返す列（通貨（¥））と、見つからないときの値（テキスト）の型がそろっていません",
+      "LOOKUP の返す列（通貨 ¥）と、見つからないときの値（テキスト）の型がそろっていません",
     );
     expect(editError(() => wb.setFormula("t1", "c3", "商品[単価] * 2"))).toContain("ほかのテーブルの列（商品[単価]）は、LOOKUP・EXISTS の中でだけ使えます");
   });

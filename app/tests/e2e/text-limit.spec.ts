@@ -38,7 +38,7 @@ test("入力中は1,000字を超えると文字数を出し、1万字で橙、10
   await expect(count).toHaveText("100,001 / 100,000");
   await expect(count).toHaveClass(/over/);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("1セルに入るのは100,000字までです（今は100,001字）");
+  await expect(page.getByRole("alert")).toContainText("1セルに入るのは100,000字までです。今は100,001字です");
   // 確定していない
   expect(await cellText(page, 0, 0)).toBe("短い");
 
@@ -56,7 +56,7 @@ test("貼り付けでは、10万字を超えるセルだけ入れずに理由を
   await page.evaluate((long) => navigator.clipboard.writeText(`${long}\n長くない`), "あ".repeat(100_002));
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("ControlOrMeta+v");
-  await expect(page.getByRole("alert")).toContainText("1セルは1セルに入る100,000字を超えるため貼り付けませんでした（1行目の「メモ」：100,002字）");
+  await expect(page.getByRole("alert")).toContainText("1セルは1セルに入る100,000字を超えるため貼り付けませんでした。最初は1行目の「メモ」：100,002字");
   await expect.poll(() => cellText(page, 1, 0)).toBe("長くない");
   expect(await cellText(page, 0, 0)).toBe("短い");
 });

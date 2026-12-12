@@ -699,7 +699,7 @@ export class GridView {
     return sortKeyOf(sorted, this.table!.columns[col]!.id)?.position ?? null;
   }
 
-  /** 型のアイコンの名前。計算列は結果の型を添える（「数式（通貨（¥））」） */
+  /** 型のアイコンの名前。計算列は結果の型を添える（「数式、結果は通貨 ¥」） */
   private typeIconTitle(col: number): string {
     const meta = this.table!.columns[col]!;
     const name = typeIconLabel(typeIconKind(this.view, col), meta.format.currency);

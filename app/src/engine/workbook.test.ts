@@ -98,7 +98,7 @@ describe("テキストは1セル10万字まで", () => {
   const exact = "あ".repeat(100_000);
 
   it("入力は確定せず、上限と今の文字数を理由にする。ちょうど10万字なら入る", () => {
-    expect(() => wb.setCell("t1", 0, "c1", long)).toThrow("1セルに入るのは100,000字までです（今は100,001字）");
+    expect(() => wb.setCell("t1", 0, "c1", long)).toThrow("1セルに入るのは100,000字までです。今は100,001字です");
     expect(cells(wb)[0]![0]).toBe("りんご");
     wb.setCell("t1", 0, "c1", exact);
     expect(cells(wb)[0]![0]).toBe(exact);
@@ -267,7 +267,7 @@ describe("並べ替え", () => {
       { columnId: "c1", direction: "asc" },
     ]);
     expect(cells(wb)[0]).toEqual(["りんご", "ぶどう", "みかん"]);
-    expect(wb.info().undoLabel).toBe("「状態」（昇順）→「商品」（昇順）で並べ替え");
+    expect(wb.info().undoLabel).toBe("「状態」の昇順→「商品」の昇順で並べ替え");
     expect(wb.tableInfo("t1").sorted).toEqual([
       { columnId: "c3", direction: "asc" },
       { columnId: "c1", direction: "asc" },

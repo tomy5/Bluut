@@ -54,7 +54,7 @@ test("右端の空の列では並べ替えられず、理由を出す。並べ�
   await clickCell(page, 0, 3, [...W, 120]);
   await page.keyboard.press("ControlOrMeta+Alt+KeyO");
   await expect(page.getByTestId("notice")).toHaveText(
-    "昇順で並べ替え：並べ替えに使う列を選んでください（右端の空の列には値がありません）",
+    "昇順で並べ替え：並べ替えに使う列を選んでください",
   );
 
   await clickCell(page, 0, 1, W);
@@ -137,7 +137,7 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   await dialog.getByLabel("2番目に並べる列").selectOption({ label: "商品" });
   await dialog.getByRole("button", { name: "並べ替える" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId("notice")).toHaveText("「金額」（昇順）→「商品」（昇順）で並べ替えました");
+  await expect(page.getByTestId("notice")).toHaveText("「金額」の昇順→「商品」の昇順で並べ替えました");
   await expect.poll(() => column(page, 0)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
   // 見出しの三角に 1・2 の順番を添える
   expect(await page.evaluate(() => [window.__frogel!.grid!.sortButtonPosition(1), window.__frogel!.grid!.sortButtonPosition(0)])).toEqual([1, 2]);
@@ -158,7 +158,7 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
 
   // 元に戻すと前の並びと印に戻る
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByTestId("notice")).toHaveText("元に戻しました：「商品」（昇順）→「金額」（昇順）で並べ替え");
+  await expect(page.getByTestId("notice")).toHaveText("元に戻しました：「商品」の昇順→「金額」の昇順で並べ替え");
   await expect.poll(() => column(page, 0)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
 
   // リボンの「ホーム」→「並べ替え」でも開ける

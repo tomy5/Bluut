@@ -49,6 +49,88 @@ describe("画面の言葉", () => {
 
 });
 
+/** キーを書く括弧だけは使ってよい（開発者の決定） */
+const KEY_PARENS = ["common.withKey", "find.previousTitle", "find.nextTitle", "find.closeTitle"];
+
+/** まだ直していない括弧書きの数（日本語・英語・中国語・フランス語）。直したら減らし、0 になったら行を消す。増やさない */
+const PARENS_LEFT: Record<string, readonly [number, number, number, number]> = {
+  // エラー：数式・ファイルの読み込み
+  io: [13, 13, 13, 13],
+  frogel: [8, 8, 8, 8],
+  handler: [7, 7, 7, 7],
+  check: [7, 8, 8, 8],
+  workbook: [14, 14, 14, 14],
+  formula: [6, 6, 6, 6],
+  formulaCheck: [27, 28, 27, 28],
+  formulaAliases: [12, 12, 12, 12],
+  // ヘルプ・マクロ
+  help: [29, 28, 29, 28],
+  guide: [26, 25, 25, 25],
+  macro: [20, 19, 21, 19],
+  macroTypes: [10, 10, 10, 10],
+  vscode: [9, 8, 9, 8],
+};
+
+/** 関数の文言から、文字として書いてある所だけを取り出す。埋め込む値（${…}）は「…」にする */
+function literalText(source: string): string {
+  let out = "";
+  const code = (from: number, end: string): number => {
+    let i = from;
+    while (i < source.length && source[i] !== end) {
+      const c = source[i]!;
+      if (c === "`" || c === '"' || c === "'") i = text(i + 1, c);
+      else if (c === "{") i = code(i + 1, "}");
+      else i++;
+    }
+    return i + 1;
+  };
+  const text = (from: number, quote: string): number => {
+    let i = from;
+    while (source[i] !== quote) {
+      if (source[i] === "\\") {
+        out += source[i + 1] === "n" ? "\n" : source[i + 1];
+        i += 2;
+      } else if (quote === "`" && source.startsWith("${", i)) {
+        out += "…";
+        i = code(i + 2, "}");
+      } else out += source[i++];
+    }
+    out += "\n";
+    return i + 1;
+  };
+  code(0, "");
+  return out;
+}
+
+/** 括弧書きか。SUM([金額]) や column(s) のように、前の文字に続く半角の括弧は数えない */
+const hasParens = (text: string) => /（|(^|\s)\(/.test(text);
+
+describe("括弧書きの説明", () => {
+  it("見分け方：全角の括弧と、空白のあとの半角の括弧を数える。数式の書き方とコードの括弧は数えない", () => {
+    expect(["保存（上書き）", "Save (overwrite)", "(empty)"].map(hasParens)).toEqual([true, true, true]);
+    expect(["SUM([金額])", "3 column(s)"].map(hasParens)).toEqual([false, false]);
+    expect(literalText('(n) => (n ? `${n.map((x) => `「${x}」`).join("、")} rows (max)` : "none")')).toBe("…「…」\n、\n rows (max)\nnone\n");
+  });
+
+  it("画面の文言に、括弧書きの説明を足さない", async () => {
+    const left: Record<string, number[]> = {};
+    for (const [at, id] of (["ja", "en", "zh", "fr"] as const).entries()) {
+      await setLocale(id);
+      const look = (value: unknown, path: string): void => {
+        if (typeof value === "object" && value !== null) {
+          for (const [k, v] of Object.entries(value)) look(v, path ? `${path}.${k}` : k);
+          return;
+        }
+        if (KEY_PARENS.includes(path) || !hasParens(typeof value === "function" ? literalText(String(value)) : String(value))) return;
+        const section = path.split(".")[0]!;
+        (left[section] ??= [0, 0, 0, 0])[at]!++;
+      };
+      look(msg, "");
+    }
+    expect(left).toEqual(PARENS_LEFT);
+  });
+});
+
 describe("言語と Excel 形式のフォント", () => {
   it("日本語の画面では BIZ UDゴシック、ほかの言語では Noto Sans Mono で書き出す", async () => {
     const { recommendedFont } = await import("../../engine/file/xlsx");

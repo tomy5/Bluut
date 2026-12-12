@@ -44,7 +44,7 @@ test("右に列を足して型で数式を選び、数式を書くと、すべ�
   expect(await cellText(page, 1, 3)).toBe("0");
   expect(await cellText(page, 2, 3)).toBe("");
   expect(await page.evaluate(() => window.__frogel!.grid!.cellError(2, 3))).toBe("[単価] が空のため計算できません");
-  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).toBe("数式（結果は数値）");
+  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).toBe("数式、結果は数値");
   await expect(panel(page).getByTestId("formula-error-count")).toContainText("1行は計算できません");
   // 印のセルにマウスを乗せると理由が出る
   const p = await cellPoint(page, 2, 3);

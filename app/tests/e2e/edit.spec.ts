@@ -148,7 +148,7 @@ test("コピーして貼り付けると、型に合う値だけが入り、は�
   await page.evaluate(() => navigator.clipboard.writeText("100\nabc"));
   await clickCell(page, 0, 3, W);
   await page.keyboard.press("ControlOrMeta+v");
-  await expect(page.getByRole("alert")).toContainText("1セルは型に合わないため貼り付けませんでした（2行目の「金額」：数値として読めません：「abc」）");
+  await expect(page.getByRole("alert")).toContainText("1セルは型に合わないため貼り付けませんでした。最初は2行目の「金額」：数値として読めません：「abc」");
   await expect.poll(() => cellText(page, 0, 3)).toBe("100");
   expect(await cellText(page, 1, 3)).toBe("13200");
 });

@@ -26,7 +26,7 @@ test("一覧の右クリックで読み取り専用にすると、入力・Delet
   await toggleReadOnly(page);
   await expect(notice(page)).toHaveText("「売上」を読み取り専用にしました");
   await expect(list(page).getByTestId("table-lock")).toHaveCount(1);
-  await expect(list(page).getByTestId("table-lock")).toHaveAttribute("title", "読み取り専用（テーブルを右クリックして解除できます）");
+  await expect(list(page).getByTestId("table-lock")).toHaveAttribute("title", "読み取り専用\nテーブルを右クリックして解除できます");
   await expect(page.getByTestId("read-only")).toContainText("読み取り専用");
 
   await clickCell(page, 0, 1, W);

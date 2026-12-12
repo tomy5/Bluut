@@ -79,7 +79,7 @@ test("「ダウンロード」にフォーカスを移すとメニューが出�
   await button.focus();
   await expect(menu).toBeVisible();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(menu.getByRole("menuitem")).toHaveText([/^Frogel 形式（\.frogel）/, /^Excel 形式（\.xlsx）/, /^CSV 形式（\.csv）/, /^TSV 形式（\.tsv）/]);
+  await expect(menu.getByRole("menuitem")).toHaveText([/^Frogel 形式/, /^Excel 形式/, /^CSV 形式/, /^TSV 形式/]);
 
   // ↓ でメニューへ。Esc でボタンへ戻り、メニューは閉じる
   await page.keyboard.press("ArrowDown");
@@ -156,7 +156,7 @@ test("「開く」から CSV を選ぶと新しいブックとして開く。今
 test("開けないファイルは、理由と選べるファイルを示す", async ({ page }) => {
   await openFromFile(page, { name: "メモ.txt.docx", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
   await expect(page.getByRole("alert")).toContainText(
-    "「メモ.txt.docx」は開けません。Frogel のファイル（.frogel）、Excel のファイル（.xlsx・.xls）、CSV ファイル（.csv）・TSV ファイル（.tsv）のどれかを選んでください",
+    "「メモ.txt.docx」は開けません。.frogel・.xlsx・.xls・.csv・.tsv のどれかのファイルを選んでください",
   );
 
   await openFromFile(page, { name: "壊れた.frogel", mimeType: "application/zip", buffer: Buffer.from("これは ZIP ではない") });

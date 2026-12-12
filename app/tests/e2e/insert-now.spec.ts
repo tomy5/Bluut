@@ -16,7 +16,7 @@ test("⌥⌘;（Windows は Ctrl+;）で今日の日付、⌥⌘:（Windows は 
   // 新しいテーブルの列は型が決まっていない（列幅 120）
   await clickCell(page, 0, 0, [120, 120]);
   await page.keyboard.press(TODAY);
-  await expect(page.getByTestId("notice")).toContainText("今日の日付（2026-12-06）を入れました");
+  await expect(page.getByTestId("notice")).toContainText("今日の日付 2026-12-06 を入れました");
   await expect.poll(() => cellText(page, 0, 0)).toBe("2026-12-06");
 
   // 右端の空の列に今の日時。秒まで入る（入力を始めると見える）

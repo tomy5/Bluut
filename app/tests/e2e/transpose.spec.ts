@@ -30,7 +30,7 @@ test("「行と列を入れ替え」で、元の行が横・元の列が縦に�
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   expect(await transposed(page)).toBe(true);
-  await expect(page.getByTestId("notice")).toHaveText("行と列を入れ替えて表示しました（読み取りのみ）");
+  await expect(page.getByTestId("notice")).toHaveText("行と列を入れ替えて表示しました。そのあいだは読み取りのみです");
   await waitForGridDrawn(page);
   // 値は元の表の行と列の番号のまま
   expect(await cellText(page, 1, 2)).toBe("300");
