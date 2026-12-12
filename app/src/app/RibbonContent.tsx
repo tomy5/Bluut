@@ -110,6 +110,7 @@ export function RibbonContent({
           {R("shortcutList")}
           {R("commandPalette")}
           {R("github")}
+          {R("reportBug")}
           {R("version")}
         </RibbonGroup>
       )}

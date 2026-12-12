@@ -61,7 +61,7 @@ test("リボンはタブ（ファイル／ホーム／操作／表示／ヘル�
       文章: ["全文"],
       表示倍率: ["拡大", "縮小", "100%"],
     },
-    ヘルプ: { ヘルプ: ["Frogel について", "数式の書き方", "ショートカットキー", "操作を探す", "GitHub", "バージョン"] },
+    ヘルプ: { ヘルプ: ["Frogel について", "数式の書き方", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
   };
   const gridTop = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!.y;
   const top = await gridTop();

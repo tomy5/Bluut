@@ -471,6 +471,13 @@ export const CodeIcon = (p: Props) => (
   </Icon>
 );
 
+/** 不具合を報告：虫 */
+export const BugIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M8 10a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 11v8M9 7L7 4M15 7l2-3M8 11H3M8 15l-4 3M16 11h5M16 15l4 3" />
+  </Icon>
+);
+
 /** 画面の色（明るい）：太陽 */
 export const SunIcon = (p: Props) => (
   <Icon {...p}>

@@ -2,7 +2,7 @@
 // 名前・キー・使えない理由・することを1か所に書く。App が描き直すたびに作り直すので、使えない理由はいつも今の状態で決まる
 
 import { ZOOM_MAX, ZOOM_MIN } from "../grid/gridTypes";
-import { msg } from "../shared/i18n";
+import { locale, msg } from "../shared/i18n";
 import { nothingToSave as nothingToSaveMessage, type SaveStatus, type WorkbookInfo } from "../shared/protocol";
 import type { columnActions } from "./actions/columns";
 import type { ActionContext, Setter } from "./actions/context";
@@ -13,6 +13,7 @@ import type { sortDuplicateActions } from "./actions/sortDuplicates";
 import type { summaryActions } from "./actions/summary";
 import type { tableActions } from "./actions/tables";
 import { many, transposedMessage } from "./appText";
+import { GITHUB_URL, bugReportUrl } from "./bugReport";
 import { colorSchemeLabel, type ColorScheme } from "./colorScheme";
 import { READ_ONLY_BLOCKED, TRANSPOSED_BLOCKED } from "./commandRules";
 import type { Command } from "./commands";
@@ -21,9 +22,6 @@ import type { FindBarHandle } from "./FindBar";
 import type { HelpPage } from "./HelpDialogs";
 import type { RibbonTab } from "./Ribbon";
 import { stepZoom } from "./ZoomControl";
-
-/** ソースコードを公開している GitHub のページ */
-const GITHUB_URL = "https://github.com/tomy5/frogel";
 
 export type CommandInput = {
   ctx: ActionContext;
@@ -481,6 +479,13 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       label: C.github,
       keywords: C.githubKeywords,
       run: () => void window.open(GITHUB_URL, "_blank", "noopener"),
+    },
+    {
+      id: "reportBug",
+      group: G.help,
+      label: C.reportBug,
+      keywords: C.reportBugKeywords,
+      run: () => void window.open(bugReportUrl({ build: __APP_BUILD__, userAgent: navigator.userAgent, locale }), "_blank", "noopener"),
     },
     { id: "formulaGuide", group: G.help, label: C.formulaGuide, keywords: C.formulaGuideKeywords, run: () => setHelp("formula") },
     { id: "shortcutList", group: G.help, label: C.shortcutList, keywords: C.shortcutListKeywords, run: () => setHelp("shortcuts") },

@@ -11,6 +11,7 @@ import {
   AddColumnLeftIcon,
   AddRowAboveIcon,
   AddRowIcon,
+  BugIcon,
   CodeIcon,
   ColumnSettingsIcon,
   ColumnStripesIcon,
@@ -181,5 +182,6 @@ export function createRibbonItems(
     formulaGuide: { command: cmd("formulaGuide"), icon: FormulaGuideIcon },
     commandPalette: { command: cmd("commandPalette"), icon: SearchIcon },
     github: { command: cmd("github"), icon: CodeIcon, label: "GitHub" },
+    reportBug: { command: cmd("reportBug"), icon: BugIcon, title: msg.ribbon.reportBugTitle },
   };
 }

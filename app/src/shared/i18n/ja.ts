@@ -479,7 +479,9 @@ export const ja = {
     version: "バージョン",
     versionKeywords: "バージョン 版 開発版 正式版 ビルド 変更の履歴",
     github: "GitHub のページを開く",
-    githubKeywords: "ソース コード 公開 リポジトリ 不具合 報告 要望 更新",
+    githubKeywords: "ソース コード 公開 リポジトリ 更新",
+    reportBug: "不具合を報告",
+    reportBugKeywords: "バグ バグレポート エラー 問題 要望 Issue 問い合わせ GitHub",
     formulaGuide: "数式の書き方",
     formulaGuideKeywords: "数式 関数 一覧 計算列 formula fx ヘルプ",
     shortcutList: "ショートカットキーの一覧",
@@ -758,6 +760,7 @@ export const ja = {
     transposeTitle: "見せ方だけを入れ替える（データは変わりません。入れ替えたあいだは読み取りのみ）",
     textPanel: "全文",
     textPanelTitle: "選んだセルの全文を右に出して読み書きする",
+    reportBugTitle: "GitHub の入力画面を開く。書いた内容は、だれでも読める場所に載る。GitHub のアカウントが必要",
     rowStripes: "行の縞",
     columnStripes: "列の縞",
     fitColumns: "幅を合わせる",
@@ -1199,6 +1202,16 @@ export const ja = {
     constantUsersFormula: "計算列",
     constantUsersMixed: "数式",
     constantInUse: (name: string, n: number, what: string, names: string, more: boolean) => `「${name}」は${n}つの${what}（${names}${more ? " など" : ""}）で使っているので削除できません。数式から外してから削除してください`,
+  },
+  /** 「不具合を報告」で、GitHub の入力画面に初めから入れておく文 */
+  bugReport: {
+    publicNote: "この報告は、だれでも読めます。表の中身・ファイルの名前・個人情報は書かないでください。セキュリティの問題は、ここに書かず https://github.com/tomy5/frogel/security/policy の方法で知らせてください。",
+    what: "何が起きましたか",
+    steps: "どう操作すると起きますか",
+    expected: "どうなると思っていましたか",
+    environment: "環境",
+    browser: "ブラウザと OS",
+    language: "画面の言葉",
   },
   /** ヘルプの窓（Frogel について・ショートカットキー・数式の書き方）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/src/app/RichText.tsx） */
   help: {
