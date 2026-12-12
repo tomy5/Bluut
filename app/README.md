@@ -2,20 +2,26 @@
 
 Frogel のコード・テスト・設定。方針と開発の約束は一番上の [CLAUDE.md](../CLAUDE.md)、設計は [docs/DESIGN.md](docs/DESIGN.md) を入口に、`docs/design/` に章ごと（どう作ってあるか・なぜそうしたか・性能の数字。使い方は、一番上の [docs/](../docs/index.html)）。
 
-コマンドはこのフォルダの中で打つ。一番上の場所で使えるのは、`../package.json` に書いてあるもの（起動・テスト・計測など、よく使うもの）だけで、マクロ・動画・配布のコマンドなどは使えない。
+コマンドはこのフォルダの中で打つ。一番上の場所で使えるのは、`../package.json` に書いてあるもの（起動・テスト・計測など）だけで、マクロ・動画・配布のコマンドなどは使えない。
 
 | コマンド | 内容 |
 | --- | --- |
 | `npm install` | 必要なライブラリを入れる（一番上の場所から入れるときは `npm run setup`。どちらか一方でよい） |
 | `npm run dev` | 開発サーバーを起動 |
-| `npm test` | 型チェック（画面側・Worker側・設定ファイル）と単体テスト |
+| `npm run typecheck` | 型チェック（画面側・Worker側・設定ファイル） |
+| `npm test` | 型チェックと単体テスト |
+| `npm run test:watch` | 単体テストを、ファイルを変えるたびに流す。型チェックはしない |
 | `npm run test:e2e` | 本番ビルドに対して Playwright の E2E テスト |
 | `npm run bench` | 性能計測（`bench/*.bench.ts`） |
 | `npm run bench:browser` | ブラウザでの読み込み・スクロールの計測（`tests/perf/`） |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
+| `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
 | `npm run docs:video` | 紹介ページの動画を撮る（`tests/video/` と `scripts/video.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
 | `npm run docs:video:upload` | 撮った動画を GitHub の Releases の media に上げる（動画は git に入れない。push を指示されたときに） |
+| `npm run samples` | サンプルのブック（`../samples/frogel/`・`../samples/macros/`）を作り直す |
+| `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
+| `npm run stats` | コードの量の推移を数え、`../memo/` の CSV に書く（git には入れない） |
 | `npm run icons` | アイコンの PNG を `public/icon.svg`・`public/file-icon.svg` から作る |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
@@ -30,15 +36,15 @@ Frogel のコード・テスト・設定。方針と開発の約束は一番上�
 
 | 場所 | 内容 |
 | --- | --- |
-| `docs/` | 設計書（Markdown） |
+| `docs/` | 設計書。[DESIGN.md](docs/DESIGN.md) が入口で、本文は `design/` に章ごとに置く |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
-| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
+| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`video/` 紹介動画の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |
 | `scripts/` | 計測用の大きな CSV（`gen-csv.ts`）・アイコン・動画・社内向けの zip などを作るスクリプト |
 | `public/` | アイコンなど、そのまま公開するファイル |
 | `index.html`、`*.config.ts`、`tsconfig*.json` | 入口のページと、ビルド・テスト・型チェックの設定 |
 
-`node_modules/`・`dist/`・`dist-cli/`・`test-results/` は自動でできるもの（git には入れない）。
+`node_modules/`・`dist/`・`dist-cli/`・`dist-vscode/`・`release/`・`test-results/` は自動でできるもの（git には入れない）。
 
 ## 構成の要点
 

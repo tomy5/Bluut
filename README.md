@@ -12,27 +12,55 @@
 
 ## フォルダの案内
 
-| 場所 | 中身 | 見る人 |
-| --- | --- | --- |
-| [README.md](README.md) | この案内 | 人 |
-| [CLAUDE.md](CLAUDE.md) | Claude Code への指示（方針・構成・開発の約束） | 人が書き、Claude Code が読む |
-| [docs/](docs/index.html) | ハンドブック（使い方・困ったとき）。ほかに、[設計思想](docs/philosophy.html)、[企業で使うとき](docs/enterprise.html)。`docs/index.html` をダブルクリックするとブラウザで開き、3つのページを行き来できる。`docs/about/` は人に紹介するためのページ（日本語・英語。ビルドで公開の場所の `about/` に載る）。`docs/CHANGELOG.md` は版ごとの変更の履歴 | 人 |
-| [samples/](samples/README.md) | 手で動きを確かめるためのデータ（`csv/` に CSV、`frogel/` に計算列の入った .frogel、`macros/` にマクロの例）と、その開き方・期待される結果 | 人 |
-| [app/](app/README.md) | アプリのコード・テスト・設定と、技術の[設計書](app/docs/DESIGN.md)（決めた理由と、性能の記録もここ）。開発用 | 主に Claude Code |
-| [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンス（Apache License 2.0）の全文と、著作権の表示 | 人 |
-| `Frogel.code-workspace` | VSCode でこのフォルダを開くためのファイル | 人 |
+### 人が見るもの
+
+| 場所 | 中身 |
+| --- | --- |
+| [README.md](README.md) | この案内 |
+| [docs/](docs/index.html) | 使う人・開発する人に向けた文書。中身は下の表にある |
+| [samples/](samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .frogel・マクロの例と、その開き方 |
+| [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンスの全文と、著作権の表示 |
+
+### 開発に使うもの
+
+| 場所 | 中身 |
+| --- | --- |
+| [CLAUDE.md](CLAUDE.md) | 開発の決まりと進め方。Claude Code もこれを読んで作業する |
+| [AGENTS.md](AGENTS.md) | Codex など、ほかの AI の道具に CLAUDE.md を読むよう案内する |
+| [app/](app/README.md) | アプリのコード・テスト・設定と、技術の[設計書](app/docs/DESIGN.md) |
+| [memo/](memo/TODO.md) | まだやることの一覧と、[作らない・保留と決めたもの](memo/NOT-TODO.md)の一覧 |
+| `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
+| [package.json](package.json) | 一番上で打ったコマンドを `app/` へ中継する |
+| `Frogel.code-workspace` | VS Code でこのフォルダを開くためのファイル |
+
+### docs/ の中身
+
+| 読む人 | 文書 |
+| --- | --- |
+| 使う人 | [ハンドブック](docs/index.html)・[変更の履歴](docs/CHANGELOG.md) |
+| 考え方を知りたい人 | [設計思想](docs/philosophy.html) |
+| 社内で配る人 | [企業で使うとき](docs/enterprise.html) |
+| 初めて見る人 | [紹介ページ](docs/about/index.html)と、その[英語版](docs/about/en/index.html) |
+| ほかの開発を始める人 | [教訓集](docs/vibe-coding-knowledge.md)・[始めるときのチェックリスト](docs/vibe-coding-checklist.md)・[公開の前後のチェックリスト](docs/RELEASE-checklist.md) |
+| 同じく、雛形がほしい人 | [要件](docs/REQUIREMENTS-template.md)・[CLAUDE.md](docs/CLAUDE-template.md)・[レビューの依頼文](docs/REVIEW-template.md) |
+
+HTML の文書は、GitHub の上ではコードとして表示される。手元に取り込み、ダブルクリックしてブラウザで開く。
 
 ## コマンド
 
-開発のコマンドは `app/` の中で打つ。初めの準備と起動だけなら、この一番上の場所でも次の2つが使える。
+初めに `npm run setup` を一度だけ打ち、必要なライブラリを入れる。そのあと `npm run dev` で、開発サーバーが起動する。
 
-| コマンド | 内容 |
+この一番上の場所で打てるのは、次のコマンド。どれも `app/` の同じ名前のコマンドへ中継する。`setup` だけは、`app/` の中の `npm install` に当たる。
+
+| すること | コマンド |
 | --- | --- |
-| `npm run setup` | 初めに一度だけ。必要なライブラリを入れる（`app/` の中では `npm install`） |
-| `npm run dev` | 開発サーバーを起動して、手元のブラウザで開く |
+| 準備と起動 | `npm run setup`・`npm run dev` |
+| 確かめる | `npm run typecheck`・`npm test`・`npm run test:watch`・`npm run test:e2e` |
+| 性能を測る | `npm run bench`・`npm run bench:browser` |
+| ビルドする | `npm run build`・`npm run preview` |
+| そのほか | `npm run docs:screenshots`・`npm run stats` |
 
-テスト・性能の計測・ビルド・説明の写真と動画・マクロのコマンドは [app/README.md](app/README.md) にある。よく使うものは一番上からも打てるが、全部ではない（一番上の `package.json` に書いたものだけを `app/` へ中継する）。
-
+それぞれの内容と、`app/` の中でだけ打てるマクロ・動画・配布などのコマンドは、[app/README.md](app/README.md) にある。
 
 ## ライセンス
 
