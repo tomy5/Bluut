@@ -198,7 +198,7 @@ export default function (book: Book): void {
     writeFileSync(join(dir, "売上.csv"), "a\n1\n");
     const { code, out } = cli("run", "macros/例.ts", "売上.csv");
     expect(code).toBe(1);
-    expect(out).toContain("Frogel 形式（.frogel）ではありません");
+    expect(out).toContain("Frogel 形式ではありません");
   }, 30_000);
 
   it("ブックの表や列が変わったら、型定義を作り直すよう知らせる", async () => {
@@ -206,7 +206,7 @@ export default function (book: Book): void {
     wb.addTableWithColumns("新しい表", [{ name: "a", type: "text" }]);
     writeFileSync(join(dir, "売上.frogel"), new Uint8Array(await (await writeFrogel(wb)).arrayBuffer()));
     const { out } = cli("run", "macros/例.ts", "売上.frogel");
-    expect(out).toContain("型定義が、今のブックや API と合っていません");
+    expect(out).toContain("型定義が、今のブックや API と合っていないので");
     expect(cli("types", "macros", "売上.frogel").code).toBe(0);
     expect(cli("run", "macros/例.ts", "売上.frogel").out).not.toContain("合っていません");
   }, 30_000);
@@ -286,7 +286,7 @@ export default function (book: Book): void {
   it("--slow のあとが数でなければ、理由を出して止める", () => {
     const { code, out } = cli("run", "macros/例.ts", "売上.frogel", "--slow", "はやく");
     expect(code).toBe(1);
-    expect(out).toContain("--slow のあとには、待つ時間をミリ秒の整数");
+    expect(out).toContain("--slow のあとには、待つ時間をミリ秒で");
   });
 
   it("init は VS Code の launch.json も書く（デバッグの構成と、つなぐポート）", () => {
@@ -326,7 +326,7 @@ export default function (book: Book): void {
         if (targets.length === 0) await new Promise((r) => setTimeout(r, 100));
       }
       expect(out).toContain("デバッガーを待っています");
-      expect(out).toContain("守り（通信やファイルの制限）が弱くなります");
+      expect(out).toContain("守りが弱くなります");
       // 最初の行で止まっているので、ブックはまだ変わっていない
       expect(macroBook(await open()).table("売上").column("金額").values()).toEqual([100, 200, 300]);
       const ws = new WebSocket(targets[0]!.webSocketDebuggerUrl);

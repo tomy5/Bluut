@@ -52,16 +52,6 @@ describe("画面の言葉", () => {
 /** 使ってよい括弧。キーを書く括弧（開発者の決定）と、正規表現の書き方（(a+)+） */
 const ALLOWED_PARENS = ["common.withKey", "find.previousTitle", "find.nextTitle", "find.closeTitle", "check.nestedRepeat"];
 
-/** まだ直していない括弧書きの数（日本語・英語・中国語・フランス語）。直したら減らし、0 になったら行を消す。増やさない */
-const PARENS_LEFT: Record<string, readonly [number, number, number, number]> = {
-  // ヘルプ・マクロ
-  help: [29, 28, 29, 28],
-  guide: [26, 25, 25, 25],
-  macro: [20, 19, 21, 19],
-  macroTypes: [10, 10, 10, 10],
-  vscode: [9, 8, 9, 8],
-};
-
 /** 関数の文言から、文字として書いてある所だけを取り出す。埋め込む値（${…}）は「…」にする */
 function literalText(source: string): string {
   let out = "";
@@ -93,32 +83,30 @@ function literalText(source: string): string {
   return out;
 }
 
-/** 括弧書きか。SUM([金額]) や column(s) のように、前の文字に続く半角の括弧は数えない */
-const hasParens = (text: string) => /（|(^|\s)\(/.test(text);
+/** 括弧書きか。SUM([金額]) や column(s) のように前の文字に続く半角の括弧、`…` で囲んだ数式、マクロの function (book) は数えない */
+const hasParens = (text: string) => /（|(^|\s)(?<!function )\(/.test(text.replace(/`[^`]*`/g, ""));
 
 describe("括弧書きの説明", () => {
   it("見分け方：全角の括弧と、空白のあとの半角の括弧を数える。数式の書き方とコードの括弧は数えない", () => {
     expect(["保存（上書き）", "Save (overwrite)", "(empty)"].map(hasParens)).toEqual([true, true, true]);
-    expect(["SUM([金額])", "3 column(s)"].map(hasParens)).toEqual([false, false]);
+    expect(["SUM([金額])", "3 column(s)", "`[単価] * (1 + {税率})`", "export default function (book: Book): void"].map(hasParens)).toEqual([false, false, false, false]);
     expect(literalText('(n) => (n ? `${n.map((x) => `「${x}」`).join("、")} rows (max)` : "none")')).toBe("…「…」\n、\n rows (max)\nnone\n");
   });
 
   it("画面の文言に、括弧書きの説明を足さない", async () => {
-    const left: Record<string, number[]> = {};
-    for (const [at, id] of (["ja", "en", "zh", "fr"] as const).entries()) {
+    const found: string[] = [];
+    for (const id of ["ja", "en", "zh", "fr"] as const) {
       await setLocale(id);
       const look = (value: unknown, path: string): void => {
         if (typeof value === "object" && value !== null) {
           for (const [k, v] of Object.entries(value)) look(v, path ? `${path}.${k}` : k);
-          return;
+        } else if (!ALLOWED_PARENS.includes(path) && hasParens(typeof value === "function" ? literalText(String(value)) : String(value))) {
+          found.push(`${id}：${path}`);
         }
-        if (ALLOWED_PARENS.includes(path) || !hasParens(typeof value === "function" ? literalText(String(value)) : String(value))) return;
-        const section = path.split(".")[0]!;
-        (left[section] ??= [0, 0, 0, 0])[at]!++;
       };
       look(msg, "");
     }
-    expect(left).toEqual(PARENS_LEFT);
+    expect(found).toEqual([]);
   });
 });
 

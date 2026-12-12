@@ -89,12 +89,6 @@
 - 描くたびに入力欄の位置を測っている（CellEditor の reposition。強制レイアウトになりうる）。選択肢のチップ・集計行・リンクの下線で、見えるセルごとに measureText を呼んでいる
 - 今は100万行のスクロールが 60fps を保っているので急がない。選択肢の列が多い表で測って、遅くなっていたら直す（2026-12-11 の Muse の点検から）
 
-### 残りの文言から、括弧書きの説明をなくす
-
-- 決まりは CLAUDE.md の「画面の言葉」。残りの数は app/src/shared/i18n/i18n.test.ts の PARENS_LEFT にある。直したら減らす
-- 残っているのは、アプリのヘルプと関数の説明の help・guide、マクロの macro・macroTypes・vscode
-- i18n の外にある app/src/vscode/manifest.ts の説明も一緒に直す
-
 ### 使えないボタンを、Safari・Firefox・読み上げで確かめる
 
 - 押すと理由を出す作り（aria-disabled）は、自動のテストでは Chrome の系統だけで確かめた。Safari と Firefox、VoiceOver などの読み上げでは、目と耳で確かめる
