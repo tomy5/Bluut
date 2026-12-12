@@ -746,7 +746,7 @@ export const ja = {
     removeDuplicates: "重複を削除",
     removeDuplicatesTitle: "選んだ列の値がすべて同じ行を、今の並びで一番上の行を残して消す",
     filter: "絞り込み",
-    filterTitle: "条件に合う行だけを表示する（列の見出しの左上のじょうごでも絞り込めます）",
+    filterTitle: "条件に合う行だけを表示する",
     columnSettings: "列の設定",
     hideRepeats: "グループ化",
     hideRepeatsTitle: "上の行と同じ値を表示しない（値は消えません）",

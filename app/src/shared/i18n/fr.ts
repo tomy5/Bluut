@@ -723,7 +723,7 @@ export default {
     removeDuplicates: "Supprimer les doublons",
     removeDuplicatesTitle: "Supprimer les lignes dont les colonnes choisies sont identiques à une ligne au-dessus, en gardant la première dans l’ordre actuel",
     filter: "Filtrer",
-    filterTitle: "N’afficher que les lignes qui remplissent une condition (vous pouvez aussi utiliser l’entonnoir en haut à gauche de l’en-tête de colonne)",
+    filterTitle: "N’afficher que les lignes qui remplissent une condition",
     columnSettings: "Paramètres de colonne",
     hideRepeats: "Grouper",
     hideRepeatsTitle: "Ne pas afficher les valeurs identiques à la ligne du dessus (les valeurs restent)",

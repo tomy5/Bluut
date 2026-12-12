@@ -723,7 +723,7 @@ export default {
     removeDuplicates: "Remove duplicates",
     removeDuplicatesTitle: "Remove rows whose chosen columns all match a row above, keeping the topmost one in the current order",
     filter: "Filter",
-    filterTitle: "Show only the rows that match a condition (you can also use the funnel at the top left of the column header)",
+    filterTitle: "Show only the rows that match a condition",
     columnSettings: "Column settings",
     hideRepeats: "Group",
     hideRepeatsTitle: "Don’t show values that repeat the row above (the values stay)",

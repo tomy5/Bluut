@@ -723,7 +723,7 @@ export default {
     removeDuplicates: "删除重复项",
     removeDuplicatesTitle: "删除所选列的值全部相同的行，保留当前顺序中最上面的一行",
     filter: "筛选",
-    filterTitle: "只显示符合条件的行（也可以用列标题左上角的漏斗筛选）",
+    filterTitle: "只显示符合条件的行",
     columnSettings: "列设置",
     hideRepeats: "分组",
     hideRepeatsTitle: "不显示与上一行相同的值（值不会被删除）",
