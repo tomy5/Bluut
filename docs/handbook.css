@@ -38,12 +38,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .toc-sub a { padding-left: 12px; }
 .toc-deep a { padding-left: 24px; }
 .doc { padding: 56px 40px 120px; max-width: 800px; min-width: 0; }
-@media (max-width: 960px) {
-  .layout { display: block; }
-  .toc { position: static; max-height: none; padding: 32px 24px 0; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
-  .doc { padding: 32px 24px 80px; margin: 0 auto; }
-}
-
+/* 目次は popover。広い画面では、いつも左に出しておく */
+.toc { display: block; inset: auto; top: 0; width: auto; height: auto; margin: 0; border: 0; background: none; color: inherit; }
+.topbar, .toc-close { display: none; }
 /* 見出しと本文 */
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
 h1 { font-size: 34px; line-height: 1.4; margin: 0 0 14px; }
@@ -146,4 +143,37 @@ figcaption { font-size: 13.5px; color: var(--faint); margin-top: 6px; text-align
   .chart-row { grid-template-columns: 1fr 100px; }
   .chart-row .track { grid-column: 1 / -1; grid-row: 2; }
   .chart-axis { display: none; }
+}
+
+/* 狭い画面：目次は上の帯の「目次」で、左から出す */
+@media screen and (max-width: 960px) {
+  html { scroll-padding-top: 68px; }
+  .layout { display: block; }
+  .topbar { display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 1; height: 52px; padding: 0 16px; background: #fff; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .topbar button, .toc-close { font: inherit; font-size: 14px; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  .toc:not(:popover-open) { display: none; }
+  .toc { position: fixed; inset: 0 auto 0 0; width: min(320px, 86vw); height: 100dvh; max-height: none; padding: 16px 20px 40px; background: #fff; font-size: 15px; overscroll-behavior: contain; box-shadow: 0 0 24px rgba(0, 0, 0, 0.2); }
+  .toc::backdrop { background: rgba(0, 0, 0, 0.35); }
+  .toc a { padding: 7px 0; }
+  .toc-sub a { padding-left: 12px; }
+  .toc-deep a { padding-left: 24px; }
+  .toc-close { display: block; margin: 0 0 14px auto; }
+  .doc { padding: 28px 20px 80px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  h1 { font-size: 27px; }
+  h1.brand { font-size: 28px; gap: 10px; }
+  h1.brand img { width: 44px; height: 44px; }
+  h2 { font-size: 24px; }
+  h3 { font-size: 20px; margin-top: 36px; }
+  hr { margin: 44px 0 32px; }
+  th, td { padding: 8px 9px; }
+}
+/* 印刷：目次を初めに置き、そのあとに本文 */
+@media print {
+  .layout { display: block; }
+  .toc { position: static; max-height: none; overflow: visible; padding: 0 0 20px; }
+  .doc { max-width: none; padding: 0; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, tr { break-inside: avoid; }
 }

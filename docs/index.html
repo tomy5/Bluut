@@ -11,8 +11,11 @@
   <!-- 人向けの操作の説明（1枚の文書）。決めた理由は philosophy.html、企業向けの説明は enterprise.html。見た目は handbook.css。
        開発用の設計書は app/docs/DESIGN.md。機能や方針を変えたら両方を直す。写真は images/ にあり、npm run docs:screenshots で撮り直せる。
        #enterprise・#screens-intranet・#decisions とその下の id は、前の URL で来た人のための案内。消さない -->
+  <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span>Frogel ハンドブック</span></header>
   <div class="layout">
-    <nav class="toc" aria-label="目次">
+    <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+      <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
       <ol class="pages">
           <li><a href="index.html" aria-current="page">ハンドブック（使い方）</a></li>
           <li><a href="philosophy.html">設計思想と決めたこと</a></li>
@@ -65,7 +68,7 @@
           <li class="toc-sub"><a href="#trouble-encoding">CSV の文字が化ける</a></li>
           <li class="toc-sub"><a href="#trouble-excel">Excel のファイルを開いたら、数式や色がない</a></li>
           <li class="toc-sub"><a href="#trouble-blocked">貼り付けや並べ替えができない</a></li>
-          <li class="toc-sub"><a href="#screens-errors">エラーが出る場所</a></li>
+          <li class="toc-sub"><a href="#screens-errors">理由が見つからないとき</a></li>
           <li class="toc-top"><a href="#reference">資料</a></li>
           <li class="toc-sub"><a href="#screens-intranet">社内のサーバーに置く</a></li>
           <li class="toc-sub"><a href="#decisions">決めたことと理由</a></li>
@@ -79,146 +82,100 @@
         <h1 class="brand"><img src="images/icon.svg" alt="" width="56" height="56">Frogel ハンドブック</h1>
 
         <h2 id="about">Frogel とは</h2>
-        <p class="lead">型の付いた列を持つ「テーブル」を中心にした、ブラウザで動く表計算ソフトです。Excel との互換はあえて捨て、セル番地（A1）ではなく列の名前で考えます。100万行でも引っかからずに動くことを、いちばん大事にしています。</p>
-        <p>ひとことで言うと「どんなデータでも、速く・見やすく・壊さずに見られる」道具です。Excel に取って代わるのではなく、Excel 形式で読み書きして行き来しながら、Excel だとつらいところ（Excel では重い大きな CSV、列の多いデータ、問い合わせの履歴やログのような長い文章の混ざったデータ）を受け持ちます。まずは見るための道具として使い始め、そのまま直すのにも使えます（2026-12-10）。</p>
-        <p>保存するファイルの拡張子は <code>.frogel</code> です。</p>
-        <p>オープンソースとして、無料で公開しています。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache License 2.0</a> です（全文は一番上のフォルダの <code>LICENSE</code>）。</p>
-
-        <div class="callout tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><strong>まず触ってみる</strong><p>アプリは <a href="https://tomy5.github.io/frogel/" target="_blank" rel="noopener">https://tomy5.github.io/frogel/</a> で開けます。人に紹介するときは、<a href="https://tomy5.github.io/frogel/about/" target="_blank" rel="noopener">紹介ページ</a>（英語版もあります）が使えます。試すためのデータは、一番上のフォルダの <code>samples/</code> にあります（CSV は <code>samples/csv/</code>、計算列のブックは <code>samples/frogel/</code>。ファイルを表の上にドラッグ＆ドロップすると開きます）。マクロの例は <code>samples/macros/</code> にあります。</p></div></div>
+        <p class="lead">型の付いた列を持つ「テーブル」を中心にした、ブラウザで動く表計算ソフトです。どんなデータでも、速く・見やすく・壊さずに見られます。</p>
+        <p>Excel に取って代わるものではありません。100万行の CSV、列の多いデータ、長い文章の混ざったデータなど、Excel ではつらいところを受け持ちます。Excel や CSV のファイルを開き、見終わったら元の道具に戻せます。</p>
+        <p>オープンソースで、無料で使えます。ライセンスは <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache License 2.0</a> です。</p>
+        <div class="callout tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><strong>まず触ってみる</strong><p><a href="https://tomy5.github.io/frogel/" target="_blank" rel="noopener">アプリを開く</a>と、すぐに使えます。試すためのデータは <a href="https://github.com/tomy5/frogel/tree/main/samples" target="_blank" rel="noopener">samples/</a> に、人に見せるための紹介は<a href="https://tomy5.github.io/frogel/about/" target="_blank" rel="noopener">紹介ページ</a>にあります。</p></div></div>
 
         <h3 id="about-pillars">大事にしていること</h3>
         <div class="cards">
-          <div class="card"><p class="card-title">軽快さ・大量のデータ</p><p>100万行×20列を開いても、スクロール・並べ替え・絞り込み・再計算で待たされない。</p></div>
-          <div class="card"><p class="card-title">分かりやすい数式</p><p><code>[単価] * [数量]</code> のように列の名前で書く。エラーは「どの行の、どの値が、なぜ」だめかを、画面の言葉で出す。</p></div>
-          <div class="card"><p class="card-title">型の付いた列</p><p>列ごとに型（数値・日付・選択肢など）を持ち、入力したときに確かめる。「数字に見える文字」が混ざらない。</p></div>
-          <div class="card"><p class="card-title">正しい使い方しかできない</p><p>データを壊す使い方は最初からできないようにする。止めるときは、理由と代わりの方法を示す。</p></div>
+          <div class="card"><p class="card-title">迷わず使える</p><p>複雑な処理はアプリが引き受け、覚えること・選ぶことを減らす。</p></div>
+          <div class="card"><p class="card-title">大量のデータでも軽い</p><p>100万行×20列でも、スクロール・並べ替え・計算で待たせない。</p></div>
+          <div class="card"><p class="card-title">型の付いた列</p><p>数値・日付・選択肢などを列ごとに決める。「数字に見える文字」が混ざらない。</p></div>
+          <div class="card"><p class="card-title">正しい使い方しかできない</p><p>データを壊す使い方は止め、理由と代わりの方法を示す。</p></div>
         </div>
+        <p class="related">決めた理由：<a href="philosophy.html#usable-over-capable">できることより、使えること</a>、<a href="philosophy.html#no-broken-data">データを壊す使い方を止める</a></p>
 
         <h3 id="about-alternatives">できないようにしていることと、代わりの方法</h3>
-        <p>ほかの表計算ソフトでよくある使い方のうち、データを壊しやすいものはできないようにしています。その代わりに、同じ手間以下でできる正しいやり方を用意します。</p>
         <div class="table-wrap"><table>
           <thead><tr><th>よくある使い方</th><th>Frogel での方法</th></tr></thead>
           <tbody>
-            <tr><td>数字を文字として入れる</td><td>型の付いた列。数として読めない値は、理由を示して受け付けない</td></tr>
-            <tr><td>カード番号や長い ID を数として入れる（下の桁が 0 に化ける）</td><td>15桁を超える数は数値・金額の列に入れず、理由を示してテキストの列を勧める。CSV では、その列をテキストの列として開く</td></tr>
-            <tr><td>桁の多い小数を入れる（黙って丸められる）</td><td>有効数字15桁まで（金額は小数10桁まで）。超える入力は理由を示して止める。CSV では丸めて読み、何件丸めたかを知らせる</td></tr>
-            <tr><td>色だけで意味を持たせる</td><td>選択肢の列（選択肢ごとに色が付く）</td></tr>
-            <tr><td>セルを結合して見出しをまとめる</td><td>見出しは列の名前1つで表す</td></tr>
-            <tr><td>同じ値の続くセルを縦に結合する</td><td>各行に値を入れたまま、列の「グループ化」で見えなくする</td></tr>
-            <tr><td>セルごとに違う数式を書く</td><td>計算列（列全体に同じ式）。例外の行は列を足して <code>IF</code> で分ける</td></tr>
-            <tr><td>表の途中に小計の行を入れる</td><td>テーブルの下の集計行（いつも出ている）</td></tr>
-            <tr><td>税率などを1つのセルに置いて参照する</td><td>左の一覧の「定数」に名前を付けて置き、数式で <code>{税率}</code> と使う</td></tr>
-            <tr><td>行ごとに高さを変える（自動調整・1行だけ広げる）</td><td>行の高さはすべての行で同じ。長い文章や改行を含む値は、右のパネルで読み書きする</td></tr>
-            <tr><td>セルごとに色・太字・文字の大きさなどを付ける</td><td>表示の形は「列の設定」で列ごとに決める。意味のある色分けは、選択肢の列の色で表す</td></tr>
+            <tr><td>数字を文字として入れる</td><td>列の型を「数値」にする。数として読めない値は入らない</td></tr>
+            <tr><td>カード番号や長い ID を数として入れる</td><td>「テキスト」の列に入れる。数値の列は15桁まで</td></tr>
+            <tr><td>セルごとに違う数式を書く</td><td><a href="#screens-formula">計算列</a>に、列全体で1つの式を書く。行で分けるときは <code>IF</code> を使う</td></tr>
+            <tr><td>税率などを1つのセルに置く</td><td><a href="#screens-constant">定数</a>に名前を付けて置く</td></tr>
+            <tr><td>表の途中に小計の行を入れる</td><td>表の下の<a href="#screens-summary">集計行</a>を使う</td></tr>
+            <tr><td>同じ値の続くセルを結合する</td><td><a href="#screens-hide-repeats">グループ化</a>で、値を残したまま見えなくする</td></tr>
+            <tr><td>色だけで意味を持たせる</td><td>「選択肢」の列を使う。選択肢ごとに色が付く</td></tr>
+            <tr><td>行の高さやセルの書式を1つずつ変える</td><td>見せ方は列ごとに決める。長い文章は<a href="#screens-text-panel">右のパネル</a>で読む</td></tr>
           </tbody>
         </table></div>
         <p class="related">決めた理由：<a href="philosophy.html#no-broken-data">データを壊す使い方を止める</a></p>
 
         <h3 id="about-non-goals">作らないもの</h3>
         <ul>
-          <li><strong>Excel ファイルの完全な読み書き</strong>：Excel のファイルは、値を読み込むことと、Excel を使う人に渡すための書き出しだけを行います。数式・セルの色・罫線・グラフ・マクロは持ってきません。VBA や Excel の関数との互換もありません。</li>
-          <li><strong>方眼紙のような使い方</strong>：セルごとに自由な型や数式を置くことはできません。</li>
-          <li><strong>行ごとの高さの調整</strong>：行の高さは、すべての行でいつも同じです。長い文章は、右のパネルで全文を読み書きできるようにします。</li>
-          <li><strong>セルごとの自由な書式</strong>：1つのセルだけに色・太字・文字の大きさなどを付けることはできません。見た目は列ごとに決めます。</li>
-          <li><strong>共同編集・クラウドへの保存</strong>：1人で、手元のファイルに保存して使う形です。</li>
+          <li><strong>Excel との完全な互換</strong>：Excel のファイルから読むのは値だけです。数式・色・グラフ・マクロは読みません。</li>
+          <li><strong>セルごとに自由に使う「方眼紙」の表</strong></li>
+          <li><strong>共同編集とクラウドへの保存</strong>：1人で、手元のファイルに保存して使います。</li>
         </ul>
 
         <h3 id="enterprise">企業で使うとき</h3>
-        <p>通信・配布・ライセンスなど、社内で使ってよいかを判断するための材料は、別のページの<a href="enterprise.html">企業で使うとき</a>にあります。</p>
+        <p>社内で使ってよいかを判断するための材料は、別のページの<a href="enterprise.html">企業で使うとき</a>にあります。</p>
 
         <h3 id="about-position">ほかの道具との違い</h3>
-        <p>Frogel がいちばん役に立つのは、「行数が多くて、ほかのツールでは重いか入らない。でも Excel に入れると壊れやすい」データを、1人で正しく扱う作業です（2026-12-07 に調べました。上限は変わりやすいので、各社の公式ページで確かめてください）。</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>道具</th><th>1つの表に入る量</th><th>型の付いた列</th><th>データの置き場所</th></tr></thead>
+        <p>向いているのは、数万〜100万行のデータを、1人で正しく整理・確認する作業です。大人数での共同編集や、業務アプリ作りには向きません。</p>
+        <div class="table-wrap"><table class="row-heads">
+          <thead><tr><th>道具</th><th>型の付いた列</th><th>列名で書く数式</th><th>壊す使い方を止める</th><th>100万行が軽い</th><th>手元から出ない</th><th>共同編集</th><th>帳票</th></tr></thead>
           <tbody>
-            <tr><td><strong>Frogel</strong></td><td>100万行を1.7秒で表示（自分の計測）</td><td>ある</td><td>自分のパソコンのファイル</td></tr>
-            <tr><td>Excel</td><td>1シート 約105万行</td><td>ない</td><td>パソコン、または OneDrive</td></tr>
-            <tr><td>Google スプレッドシート</td><td>1ファイル 2,000万セル（20列なら100万行）</td><td>ない</td><td>Google のクラウド</td></tr>
-            <tr><td>Airtable・Notion・Smartsheet・Grist</td><td>数千〜50万件ほどで上限</td><td>ある</td><td>各社のクラウド（Grist は自分のサーバーにも）</td></tr>
-            <tr><td>Row Zero</td><td>10億行以上</td><td>ない</td><td>Row Zero のクラウド</td></tr>
-            <tr><td>kintone</td><td>上限なし（多いと遅くなることがある）</td><td>ある</td><td>サイボウズのクラウド</td></tr>
-          </tbody>
-        </table></div>
-        <ul>
-          <li><strong>大きさ</strong>：Airtable・Notion などは、1つの表に入る行数が数千〜数十万行で止まります。Frogel は100万行を軽く扱えます。</li>
-          <li><strong>正しさ</strong>：Excel・Google スプレッドシートは行数は入りますが、型がなく、セルの結合や隠れた行への貼り付けでデータが壊れやすい道具です。</li>
-          <li><strong>手元から出ない</strong>：データをサーバーに送らないので、会社のデータをクラウドに上げにくい職場でも使えます。</li>
-          <li><strong>競わないところ</strong>：大人数での共同編集と、業務アプリ作り（kintone・Airtable の得意分野）。Excel とは対立せず、.xlsx の書き出しで行き来できる関係にします。</li>
-        </ul>
-        <p><strong>くわしい比較</strong>（大きさと置き場所）</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>道具</th><th>1つの表に入る量の上限</th><th>データの置き場所</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Frogel</strong></td><td>100万行を1.7秒で表示、スクロール60fps（自分の計測）</td><td>自分のパソコンのファイル（サーバーに送らない）。オフラインでも動く</td></tr>
-            <tr><td>Excel</td><td>1シート 1,048,576行 × 16,384列。1セル 32,767文字</td><td>パソコンのファイル、または OneDrive</td></tr>
-            <tr><td>Google スプレッドシート</td><td>1ファイルで2,000万セル（全シートの合計。2026年9月に1,000万から倍増）。20列なら100万行でちょうど上限</td><td>Google のクラウド</td></tr>
-            <tr><td>Airtable</td><td>1ベースの全テーブルの合計で、Free 1,000件、Team 5万件、Business 12.5万件、Enterprise Scale 50万件</td><td>Airtable のクラウド</td></tr>
-            <tr><td>Notion データベース</td><td>1データベース25万行（超えると変更が保存されなくなる）</td><td>Notion のクラウド</td></tr>
-            <tr><td>Smartsheet</td><td>1シート2万行・50万セル・400列。Enterprise の大規模シートは10万行</td><td>Smartsheet のクラウド</td></tr>
-            <tr><td>Grist</td><td>1文書の全テーブルの合計で、Free 5,000件、Pro 10万件、Business 15万件。自分のサーバーにも置ける（オープンソース）</td><td>Grist のクラウド、または自分のサーバー</td></tr>
-            <tr><td>Row Zero</td><td>Free でも1ブック数千万行（5GB まで）。Enterprise で10億行以上</td><td>Row Zero のクラウド（データウェアハウスとつなぐ）</td></tr>
-            <tr><td>kintone</td><td>レコード数の上限はない（多くなると遅くなることがある）</td><td>サイボウズのクラウド</td></tr>
-          </tbody>
-        </table></div>
-        <p><strong>Frogel の方針に関わる機能</strong>（○＝ある、△＝一部ある・工夫すればできる、×＝ない）</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>道具</th><th>型の付いた列</th><th>列名で書く数式</th><th>データを壊す使い方を止める（結合・方眼紙・隠れた行への貼り付け）</th><th>100万行が軽い</th><th>データが手元から出ない</th><th>共同編集</th><th>帳票・自由なレイアウト</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Frogel</strong></td><td>○</td><td>○</td><td>○（方針の中心）</td><td>○</td><td>○</td><td>×</td><td>×</td></tr>
-            <tr><td>Excel</td><td>×</td><td>△（テーブル機能の構造化参照）</td><td>×</td><td>△（入るが重い）</td><td>○</td><td>△</td><td>○</td></tr>
-            <tr><td>Google スプレッドシート</td><td>×</td><td>△（テーブル機能）</td><td>×</td><td>△（上限ぎりぎり）</td><td>×</td><td>○</td><td>○</td></tr>
-            <tr><td>Airtable</td><td>○</td><td>○</td><td>○</td><td>×（上限50万件）</td><td>×</td><td>○</td><td>×</td></tr>
-            <tr><td>Notion データベース</td><td>○</td><td>○</td><td>○</td><td>×（上限25万行）</td><td>×</td><td>○</td><td>△</td></tr>
-            <tr><td>Smartsheet</td><td>○</td><td>△</td><td>△</td><td>×（上限2万〜10万行）</td><td>×</td><td>○</td><td>×</td></tr>
-            <tr><td>Grist</td><td>○</td><td>○（Python）</td><td>○</td><td>×（上限15万件。自分のサーバーなら別）</td><td>△（自分のサーバーに置けば）</td><td>○</td><td>×</td></tr>
+            <tr><td><strong>Frogel</strong></td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td><td>×</td><td>×</td></tr>
+            <tr><td>Excel</td><td>×</td><td>△</td><td>×</td><td>△</td><td>○</td><td>△</td><td>○</td></tr>
+            <tr><td>Google スプレッドシート</td><td>×</td><td>△</td><td>×</td><td>△</td><td>×</td><td>○</td><td>○</td></tr>
+            <tr><td>Airtable</td><td>○</td><td>○</td><td>○</td><td>×</td><td>×</td><td>○</td><td>×</td></tr>
+            <tr><td>Notion データベース</td><td>○</td><td>○</td><td>○</td><td>×</td><td>×</td><td>○</td><td>△</td></tr>
+            <tr><td>Smartsheet</td><td>○</td><td>△</td><td>△</td><td>×</td><td>×</td><td>○</td><td>×</td></tr>
+            <tr><td>Grist</td><td>○</td><td>○</td><td>○</td><td>×</td><td>△</td><td>○</td><td>×</td></tr>
             <tr><td>Row Zero</td><td>×</td><td>×</td><td>×</td><td>○</td><td>×</td><td>○</td><td>×</td></tr>
-            <tr><td>kintone</td><td>○</td><td>△</td><td>○</td><td>△（上限はないが遅くなることがある）</td><td>×</td><td>○</td><td>△（プラグイン）</td></tr>
+            <tr><td>kintone</td><td>○</td><td>△</td><td>○</td><td>△</td><td>×</td><td>○</td><td>△</td></tr>
           </tbody>
         </table></div>
-        <p>「大量のデータを、型付きで壊さずに扱う」道具は、ほとんどありません。いちばん近いのは Row Zero（10億行を扱えるクラウドの表計算）ですが、Excel と同じ「何でも入るセル」の作りで、型の付いた列やデータを壊させない方針はありません。Frogel は「ブラウザだけで動く・データが手元から出ない・正しい使い方しかできない」で違いを出します。</p>
-        <ul>
-          <li><strong>向いている使い方</strong>：数万〜100万行の CSV の整理・確認、マスタの管理、社内の一覧（案件・資産・ライセンスなど）、Airtable や Notion の上限を超えたデータの逃がし先。「Excel の代わり」ではなく、「Excel で壊れがちな大きいデータ作業の、正しい置き場所」です。</li>
-          <li><strong>気を付けていること</strong>：Google スプレッドシートは2026年に上限を倍にし、大きなデータでの速さも上げています。「大きさ」だけの勝負は相手の改善で差が縮まるので、「型」と「壊れない」を合わせて強みにします。</li>
-          <li><strong>数字について</strong>：Frogel の数字は自分の計測（MacBook Air M3・Chrome）で、ほかの道具と同じ条件で比べたものではありません。</li>
-        </ul>
-        <p>出典：<a href="https://support.microsoft.com/en-us/office/1672b34d-7043-467e-8e27-269d656771c3">Excel の仕様と制限（Microsoft）</a>、<a href="https://workspaceupdates.googleblog.com/2026/09/doubled-cell-limits-in-google-sheets-now-generally-available.html">Google スプレッドシートのセル数の上限が 2,000 万に（Google Workspace Updates、2026-09-10）</a>、<a href="https://support.airtable.com/docs/airtable-plans">Airtable のプラン</a>、<a href="https://www.notion.com/ja-jp/help/optimize-database-load-times-and-performance">Notion データベースの上限</a>、<a href="https://developers.smartsheet.com/api/smartsheet/guides/limitations">Smartsheet の上限</a>、<a href="https://www.smartsheet.com/content-center/work-large-scale-sheets-and-reports-table-view">大規模シート（Smartsheet）</a>、<a href="https://www.getgrist.com/pricing/">Grist のプラン</a>、<a href="https://rowzero.com/pricing">Row Zero のプラン</a>、<a href="https://help.cybozu.cn/k/en/admin/limitation/limit.html">kintone の上限（サイボウズ）</a></p>
+        <p>○はある、△は一部ある・工夫すればできる、×はない。2026年12月に各社の公開情報で調べたもので、同じ条件で測り比べたものではありません。</p>
 
         <hr>
 
         <span id="screens"></span>
         <h2 id="start">使い始める</h2>
-        <p class="lead">画面は「左にテーブルの一覧、右に表」の形です。ボタンは上のリボンにまとめ、どの操作もキーボードだけで行えます。</p>
+        <p class="lead">左にテーブルの一覧、右に表があります。Windows では、⌘ を Ctrl、⌥ を Alt に読みかえてください。</p>
 
         <h3 id="about-quickstart">5分でわかる Frogel</h3>
-        <p>サンプルの売上データで、ファイルを開くところから、計算列を作って保存し、開き直すところまでを試せます。要るものはブラウザだけです。</p>
+        <p>サンプルの売上データで、開く・計算する・保存する、を試します。要るものはブラウザだけです。</p>
         <ol>
           <li><strong>サンプルを開く</strong>：<a href="https://tomy5.github.io/frogel/samples/01_%E5%A3%B2%E4%B8%8A_%E5%9F%BA%E6%9C%AC.csv" download>売上の表（01_売上_基本.csv）</a>をダウンロードし、<a href="https://tomy5.github.io/frogel/" target="_blank" rel="noopener">アプリ</a>の表の上にドラッグ＆ドロップします。30行 × 9列の表が開きます。</li>
           <li><strong>型を見る</strong>：列の見出しのアイコンが、値から決まった型です。日付は「日付」、単価・数量・金額は「数値」、支店や状態は「選択肢」になっています。</li>
-          <li><strong>計算列を作る</strong>：「状態」の右にある空の列の1行目を選び、<code>=[単価]*[数量]</code> と打って <kbd>Enter</kbd> を押します。30行すべてに同じ式がかかり、1行目は 1980 × 105 で <strong>207900</strong> になります。もとからある「金額」の列と、どの行も同じ値です。</li>
+          <li><strong>計算列を作る</strong>：「状態」の右にある空の列の1行目を選び、<code>=[単価]*[数量]</code> と打って <kbd>Enter</kbd> を押します。30行すべてに同じ式がかかり、1行目は 1980 × 105 で <strong>207900</strong> になります。</li>
           <li><strong>合計を出す</strong>：表の下の「集計」の行で、作った列のところを押し、「合計」を選びます。<strong>1375905</strong> と出ます。</li>
-          <li><strong>並べ替える</strong>：「数量」の見出しの右上にある並べ替えのボタンを2回押して、多い順にします。一番上は、11月9日の東京のホッチキス（数量 194、計算列は 151320）です。行ごと動くので、ほかの列の値も付いていき、合計は変わりません。</li>
-          <li><strong>保存する</strong>：Chrome・Edge では「ファイル」タブの「名前を付けて保存」で、Frogel 形式（.frogel）を選びます（「保存」を押すと、開いた CSV に値だけを上書きしようとします）。Safari・Firefox では「保存」を押すと、.frogel のファイルをダウンロードします。</li>
-          <li><strong>開き直す</strong>：保存した .frogel を表の上にドロップします。並び順も、計算列の数式も、合計も、そのまま戻ります。計算列のセルをダブルクリックすると、式が出ます。</li>
+          <li><strong>並べ替える</strong>：「数量」の見出しの右上にある並べ替えのボタンを2回押して、多い順にします。一番上は、11月9日の東京のホッチキス（数量 194、計算列は 151320）です。行ごと動くので、合計は変わりません。</li>
+          <li><strong>保存する</strong>：Chrome・Edge では「ファイル」タブの「名前を付けて保存」で、Frogel 形式（.frogel）を選びます。「保存」を押すと、開いた CSV への上書きになり、数式が残りません。Safari・Firefox では「保存」を押すと、.frogel のファイルをダウンロードします。</li>
+          <li><strong>開き直す</strong>：保存した .frogel を表の上にドロップします。並び順も、計算列の数式も、合計も、そのまま戻ります。</li>
         </ol>
         <p>続きは、やりたいことから<a href="#features-list">機能から探す</a>へ。うまくいかないときは<a href="#trouble">困ったとき</a>にあります。</p>
 
         <span id="features"></span>
         <h3 id="features-list">機能から探す</h3>
-        <p>やりたいことから、くわしい説明へ飛べます。</p>
         <div class="table-wrap"><table class="row-heads">
           <thead><tr><th>やりたいこと</th><th>説明</th></tr></thead>
           <tbody>
-            <tr id="features-list-files"><td>開く・保存する</td><td><a href="#screens-files">開く・保存する</a>、<a href="#screens-files-formats">形式ごとに残るもの</a>、<a href="#screens-files-install">アプリとして入れる・ネットなしで使う</a></td></tr>
-            <tr id="features-list-edit"><td>入力・編集</td><td><a href="#screens-table">入力・コピー・元に戻す</a>、<a href="#screens-table">行や列を足す・消す・動かす</a>、<a href="#screens-table">最後の行まで続きを入れる</a>、<a href="#screens-table">今日の日付・今の日時</a>、<a href="#screens-table">リンクを開く</a>、<a href="#screens-tables">テーブルのコピー・まとめて削除</a></td></tr>
-            <tr id="features-list-types"><td>列の型と見せ方</td><td><a href="#screens-column">列の設定</a>、<a href="#screens-column-types">型と表示の形</a>、<a href="#screens-column">% とバー</a>、<a href="#screens-column-width">列の幅と固定</a></td></tr>
+            <tr id="features-list-files"><td>開く・保存する</td><td><a href="#screens-files">開く・保存する</a>、<a href="#screens-files-formats">形式ごとに残るもの</a>、<a href="#screens-files-install">ネットなしで使う</a></td></tr>
+            <tr id="features-list-edit"><td>入力する</td><td><a href="#screens-table">入力・続きを入れる・行と列を足す</a>、<a href="#screens-tables">テーブルのコピー</a></td></tr>
+            <tr id="features-list-types"><td>列を整える</td><td><a href="#screens-column-types">列の型</a>、<a href="#screens-column-percent">% とバー</a>、<a href="#screens-column-width">幅と固定</a></td></tr>
             <tr id="features-list-query"><td>整理する</td><td><a href="#screens-sort">並べ替え</a>、<a href="#screens-find">検索と置換</a>、<a href="#screens-filter">絞り込み</a>、<a href="#screens-duplicates">重複を削除</a></td></tr>
             <tr id="features-list-formula"><td>計算する</td><td><a href="#screens-formula">計算列</a>、<a href="#screens-lookup">ほかのテーブルから引く</a>、<a href="#screens-constant">定数</a>、<a href="#screens-summary">集計行</a></td></tr>
-            <tr id="features-list-view"><td>見やすくする</td><td><a href="#screens-hide-repeats">グループ化</a>、<a href="#screens-text-panel">長い文章</a>、<a href="#screens-stripes">縞模様</a>、<a href="#screens-transpose">行と列を入れ替えて表示</a>、<a href="#screens-color-scheme">ダークテーマ</a>、<a href="#screens-language">画面の言葉</a></td></tr>
-            <tr id="features-list-ops"><td>便利な機能</td><td><a href="#screens-keyboard">操作を探す・ショートカットキー</a>、<a href="#screens-quick-access">クイックアクセスツールバーとリボンを隠す</a>、<a href="#screens-read-only">読み取り専用</a></td></tr>
+            <tr id="features-list-view"><td>見やすくする</td><td><a href="#screens-hide-repeats">グループ化</a>、<a href="#screens-text-panel">長い文章</a>、<a href="#screens-stripes">縞模様</a>、<a href="#screens-transpose">行と列の入れ替え</a>、<a href="#screens-color-scheme">ダークテーマ</a>、<a href="#screens-language">言葉</a></td></tr>
+            <tr id="features-list-ops"><td>速く・安全に使う</td><td><a href="#screens-keyboard">ショートカットキー</a>、<a href="#screens-quick-access">よく使うボタン</a>、<a href="#screens-read-only">読み取り専用</a></td></tr>
             <tr id="features-list-macro"><td>自動で行う</td><td><a href="#screens-macro">マクロ</a></td></tr>
           </tbody>
         </table></div>
 
+        <span id="screens-ribbon"></span>
         <h3 id="screens-layout">画面の全体</h3>
         <figure>
           <div class="shot">
@@ -229,137 +186,111 @@
           <span class="pin" style="left:36%;top:97.5%">5</span>
           <img src="images/overview.png" alt="Frogel の画面。上にリボン、左にテーブルの一覧、右に表、下に状態を出す欄がある" width="1280" height="760">
           </div>
-          <figcaption>サンプルの「01_売上_基本.csv」を開いたところ</figcaption>
+          <figcaption>サンプルの売上データを開いたところ</figcaption>
         </figure>
         <ol class="legend">
-          <li><strong>上の帯</strong>：開いているブックの名前（開いたファイルか保存したファイルの名前）と、保存の状態（「保存済み」「保存していない変更があります」）。右端の「操作を探す」から、すべての操作を名前で探せます。</li>
-          <li><strong>リボン</strong>：「ファイル」「ホーム」「操作」「表示」「ヘルプ」のタブに分けてボタンを並べています。使えないボタンにマウスを当てると、使えない理由が出ます。リボンは隠せます（下の「クイックアクセスツールバーとリボンを隠す」）。その下の細い段が、よく使うボタンを並べるクイックアクセスツールバーです。</li>
-          <li><strong>テーブルの一覧</strong>：ブックの中のテーブル。押すと切り替わり、ダブルクリックで名前を変えます。つかんで上下にドラッグすると並びを変えられます（入る先に青い線が出ます。<kbd>⇧⌥⌘↑</kbd>・<kbd>⇧⌥⌘↓</kbd> や右クリックのメニューでも移せ、<kbd>⌘Z</kbd> で戻せます）。一覧の上の「テーブル」の見出しの右にある「＋」で、空のテーブルを足します（定数の「＋」と同じ形です）。その下には、数式で使う定数を並べます（「定数」を参照）。</li>
-          <li><strong>表</strong>：列の見出しは、上から列番号・列の名前の2段です。列番号は A, B, C ではなく 1, 2, 3 で数えます。列の型は、列の名前の左のアイコンで示します（Power Query にならいました）。アイコンを押すと、型を選ぶ小さなメニューが出ます。値が消える変更のときは、先に何行がどうなるかを見せて確かめます。
-            <ul>
-              <li>ABC：テキスト　1.2：数値　¥ $ €：通貨（その列の通貨記号）</li>
-              <li>カレンダー：日付　カレンダーと時計：日時　チェックの付いた四角：真偽値　札：選択肢</li>
-              <li>ABC と 123 を上下に：型がまだ決まっていない列（最初に入れた値で決めます）</li>
-            </ul>
-            文字を読まなくても分かる形にしたので、日本語を読まない人にも同じように伝わります。「列の設定」の型の選び方と、ヘルプの「Frogel について」にも同じアイコンを出します。</li>
-          <li><strong>下の欄</strong>：行数と列数、選んでいる範囲、お知らせ、エラー（赤い文字）、表示倍率（50%〜200%）。</li>
+          <li><strong>上の帯</strong>：ブックの名前と、保存したかどうか。右端に「操作を探す」、テーマ、言語の切り替えがあります。</li>
+          <li><strong>リボン</strong>：押せないボタンにマウスを当てると、理由が出ます。</li>
+          <li><strong>左の一覧</strong>：テーブルと定数。「＋」で足し、ダブルクリックで名前を変えます。</li>
+          <li><strong>表</strong>：列の名前の左のアイコンが、列の型です。</li>
+          <li><strong>下の欄</strong>：行数、お知らせ、エラー、表示倍率。</li>
         </ol>
-        <p class="related">決めた理由：<a href="philosophy.html#column-numbers">列番号</a>、<a href="philosophy.html#type-icons">型のアイコン</a></p>
+        <p class="related">決めた理由：<a href="philosophy.html#column-numbers">列番号</a>、<a href="philosophy.html#type-icons">型のアイコン</a>、<a href="philosophy.html#ribbon">リボン</a></p>
 
-        <h4 id="screens-ribbon">リボンのタブ</h4>
-        <div class="table-wrap"><table>
-          <thead><tr><th>タブ</th><th>ボタン</th></tr></thead>
-          <tbody>
-            <tr><td>ファイル</td><td>新規・開く・保存・名前を付けて保存・ダウンロード（名前を付けて保存は Chrome・Edge だけ、ダウンロードは Safari・Firefox だけ）</td></tr>
-            <tr><td>ホーム</td><td>元に戻す・やり直す、貼り付け・切り取り・コピー、並べ替え（複数の列で並べ替える窓を開く）・絞り込み（選んだ列の絞り込みを開く）、検索（置換は検索の欄の「›」か <kbd>⌥⌘F</kbd> で開き、もう一度押すと閉じる）。1列の昇順・降順は、列の見出しのボタン・右クリック・ショートカットキーで行います</td></tr>
-            <tr><td>操作</td><td>上に・下に行を追加、行を削除、重複を削除、左に・右に列を追加、列を削除、列の設定（データを変える操作はこのタブにまとめています。新しいテーブルは、左の一覧の「＋」で作ります）</td></tr>
-            <tr><td>表示</td><td>表示形式（桁区切り・パーセント）、グループ化（グループ化・すべての列をグループ化）（どちらも見た目だけを変え、値は変わりません）、行の縞・列の縞、行と列を入れ替え、全文、拡大・縮小・100%（読み取り専用は、左の一覧でテーブルを右クリックして切り替えます。テーマと言語の切り替えは、どのタブからもすぐ使えるよう、画面の上の帯の右端に置きます）</td></tr>
-            <tr><td>ヘルプ</td><td>Frogel について、数式の書き方、ショートカットキー、操作を探す、GitHub（ソースコードのページを新しいタブで開く）、Version（バージョン）</td></tr>
-          </tbody>
-        </table></div>
-        <p class="related">決めた理由：<a href="philosophy.html#ribbon">リボン</a></p>
-
-        <h4 id="screens-quick-access">クイックアクセスツールバーとリボンを隠す</h4>
-        <ul>
-          <li><strong>クイックアクセスツールバー</strong>：リボンの下の細い段に、よく使う操作をアイコンだけの小さなボタンで並べます。タブを切り替えなくても押せます。初めは「保存」「元に戻す」「やり直す」の3つです。マウスを当てると名前が出ます。使えないときは、リボンと同じく押せず、理由が出ます。</li>
-          <li><strong>足す・外す</strong>：リボンのボタンを右クリックして「クイックアクセスツールバーに追加」を選ぶと、右端に足されます。外すときは、ツールバーのボタン（かリボンの同じボタン）を右クリックして「クイックアクセスツールバーから削除」を選びます。押せないボタンでも右クリックで足せます。入れられるのは12個までです。キーボードでは、ボタンを選んで <kbd>Shift+F10</kbd> かメニューキーでメニューが出ます。</li>
-          <li><strong>並べ替え</strong>：ツールバーのボタンを左右にドラッグすると並びが変わります（入る先に青い縦線が出ます）。右クリックの「左へ移動」「右へ移動」でも動かせます。</li>
-          <li><strong>リボンを隠す</strong>：タブの行の右端の「∧」を押すか、<kbd>⌘F1</kbd>（Windows は <kbd>Ctrl+F1</kbd>）で、リボンのボタンの段を隠して表を広くします。隠しているときにタブを押すと、そのタブのボタンが表の上に重なって一時的に出ます（表は動きません）。ボタンを押すか、外を押すか、<kbd>Esc</kbd> でまた隠れます。「∨」か <kbd>⌘F1</kbd> で元に戻ります。タブを続けて押しても、リボンは隠れません。</li>
-          <li>ツールバーの中身と、リボンを隠しているかは、ブックごとではなくブラウザに覚えさせます（テーマと同じ）。</li>
-        </ul>
+        <h4 id="screens-quick-access">よく使うボタンを並べる</h4>
+        <p>リボンのボタンを右クリックし、「クイックアクセスツールバーに追加」を選びます。リボンの下に、12個まで並べられます。表を広く使うときは、<kbd>⌘F1</kbd> でリボンを隠せます。</p>
         <p class="related">決めた理由：<a href="philosophy.html#quick-access">クイックアクセスツールバー</a></p>
 
-        <h4 id="screens-tables">テーブルの操作</h4>
-        <p>左の一覧で、テーブルをまるごとコピーしたり、まとめて消したりできます。</p>
-        <ul>
-          <li><strong>選ぶ</strong>：一覧の <kbd>↑</kbd><kbd>↓</kbd> で、上下のテーブルを開けます。<kbd>Shift</kbd>・<kbd>⌘</kbd>（Windows は <kbd>Ctrl</kbd>）を押しながらクリックするか、<kbd>Shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> で、複数選べます。</li>
-          <li><strong>コピーと貼り付け</strong>：テーブルを選んで <kbd>⌘C</kbd> を押すと、まるごとコピーします。一覧で <kbd>⌘V</kbd> を押すと、選んでいるテーブルのすぐ下に貼り付けます。型ごと、別のブックにも貼れます。表の中の <kbd>⌘C</kbd>・<kbd>⌘V</kbd> は、セルの値のコピーと貼り付けです。</li>
-          <li><strong>Excel などとのやり取り</strong>：コピーしたテーブルを Excel などに貼ると、タブ区切りの文字で入ります。Excel でコピーした表を一覧で <kbd>⌘V</kbd> すると、新しいテーブルになります。</li>
-          <li><strong>まとめて削除</strong>：複数選んで、<kbd>Delete</kbd> か右クリックの「3つのテーブルを削除」を選びます。確かめてから消します。「元に戻す」1回で、まとめて戻せます。</li>
-        </ul>
+        <h4 id="screens-tables">テーブルをコピーする・まとめて消す</h4>
+        <p>左の一覧でテーブルを選び、<kbd>⌘C</kbd>・<kbd>⌘V</kbd> を押すと、型ごとコピーできます。別のブックにも貼れます。Excel でコピーした表を一覧で貼ると、新しいテーブルになります。</p>
+        <p>まとめて消すには、<kbd>Shift</kbd> か <kbd>⌘</kbd> を押しながら複数選び、<kbd>Delete</kbd> を押します。</p>
 
         <h3 id="screens-table">表の使い方</h3>
-        <ul>
-          <li><strong>入力</strong>：セルを選んで打ち始めると入力になります。<kbd>Enter</kbd> で下へ、<kbd>Tab</kbd> で右へ移ります。<kbd>Tab</kbd> で右へ入力していったあとの <kbd>Enter</kbd> は、次の行の始めの列へ戻ります。入力していないときも <kbd>Enter</kbd> で下へ、<kbd>Shift+Enter</kbd> で上へ移ります（Excel と同じ）。最後の行で <kbd>Enter</kbd> を押すと、空の行を1行足してそこへ移ります（必要な行を先に用意できます。元に戻すで消せます）。いまの値を直すときは <kbd>F2</kbd> かダブルクリックです。</li>
-          <li><strong>型に合わない値</strong>：数値の列に「abc」と打つなど、型に合わない値はセルの下に理由を出して受け付けません。</li>
-          <li><strong>長いテキスト</strong>：テキストは1セル10万字までです。1,000字を超えると、入力欄の下に「12,340 / 100,000」のように文字数が出ます（1万字を超えると橙、10万字を超えると赤）。10万字を超えた値は確定できません。貼り付けでは、超えたセルだけ入れずに件数を出します。</li>
-          <li><strong>行と列を増やす</strong>：表の一番下には空の行（行番号の代わりに「+」）、右端には空の列がいつもあります。そこへ入力したり貼り付けたりすると、行や列が増えます。</li>
-          <li><strong>行と列を足す・消す</strong>：リボン・右クリック・キーで、1回に1行か1列ずつ足せます。表の終わりにある空の行と列は、消しても見た目が変わらないので消せません。</li>
-          <li><strong>コピー・切り取り・貼り付け</strong>：Excel と同じタブ区切りの形なので、Excel などとの間で値をやり取りできます。</li>
-          <li><strong>元に戻す・やり直す</strong>：100回分まで戻せます。<kbd>⌘Z</kbd> で戻し、<kbd>⇧⌘Z</kbd> でやり直します。</li>
-          <li><strong>最後の行まで続きを入れる</strong>：選んだ範囲の右下の角にある小さな四角（つまみ）をダブルクリックすると、すぐ下から表の最後の行まで続きを入れます（<kbd>⌘D</kbd> でも同じ）。数は2つ以上選んで差がそろっていれば同じ差で続け（1, 2 → 3, 4, 5…）、1つだけなら同じ数を繰り返します。日付は1日ずつ、A-001 のように末尾が数字の文字は桁をそろえて1つずつ増えます。それ以外の値は、選んだ値を順に繰り返します。絞り込み中は見えている行だけに入れます。下に値が入っていれば、上書きしてよいか先に聞きます。</li>
-          <li><strong>今日の日付・今の日時</strong>：<kbd>⌥⌘;</kbd>（Windows は <kbd>Ctrl+;</kbd>）で今日の日付、<kbd>⌥⌘:</kbd>（Windows は <kbd>Ctrl+:</kbd>）で今の日時を入れます（ミリ秒まで見せる列にはミリ秒まで、ほかは秒まで）。範囲を選んでいれば、そのすべてに入れます。入力中に押すと、カーソルの位置に差し込みます。日付の列には日付だけ、日時の列に今日の日付を入れると 0:00 になります。数値やテキストなど、ほかの型の列には入れず、理由を出します。入れるのは押したときの値で、あとから変わりません。</li>
-          <li><strong>列名</strong>：列名は、どの列も左揃えです（数値の列でも、値は右揃え、列名は左揃え）。読み始めの位置がそろい、右端のボタンとぶつからないようにしています。見出しをダブルクリックして列名を変えるときの入力欄も、どの列でも左揃えです。入力欄で <kbd>Tab</kbd> を押すと、名前を決めて右隣の列の名前の入力欄へ移ります（<kbd>Shift+Tab</kbd> で左隣へ）。列名を続けて付けられます。最後の列で <kbd>Tab</kbd> を押すと、右に列が増え、その列の名前の入力欄へ移ります（仮の名前が選ばれているので、そのまま打てます）。同じ名前の列があるなど、名前が通らないときは移らずに理由を出します。</li>
-          <li><strong>列の移動</strong>：列を選んでから（見出しを押すか、<kbd>Shift</kbd> を押しながら続けて選ぶ）、選んだ列の見出しをつかんで左右へドラッグします。落とす先に青い縦線が出ます。続けて選んだ何列かは、まとめて動きます。表の端まで持っていくと、横にスクロールします。選んでいない列の見出しからドラッグすると、今までどおり列の範囲を選びます。ほかに、見出しの右クリック「列を左へ移動」「列を右へ移動」と、<kbd>⇧⌥⌘←</kbd> <kbd>⇧⌥⌘→</kbd> で1列ずつ動かせます。動かしたあとは、動かした列を選んだ状態になります。列の順はブックに保存され、CSV や Excel に書き出すときもこの順になります。</li>
-          <li><strong>新しい列の型</strong>：新しい列は、最初に入力した値から型が決まります（1,200 なら数値、2026-12-06 なら日付）。</li>
-          <li><strong>リンク</strong>：テキストの列で、値の全体が <code>https://…</code>・<code>http://…</code> の Web のアドレスか、メールアドレスのセルは、青い文字と下線で出ます。<kbd>Ctrl</kbd> を押しながらクリックすると開きます（Mac は <kbd>⌘</kbd> でも）。Web のアドレスはブラウザの新しいタブで、メールアドレスはメールのアプリで開きます。ふつうのクリックはセルを選ぶだけです。マウスを乗せると行き先が出ます。「詳しくは https://… を参照」のように、値の一部だけがアドレスのセルはリンクになりません。<code>www.example.com</code>（https:// がない）や <code>mailto:…</code>（先頭に mailto: が付いている）もリンクにしません。行と列を入れ替えた表示でも開けます。試すためのデータは <code>samples/csv/16_リンクとメールアドレス.csv</code> です。</li>
-          <li><strong>URL のデコード</strong>：<code>https://ja.wikipedia.org/wiki/%E6%9D%B1</code> のように日本語が %xx の形になったアドレスは、セルを選んで右クリックの「デコード」（「操作を探す」でも出ます。マウスを乗せると、どういう処理かが出ます）で <code>…/wiki/東</code> に戻せます。列ごと選べば列のすべてを戻します。戻すのは値の全体が http・https のアドレスのセルの、日本語など ASCII 以外の文字だけです。<code>/</code>・<code>?</code>・<code>&amp;</code>・<code>#</code>・空白などの %xx は、戻すとアドレスの意味が変わるので残します。古いサイトの Shift_JIS で作られたアドレスなど、UTF-8 として読めないセルは変えずに件数を知らせます。「元に戻す」で戻せます。戻したアドレスも <kbd>Ctrl</kbd>+クリックで今までどおり開けます。</li>
-          <li><strong>右クリック</strong>：セル・行番号・列の見出しの上で、挿入・削除・コピーなどのメニューが出ます。テーブルの削除は、左の一覧の右クリックか、一覧でテーブルを選んで <kbd>Delete</kbd> を押して行います（表の上のボタンには置きません。押し間違いを防ぐため）。一覧で複数選べば、まとめて消せます。</li>
-        </ul>
+        <h4>セルに入力する</h4>
+        <p>セルを選んで文字を入力します。今の値を直すときは、ダブルクリックします。列の型に合わない値は入らず、理由がセルの下に出ます。貼り付けでは、合わないセルだけを入れずに、その数を知らせます。</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>キー</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>Enter</kbd></td><td>下へ移動。最後の行では、新しい行を足す</td></tr>
+            <tr><td><kbd>Shift+Enter</kbd></td><td>上へ移動</td></tr>
+            <tr><td><kbd>Tab</kbd></td><td>右へ移動</td></tr>
+            <tr><td><kbd>F2</kbd></td><td>今の値を編集</td></tr>
+            <tr><td><kbd>⌘D</kbd></td><td>最後の行まで続きを入れる</td></tr>
+            <tr><td><kbd>⌥⌘;</kbd>（Windows は <kbd>Ctrl+;</kbd>）</td><td>今日の日付を入れる</td></tr>
+            <tr><td><kbd>⌥⌘:</kbd>（Windows は <kbd>Ctrl+:</kbd>）</td><td>今の日時を入れる</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>最後の行まで続きを入れる</h4>
+        <p>セルを選び、右下の小さな四角をダブルクリックします。1 と 2 を選べば 3, 4, 5…、A-001 なら A-002, A-003… と続きます。続き方が決まらない値は、同じ値を繰り返します。</p>
+
+        <h4>行と列を足す・動かす</h4>
+        <p>一番下の「+」の行か、右端の空の列に入力すると、行や列が増えます。途中に足すときと消すときは、行番号や列の見出しを右クリックします。</p>
+        <p>列を動かすには、先に見出しを押して列を選び、もう一度見出しをつかんで左右へドラッグします。</p>
+
+        <h4>リンクを開く</h4>
+        <p>青い下線の付いた Web のアドレスとメールアドレスは、<kbd>Ctrl</kbd>（Mac は <kbd>⌘</kbd> でも）を押しながらクリックすると開きます。%E6%9D%B1 のような形になったアドレスは、右クリックの「デコード」で読める形に戻せます。</p>
         <p class="related">決めた理由：<a href="philosophy.html#links">リンク</a>、<a href="philosophy.html#move-columns">列の動かし方</a>、<a href="philosophy.html#text-limit">テキストの上限</a>、<a href="philosophy.html#add-one">行と列は1つずつ足す</a></p>
 
         <hr>
 
         <h2 id="open-save">開く・保存する</h2>
-        <p class="lead">データがどこにあり、どの形式で保存すると何が残るかをまとめます。</p>
+        <p class="lead">自動では保存しません。閉じる前に、<kbd>⌘S</kbd> で保存してください。</p>
 
         <h3 id="about-data">データの置き場所</h3>
-        <p>データはサーバーには送らず、ブラウザの中にも保存しません。保存するとファイルになります。一度開けば、ネットにつながっていなくても使えます。保存のしかたはブラウザによって変わります。</p>
-        <ul>
-          <li><strong>Chrome・Edge</strong>：「保存」を押すと、このパソコンのファイルに保存します。新しいブックは初めに保存先を選び、ファイルから開いたブックは、そのファイルに上書きします。</li>
-          <li><strong>Safari・Firefox</strong>：ブラウザがファイルへの直接の保存を許さないので、「保存」を押すと Frogel 形式（.frogel）のファイルをダウンロードします。続きは「開く」でそのファイルを選びます。Excel 形式・CSV・TSV にするときは「ダウンロード」を使います。</li>
-        </ul>
-        <div class="callout warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><div><strong>保存せずに閉じると、変更は消えます</strong><p>ブラウザの中には何も残しません。閉じる前に「保存」してください（保存していない変更があれば、閉じる前にブラウザが確かめます）。開き直すと、いつも空の新しいブックから始まります。</p></div></div>
+        <p>データは、手元のファイルにだけ保存します。サーバーには送らず、ブラウザの中にも残しません。</p>
+        <div class="callout warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><div><strong>保存せずに閉じたデータは、戻せません</strong><p>保存していない変更があると、上の帯に「保存していない変更があります」と出ます。開き直すと、いつも空の新しいブックから始まります。続きは「開く」から、保存したファイルを選びます。</p></div></div>
         <p class="related">決めた理由：<a href="philosophy.html#new-book">新しい空のブックから始める</a>、<a href="philosophy.html#save-to-file">手元のファイルに保存</a>、<a href="philosophy.html#no-browser-storage">ブラウザの中に保存しない</a></p>
 
         <h3 id="screens-files">保存とファイル</h3>
+        <h4>保存する</h4>
+        <p>保存のしかたは、ブラウザによって変わります。</p>
         <div class="table-wrap"><table>
-          <thead><tr><th>操作</th><th>何が起きるか</th></tr></thead>
+          <thead><tr><th>操作</th><th>Chrome・Edge</th><th>Safari・Firefox</th></tr></thead>
           <tbody>
-            <tr><td>保存</td><td>自動では保存しません。Chrome・Edge では、このパソコンのファイルに保存します。新しいブックは初めに保存先を選び、ファイルから開いたブックは開いたときの形式のまま、そのファイルに上書きします（Excel・CSV・TSV に初めて上書きするときは、消えるものを書いて確かめます）。保存は裏で行い、ブック名の右が「保存中…」になるあいだも入力を続けられます（保存中の入力は次の保存に入ります）。時間がかかるときも表の真ん中には出さず、ブック名の右に「保存中… 45%」のように進み具合を出します（Excel・CSV・TSV のダウンロードは「書き出し中… 45%」）。Safari・Firefox では、Frogel 形式（.frogel）のファイルをダウンロードします。ブックの名前の右に、保存先のファイルの名前を出します（Chrome・Edge）。ブックの名前は、開いたファイルか保存したファイルの名前です。新しいブックには名前がなく、上の帯にも名前を出しません。Safari・Firefox で新しいブックをダウンロードするときは、先に名前を聞き、それをファイルの名前にします</td></tr>
-            <tr><td>名前を付けて保存</td><td>Chrome・Edge では、保存先・名前・形式（Frogel 形式・Excel 形式・CSV・TSV）を選んで保存します。形式を変えるのはここからです。CSV・TSV に入るのはテーブル1つだけです。Safari・Firefox ではボタンを出さず、⇧⌘S で「ダウンロード」の形式を選ぶメニューを開きます</td></tr>
-            <tr><td>開く</td><td>ファイルを選ぶ画面を出し、Frogel 形式・Excel・CSV・TSV のファイルを開きます（表の上へのドラッグ＆ドロップでも）。Excel のファイルは、シートごとにテーブルになります。CSV・TSV の文字コードは、UTF-8 か Shift_JIS かを自動で見分けます</td></tr>
-            <tr><td>ダウンロード（Safari・Firefox だけ）：Frogel 形式</td><td>ブック全体を型や書式ごとファイルにします。持ち出しや控えに使います</td></tr>
-            <tr><td>ダウンロード：Excel 形式</td><td>ブック全体を、テーブルごとのシートにします。Excel では「テーブル」として開き、選択肢の列はリストから選ぶ形になります</td></tr>
-            <tr><td>ダウンロード：CSV・TSV</td><td>開いているテーブルだけを書き出します。数字は ¥ や桁区切りを付けない元の値で書きます（% で見せる列だけは「12.5%」の形）</td></tr>
+            <tr><td>保存<br><kbd>⌘S</kbd></td><td>開いたファイルに上書きする。新しいブックは保存先を選ぶ</td><td>.frogel のファイルをダウンロードする</td></tr>
+            <tr><td>名前を付けて保存<br><kbd>⇧⌘S</kbd></td><td>保存先・名前・形式を選ぶ</td><td>形式を選んでダウンロードする</td></tr>
           </tbody>
         </table></div>
+        <div class="callout warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><div><strong>CSV や Excel から開いたブックは、同じ形式のまま上書きします</strong><p>数式や定数は、CSV にも Excel 形式にも残りません。残すには「名前を付けて保存」で Frogel 形式（.frogel）を選びます。Safari・Firefox の「保存」は、いつも .frogel です。</p></div></div>
+
+        <h4>開く</h4>
+        <p>「開く」で選ぶか、表の上にファイルをドロップします。.frogel・CSV・TSV・Excel（.xlsx・.xls・.xlsm）を開けます。</p>
+        <ul>
+          <li><strong>Excel</strong>：値だけを読み、シートごとにテーブルにします。隠したシートは読みません。結合したセルは、左上の値だけを残します。読まなかったものは、開いたときに知らせます。.xls と .xlsm には上書きせず、.xlsx で保存します。</li>
+          <li><strong>CSV・TSV</strong>：UTF-8 と Shift_JIS を自動で見分けます。保存するときは UTF-8 になります。</li>
+        </ul>
         <p class="related">決めた理由：<a href="philosophy.html#no-autosave">自動では保存しない</a>、<a href="philosophy.html#csv-no-dialog">CSV の型を確かめる画面</a>、<a href="philosophy.html#excel-values-only">Excel は値だけを読む</a>、<a href="philosophy.html#excel-sheet-names">テーブル名とシート名</a></p>
 
         <h4 id="screens-files-formats">形式ごとに残るもの</h4>
-        <p>保存したファイルを Frogel で開き直したときに、何が残るかの一覧です。続きの作業をするなら Frogel 形式、Excel を使う人に渡すなら Excel 形式、値だけをほかのソフトに渡すなら CSV・TSV を選びます。</p>
+        <p>続きの作業をするなら Frogel 形式、Excel を使う人に渡すなら Excel 形式、値だけを渡すなら CSV・TSV を選びます。次の表は、Frogel で開き直したときに残るものです。</p>
         <div class="table-wrap"><table>
-          <thead><tr><th></th><th>Frogel 形式（.frogel）</th><th>Excel 形式（.xlsx）</th><th>CSV・TSV</th></tr></thead>
+          <thead><tr><th></th><th>Frogel 形式</th><th>Excel 形式</th><th>CSV・TSV</th></tr></thead>
           <tbody>
-            <tr><td>テーブル</td><td>すべて</td><td>すべて（1つを1シートに）</td><td>1つだけ</td></tr>
-            <tr><td>値</td><td>そのまま</td><td>そのまま（32,767字を超える文字があると、理由を出して止めます）</td><td>そのまま</td></tr>
-            <tr><td>列の型</td><td>残る</td><td>残る</td><td>開くときに値から決め直す（通貨は「数値」に、選択肢は「テキスト」になることがあります）</td></tr>
-            <tr><td>選択肢</td><td>一覧・順番・色が残る</td><td>一覧と順番が残る（Excel でもリストから選べます）。色は残らない</td><td>値だけ</td></tr>
+            <tr><td>テーブル</td><td>すべて</td><td>すべて</td><td>1つだけ</td></tr>
+            <tr><td>値と並び順</td><td>残る</td><td>残る</td><td>残る</td></tr>
+            <tr><td>列の型</td><td>残る</td><td>残る</td><td>開くときに決め直す</td></tr>
+            <tr><td>選択肢</td><td>残る</td><td>色のほかは残る</td><td>値だけ</td></tr>
             <tr><td>計算列</td><td>数式が残る</td><td>計算した値だけ</td><td>計算した値だけ</td></tr>
-            <tr><td>定数</td><td>残る</td><td>残らない</td><td>残らない</td></tr>
-            <tr><td>見せ方（桁区切り・小数の桁数・日付の形）</td><td>残る</td><td>Excel では同じ形で見える。Frogel で開き直すと初めの形に戻る</td><td>残らない（% の列は「12.5%」と書くので、% のまま）</td></tr>
-            <tr><td>列の幅・列の固定・縞模様</td><td>残る</td><td>Excel では同じように見える。Frogel で開き直すと初めの形に戻る</td><td>残らない</td></tr>
-            <tr><td>グループ化・集計行・読み取り専用</td><td>残る</td><td>残らない</td><td>残らない</td></tr>
-            <tr><td>並び順</td><td>残る</td><td>残る</td><td>残る</td></tr>
-            <tr><td>絞り込みの条件</td><td>残らない（隠れた行も書く）</td><td>残らない（隠れた行も書く）</td><td>残らない（隠れた行も書く）</td></tr>
-            <tr><td>空のテーブル・行・列</td><td>入らない</td><td>入らない</td><td>入らない</td></tr>
+            <tr><td>定数・集計行・グループ化・読み取り専用</td><td>残る</td><td>残らない</td><td>残らない</td></tr>
+            <tr><td>数や日付の見せ方・列の幅・固定・縞模様</td><td>残る</td><td>Excel で開いたときだけ同じ</td><td>残らない</td></tr>
+            <tr><td>絞り込みの条件</td><td>残らない</td><td>残らない</td><td>残らない</td></tr>
           </tbody>
         </table></div>
         <ul>
-          <li>CSV・TSV は、テーブルが2つ以上あるブックの「保存」「名前を付けて保存」には使えません。「ダウンロード」（Safari・Firefox）の CSV・TSV は、開いているテーブル1つを書き出します。</li>
-          <li>.xls と、マクロ付きの .xlsm は開けますが、上書きはしません。「保存」を押すと「名前を付けて保存」を開き、Excel 形式（.xlsx）を勧めます。Excel のマクロ・数式・色などは読まないので、.xlsx にも入りません。</li>
-          <li>Frogel のマクロはブックとは別のファイルなので、どの形式にも入りません（<a href="#screens-macro">マクロ</a>）。</li>
-          <li>こうしている理由は、<a href="philosophy.html#decisions-data">データと保存</a>と<a href="philosophy.html#decisions-export">書き出し</a>にあります。</li>
+          <li>絞り込んでいても、すべての行を保存します。</li>
+          <li>テーブルが2つ以上あるブックは、CSV・TSV では保存できません。Safari・Firefox では、開いているテーブル1つをダウンロードします。</li>
+          <li>空のテーブル・行・列は、どの形式にも入りません。</li>
+          <li>1つのセルに 32,767字を超える文字があると、Excel 形式では保存できません。</li>
         </ul>
-
-        <div class="callout warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><div><strong>長く残すデータは、Excel 形式や CSV でも書き出しておく</strong><p>正式リリース（1.0.0）までは、Frogel 形式（.frogel）の形が変わることがあります。前の版で保存した .frogel を、新しい版で開けなくなることがあります。形が変わるときは、<a href="https://github.com/tomy5/frogel/blob/main/docs/CHANGELOG.md">変更の履歴</a>に必ず書きます。</p></div></div>
+        <div class="callout warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><div><strong>長く残すデータは、Excel 形式や CSV でも書き出しておく</strong><p>正式版（1.0.0）までは、Frogel 形式の形が変わり、前の版のファイルを開けなくなることがあります。変わるときは、<a href="https://github.com/tomy5/frogel/blob/main/docs/CHANGELOG.md">変更の履歴</a>に書きます。</p></div></div>
         <p class="related">決めた理由：<a href="philosophy.html#no-excel-compat">Excel との互換</a>、<a href="philosophy.html#format-may-change">前の形式との互換性</a>、<a href="philosophy.html#empty-not-saved">空のテーブル・行・列</a>、<a href="philosophy.html#frogel-format">専用の形式（.frogel）</a>、<a href="philosophy.html#csv-raw-values">CSV に書く値</a>、<a href="philosophy.html#excel-long-text">Excel に入らない長い文字</a></p>
 
         <h4 id="screens-files-install">アプリとして入れる・ネットなしで使う</h4>
+        <p>一度開けば、ネットにつながっていなくても使えます。アプリとして入れることもできます。</p>
         <ul>
-          <li><strong>ネットなしで使う</strong>：一度開けば、ネットにつながっていなくても使えます。</li>
-          <li><strong>アプリとして入れる</strong>：Chrome・Edge は、アドレス欄のインストールのボタンから入れます。Safari（Mac）は「ファイル」→「Dock に追加」です。Firefox はブラウザのタブで使います。</li>
-          <li><strong>ファイルをダブルクリックで開く</strong>：Chrome・Edge でインストールすると、.frogel・CSV・TSV・Excel のファイルを、ダブルクリックか「このアプリで開く」で、新しい窓に開けます。.frogel を保存すると、そのファイルに上書きします。</li>
+          <li><strong>Chrome・Edge</strong>：アドレス欄のインストールのボタンを押します。入れると、.frogel・CSV・TSV・Excel のファイルをダブルクリックで開けます。</li>
+          <li><strong>Safari（Mac）</strong>：「ファイル」→「Dock に追加」を選びます。</li>
         </ul>
         <p class="related">決めた理由：<a href="philosophy.html#no-desktop">デスクトップ版は作らない</a></p>
 
@@ -369,274 +300,184 @@
         <p class="lead">列を整え、並べ替え・検索・絞り込みで、見たいデータを取り出します。</p>
 
         <h3 id="screens-column">列の設定</h3>
-        <p>列の名前を押すと、右側に「列の設定」が開きます。列名・型・表示の形・選択肢・同じ値の表示・列の固定・削除を変えられます。列名は、見出しをダブルクリックしてその場で変えることもできます。</p>
-        <figure>
-          <img src="images/column-panel.png" alt="右側に列の設定のパネルが開いている。列名、型、選択肢の一覧と色、同じ値の表示のチェックボックスがある" width="1280" height="760">
-          <figcaption>「支店」の列（選択肢）の設定。選択肢ごとに色を選べる</figcaption>
-        </figure>
-        <p>数値の列は、表示の形の「% で表示」で、値 0.125 を 12.5% と見せられます。値はそのままなので、数式では 0.125 として計算します。% の列のセルに「10」と打つと 10%（0.1）になり、ダブルクリックで直すときも「12.5%」の形で出ます。どの列でも「10%」と打てば 0.1 として入ります。CSV で値がどれも「12.5%」の形の列や、Excel でパーセントの表示形式の列は、% の列として開きます。CSV への書き出しとコピーは「12.5%」のまま、Excel 形式へはパーセントの表示形式を付けて書き出します。数値の定数も % で見せられます。</p>
-        <p>% の列では、表示の形の「セルにバーを出す」を付けると、数字の後ろに薄い色のバーを敷きます（Excel のデータバーと同じ置き方）。0% で長さ0、100% でセルの幅いっぱいになり、100% を超える値は幅いっぱいのまま右の端に濃い印が付きます。マイナスの値と集計行にはバーを出しません。バーは見た目だけで、保存や書き出しには入りません。試すためのデータは <code>samples/csv/20_達成率.csv</code> です。</p>
-        <figure>
-          <img src="images/percent-bar.png" alt="達成率の列に 90%・105% などの値があり、セルの中に値の長さの薄い青のバーが敷かれている。105% など100%を超える行は、バーが幅いっぱいで右の端に濃い青の印がある。右の列の設定で「% で表示」と「セルにバーを出す」にチェックが付いている" width="1280" height="760">
-          <figcaption>達成率の列に「% で表示」と「セルにバーを出す」を付けたところ</figcaption>
-        </figure>
-        <p>選択肢の色は、行の左の色の四角を押すと出る8色の見本から選びます。今の色にはチェックが付きます。矢印キーで動いて Enter でも選べ、Esc で何も変えずに閉じます。色の名前は画面に出しませんが、読み上げでは「青」のように伝えます。</p>
-        <div class="callout note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><div><strong>型を変えるとき</strong><p>変換できない値があるときは、何件が空になるかを先に見せてから変えます。「元に戻す」でも戻せます。</p></div></div>
-        <p class="related">決めた理由：<a href="philosophy.html#choice-colors">選択肢の色</a>、<a href="philosophy.html#first-value-type">新しい列の型</a>、<a href="philosophy.html#digits">数値の桁数</a>、<a href="philosophy.html#iso-dates">日付と日時の表示</a>、<a href="philosophy.html#decimals">小数の桁をそろえる</a></p>
+        <p>列の名前を押すと、右に設定が開きます。名前・型・見せ方・選択肢を変えられます。名前だけなら、見出しのダブルクリックでも変えられます。</p>
+        <figure><img src="images/column-panel.png" alt="右側に列の設定のパネルが開いている。列名、型、選択肢の一覧と色、同じ値の表示のチェックボックスがある" width="1280" height="760"><figcaption>「支店」の列の設定</figcaption></figure>
 
-        <h4 id="screens-column-types">型と表示の形</h4>
-        <p>型は、テキスト・数値・通貨・日付・日時・真偽値（チェックボックス）・選択肢の7つです。CSV を開いたときと、新しい列に最初に入力したときは、値から型を決めます。</p>
+        <h4 id="screens-column-types">列の型</h4>
+        <p>型は、テキスト・数値・通貨・日付・日時・真偽値・選択肢の7つです。CSV を開いたときと、新しい列に最初の値を入れたときは、値から自動で決まります。</p>
         <ul>
-          <li><strong>数値・通貨</strong>：小数の桁・桁区切り・通貨記号を選べます。数値は、初めは桁を区切りません。「表示」タブの「桁区切り」で付け外しします。通貨はいつも区切ります。小数は、列の中でいちばん長い桁にそろえます。</li>
-          <li><strong>% で表示</strong>：「表示」タブの「パーセント」でも付け外しできます。</li>
-          <li><strong>日付・日時</strong>：ISO の書き方だけです。例：2026-12-06、2026-12-06 09:30、2026-12-06 09:30:15.250。年だけ・年月だけ・時刻だけの形も選べます。</li>
-          <li><strong>細かい時刻</strong>：日時はミリ秒まで持てます。ミリ秒より細かい時刻は、テキストの列で持ちます。</li>
+          <li><strong>型を変えるとき</strong>：合わない値は空になります。何件が空になるかを、先に確かめられます。</li>
+          <li><strong>数値</strong>：正確に持てる15桁までです。番号やコードは「テキスト」にします。</li>
+          <li><strong>日付</strong>：2026-12-06 の形で出ます。年月だけ、時刻だけの形も選べます。</li>
+          <li><strong>選択肢の色</strong>：設定で、選択肢の左の四角を押して選びます。</li>
         </ul>
+
+        <h4 id="screens-column-percent">% とバーで見せる</h4>
+        <p>数値の列で「% で表示」を選ぶと、0.125 が 12.5% と出ます。値は変わらないので、数式では 0.125 のまま計算します。この列に 10 と打つと、10% になります。「セルにバーを出す」を付けると、割合が長さでも分かります。</p>
+        <figure><img src="images/percent-bar.png" alt="達成率の列に 90%・105% などの値があり、セルの中に値の長さの薄い青のバーが敷かれている。105% など100%を超える行は、バーが幅いっぱいで右の端に濃い青の印がある。右の列の設定で「% で表示」と「セルにバーを出す」にチェックが付いている" width="1280" height="760"><figcaption>達成率を % とバーで見せたところ</figcaption></figure>
 
         <h4 id="screens-column-width">列の幅と固定</h4>
-        <ul>
-          <li><strong>幅を変える</strong>：見出しの境目をドラッグします。</li>
-          <li><strong>幅を合わせる</strong>：「表示」タブの「幅を合わせる」を押すか、見出しの境目をダブルクリックすると、列名とすべての行の値がちょうど入る幅になります。広くても 400px までです。リボンでは、列を丸ごと選んでいればその列、選んでいなければすべての列を合わせます。100万行以上の表では、時間がかかることを先に伝えます。</li>
-          <li><strong>列を固定する</strong>：「表示」タブの「列を固定」か列の設定で、左端から選んでいる列までを固定します。横にスクロールしても見えたままになります。</li>
-          <li><strong>画面に入りきらないとき</strong>：ほかの列が隠れないように、入りきる列までを固定します。画面が広くなれば元に戻ります。</li>
-        </ul>
+        <p>見出しの境目をドラッグすると幅が変わり、ダブルクリックすると中身に合います。横にスクロールしても見せておきたい列は、「表示」タブの「列を固定」で、左端からその列までを固定します。</p>
+        <p class="related">決めた理由：<a href="philosophy.html#choice-colors">選択肢の色</a>、<a href="philosophy.html#first-value-type">新しい列の型</a>、<a href="philosophy.html#digits">数値の桁数</a>、<a href="philosophy.html#iso-dates">日付と日時の表示</a>、<a href="philosophy.html#decimals">小数の桁をそろえる</a></p>
 
         <h3 id="screens-sort">並べ替え</h3>
-        <p>列の見出しの一番上（列番号の帯）の右端にある並べ替えのボタン（上下の三角）を押します。最初は昇順、もう一度押すと降順、さらに押すとまた昇順です。行ごと動くので、ほかの列の値もいっしょに付いていきます。</p>
+        <p>列の見出しの右上にある上下の三角を押します。押すたびに、昇順と降順が切り替わります。</p>
         <ul>
-          <li><strong>ボタンが出る列</strong>：マウスを乗せた列、選んでいるセルの列、最後に並べ替えた列。並べ替えた列には、向きに合わせて ▲（昇順）か ▼（降順）を青く出します。幅が狭い列にはボタンを出しません。</li>
-          <li><strong>▲▼ が消えるとき</strong>：並べ替えたあとに値を直したり、行を足したり消したりすると、もう並んでいるとは言えないので消えます。次に押すと昇順から始まります。「元に戻す」で並べ替えを取り消すと、前の印に戻ります。▲▼ はブックには保存しません（並び順そのものは保存します）。</li>
-          <li><strong>ほかの操作の場所</strong>：列の見出しの右クリック、「操作を探す」、ショートカットキー（昇順 <kbd>⌥⌘O</kbd>、降順 <kbd>⇧⌥⌘O</kbd>）。どれも選んでいるセルの列で並べ替えます。並べ替えたあとは、どの列で並べ替えたかが分かるよう、その列全体を選んだ状態になります（「グループ化」を切り替えたときも同じです）。</li>
-          <li><strong>並ぶ順</strong>：数値・通貨・日付・日時は値の大きさの順。テキストは日本語の順で、数字は数として比べます（「品2」は「品10」より前）。真偽値は FALSE → TRUE、選択肢は列の設定に並べた選択肢の順です。</li>
-          <li><strong>空のセル</strong>：昇順でも降順でも一番下に置きます。</li>
-          <li><strong>同じ値の行</strong>：今の並びのまま残します。たとえば「日付」で並べ替えてから「支店」で並べ替えると、支店ごとに日付の順に並びます。</li>
-          <li><strong>その時の1回</strong>：並べ替えは押したときの1回だけです。あとで値を直しても、行は勝手に動きません。「元に戻す」で前の並びに戻せます。並びはブックに保存されます。</li>
-          <li><strong>範囲</strong>：いつもテーブル全体を並べ替えます。選んだ範囲だけを並べ替えることはできません。</li>
+          <li><strong>行ごと、表全体が並びます</strong>。選んだ範囲だけを並べ替えることはできません。</li>
+          <li><strong>並べ替えるのは、押したときの1回だけです</strong>。あとで値を直しても、行は動きません。前の並びには「元に戻す」で戻せます。</li>
+          <li><strong>空のセルは、いつも一番下です</strong>。</li>
+          <li><strong>選択肢の列は、列の設定に並べた順になります</strong>。</li>
+          <li><strong>漢字は、読みの順になりません</strong>。「佐藤」と「鈴木」があいうえお順にならないことがあります。読みで並べるには、ふりがなの列を作ります。</li>
         </ul>
-        <p><strong>複数の列で並べ替える</strong>：「支店の順に並べ、同じ支店の中は日付の新しい順」のように、いくつかの列を順に使って並べ替えます。リボンの「ホーム」→「並べ替え」、列の見出しの右クリックか「操作を探す」の「複数の列で並べ替え…」、またはショートカットキー <kbd>⇧⌥⌘S</kbd> で窓を開きます。</p>
-        <ul>
-          <li><strong>窓の使い方</strong>：1行が「列」と「昇順・降順」の組です。「並べる列を足す」で行を足し、↑↓ で順番を入れ替え、× で外します。上の行の列から順に並べ、同じ値の行はその下の行の列で並べます。同じ列は1回だけ選べます。「並べ替える」を押すと、1回だけ並べ替えます（1列のときと同じく、設定は残しません）。</li>
-          <li><strong>初めに入っているもの</strong>：並べ替えてあればその指定、なければ選んでいるセルの列の昇順です。</li>
-          <li><strong>見出しの印</strong>：並べ替えに使ったすべての列に ▲▼ を青く出し、その右に 1・2・3 の順番を小さく添えます。見出しの並べ替えのボタンを押すと、その列だけの並べ替えになります。</li>
-          <li><strong>空のセル</strong>：それぞれの列の中で、昇順でも降順でも一番後ろに置きます（上の列が同じ行の中で）。</li>
-        </ul>
-        <div class="callout warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><div><strong>漢字は読みの順になりません</strong><p>漢字は、読み（ふりがな）ではなく文字の番号の順に並びます。「佐藤」と「鈴木」があいうえお順にならないことがあります。</p></div></div>
+        <h4>複数の列で並べ替える</h4>
+        <p>「支店の順、同じ支店の中は日付の新しい順」のように並べるときに使います。</p>
+        <ol>
+          <li>「ホーム」タブの「並べ替え」を押します。</li>
+          <li>「並べる列を足す」で、優先する列から順に選びます。</li>
+          <li>「並べ替える」を押します。</li>
+        </ol>
         <p class="related">決めた理由：<a href="philosophy.html#sort-once">並べ替えは1回だけ</a>、<a href="philosophy.html#sort-whole-table">並べ替えはテーブル全体</a></p>
 
         <h3 id="screens-find">検索と置換</h3>
-        <p><kbd>⌘F</kbd>（Windows は <kbd>Ctrl+F</kbd>）を押すと、表の右上に検索の欄が出ます。VSCode と同じ形です。打つとすぐに開いているテーブル全体を探し、見つけたセルを薄い黄色に、今の1件を濃い黄色に塗って、「3 / 120件」のように数を出します。</p>
-        <figure><img src="images/find-replace.png" alt="表の右上に検索と置換の欄が出ていて、「東京」を探した結果、支店の列の東京のセルが黄色く塗られている" width="1280" height="760"><figcaption>「東京」を探して、置換の欄も開いたところ</figcaption></figure>
+        <p><kbd>⌘F</kbd> で検索の欄が開き、打つとすぐにテーブル全体を探します。<kbd>Enter</kbd> で次へ、<kbd>Shift+Enter</kbd> で前へ移ります。置換するときは、欄の左の「›」を押します。</p>
+        <figure><img src="images/find-replace.png" alt="表の右上に検索と置換の欄が出ていて、「東京」を探した結果、支店の列の東京のセルが黄色く塗られている" width="1280" height="760"><figcaption>「東京」を探したところ</figcaption></figure>
         <ul>
-          <li><strong>移り方</strong>：打つと、今選んでいるセルから先のいちばん近い見つけたセルへ移ります。<kbd>Enter</kbd>・<kbd>⌘G</kbd>（Windows は <kbd>F3</kbd>）で次へ、<kbd>Shift+Enter</kbd>・<kbd>⇧⌘G</kbd> で前へ。端まで行くと反対の端へ回ります。<kbd>Esc</kbd> で閉じます。大きな表では、近くで見つけたセルを先に選び、「3 / 120件」の数は全体を探し終えてから出します（2026-12-10）。</li>
-          <li><strong>探す順</strong>：上の行から、行の中は左の列から。並べ替えたあとは、並べ替えたあとの順です。</li>
-          <li><strong>何と比べるか</strong>：セルを直すときに入力欄に出る形と比べます。数値は <code>1200</code>、日付は <code>2026-12-06</code>、選択肢は名前、真偽値は <code>TRUE</code>・<code>FALSE</code> です。表に見えている形のまま「¥1,200」「1,200」「2026/12/06」と打っても、数値・金額の列では「,」と通貨の記号を、日付の列では「/」を直してから探すので見つかります（2026-12-11）。</li>
-          <li><strong>区別しないもの</strong>：大文字と小文字、全角と半角の英数字・記号・空白（「tokyo」で「ＴＯＫＹＯ」も見つかります）。半角カナは区別します。空のセルは探しません（空のセルは絞り込みで探せます）。</li>
-          <li><strong>絞り込み中</strong>：見えている行だけを探し、置き換えます。欄に「絞り込み中の行だけを探し、置き換えます」と出ます。</li>
-          <li><strong>数え方</strong>：見つけたセルの数です。1つのセルに何か所当たっても1件です。10万件を超えると探すのをやめ、「100,000+件」と出します。</li>
-          <li><strong>正規表現</strong>：欄の右の「<code>.*</code>」を押すと、正規表現で探します（JavaScript の書き方）。<code>^</code> と <code>$</code> はセルの中の行ごとです。</li>
-          <li><strong>置換</strong>：欄の左の「›」か <kbd>⌥⌘F</kbd>（Windows は <kbd>Ctrl+H</kbd>）で置換の欄を開きます。「置換」（置換の欄で <kbd>Enter</kbd>）は今のセルを置き換えて次へ、「すべて置換」（<kbd>⌘Enter</kbd>）はテーブル全体を置き換えます。何セル置き換えても、<kbd>⌘Z</kbd> 1回で全部戻ります。1万セル以上のときは先に確かめます。10万セルを超えるときは置き換えずに理由を出します（絞り込みで行を分ければ置き換えられます）。探す文字を打った直後、結果が出るまでは置換のボタンを押せません。正規表現では <code>$1</code> で括弧の中の文字を、<code>\n</code> で改行を入れられます。</li>
-          <li><strong>型に合わない置換</strong>：数値の列で「1200」を「千二百」にするなど、列の型に合わなくなるセルは置き換えず、「2セルは型に合わないため置換しませんでした」と出します。選択肢の列で、選択肢にない名前にすることもできません（選択肢は勝手に増やしません）。</li>
-          <li><strong>ほかの開き方</strong>：リボンの「ホーム」→「検索」「置換」、「操作を探す」。</li>
+          <li><strong>大文字と小文字、全角と半角は区別しません</strong>。「tokyo」で「ＴＯＫＹＯ」も見つかります。</li>
+          <li><strong>絞り込み中は、見えている行だけを探し、置き換えます</strong>。</li>
+          <li><strong>列の型に合わなくなるセルは、置き換えません</strong>。何セルを残したかを知らせます。</li>
+          <li><strong>「すべて置換」も、<kbd>⌘Z</kbd> 1回で戻せます</strong>。一度に置き換えられるのは10万セルまでです。</li>
+          <li><strong>正規表現</strong>は、欄の右の「.*」を押すと使えます。</li>
         </ul>
-        <div class="callout tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><strong>探しているあいだも止まりません</strong><p>100万行でも、探しているあいだに入力やスクロールができます。<code>(a+)+</code> のように計算が爆発するおそれのある正規表現は、探す前に理由と書き直し方を出して止めます。それでも時間がかかりすぎる式は、1秒ほどで「時間がかかりすぎるため、途中で止めました」と出して止めます。</p></div></div>
         <p class="related">決めた理由：<a href="philosophy.html#find-format">検索で比べる形</a>、<a href="philosophy.html#find-never-stops">検索と置換を止めない</a></p>
 
         <h3 id="screens-filter">絞り込み</h3>
-        <p>列ごとの条件で、条件に合う行だけを見せます。データは消さず、見せ方だけを変えます。元に戻す（<kbd>⌘Z</kbd>）の対象にはならず、保存もしません（開き直すと、すべての行が見えます）。</p>
-        <figure><img src="images/filter.png" alt="支店の列の見出しの下に、福岡・東京・札幌などの値にチェックを付ける欄が出ていて、左の行番号は 1, 3, 6 と飛んで青く出ている" width="1280" height="760"><figcaption>支店の値を選んで絞り込んでいるところ。行番号は絞り込む前の番号が青で出ます</figcaption></figure>
+        <p>条件に合う行だけを見せます。ほかの行は隠れるだけで、消えません。</p>
+        <ol>
+          <li>列の見出しの左上にあるじょうごを押します。</li>
+          <li>見たい値にチェックを付けるか、条件を入れます。</li>
+        </ol>
+        <p>セルを右クリックして「この値で絞り込む」を選ぶと、同じ値の行だけをすぐに見られます。やめるときは、左下の「すべて表示」を押します。</p>
+        <figure><img src="images/filter.png" alt="支店の列の見出しの下に、福岡・東京・札幌などの値にチェックを付ける欄が出ていて、左の行番号は 1, 3, 6 と飛んで青く出ている" width="1280" height="760"><figcaption>支店で絞り込んでいるところ。行番号が飛んでいるのは、隠れた行があるため</figcaption></figure>
         <ul>
-          <li><strong>開き方</strong>：列の見出しの一番上（列番号の帯）の左端のじょうごを押すと、その列の見出しの下に条件の欄が出ます。じょうごは、マウスを乗せた列・選んでいる列・条件のある列に出ます。列の見出しの右クリックの「絞り込み…」、<kbd>⇧⌘L</kbd>（Windows は <kbd>Ctrl+Shift+L</kbd>）、「操作を探す」でも開けます。</li>
-          <li><strong>条件</strong>：テキストの列は「値を選ぶ」「含む」「含まない」「等しい」、選択肢と真偽値の列は「値を選ぶ」、数値・通貨・日付・日時の列は「範囲」（〜以上・〜以下。片方だけでもよい）。どの列でも「空のセル」「空でないセル」を選べます。計算列では「計算できない行」も選べます（列の設定の「N行は計算できません」の「その行だけを見る」からも絞り込めます）。「含む」などは検索と同じく、大文字と小文字、全角と半角を区別しません。</li>
-          <li><strong>値を選ぶ</strong>：列にある値が、多い順に行数と一緒に並びます。見せたい値にチェックを付けます。値が1,000種類を超えるテキストの列（電話番号など）は一覧を出さず、文字で絞り込みます。</li>
-          <li><strong>この値で絞り込む</strong>：セルを右クリックして「この値で絞り込む」を選ぶと、そのセルと同じ値の行だけになります。いちばん手早い方法です。</li>
-          <li><strong>複数の列</strong>：いくつかの列に条件を付けると、すべての条件を満たす行だけを見せます。条件のある列のじょうごは青くなります。</li>
-          <li><strong>見え方</strong>：左下に「22 / 30行を表示」と出ます。左の行番号は絞り込む前の番号（1, 3, 6…）を青で出すので、隠れた行があると分かります。</li>
-          <li><strong>やめ方</strong>：左下の「すべて表示」、リボンの「すべて表示」、右クリックの「絞り込みをやめる」。1つの列の条件だけを消すときは、その列の欄の「条件を消す」を押します。</li>
-          <li><strong>直した行・足した行</strong>：絞り込み中に値を直して条件に合わなくなった行や、新しく足した行は、その場に残します。左下に「条件に合わない行が1行あります」と「絞り込み直す」が出るので、押すと今の条件で隠します。</li>
-          <li><strong>隠れた行は変わりません</strong>：絞り込み中の貼り付け・消去・行の削除・置換は、見えている行にだけ効きます。並べ替えは表全体を並べ替え、絞り込みはそのまま残ります。ダウンロード（CSV・Excel 形式・Frogel 形式）は、いつもすべての行を書き出します。</li>
+          <li><strong>複数の列に条件を付けると</strong>、すべてを満たす行だけが残ります。</li>
+          <li><strong>貼り付け・消去・行の削除・置換は、見えている行だけに効きます</strong>。Excel と違い、隠れた行が書き換わることはありません。</li>
+          <li><strong>並べ替えは隠れた行も含めた表全体に効きます</strong>。保存と書き出しにも、すべての行が入ります。</li>
+          <li><strong>直した行や足した行は、条件に合わなくなってもその場に残ります</strong>。左下の「絞り込み直す」で隠せます。</li>
+          <li><strong>条件は保存されません</strong>。開き直すと、すべての行が見えます。</li>
         </ul>
-        <div class="callout tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><strong>隠れた行を壊さないように</strong><p>Excel では、絞り込んだまま貼り付けると隠れた行にも値が入ってしまい、気づかないうちにデータが壊れることがあります。Frogel では、絞り込み中の操作は見えている行にだけ効くので、この事故は起きません。</p></div></div>
         <p class="related">決めた理由：<a href="philosophy.html#filter-visible-only">絞り込み中の操作</a>、<a href="philosophy.html#filter-keep-edited">絞り込み中に直した行</a>、<a href="philosophy.html#filter-not-saved">絞り込みの条件と行番号</a></p>
 
         <h3 id="screens-duplicates">重複を削除</h3>
-        <p>「操作」タブの「重複を削除」（「操作を探す」でも開けます）で窓を開き、比べる列を選びます。選んだ列の値がすべて同じ行を重複とみなし、今の並びで一番上の行を残して、その下の同じ行を消します。</p>
-        <ul>
-          <li><strong>比べる列</strong>：初めはすべての列にチェックが付いています。計算列は入力の列から決まるので、一覧に出しません。</li>
-          <li><strong>消す前に件数を見せる</strong>：列を選び直すたびに、「重複している 2 行を削除します。残るのは 3 行です」のように数え直して出します。重複がなければ、削除のボタンは押せません。</li>
-          <li><strong>残す行</strong>：今の並びで一番上の行です。残したい行があるときは、先に並べ替えてから使います（たとえば日付の新しい順に並べれば、新しい行が残ります）。</li>
-          <li><strong>比べ方</strong>：見たとおりに比べます。大文字と小文字、前後の空白も区別し、空のセルどうしは同じとみなします。比べる列がすべて空の行は、データのない行なので消しません。</li>
-          <li><strong>絞り込み中</strong>：隠れている行も含めて、テーブル全体を比べます。</li>
-          <li><strong>元に戻す</strong>：元に戻すで、消した行が元の位置に戻ります。読み取り専用のテーブルと、行と列を入れ替えた表示のあいだは使えません。</li>
-        </ul>
+        <ol>
+          <li>「操作」タブの「重複を削除」を押します。</li>
+          <li>比べる列を選びます。選んだ列がすべて同じ行を、重複とみなします。</li>
+          <li>消える行の数を確かめて、削除します。</li>
+        </ol>
+        <p>残るのは、一番上の行です。残したい行が上に来るように、先に並べ替えておきます。絞り込みで隠れた行も消えるので、件数を確かめてください。大文字と小文字、前後の空白の違いは、別の値とみなします。</p>
 
         <hr>
 
         <h2 id="calculate">計算する</h2>
-        <p class="lead">数式は、セルではなく列に書きます。</p>
+        <p class="lead">数式は、セルではなく列に書きます。1つの式が、その列のすべての行にかかります。</p>
 
         <h3 id="screens-formula">計算列（数式）</h3>
-        <p>計算列は、列を足して、列の設定の型で「数式」を選んで作ります（型がまだ決まっていない空の列なら、セルに「=」から打っても作れます）。列の設定に数式の欄が開きます。<code>[単価] * [数量]</code> のように列の名前を角かっこで囲んで書き、<kbd>⌘Enter</kbd>（Windows は <kbd>Ctrl+Enter</kbd>）を押すと、その列のすべての行に同じ式がかかります。数式の欄では、<kbd>Enter</kbd> で改行し（前の行の字下げを引き継ぎます）、<kbd>Tab</kbd>・<kbd>Shift+Tab</kbd> で空白4つ分の字下げを付けたり取ったりできるので、長い式も読みやすく書けます。欄は打った行数に合わせて伸びます。先頭の「=」は書いても書かなくてもかまいません。終わりの「)」が足りなければ、確定するときに足します。今ある列を計算列にするときも、同じく型で「数式」を選びます（値が入っていれば、何行が置き換わるかを先に聞きます）。</p>
-        <p>型がまだ決まっていない空の列（右端の空の列や、CSV・Excel のファイルで値がひとつもなかった列も）では、セルに「=」から打って Enter を押しても計算列になります（例：<code>=[単価] * [数量]</code>）。打っているあいだは「この列のすべての行に同じ式がかかります」と出します。数値や日付など型の決まった列で「=」から打つと、理由を出して止めます（テキストの列では「=」で始まる文字として入ります）。</p>
-        <p>集計の関数（<code>SUM</code>・<code>AVERAGE</code>・<code>MEDIAN</code>・<code>COUNT</code>・<code>MIN</code>・<code>MAX</code>）も使えます。<code>[列名]</code> はふつうはその行の値ですが、集計の関数の括弧の中では列全体の値になります。たとえば <code>[売上] / SUM([売上])</code> は、その行の売上を全体の合計で割った構成比です。<code>SUM([金額], [支店] = "東京")</code> のように、条件は2つ目に書きます（Excel の SUMIF・COUNTIF にあたります。COUNTIF などと書くと、この書き方を案内します）。計算列の中の集計は、絞り込んでいてもすべての行を集めます（絞り込むだけで列の値が変わらないように）。集める値に計算できない行があれば、どの行も理由つきの「計算できない行」になります。空の値は飛ばします。</p>
-        <figure>
-          <img src="images/formula.png" alt="右端に計算列「列10」が足され、金額が10万以上の行は「大口」、ほかは「小口」になっている。右の列の設定の型は「数式」で、数式の欄に IF([金額] >= 100000, &quot;大口&quot;, &quot;小口&quot;) と書いてある" width="1280" height="760">
-          <figcaption>金額で「大口」「小口」を分ける計算列。見出しのアイコンは fx</figcaption>
-        </figure>
+        <p>空の列のセルに <code>=[単価] * [数量]</code> のように打ち、<kbd>Enter</kbd> を押します。列の名前は、角かっこで囲みます。</p>
+        <p>今ある列を計算列にするときや、長い式を書くときは、列の設定で型を「数式」にします。書き終えたら <kbd>⌘Enter</kbd> で確定します。</p>
+        <figure><img src="images/formula.png" alt="右端に計算列「列10」が足され、金額が10万以上の行は「大口」、ほかは「小口」になっている。右の列の設定の型は「数式」で、数式の欄に IF([金額] >= 100000, &quot;大口&quot;, &quot;小口&quot;) と書いてある" width="1280" height="760"><figcaption>金額で「大口」「小口」を分ける計算列</figcaption></figure>
+        <div class="table-wrap"><table>
+          <thead><tr><th>したいこと</th><th>式の例</th></tr></thead>
+          <tbody>
+            <tr><td>条件で分ける</td><td><code>IF([金額] &gt;= 100000, "大口", "小口")</code></td></tr>
+            <tr><td>全体に占める割合を出す</td><td><code>[売上] / SUM([売上])</code></td></tr>
+            <tr><td>条件に合う行だけを合計する</td><td><code>SUM([金額], [支店] = "東京")</code></td></tr>
+            <tr><td>文字をつなぐ</td><td><code>[姓] &amp; [名]</code></td></tr>
+          </tbody>
+        </table></div>
         <ul>
-          <li>書いているそばで式を確かめ、結果の型（「結果の型：通貨（¥）」など）か、間違いの理由と何文字目かを出します。</li>
-          <li>打っている途中で、列名と関数名の候補を出します。<code>[</code> のあとは列名、英字のあとは関数名（書き方と説明つき）、<code>[ ]</code> なしで列名を打ったときもその列名です。↑↓で選び、Enter か Tab で入れ、Esc で閉じます。関数の括弧の中では、書き方と今打っている引数を出します。</li>
-          <li>数式は、列名・関数名・文字・数を色分けして見せます（列の設定の数式の欄では、打っていないときも）。数式の中の空白は薄い「·」、タブは「→」、全角の空白は薄い四角で見せます（VS Code と同じ。全角の空白の入れ間違いに気付けるように）。</li>
-          <li>打っている途中に表のセルや見出しを押すと、その列名（<code>[単価]</code> など）が入ります（Excel でセルを押すと <code>A1</code> が入るのと同じです）。選んでいるセルは動きません。続けて別の列を押すと、いま入れた列名と入れ替わります。<code>[単価]</code> の直後のように列名を置けないところで押すと、数式の欄から抜けて、押したセルを選びます。</li>
-          <li>計算列の型は式の結果で決まります。使っている列の値を変えると、すぐに計算し直します。</li>
-          <li>計算できない行（使う値が空、0で割るなど）は、セルの左上に赤い三角を付けて空にし、マウスを乗せると理由を出します。何行あるかは列の設定に出します。</li>
-          <li>計算列のセルをダブルクリックするか <kbd>F2</kbd> を押すと、セルの上に数式が出て、そのまま直せます（Excel と同じ）。「=」から打ち始めても、新しい式に置き換えられます。どちらも、確定すると列のすべての行の式が変わります（打っているあいだは、そのことを知らせます）。セルの値を数式と別に書き換えることはできません。値をそのまま残したいときは、「数式をやめる」で今の値を残したふつうの列に戻します。</li>
-          <li>計算列を試せるサンプル <code>samples/frogel/15_数式.frogel</code>（見積の明細・在庫・社員名簿・受注）があります。開くと計算列が入った状態で表が出ます。</li>
-          <li>数式で使っている列は削除できません。列の名前を変えると、式の中の名前も変わります。</li>
-          <li>Frogel 形式（.frogel）には式を保存し、開いたときに計算します。Excel・CSV へは計算した値を書き出します。</li>
+          <li><strong>列の名前を打つ代わりに</strong>、式を書いている途中で表の見出しやセルを押すと、その列の名前が入ります。</li>
+          <li><strong>式を直すとき</strong>：計算列のセルをダブルクリックします。1つのセルを直しても、列全体の式が変わります。</li>
+          <li><strong>1つのセルだけ値を変えることはできません</strong>。今の値を残してふつうの列に戻すには、列の設定の「数式をやめる」を押します。</li>
+          <li><strong>空の値は 0 とみなしません</strong>。計算できない行には赤い印が付き、マウスを乗せると理由が出ます。</li>
+          <li><strong>SUM などの集計は、絞り込み中でもすべての行を数えます</strong>。</li>
+          <li><strong>数式で使っている列は削除できません</strong>。列の名前を変えると、式の中の名前も変わります。</li>
         </ul>
-        <p>使える関数（47個）と書き方の決まりは、ヘルプタブの「数式の書き方」に、例と結果つきで載せています。列の設定の数式の欄の下のリンクからも開けます。</p>
+        <p>使える関数は、「ヘルプ」タブの「数式の書き方」に例と一緒にあります。Excel と違う関数を書くと、代わりの書き方を案内します。</p>
         <p class="related">決めた理由：<a href="philosophy.html#column-formula">数式は列に書く</a>、<a href="philosophy.html#replace">REPLACE 関数</a></p>
 
         <h3 id="screens-lookup">ほかのテーブルから引く（LOOKUP・EXISTS）</h3>
-        <p>商品の一覧から単価を引くように、ほかのテーブルの値は <code>LOOKUP</code> で引きます。<code>LOOKUP([商品コード], 商品[コード], 商品[単価])</code> は、「商品」テーブルの「コード」が、この行の商品コードと等しい行の「単価」です。ほかのテーブルの列は <code>テーブル名[列名]</code> と書きます（テーブル名に空白や記号があるときは <code>'売上 2026'[金額]</code> のように <code>'</code> で囲みます）。値があるかだけを確かめるときは <code>EXISTS([顧客コード], 顧客[コード])</code> で、TRUE か FALSE になります。</p>
+        <p>商品の一覧から単価を引くように、ほかのテーブルの値を使えます。Excel の VLOOKUP・XLOOKUP にあたります。</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>したいこと</th><th>式の例</th></tr></thead>
+          <tbody>
+            <tr><td>単価を引く</td><td><code>LOOKUP([商品コード], 商品[コード], 商品[単価])</code></td></tr>
+            <tr><td>見つからないときは 0 にする</td><td><code>LOOKUP([商品コード], 商品[コード], 商品[単価], 0)</code></td></tr>
+            <tr><td>あるかどうかを確かめる</td><td><code>EXISTS([顧客コード], 顧客[コード])</code></td></tr>
+          </tbody>
+        </table></div>
         <ul>
-          <li>見つからない行は「「商品」の「コード」に「Z-9」がありません」、同じ値が2行以上ある行は「…が2行あるため、1行に決まりません」と、計算できない行になります（どちらの行の値か分からないまま黙って1つを選ぶと、間違いに気付けないため）。見つからないときの値は4つ目に書けます（<code>LOOKUP(…, 0)</code>）。</li>
-          <li>型の違う値は等しくなりません。テキストの「001」と数の 1 を比べる式は、書いた時点で理由を出して止めます。</li>
-          <li>探すのは、絞り込みにかかわらず、そのテーブルのすべての行です。引いた先の値を変えると、すぐに計算し直します。</li>
-          <li>テーブルや列の名前を変えると、式の中の名前も変わります。数式で使っているテーブル・列は削除できず、使っている列を出します。</li>
-          <li>数式の欄でテーブルの名前を打つと候補に出て、選ぶと <code>商品[</code> まで入り、続けてそのテーブルの列名の候補が出ます。</li>
-          <li>Excel の <code>VLOOKUP</code>・<code>XLOOKUP</code> を書くと、<code>LOOKUP</code> の書き方を案内します。</li>
+          <li><strong>同じ値が2行以上あると、計算できない行になります</strong>。どちらの値か決められないためです。</li>
+          <li><strong>型の違う値は、同じとみなしません</strong>。テキストの「001」と数値の 1 は別の値です。</li>
         </ul>
         <p class="related">決めた理由：<a href="philosophy.html#lookup">LOOKUP 関数</a></p>
 
         <h3 id="screens-constant">定数</h3>
-        <p>税率のように、ブックに1つだけ持ち、いくつもの数式で使う値は「定数」にします。左の一覧の下の「定数」の「＋」を押すと定数が増え、右に「定数の設定」が開きます。名前・型（数値・通貨・日付・日時・テキスト・真偽値）・値・メモを入れ、数式では <code>{税率}</code> のように波かっこで囲んで使います（例：<code>[金額] * (1 + {税率})</code>）。どのテーブルの数式からも使えます。</p>
-        <figure>
-          <img src="images/constant.png" alt="左の一覧の下に定数「税率 0.1」があり、右の定数の設定に名前「税率」、型「数値」、値「0.1」、メモが出ている。表の右端の計算列は金額に税を足した値になっている" width="1280" height="760">
-          <figcaption>定数「税率」と、それを使って税込の金額を出す計算列</figcaption>
-        </figure>
-        <ul>
-          <li>一覧には名前と値を出します。押すと定数の設定が開きます。マウスを乗せるとメモが出ます。</li>
-          <li>値を変えると、その定数を使っている計算列をすぐに計算し直します。値が空のあいだは、使っている計算列の行が「計算できない行」になります（0 とはみなしません）。</li>
-          <li>名前を変えると、使っている数式の中の名前も書き換わります（Excel のセルの名前と同じです）。同じ名前の定数は作れません。列と同じ名前はかまいません。</li>
-          <li>数式で <code>{</code> を打つと定数の候補が出ます（右に値も出ます）。数式の中の定数は、列名とは違う色で見せます。</li>
-          <li>定数の設定の下に、使っている計算列（「売上」の「税込」など）を出します。使っているあいだは削除できません。数式から外してから削除します。型や通貨を変えて数式が成り立たなくなるときも、理由を出して止めます。</li>
-          <li>定数を足す・変える・消すのは、どれも <kbd>⌘Z</kbd> で戻せます。Frogel 形式（.frogel）にいっしょに保存されます。テーブルをコピーして別のブックに貼ると、数式で使っている定数もいっしょに入ります（同じ名前の定数があれば、貼った先の値で計算し、値が違えばそう知らせます）。</li>
-        </ul>
+        <p>税率のように、いくつもの数式で使う値は定数にします。値を変えると、使っている列がすべて計算し直されます。</p>
+        <ol>
+          <li>左の一覧の「定数」の「＋」を押します。</li>
+          <li>右の設定に、名前・型・値を入れます。</li>
+          <li>数式で <code>[金額] * (1 + {税率})</code> のように、波かっこで囲んで使います。</li>
+        </ol>
+        <figure><img src="images/constant.png" alt="左の一覧の下に定数「税率 0.1」があり、右の定数の設定に名前「税率」、型「数値」、値「0.1」、メモが出ている。表の右端の計算列は金額に税を足した値になっている" width="1280" height="760"><figcaption>定数「税率」と、それを使う計算列</figcaption></figure>
+        <p>どのテーブルの数式からも使えます。数式で使っているあいだは、削除できません。テーブルを別のブックに貼ると、定数も一緒に入ります。貼った先に同じ名前の定数があれば、貼った先の値で計算します。</p>
         <p class="related">決めた理由：<a href="philosophy.html#constants">定数の書き方</a></p>
 
         <h3 id="screens-summary">集計行</h3>
-        <p>表の下には、いつも「集計」の行が出ています。列ごとに集計行のセルを押し（集計を選んでいない列は、マウスを乗せると薄く「集計」と出ます）、出てきた一覧から集計を選びます（一覧には、それぞれを選んだら出る値も並びます）（「操作を探す」の「選んだ列の集計を選ぶ」からも開けます）。表の途中に小計の行を入れる代わりに、ここで合計などを出します。</p>
-        <figure>
-          <img src="images/summary.png" alt="表の一番下に「集計」の行があり、金額の列に「合計」、日付の列に「いちばん後」の結果が出ている。金額の列の集計を選ぶ一覧が開いている" width="1280" height="760">
-          <figcaption>金額の合計と、日付のいちばん後。集計行のセルを押すと集計の一覧が開く</figcaption>
-        </figure>
-        <table>
-          <thead><tr><th>列の型</th><th>選べる集計</th></tr></thead>
-          <tbody>
-            <tr><td>数値・通貨</td><td>合計・平均・中央値・最小・最大・件数・空の数</td></tr>
-            <tr><td>日付・日時</td><td>いちばん前・中央値・いちばん後・件数・空の数</td></tr>
-            <tr><td>テキスト・選択肢</td><td>件数・空の数・種類の数</td></tr>
-            <tr><td>真偽値</td><td>TRUE の数・FALSE の数・空の数</td></tr>
-          </tbody>
-        </table>
+        <p>表の下の「集計」の行で、列のセルを押し、合計や平均などを選びます。</p>
+        <figure><img src="images/summary.png" alt="表の一番下に「集計」の行があり、金額の列に「合計」、日付の列に「いちばん後」の結果が出ている。金額の列の集計を選ぶ一覧が開いている" width="1280" height="760"><figcaption>集計の一覧を開いたところ</figcaption></figure>
         <ul>
-          <li><strong>いつも見える</strong>：集計行は表示範囲の一番下に固定され、縦にスクロールしても動きません。横にスクロールすると列といっしょに動きます（固定した列の分は動きません）。</li>
-          <li><strong>絞り込み中</strong>：見えている行だけを集計します。「集計」の文字と結果が絞り込んだ行番号と同じ青になり、マウスを乗せると「見えている N 行だけを集計しています」と出ます。</li>
-          <li><strong>計算できない行</strong>：計算列に計算できない行があれば、その行を除いて集計し、セルの左上に赤い三角を付けます。マウスを乗せると「N行は計算できないため除いています」と出ます。</li>
-          <li><strong>平均の桁</strong>：列の小数の桁数に合わせます。「自動」の数値の列は小数2桁まで出します（列の値にそれより長い小数があれば、その桁に合わせます）。</li>
-          <li><strong>数えるところ</strong>：表の下の空の行は数えません（値の入っている最後の行まで）。値を変えると、すぐに計算し直します。</li>
-          <li><strong>保存と元に戻す</strong>：集計の種類を変えると「元に戻す」で戻せます。選んだ集計は Frogel 形式（.frogel）に残ります。Excel・CSV には集計行を書き出しません（データの行に混ぜないため）。</li>
-          <li><strong>入れ替えた表示</strong>：行と列を入れ替えた表示では集計行を出しません。</li>
-          <li><strong>式で書く</strong>：一覧の最後の「式で書く…」を選ぶと、列の設定に「集計の式」の欄が開きます。<code>SUM([金額], [支店] = "東京")</code>（東京の金額の合計）や <code>COUNT([状態] = "完了")</code>（完了の件数）のように、集計の関数（<code>SUM</code>・<code>AVERAGE</code>・<code>MEDIAN</code>・<code>COUNT</code>・<code>MIN</code>・<code>MAX</code>）で書きます。条件は2つ目に書き、ほかの列や定数も使えます。列は集計の関数の括弧の中にしか書けません（どの行にも属さないため）。集計行のセルには「式」と結果が出て、マウスを乗せると式が出ます。計算できないときは赤い三角を付け、理由を出します。列や定数の名前を変えると式も書き換わり、式で使っている列は削除できません。</li>
+          <li><strong>絞り込み中は、見えている行だけを集計します</strong>。そのあいだは、結果が青くなります。</li>
+          <li><strong>計算できない行は、除いて集計します</strong>。除いた行があると、赤い印が付きます。</li>
+          <li><strong>条件を付けて集計するには</strong>、一覧の最後の「式で書く…」を選び、<code>SUM([金額], [支店] = "東京")</code> のように書きます。</li>
+          <li><strong>Excel 形式と CSV には入りません</strong>。</li>
         </ul>
 
         <hr>
 
         <h2 id="view">見やすくする</h2>
-        <p class="lead">見せ方を変える機能です。長い文章は、右のパネルで書き直すこともできます。</p>
+        <p class="lead">見せ方を変える機能です。切り替えても、表の値は変わりません。</p>
 
         <h3 id="screens-hide-repeats">グループ化</h3>
-        <p>上の行と同じ値を見えなくして、複数の行をまとめたように見せます。セルの結合の代わりになる機能です。結合と違って見た目だけなので、各行の値はそのまま残り、並べ替え・コピー・書き出しは今までどおり行ごとの値で動きます。</p>
+        <p>上の行と同じ値を見えなくして、セルを結合したように見せます。値は残るので、並べ替えや書き出しにも影響しません。「表示」タブの「グループ化」で、列ごとに切り替えます。</p>
         <div class="pair">
           <figure><img src="images/hide-repeats-off.png" alt="支店・担当者の列で、東京・佐藤などの同じ値が何行も続いている表" width="410" height="400"><figcaption>オフ</figcaption></figure>
           <figure><img src="images/hide-repeats-on.png" alt="同じ表で、支店と担当者の列の続く値が見えなくなり、まとまって見える" width="410" height="400"><figcaption>オン（支店と担当者の列）</figcaption></figure>
         </div>
-        <ul>
-          <li><strong>切り替え方</strong>：リボンの「表示」→「グループ化」か、列の右クリック。ほかに、「操作を探す」と列の設定のチェックボックスでも切り替えられます。列ごとにオン・オフします。どの列がオンかは、上と同じ値が見えないことで分かります（見出しには印を出しません）。</li>
-          <li><strong>すべての列を一度に</strong>：リボンの「表示」→「すべての列をグループ化」で、すべての列をオンにします。もう一度押すと、すべての列でやめます。一部の列だけオンのときに押すと、まずすべての列をオンにします。</li>
-          <li><strong>列ごとに別々</strong>：それぞれの列で、真上の行と同じ値かだけを見ます。左右の列には左右されないので、列を並べ替えたり動かしたりしても隠れ方は変わりません。支店が「東京」から「大阪」に変わった行でも、担当者が上と同じ「佐藤」なら隠れます。</li>
-          <li><strong>罫線</strong>：同じ値が続く行のあいだの横線は、その列だけ消します。複数の行が1つのセルに結合されたように見えます。値が変わる境目の線と、列の境目の縦の線は残ります。</li>
-          <li><strong>隠さないセル</strong>：選んでいるセルは隠しません（上書きする前に、何の値か分かるように）。</li>
-          <li><strong>スクロールしたとき</strong>：画面の一番上にかかっているまとまりの値は、見出しのすぐ下に貼り付いたまま残ります。まとまりの終わりまでスクロールすると、次のまとまりに押されて上へ流れていきます（スマートフォンの連絡先の「あ」「か」の見出しと同じ動き）。</li>
-        </ul>
-        <p>試すためのデータ：<code>samples/csv/13_グループ化.csv</code></p>
+        <p>支店ごとの小計を出すような、集計の機能ではありません。条件を付けた合計は、<a href="#screens-summary">集計行</a>に式で書けます。</p>
         <p class="related">決めた理由：<a href="philosophy.html#hide-repeats">グループ化</a></p>
 
         <h3 id="screens-text-panel">長い文章（全文のパネル）</h3>
-        <p>表の中では、どの行も同じ高さの1行で見せます。改行は「↵」の印になります。列の幅に入りきらない文字は、最後を「…」にして省略します。数や日付の列も同じで、値はそのままです。全文は、「表示」タブの「全文」（<kbd>⌥⌘P</kbd>）で開く右のパネルで読み書きします。テキストの列のセルを選ぶと、短い値でも、押しても Tab や矢印キーで移っても、パネルが開きます（表で打てば、そのままセルに入ります）。ほかの型の列に移ると閉じます。×で閉じても、次にテキストのセルへ移ると、また開きます。パネルの左の境界線を引っ張ると、パネルを広げたり狭めたりできます。</p>
-        <figure>
-          <img src="images/text-panel.png" alt="住所のセルは表の中では「大阪府大阪市北区1-2…」と途中まで見え、右の全文のパネルには2行に分かれた住所が出ている" width="1280" height="760">
-          <figcaption>全文のパネル</figcaption>
-        </figure>
-        <ul>
-          <li><strong>書く</strong>：テキストの列なら、パネルで改行を含めて書けます。<kbd>⌘Enter</kbd> か、パネルの外（表のセルなど）を押すと確定し、<kbd>Esc</kbd> で取り消します。パネルの中の <kbd>Enter</kbd> はふつうの改行です。<kbd>⌘Z</kbd> 1回で確定の前に戻ります。数値・日付・選択肢などの列は、読むだけです。</li>
-          <li><strong>セルの中では改行しない</strong>：セルに入力しているときに <kbd>Alt+Enter</kbd>（<kbd>Ctrl+Enter</kbd> も同じ）を押すと、打った文字の続きに改行を足してパネルに移り、そのまま書き続けられます。改行を含むセルで <kbd>F2</kbd> を押したときも、パネルで編集します。文字を打ち始めたときは、これまでどおりセルの中で上書きします。</li>
-          <li><strong>右のパネルは一度に1つ</strong>：「列の設定」を開くと全文のパネルは閉じ、全文のパネルを開くと「列の設定」は閉じます。「列の設定」を開いたままテキストの列のセルに移ると、全文のパネルに入れ替わります。</li>
-          <li><strong>パネルを開け閉めしても表は動かない</strong>：パネルが閉じて表が広くなっても、横のスクロール位置はそのままで、右に空いた分は空白になります（左へスクロールすれば詰まります）。パネルが開いて選んだセルが右に隠れるときだけ、見えるところまでスクロールします。</li>
-        </ul>
+        <p>長い文章は、表の中では1行に縮めて見せます。テキストのセルを選ぶと、右のパネルに全文が出ます。出ないときは、「表示」タブの「全文」を押します。</p>
+        <figure><img src="images/text-panel.png" alt="住所のセルは表の中では「大阪府大阪市北区1-2…」と途中まで見え、右の全文のパネルには2行に分かれた住所が出ている" width="1280" height="760"><figcaption>住所の全文を右のパネルで見ているところ</figcaption></figure>
+        <p>パネルの中では、改行を入れて書けます。<kbd>⌘Enter</kbd> で確定し、<kbd>Esc</kbd> で取り消します。1つのセルに入るのは、10万字までです。</p>
         <p class="related">決めた理由：<a href="philosophy.html#no-row-height">行の高さと書式</a>、<a href="philosophy.html#text-panel">長い文章と改行</a></p>
 
         <h3 id="screens-stripes">縞模様</h3>
-        <p>「表示」タブの「行の縞」で1行おきに、「列の縞」で1列おきに、薄い灰色を付けます。押すたびにオン・オフが切り替わり、オンのボタンは押した見た目になります。「操作を探す」からも切り替えられます。</p>
-        <figure>
-          <img src="images/stripes.png" alt="表の2行目・4行目…と1行おきに薄い灰色が付いている" width="650" height="328">
-          <figcaption>行の縞</figcaption>
-        </figure>
-        <ul>
-          <li><strong>見えている並びで交互</strong>：並べ替えや絞り込みのあとも、見えている行で1行おきになります。</li>
-          <li><strong>付けないところ</strong>：表の下の空の行と右端の空の列には付けません。「グループ化」の列には行の縞を付けず、まとまりの見た目を保ちます。</li>
-          <li><strong>見た目だけの設定</strong>：テーブルごとに保存されますが、「元に戻す」の対象にはならず、「保存していない変更」にも数えません。Excel 形式に書き出すと、Excel のテーブルの「縞模様（行）」「縞模様（列）」も同じになります。</li>
-        </ul>
+        <p>「表示」タブの「行の縞」「列の縞」で、1つおきに薄い色を付けます。並べ替えや絞り込みのあとも、交互に付きます。</p>
+        <figure><img src="images/stripes.png" alt="表の2行目・4行目…と1行おきに薄い灰色が付いている" width="650" height="328"><figcaption>行の縞</figcaption></figure>
         <p class="related">決めた理由：<a href="philosophy.html#stripes">縞模様</a></p>
 
         <h3 id="screens-transpose">行と列を入れ替えて表示</h3>
-        <p>「表示」タブの「行と列を入れ替え」を押すと、表の見せ方だけが縦横入れ替わります。左に型のアイコンと列名が縦に並び、上に行番号が横に並ぶので、列の多い表でも1件の値を縦に読めます。データ・列の順・行の順は何も変わりません。もう一度押すと元の表示に戻ります。「操作を探す」で「入れ替え」と打つか、<kbd>⇧⌥⌘X</kbd>（Windows は <kbd>Ctrl+Alt+Shift+X</kbd>）でも切り替えられます。</p>
-        <figure>
-          <img src="images/transpose.png" alt="行と列を入れ替えた表示。左に型のアイコンと列名が縦に並び、上に行番号が横に並ぶ" width="577" height="282">
-          <figcaption>行と列を入れ替えた表示。1件の値を縦に読める</figcaption>
-        </figure>
-        <ul>
-          <li><strong>読み取りのみ</strong>：入れ替えたあいだは、セルを選ぶ・コピーする・検索するだけです。文字を打つ、Delete、貼り付け、並べ替え、絞り込みの条件を変える、置換などをしようとすると、下の欄に「行と列を入れ替えて表示しているあいだは変更できません。表示タブの「行と列を入れ替え」をもう一度押すと元に戻ります」と出て、何も変わりません。左の一覧のテーブルの操作（名前の変更・コピーなど）は使えます。</li>
-          <li><strong>見た目の向きに動く</strong>：<kbd>→</kbd> で次の件（元の次の行）、<kbd>↓</kbd> で次の列名へ動きます。上の行番号を押すと1件ぶん、左の列名を押すとその列のすべての件を選びます。</li>
-          <li><strong>コピーは見えているとおり</strong>：コピーした値は、画面に見えている並び（入れ替えた並び）でクリップボードに入ります。</li>
-          <li><strong>幅</strong>：横の1件の幅はすべて同じです。左の列名の欄は、いちばん長い列名に合わせた幅になります。</li>
-          <li><strong>そのまま見せるもの・見せないもの</strong>：絞り込み中の表は、絞り込んだまま入れ替えて見せます（行番号は絞り込む前の番号）。縞模様も付きます。「グループ化」の列は、横に並ぶと「上と同じ」の意味がなくなるので、すべての値を出します。一番下の空の行と右端の空の列は出しません。</li>
-          <li><strong>覚えない</strong>：入れ替えた表示は保存しません。ほかのテーブルを開いても入れ替えたままですが、ブックを開き直すと元の表示に戻ります。</li>
-        </ul>
+        <p>列の多い表で、1件の値を縦に読みたいときに使います。「表示」タブの「行と列を入れ替え」を押し、もう一度押すと戻ります。入れ替えているあいだは、読むこととコピーだけができます。</p>
+        <figure><img src="images/transpose.png" alt="行と列を入れ替えた表示。左に型のアイコンと列名が縦に並び、上に行番号が横に並ぶ" width="577" height="282"><figcaption>行と列を入れ替えた表示</figcaption></figure>
         <p class="related">決めた理由：<a href="philosophy.html#transpose">行と列の入れ替え</a></p>
 
         <h3 id="screens-color-scheme">ダークテーマ</h3>
-        <p>画面の上の帯の右端（「操作を探す」と言語の一覧のあいだ）の「テーマ」のスイッチを押すたびに、ライトとダークが切り替わります。スイッチの左が太陽（ライト）、右が月（ダーク）で、今のテーマのマークに丸いつまみが乗ります。初めて開いたときだけ、Mac や Windows の表示の色に合わせます。「操作を探す」で「テーマ」と打つか、<kbd>⇧⌥⌘D</kbd>（Windows は <kbd>Ctrl+Alt+Shift+D</kbd>）でも切り替えられます。</p>
-        <figure>
-          <img src="images/dark.png" alt="暗い色の Frogel の画面。背景は暗い灰色で、文字は明るく、選択肢の札も暗い背景に合う色になっている" width="1280" height="760">
-          <figcaption>ダークテーマ</figcaption>
-        </figure>
-        <ul>
-          <li><strong>表も暗くなる</strong>：リボンや一覧だけでなく、表・選択肢の札・検索で見つけたセル・縞模様も、暗い背景で見やすい色に変わります。</li>
-          <li><strong>ブラウザに覚える</strong>：選んだテーマは、ブックではなく使っているブラウザに覚えます。開き直しても同じ色で始まり、ブックを人に渡しても相手の画面の色は変わりません。</li>
-          <li><strong>見た目だけ</strong>：データや保存するファイル、Excel などへの書き出しには関係しません。</li>
-        </ul>
+        <p>上の帯の右端のスイッチで切り替えます。設定はブラウザに残り、ブックには入りません。</p>
+        <figure><img src="images/dark.png" alt="暗い色の Frogel の画面。背景は暗い灰色で、文字は明るく、選択肢の札も暗い背景に合う色になっている" width="1280" height="760"><figcaption>ダークテーマ</figcaption></figure>
         <p class="related">決めた理由：<a href="philosophy.html#theme">テーマ</a></p>
 
         <h3 id="screens-language">画面の言葉</h3>
-        <p>画面の言葉は、日本語・英語・中国語（簡体字）・フランス語から選べます。初めて開いたときはブラウザの言語に合わせ（どれにも当たらなければ英語）、画面の上の帯の右端の、地球のアイコンと今の言語の名前が書かれたボタンを押して、出てきた一覧から選びます。一覧の言語の名前は、それぞれの言語で書いてあります（English・简体中文・Français）。選んだあとも、何も選ばずに一覧を閉じたあと（外側を押す・<kbd>Esc</kbd>）も、そのまま表を操作できます。</p>
-        <ul>
-          <li><strong>すべての言葉が変わる</strong>：リボン・メニュー・窓・知らせ・エラー・元に戻す操作の名前・ヘルプが、選んだ言語になります。新しく作るテーブル・列・定数の名前も、その言語の名前（Table1・Column1 など）になります。</li>
-          <li><strong>変えるのは言葉だけ</strong>：並べ替えの順・数の見せ方・日付の形（2026-12-06）は言語によらず同じです。同じファイルは、だれが開いても同じに見えます。</li>
-          <li><strong>ブラウザに覚える</strong>：選んだ言語は、ブックではなく使っているブラウザに覚えます（テーマと同じ）。</li>
-          <li><strong>Excel 形式の本文のフォント</strong>：日本語の画面では BIZ UDゴシック、ほかの言語では Noto Sans Mono で書き出します。Excel のテーマの本文のフォントにも設定するので、Excel のフォント欄には「BIZ UDゴシック（本文）」と出ます。値は上下の中央にそろえます。</li>
-        </ul>
+        <p>日本語・英語・中国語（簡体字）・フランス語から選べます。上の帯の右端の、地球のアイコンを押します。変わるのは言葉だけで、数や日付の形、並べ替えの順は変わりません。</p>
         <p class="related">決めた理由：<a href="philosophy.html#languages">日本語以外の人にも</a>、<a href="philosophy.html#excel-font">Excel 形式のフォント</a></p>
 
         <hr>
@@ -645,105 +486,43 @@
         <p class="lead">操作を速くする、うっかり変えないようにする、決まった手順を自動にするための機能です。</p>
 
         <h3 id="screens-keyboard">操作を探す・ショートカットキー</h3>
-        <p><kbd>⌘K</kbd>（Windows は <kbd>Ctrl</kbd>+<kbd>K</kbd>）で「操作を探す」が開きます。操作の名前の一部を打って <kbd>Enter</kbd> で実行できます。ショートカットキーのない操作も、すべてここから使えます。</p>
-        <figure>
-          <img src="images/command-palette.png" alt="操作を探す画面に「列」と打ち、右に列を追加・列を削除・列名を変更などの候補とショートカットキーが並んでいる" width="1280" height="760">
-          <figcaption>「列」と打ったところ</figcaption>
-        </figure>
+        <p>ボタンの場所が分からないときは、<kbd>⌘K</kbd> を押して、操作の名前を打ちます。すべての操作を、ここから実行できます。</p>
+        <figure><img src="images/command-palette.png" alt="操作を探す画面に「列」と打ち、右に列を追加・列を削除・列名を変更などの候補とショートカットキーが並んでいる" width="1280" height="760"><figcaption>「列」と打ったところ</figcaption></figure>
         <div class="table-wrap"><table>
-          <thead><tr><th>操作</th><th>キー</th><th>操作</th><th>キー</th></tr></thead>
+          <thead><tr><th>よく使うキー</th><th>操作</th></tr></thead>
           <tbody>
-            <tr><td>操作を探す</td><td><kbd>⌘K</kbd></td><td>開く</td><td><kbd>⌘O</kbd></td></tr>
-            <tr><td>検索</td><td><kbd>⌘F</kbd></td><td>置換</td><td><kbd>⌥⌘F</kbd>（Windows は <kbd>Ctrl+H</kbd>）</td></tr>
-            <tr><td>次を検索</td><td><kbd>⌘G</kbd>（Windows は <kbd>F3</kbd>）</td><td>前を検索</td><td><kbd>⇧⌘G</kbd>（Windows は <kbd>Shift+F3</kbd>）</td></tr>
-            <tr><td>新規</td><td><kbd>⌥⌘N</kbd></td><td>保存</td><td><kbd>⌘S</kbd></td></tr>
-            <tr><td>名前を付けて保存</td><td><kbd>⇧⌘S</kbd></td><td>ダウンロード</td><td><kbd>⌥⌘S</kbd></td></tr>
-            <tr><td>元に戻す</td><td><kbd>⌘Z</kbd></td><td>やり直す</td><td><kbd>⇧⌘Z</kbd></td></tr>
-            <tr><td>切り取り・コピー・貼り付け</td><td><kbd>⌘X</kbd> <kbd>⌘C</kbd> <kbd>⌘V</kbd></td><td>列の設定</td><td><kbd>⌥⌘E</kbd></td></tr>
-            <tr><td>全文のパネル</td><td><kbd>⌥⌘P</kbd></td><td></td><td></td></tr>
-            <tr><td>行を追加</td><td><kbd>⌥⌘G</kbd></td><td>行を削除</td><td><kbd>⇧⌥⌘G</kbd></td></tr>
-            <tr><td>列を追加</td><td><kbd>⌥⌘R</kbd></td><td>列を削除</td><td><kbd>⇧⌥⌘R</kbd></td></tr>
-            <tr><td>列を左へ移動</td><td><kbd>⇧⌥⌘←</kbd></td><td>列を右へ移動</td><td><kbd>⇧⌥⌘→</kbd></td></tr>
-            <tr><td>昇順で並べ替え</td><td><kbd>⌥⌘O</kbd></td><td>降順で並べ替え</td><td><kbd>⇧⌥⌘O</kbd></td></tr>
-            <tr><td>複数の列で並べ替え</td><td><kbd>⇧⌥⌘S</kbd></td><td></td><td></td></tr>
-            <tr><td>絞り込み</td><td><kbd>⇧⌘L</kbd></td><td></td><td></td></tr>
-            <tr><td>今日の日付を入れる</td><td><kbd>⌥⌘;</kbd></td><td>今の日時を入れる</td><td><kbd>⌥⌘:</kbd></td></tr>
-            <tr><td>最後の行まで続きを入れる</td><td><kbd>⌘D</kbd></td><td></td><td></td></tr>
-            <tr><td>新しいテーブル</td><td><kbd>⌥⌘T</kbd></td><td>前・次のテーブル</td><td><kbd>⌥⌘↑</kbd> <kbd>⌥⌘↓</kbd></td></tr>
-            <tr><td>テーブルを上・下へ移動</td><td><kbd>⇧⌥⌘↑</kbd> <kbd>⇧⌥⌘↓</kbd></td><td>テーマの切り替え</td><td><kbd>⇧⌥⌘D</kbd></td></tr>
-            <tr><td>行と列を入れ替えて表示</td><td><kbd>⇧⌥⌘X</kbd></td><td>リボンを隠す・表示する</td><td><kbd>⌘F1</kbd></td></tr>
-            <tr><td>拡大・縮小</td><td><kbd>⌘+</kbd> <kbd>⌘-</kbd></td><td>100%に戻す</td><td><kbd>⌘0</kbd></td></tr>
+            <tr><td><kbd>⌘Z</kbd>・<kbd>⇧⌘Z</kbd></td><td>元に戻す（100回まで）・やり直す</td></tr>
+            <tr><td><kbd>⌘C</kbd>・<kbd>⌘X</kbd>・<kbd>⌘V</kbd></td><td>コピー・切り取り・貼り付け。Excel ともやり取りできる</td></tr>
+            <tr><td><kbd>⌘O</kbd>・<kbd>⌘S</kbd></td><td>開く・保存</td></tr>
+            <tr><td><kbd>⌘F</kbd></td><td>検索</td></tr>
+            <tr><td><kbd>⇧⌘L</kbd></td><td>絞り込み</td></tr>
+            <tr><td><kbd>⌥⌘O</kbd>・<kbd>⇧⌥⌘O</kbd></td><td>昇順・降順で並べ替え</td></tr>
+            <tr><td><kbd>⌥⌘G</kbd>・<kbd>⌥⌘R</kbd></td><td>行を追加・列を追加</td></tr>
+            <tr><td><kbd>⌥⌘E</kbd></td><td>列の設定</td></tr>
           </tbody>
         </table></div>
-        <p>アプリを開くと、すぐ1つ目のセルに文字を打てます。キーを長押しすると、macOS でも同じ文字が続けて入ります（入力中は、アクセント付きの文字を選ぶ窓は出ません）。</p>
-        <p>Windows では <kbd>⌘</kbd> を <kbd>Ctrl</kbd>、<kbd>⌥</kbd> を <kbd>Alt</kbd> に読みかえてください。アプリの「ヘルプ」→「ショートカットキー」にも同じ一覧があります。</p>
+        <p>すべてのキーは、「ヘルプ」タブの「ショートカットキー」にあります。</p>
         <p class="related">決めた理由：<a href="philosophy.html#keyboard">キーボードだけで使う</a></p>
 
         <h3 id="screens-read-only">読み取り専用</h3>
-        <p>できあがった表や、ほかの人から受け取った表を、うっかり書き換えたり消したりしないように、テーブルごとに「読み取り専用」にできます。左の一覧でテーブルを右クリックして「読み取り専用にする」を選びます（「操作を探す」で「読み取り専用」と打っても切り替えられます）。読み取り専用のテーブルには、左の一覧の名前の横と下の欄に錠前の印が付きます。解除は、同じボタン・同じメニューか、下の欄の「解除」を押します。</p>
-        <ul>
-          <li><strong>止めるもの</strong>：値の入力・Delete・貼り付け・切り取り・置換・続きを入れる・今日の日付、行と列の追加と削除、列の移動、列名・型・書式・選択肢・数式の変更、並べ替え。しようとすると、下の欄に「「売上」は読み取り専用なので変更できません。サイドバーでテーブルを右クリックし、「読み取り専用を解除」を押すと解除できます」と出て、何も変わりません。</li>
-          <li><strong>使えるもの</strong>：選ぶ・コピーする・検索する、絞り込み、列の幅、リボンからの列の固定、グループ化、縞模様、集計行（見た目だけで、データは変わらないため）。左の一覧のテーブルの操作のうち、コピーと移動も使えます。テーブルの名前は変えられません（名前を変える前にしたことの、元に戻す・やり直すも同じです）。テーブルを削除するときは、読み取り専用であることを書いて確かめます。</li>
-          <li><strong>元に戻す</strong>：読み取り専用にする前にしたそのテーブルの変更も、元に戻す・やり直すことはできません（戻すと値が変わるため）。ほかのテーブルの変更は今までどおり戻せます。</li>
-          <li><strong>保存</strong>：読み取り専用にする・解除するのは、保存していない変更になります（元に戻す記録には入りません）。Frogel 形式（.frogel）に保存すると、開き直しても読み取り専用のままです。Excel 形式・CSV・TSV にはこの設定を書けません。テーブルをコピーしてできたテーブルは、読み取り専用になりません。</li>
-        </ul>
+        <p>できあがった表を、うっかり変えないようにします。左の一覧でテーブルを右クリックし、「読み取り専用にする」を選びます。解除するときは、下の欄の「解除」を押します。</p>
+        <p>値・行・列の変更と並べ替えができなくなります。検索・絞り込み・コピーは使えます。.frogel で保存すると、開き直しても読み取り専用のままです。テーブルの削除は止めませんが、先に確かめます。</p>
         <p class="related">決めた理由：<a href="philosophy.html#read-only">読み取り専用</a></p>
 
         <h3 id="screens-macro">マクロ</h3>
-        <p>決まった手順の操作（「未入金の行を督促リストに写す」など）を、TypeScript のプログラム（マクロ）に書いて動かせます。マクロは VS Code で書き、.frogel のブックに対して動かします。アプリの中からは動かせません。どちらのやり方でも、Node 25 以上が要ります。</p>
-        <p><strong>VS Code の拡張で動かす（おすすめ）</strong>：Frogel の拡張（<code>frogel-macro-（版）.vsix</code>）を入れておくと、マクロの .ts を開いて F5 を押すだけで動きます。</p>
-        <ol>
-          <li><strong>用意する</strong>：Node 25 以上と、VS Code 1.150 以上を入れます。</li>
-          <li><strong>ダウンロードする</strong>：<a href="https://github.com/tomy5/frogel/releases/latest" target="_blank" rel="noopener">GitHub の Releases</a> から <code>frogel-macro-（版）.vsix</code> をダウンロードします。</li>
-          <li><strong>VS Code に入れる</strong>：拡張機能の画面で、右上の「…」から「VSIX からのインストール…」を選び、ダウンロードしたファイルを指定します。</li>
-        </ol>
-        <p>拡張は自動では新しくなりません。Frogel が新しくなったら、新しい拡張を入れ直してください。Windows では、まだ動きを確かめていません。</p>
-        <p>入れたあとの使い方は次のとおりです。</p>
-        <ol>
-          <li><strong>書く</strong>：好きなフォルダを VS Code で開き、<code>督促.ts</code> などを作って、<code>import type { Book } from "frogel";</code> と <code>export default function (book: Book): void { … }</code> を書きます。</li>
-          <li><strong>F5 を押す</strong>：初めてのフォルダでは、デバッガーの選択で「Frogel マクロ」を選びます（そのフォルダに設定を書くので、次からは選ばなくてよくなります）。</li>
-          <li><strong>ブックを選ぶ</strong>：一覧に、このマクロで前に使ったブック・前に使ったブック・マクロと同じフォルダの .frogel が出ます。ないときは「ほかのファイルを選ぶ…」から選びます。アプリで開いているブックは、ブラウザがファイルの場所を教えないので一覧に出せませんが、同じファイルを選べば、アプリが読み直して画面が変わります。</li>
-          <li><strong>動く</strong>：選んだブックの型定義をフォルダに書き、型を確かめてから、1手ずつ書き戻しながら動きます。ブレークポイントで止まり、F10 で1行ずつ進められます。出力は「Frogel マクロ」のターミナルに出ます。一度動かすと、テーブル名・列名が候補に出るようになります。Ctrl+F5（デバッグなしで実行）なら、デバッガーなしで動かし、最後に1回だけ書き戻します。</li>
-          <li><strong>途中で止めて動かし直す</strong>：もう一度 F5 を押すか、「Frogel マクロ」のターミナルを閉じると、動いているマクロは止まります。ブックが途中まで変わっているときは、次に F5 を押すと「元に戻してから動かす」か「今の状態から動かす」かを選べます。</li>
-        </ol>
-        <p>型の確かめには、VS Code に入っている TypeScript を使います。Node が PATH にないときは、VS Code の設定「frogel.nodePath」に Node の場所を書きます。</p>
-        <p><strong>ターミナルから動かす</strong>：このリポジトリを手元に置き、コマンドを <code>app/</code> の中で打ちます。ファイルの場所は打った場所から数えます。</p>
-        <ol>
-          <li><strong>マクロを書くフォルダを作る</strong>：<code>npm run macro -- init ~/macros 売上.frogel</code>。フォルダに、API の型定義（<code>frogel.d.ts</code>）、ブックの表と列の型（<code>book.d.ts</code>）、VS Code 用の <code>tsconfig.json</code>・<code>package.json</code>、例のマクロ（<code>例.ts</code>）を書きます。</li>
-          <li><strong>VS Code で書く</strong>：フォルダを VS Code で開き、<code>.ts</code> のファイルにマクロを書きます。テーブル名・列名・値の型が候補に出て、存在しない列や型の合わない値は、書いているそばで赤線になります。
-<pre><code>import type { Book } from "frogel";
-
-export default function (book: Book): void {
-  const sales = book.table("売上");
-  const state = sales.column("状態").values();
-  const unpaid = sales.rowsWhere((i) =&gt; state[i] === "未入金");
-  book.table("督促リスト").replaceRows(sales, unpaid, ["顧客", "金額"]);
-  console.log(`${unpaid.length} 件`);
-}</code></pre></li>
-          <li><strong>動かす</strong>：<code>npm run macro -- run ~/macros/督促.ts 売上.frogel</code>。型を確かめ、誤りがあれば「ファイル:行:列」と理由を並べて動かしません。最後まで動いたら、ブックに書き戻し、書き換えたセル・足した行・消した行の数を出します。途中で止まったときは、どのファイルの何行目で何が起きたかを出し、ブックは変えません。同じブックを Chrome・Edge で開いていれば、アプリが気づいて読み直します（開いていた表・スクロールの位置・選んだセルはそのまま）。アプリに保存していない変更があるときは読み直さず、そのことを知らせます。</li>
-          <li><strong>1手ずつ見る</strong>：<code>npm run macro -- run ~/macros/督促.ts 売上.frogel --slow 800</code>。マクロがブックを変えるたび（<code>setValues</code>・<code>addRows</code> など1回ごと）に書き戻し、0.8秒待ちます。アプリで開いておくと、画面が1手ずつ変わります。動かす前のブックの写しを <code>売上.before.frogel</code> に残し、最後まで動いたら消します。途中で止まったときは、止まった所まで変わっているので、写しを元の名前に戻すと元に戻せます。</li>
-          <li><strong>デバッグする</strong>：VS Code でマクロのファイルを開き、行番号の左を押してブレークポイントを置き、「実行とデバッグ」で「Frogel：マクロをデバッグ」を選んで F5 を押します（設定は <code>init</code> が <code>.vscode/launch.json</code> に書きます）。ブレークポイントで止まり、F10 で1行ずつ進められ、変数の中身（列の値・行の番号など）を見られます。1手ずつ書き戻すので、止まっているあいだのアプリの画面は、止まった所までの状態です。ターミナルからは <code>npm run macro -- debug ~/macros/督促.ts 売上.frogel</code> で始め、VS Code の「Frogel：マクロにつなぐ」でつなぎます。リポジトリを <code>Frogel.code-workspace</code> から開いているときは、同じ構成が最初から一覧にあり、F5 のたびに動かすブックの場所を聞きます（初めの値は <code>samples/macros/売上.frogel</code>）。</li>
-          <li><strong>表や列を変えたら</strong>：<code>npm run macro -- types ~/macros 売上.frogel</code> で <code>book.d.ts</code> を作り直します。古いままなら、動かすときに知らせます（型を確かめるときは、いつも今のブックの型を使います）。</li>
-        </ol>
-        <div class="table-wrap"><table>
-          <thead><tr><th>マクロでできること</th><th>書き方</th></tr></thead>
-          <tbody>
-            <tr><td>テーブル・列を取り出す</td><td><code>book.table("売上")</code>・<code>table.column("金額")</code>・<code>book.tableNames</code>・<code>table.columnNames</code>・<code>table.rowCount</code></td></tr>
-            <tr><td>列の値をまとめて読む・書く</td><td><code>column.values()</code>・<code>column.setValues([...])</code>。行の順の配列で、空のセルは <code>null</code>。数値・通貨は数、テキストは文字、選択肢は選択肢の名前、真偽値は <code>true</code>・<code>false</code>、日付は <code>"2026-12-06"</code>、日時は <code>"2026-12-06 09:30:15"</code>。絞り込みによらず、すべての行</td></tr>
-            <tr><td>行を選ぶ・足す・消す・並べ替える</td><td><code>table.rowsWhere((i) =&gt; …)</code>・<code>table.addRows(3)</code>・<code>table.deleteRows([0, 2])</code>・<code>table.sort([{ column: "金額", direction: "desc" }])</code></td></tr>
-            <tr><td>ほかの表の行で置き換える</td><td><code>table.replaceRows(元の表, 行, ["顧客", "金額"])</code></td></tr>
-            <tr><td>テーブルを足す</td><td><code>book.addTable("集計", [{ name: "支店", type: "choice", choices: ["東京", "大阪"] }])</code></td></tr>
-            <tr><td>ターミナルに出す</td><td><code>console.log(…)</code></td></tr>
-          </tbody>
-        </table></div>
-        <p>マクロは、通信やほかのファイルへの書き込みができない環境で動きます。型に合わない値（数値の列に <code>"100"</code> の文字など）、計算列への書き込み、読み取り専用のテーブルの書き換えは、マクロを止めて理由と直し方を出します。JavaScript（<code>.js</code>）のファイルと、型の確かめを外す書き方（<code>@ts-ignore</code>・<code>@ts-nocheck</code>・<code>@ts-expect-error</code>）は断ります。</p>
-        <p>すぐ試せる例が <code>samples/macros/</code> にあります。例のブック（売上・督促リスト・支店別）と、督促リストを作る・税込を計算する・支店別に集計する・古い行を消す・電話番号の書き方をそろえる、の5つのマクロです。マクロを動かすとブックが書き換わるので、フォルダごとコピーしてから試してください。コピーしたフォルダで <code>npm run macro -- init</code> を流すと、デバッグの設定（<code>.vscode/launch.json</code>）ができます（今あるファイルは書き換えません）。</p>
+        <p>「未入金の行を督促リストに写す」のような決まった手順を、TypeScript のプログラムに書いて自動で行えます。VS Code で書き、<kbd>F5</kbd> で .frogel のブックに対して動かします。</p>
+        <ul>
+          <li><strong>要るもの</strong>：Node 25 以上、VS Code 1.150 以上、<a href="https://github.com/tomy5/frogel/releases/latest" target="_blank" rel="noopener">GitHub の Releases</a> にある Frogel の拡張（frogel-macro-（版）.vsix）。</li>
+          <li><strong>動かすと、ブックのファイルが書き換わります</strong>。アプリの「元に戻す」では戻せないので、先にファイルをコピーしておきます。</li>
+          <li><strong>アプリの中からは動かせません</strong>。マクロは、ブックとは別のファイルです。</li>
+        </ul>
+        <p>入れ方・書き方・すぐ試せる例は、<a href="https://github.com/tomy5/frogel/blob/main/samples/macros/README.md" target="_blank" rel="noopener">マクロの説明（samples/macros/README.md）</a>にあります。</p>
         <p class="related">決めた理由：<a href="philosophy.html#typescript-only">TypeScript だけにする</a>、<a href="philosophy.html#macro-extension">マクロの VS Code 拡張</a>、<a href="philosophy.html#macro-vscode">マクロは VS Code で書く</a>、<a href="philosophy.html#macro-sandbox">マクロは通信できない</a>、<a href="philosophy.html#macro-undo">マクロと「元に戻す」</a>、<a href="philosophy.html#macro-debug">マクロのデバッグ中の守り</a></p>
 
         <hr>
 
         <h2 id="trouble">困ったとき</h2>
-        <p class="lead">よくあるつまずきと、その直し方です。止めたときの理由は、いつも画面に出ます。</p>
+        <p class="lead">よくあるつまずきと、その直し方です。</p>
 
         <h3 id="trouble-lost">閉じたら、入力したものが消えた</h3>
         <ul>
@@ -757,7 +536,7 @@ export default function (book: Book): void {
           <li><strong>確認すること</strong>：セルの下に出る理由を見ます。「数値として読めません」なら、数のほかの文字が混ざっています。「15桁を超える数は正確に持てないため、入れられません」なら、桁が多すぎます。</li>
           <li><strong>対処</strong>：数だけを入れます。カード番号や ID のような番号と、文字の混ざる値は、列の型を「テキスト」に変えてから入れます。</li>
         </ul>
-        <p>くわしくは<a href="#screens-column">列の設定</a>へ。</p>
+        <p>くわしくは<a href="#screens-column-types">列の型</a>へ。</p>
 
         <h3 id="trouble-sum">数を打ったのに合計できない</h3>
         <ul>
@@ -801,22 +580,17 @@ export default function (book: Book): void {
         </ul>
         <p>くわしくは<a href="#screens-read-only">読み取り専用</a>と<a href="#screens-transpose">行と列を入れ替えて表示</a>へ。</p>
 
-        <h3 id="screens-errors">エラーが出る場所</h3>
-        <ul>
-          <li><strong>ファイルが開けない、同じ名前がある など</strong>：下の欄に赤い文字で出し、「×」で閉じるまで残します。</li>
-          <li><strong>セルへの入力の誤り</strong>：そのセルのすぐ下に出します。</li>
-          <li><strong>ダイアログや列の設定の中の誤り</strong>：その入力欄のそばに出します。</li>
-        </ul>
-        <p>どのエラーも、理由と代わりの方法を、画面の言葉（日本語・英語・中国語・フランス語）で書きます。</p>
+        <h3 id="screens-errors">理由が見つからないとき</h3>
+        <p>操作を止めたときは、必ず理由が出ます。セルへの入力ならセルのすぐ下、設定なら入力欄のそば、ほかは画面の下の欄を見てください。それでも分からないときは、<a href="https://github.com/tomy5/frogel/issues" target="_blank" rel="noopener">GitHub の Issues</a> で知らせてください。</p>
         <p class="related">決めた理由：<a href="philosophy.html#error-place">エラーを出す場所</a></p>
 
         <hr>
 
         <h2 id="reference">資料</h2>
-        <p class="lead">社内で配る手順と決めたことの理由への案内と、性能の測定結果です。</p>
+        <p class="lead">別のページへの案内と、性能の測定結果です。</p>
 
         <h3 id="screens-intranet">社内のサーバーに置く</h3>
-        <p>置き方と更新のしかたは、別のページの<a href="enterprise.html#intranet">社内のサーバーに置く</a>にあります。</p>
+        <p>置き方と更新のしかたは、<a href="enterprise.html#intranet">企業で使うとき</a>にあります。</p>
 
         <h3 id="decisions">決めたことと理由</h3>
         <p>なぜこの作りにしたかは、別のページの<a href="philosophy.html">設計思想と決めたこと</a>にあります。</p>
@@ -841,7 +615,7 @@ export default function (book: Book): void {
         <h4 id="performance-vs-target">目標に対する速さ</h4>
         <div class="chart">
           <p class="chart-title">目標の時間に対して、何割の時間で済んでいるか</p>
-          <p class="chart-sub">棒が短いほど速い。縦の線が目標で、線より左なら目標を達成しています。並べ替えは、テキストの列や3つの列を重ねても目標に届いています。検索は、当たりが遠いとそこまで探す分だけ長くなります（下の一覧）。</p>
+          <p class="chart-sub">棒が短いほど速く、縦の線より左なら目標を達成しています。</p>
           <div class="chart-row"><span class="label">セルを1つ直して描き直すまで</span><div class="track"><span class="bar" style="width:51.25%"></span><span class="goal" style="left:62.5%"></span></div><span class="value">82%<small>平均41ms</small></span></div>
           <div class="chart-row"><span class="label">保存した100万行のブックを開いて表が出るまで</span><div class="track"><span class="bar" style="width:49.375%"></span><span class="goal" style="left:62.5%"></span></div><span class="value">79%<small>約0.79秒</small></span></div>
           <div class="chart-row"><span class="label">アプリを開いて表が出るまで</span><div class="track"><span class="bar" style="width:26.875%"></span><span class="goal" style="left:62.5%"></span></div><span class="value">43%<small>0.43秒</small></span></div>
@@ -858,42 +632,36 @@ export default function (book: Book): void {
         <div class="table-wrap"><table>
           <thead><tr><th>操作</th><th class="num">目標</th><th class="num">結果</th><th>メモ</th></tr></thead>
           <tbody>
-            <tr><td>CSV を開いて表が出るまで</td><td class="num">—</td><td class="num">1.7秒</td><td>ファイルを選んでから表が描けるまで。CSV の読み込みは目標を置かず、測って記録します（2026-12-11 までは目標 3秒）</td></tr>
+            <tr><td>CSV を開いて表が出るまで</td><td class="num">—</td><td class="num">1.7秒</td><td>CSV の読み込みには目標を置かない</td></tr>
             <tr><td>スクロール（ふつう・速い・50%に縮小）</td><td class="num">60fps</td><td class="num">60fps</td><td>値が欠けたまま描いたフレームは0</td></tr>
-            <tr><td>行と列を入れ替えた表示で、100万件を横にスクロール（ふつう・速い・50%に縮小）</td><td class="num">60fps</td><td class="num">60fps</td><td>値が欠けたまま描いたフレームは0（2026-12-09）</td></tr>
+            <tr><td>行と列を入れ替えた表示で、100万件を横にスクロール（ふつう・速い・50%に縮小）</td><td class="num">60fps</td><td class="num">60fps</td><td>値が欠けたまま描いたフレームは0</td></tr>
             <tr><td>遠くへ飛んだとき、値がそろうまで</td><td class="num">—</td><td class="num">約48ms</td><td></td></tr>
-            <tr><td>セルを1つ直して描き直すまで</td><td class="num">50ms</td><td class="num">平均41ms</td><td>最大45ms。計算の側は約3msで、残りは描画の順番待ち。100万行に計算列があるときは例外です（下の「計算列の全行の再計算」）</td></tr>
-            <tr><td>アプリを開いて表が出るまで</td><td class="num">1秒</td><td class="num">0.43秒</td><td>ページを開き始めてから、ページと計算エンジンを読み込み、新しいブックの表を描き終えるまで（2026-12-10）</td></tr>
+            <tr><td>セルを1つ直して描き直すまで</td><td class="num">50ms</td><td class="num">平均41ms</td><td>最大45ms。100万行に計算列があるときは、全行を計算し直すので目標に届かない。古い値が残る危険を避けるための例外</td></tr>
+            <tr><td>アプリを開いて表が出るまで</td><td class="num">1秒</td><td class="num">0.43秒</td><td>新しいブックの表を描き終えるまで</td></tr>
             <tr><td>Frogel 形式で保存（ダウンロード）</td><td class="num">—</td><td class="num">3.6〜4.4秒</td><td>ファイルは34MB</td></tr>
             <tr><td>Frogel 形式のファイルを開いて表が出るまで</td><td class="num">1秒</td><td class="num">約0.79秒</td><td>ファイルを選んでから</td></tr>
             <tr><td>CSV でダウンロード</td><td class="num">—</td><td class="num">約1.6秒</td><td>ファイルは185MB</td></tr>
-            <tr><td>集計行の計算し直し</td><td class="num">200ms</td><td class="num">約0.01〜0.07秒</td><td>計算の側だけの時間。100万行で、値を1つ変えたあとの合計・平均 約0.01秒、種類の数 約0.02秒、中央値 約0.05〜0.07秒（1列あたり。中央値は値を並べるので重い）。集計を選んだ列のうち、値が変わった列だけを計算し直します。式で書いた集計（<code>SUM([金額], [支店] = "東京")</code>）は約0.05秒。集計の一覧を開いたときにすべての集計をまとめて出すのは、金額の列で約0.06秒。5列に集計を付けて絞り込み中（約89万行）に値を変えても約0.02秒</td></tr>
-            <tr><td>計算列の全行の再計算</td><td class="num">200ms</td><td class="num">約0.04〜0.13秒</td><td>計算の側だけの時間。100万行で <code>[単価] * [数量]</code> 約0.04秒、<code>IF</code> と比べ 約0.08秒、日付の差 約0.05秒、文字をつなぐ式 約0.13秒、構成比 <code>[金額] / SUM([金額])</code> 約0.05秒、<code>COUNT([金額] &gt;= 10000)</code> 約0.06秒。ほかのテーブルから引く <code>LOOKUP</code> は、8行の表から 約0.10秒、100万行の表から 約0.14秒（引く先の値から行への表を取っておくようにして、約0.22秒から縮めました。2026-12-11）。値を1つ変えても全行を計算し直しているので、100万行に計算列があると「セルを1つ直して描き直すまで 50ms」には届きません。これは例外として記録します（変わった行だけ計算する工夫は、計算の漏れで古い値が残る危険があるので入れません。2026-12-10）</td></tr>
-            <tr><td>並べ替え（1列）</td><td class="num">500ms</td><td class="num">0.08〜0.22秒</td><td>計算の側だけの時間。数値約0.22秒、日付約0.19秒、選択肢約0.09秒、テキスト約0.08〜0.09秒。<span class="badge done">達成</span> 2026-12-10 に、列の値を先に順位（番号）に置き換えてから並べる作りにし、テキストの列は約0.72秒から約0.09秒になりました</td></tr>
-            <tr><td>並べ替え（複数の列）</td><td class="num">500ms</td><td class="num">0.12〜0.35秒</td><td>計算の側だけの時間。担当者→日付→金額 約0.35秒、状態→担当者→メモ 約0.12秒。<span class="badge done">達成</span></td></tr>
-            <tr><td>検索：最初の1件を選ぶまで</td><td class="num">200ms</td><td class="num">約0.01秒</td><td>計算の側だけの時間。100件ほど当たる文字のとき。<span class="badge done">達成</span> 当たりが遠いと、そこまで探す分だけ長くなります（1件しかない文字が50万行先にあると約0.56秒）</td></tr>
-            <tr><td>検索：表全体を探して数え終えるまで</td><td class="num">—</td><td class="num">約0.03〜1.5秒</td><td>計算の側だけの時間。見つからない文字で約0.32秒（前は約1.7秒）、数字だけのまれな文字で約1.1秒、正規表現で約1.5秒、よくある文字は10万件で打ち切るので約0.03秒。少しずつ進めるので、探しているあいだも画面は止まりません。2026-12-10 に、目標を「表全体を探し終えるまで 200ms」から「最初の1件を選ぶまで 200ms」に変えました（使う人が待つのは最初の1件で、件数はあとから出ればよいため。全部を 200ms に入れるには、列ごとの索引のような余分なメモリが要ります）</td></tr>
-            <tr><td>絞り込み</td><td class="num">200ms</td><td class="num">約10〜54ms</td><td>計算の側だけの時間。数値・日付の範囲で約10ms、値を選ぶ（支店）で約18ms、テキストを含むで約15〜54ms、3列の組み合わせで約25ms。目標の内です</td></tr>
-            <tr><td>テーブルのコピー・貼り付け（20列）</td><td class="num">—</td><td class="num">約2.0秒・約0.3秒</td><td>10万行のとき。100万行ではコピー約31秒・貼り付け約22秒かかりますが、止まらずに終わります（10万行を超えると、先に重くなることを知らせます）。100万行のコピーのうち約12.5秒は、計算の側でクリップボードの形（テキスト約1.4億文字、HTML 約3.6億文字）を作る時間です</td></tr>
-            <tr><td>保存の前に、空のテーブル・行・列を探す</td><td class="num">—</td><td class="num">約4〜7ms</td><td>計算の側だけの時間。空のものがないとき約3.6ms、空の行と列が1つずつあるとき約6.5ms。書き出し用に空のものを除いたテーブルを作るのは約14ms</td></tr>
-            <tr><td>末尾の空の行・列を数える（操作のたび）</td><td class="num">—</td><td class="num">0.01ms未満</td><td>計算の側だけの時間。最後の行に値があるふつうの表のとき。末尾に空の行が10万行あると約6ms、100万行すべてが空でも約46ms</td></tr>
-            <tr><td>10万字近い値に1文字打つ</td><td class="num">—</td><td class="num">約4ms</td><td>「あ」を打ったとき。家族の絵文字ばかり10万字だと約0.2秒かかりますが、これはブラウザが入力欄の長い1行を並べ直す時間です（Frogel を通さない素の入力欄でも約0.1秒）。長い文章は右の全文のパネルで読み書きします</td></tr>
+            <tr><td>集計行の計算し直し</td><td class="num">200ms</td><td class="num">約0.01〜0.07秒</td><td>計算の時間だけ。合計・平均は約0.01秒、種類の数は約0.02秒、中央値は約0.05〜0.07秒、式で書いた集計は約0.05秒</td></tr>
+            <tr><td>計算列の全行の再計算</td><td class="num">200ms</td><td class="num">約0.04〜0.13秒</td><td>計算の時間だけ。<code>[単価] * [数量]</code> は約0.04秒、<code>IF</code> は約0.08秒、文字をつなぐ式は約0.13秒、<code>LOOKUP</code> は100万行の表から約0.14秒</td></tr>
+            <tr><td>並べ替え（1列）</td><td class="num">500ms</td><td class="num">0.08〜0.22秒</td><td>計算の時間だけ。数値は約0.22秒、日付は約0.19秒、選択肢とテキストは約0.09秒</td></tr>
+            <tr><td>並べ替え（複数の列）</td><td class="num">500ms</td><td class="num">0.12〜0.35秒</td><td>計算の時間だけ。担当者→日付→金額は約0.35秒、状態→担当者→メモは約0.12秒</td></tr>
+            <tr><td>検索：最初の1件を選ぶまで</td><td class="num">200ms</td><td class="num">約0.01秒</td><td>計算の時間だけ。1件しかない文字が50万行先にあると約0.56秒</td></tr>
+            <tr><td>検索：表全体を探して数え終えるまで</td><td class="num">—</td><td class="num">約0.03〜1.5秒</td><td>計算の時間だけ。見つからない文字は約0.32秒、正規表現は約1.5秒。使う人が待つのは最初の1件なので、こちらには目標を置かない</td></tr>
+            <tr><td>絞り込み</td><td class="num">200ms</td><td class="num">約10〜54ms</td><td>計算の時間だけ。数値・日付の範囲は約10ms、値を選ぶと約18ms、テキストを含むは約15〜54ms</td></tr>
+            <tr><td>テーブルのコピー・貼り付け（20列）</td><td class="num">—</td><td class="num">約2.0秒・約0.3秒</td><td>10万行のとき。100万行ではコピー約31秒・貼り付け約22秒。10万行を超えると、先に重くなることを知らせる</td></tr>
+            <tr><td>保存の前に、空のテーブル・行・列を探す</td><td class="num">—</td><td class="num">約4〜7ms</td><td>計算の時間だけ。空のものがないとき約3.6ms、空の行と列が1つずつあるとき約6.5ms</td></tr>
+            <tr><td>末尾の空の行・列を数える（操作のたび）</td><td class="num">—</td><td class="num">0.01ms未満</td><td>計算の時間だけ。100万行すべてが空でも約46ms</td></tr>
+            <tr><td>10万字近い値に1文字打つ</td><td class="num">—</td><td class="num">約4ms</td><td>家族の絵文字ばかり10万字だと約0.2秒。ブラウザが長い1行を並べ直す時間による</td></tr>
             <tr><td>Excel 形式でダウンロード</td><td class="num">—</td><td class="num">約7.8秒</td><td>ファイルは65MB。Excel で開くと約10秒</td></tr>
-            <tr><td>マクロ：列の値をまとめて読む・書く</td><td class="num">—</td><td class="num">約8〜180ms</td><td>計算の側だけの時間（<code>bench/macro.bench.ts</code>）。100万行で、列の値を読む（<code>values()</code>）約28ms（数値・テキストとも）、<code>rowsWhere</code> で行を選ぶ約8ms、数値の列を全部書き換える（<code>setValues</code>。元に戻す分も含む）約180ms（2026-12-12）</td></tr>
-            <tr><td>マクロをターミナルから通しで動かす</td><td class="num">—</td><td class="num">約2.5〜8.9秒</td><td>100万行×20列の .frogel（37MB）に <code>npm run macro -- run</code> をかけ、終わるまで。何も変えないマクロで約2.5秒（ブックを開く約1.1秒を、型を確かめる親と動かす子で1回ずつ）。税額の列を書き換え、未入金の約25万行を新しいテーブルに写して書き戻すマクロで約8.9秒（ほとんどは .frogel の圧縮と書き込み）、メモリは最大で約0.7GB。まずは動くものを優先し、速くする工夫はまだ入れていません（2026-12-12）</td></tr>
-            <tr><td>Excel 形式（.xlsx）を開く</td><td class="num">—</td><td class="num">約10.9秒</td><td>書き出した65MBのファイルを、選んでから開き終えるまで（CSV は約1.6秒）。まずは動くものを優先し、速くする工夫はまだ入れていません</td></tr>
+            <tr><td>マクロ：列の値をまとめて読む・書く</td><td class="num">—</td><td class="num">約8〜180ms</td><td>計算の時間だけ。100万行の列を読むと約28ms、行を選ぶと約8ms、数値の列をすべて書き換えると約180ms</td></tr>
+            <tr><td>マクロをターミナルから通しで動かす</td><td class="num">—</td><td class="num">約2.5〜8.9秒</td><td>100万行×20列。何も変えないマクロで約2.5秒、約25万行を新しいテーブルに写すマクロで約8.9秒</td></tr>
+            <tr><td>Excel 形式（.xlsx）を開く</td><td class="num">—</td><td class="num">約10.9秒</td><td>書き出した65MBのファイルを、選んでから開き終えるまで</td></tr>
           </tbody>
         </table></div>
-        <div class="callout tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg><div><strong>書き出しの速さの考え方</strong><p>ダウンロードは数秒かかっても待てるものとし、秒数を詰めるより「進み具合を出す」「いつまでも返ってこない状態にならない」「失敗したら必ず理由を返す」ことを優先しています。</p></div></div>
+        <p>ダウンロードと書き出しには、目標を置いていません。秒数より、進み具合を出すことと、失敗したら理由を返すことを優先します。</p>
 
         <h4 id="performance-how">測り方</h4>
-        <ul>
-          <li>目標の数字は、MacBook Air（M3）の Chrome で測ることを前提に決めています。</li>
-          <li>計測は、ブラウザの画面を出さずに動かす Chromium で、実際にファイルを開き、スクロールし、セルを直す操作を自動で行って測ります（<code>npm run bench:browser</code>）。</li>
-          <li>計算の部分だけを測る計測もあります（<code>npm run bench</code>）。</li>
-          <li>表示の速さに関わる変更をしたときは、毎回測り直しています。</li>
-        </ul>
-        <div class="callout note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><div><strong>速くならなかったときの次の手</strong><p>計算と並べ替えを Rust＋WebAssembly に置き換えます。最初からは使わず、測って必要になってから入れます。</p></div></div>
+        <p>MacBook Air（M3）と Chromium で、100万行×20列のデータを使って測っています。ファイルを開く・スクロール・セルの編集は <code>npm run bench:browser</code> で、計算の部分だけは <code>npm run bench</code> で測ります。表示の速さに関わる変更をしたら、測り直します。</p>
     </main>
   </div>
 </body>

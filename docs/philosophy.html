@@ -10,8 +10,11 @@
 <body>
   <!-- 設計思想と、決めたことの理由。操作の説明は index.html、企業向けの説明は enterprise.html。見た目は handbook.css。
        項目を足すときは id を付け、左の目次と、index.html の対応する節の「決めた理由」にもリンクを足す -->
+  <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span>Frogel 設計思想</span></header>
   <div class="layout">
-    <nav class="toc" aria-label="目次">
+    <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+      <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
       <ol class="pages">
           <li><a href="index.html">ハンドブック（使い方）</a></li>
           <li><a href="philosophy.html" aria-current="page">設計思想と決めたこと</a></li>
@@ -20,6 +23,7 @@
       <p class="toc-title">目次</p>
       <ol>
           <li class="toc-top"><a href="#decisions-policy">全体の方針</a></li>
+          <li class="toc-sub"><a href="#usable-over-capable">できることより、使えること</a></li>
           <li class="toc-sub"><a href="#no-excel-compat">Excel との互換</a></li>
           <li class="toc-sub"><a href="#no-broken-data">データを壊す使い方を止める</a></li>
           <li class="toc-sub"><a href="#no-old-limits">古いしきたりにとらわれない</a></li>
@@ -102,6 +106,13 @@
         <div class="callout note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><div><p>決めたときに理由を記録していなかったものは「理由の記録なし」と書いています。理由を教えてもらえれば書き足します。</p></div></div>
 
         <h2 id="decisions-policy">全体の方針</h2>
+        <div class="decision" id="usable-over-capable">
+          <p class="decision-title">できることより、使えることを大切にする</p>
+          <p class="decision-why">理由：多くの複雑なことができるのは、何もできないのと同じだから</p>
+          <p>どれだけ機能が多くても、覚えられず、見つけられず、正しく使える人が限られるなら、その機能に価値はありません。AI のおかげで、機能を作る手間は大きく減りました。けれども、使う人が覚える手間は減っていません。</p>
+          <p>Frogel では、複雑な処理はアプリが引き受け、使う人が覚えること、選ぶこと、迷うことを減らします。機能を減らすこと、操作を減らすこと、説明を要らなくすることも、進化だと考えています。たとえば、<a href="#ribbon">ボタンはリボンにまとめ</a>、同じ機能をあちこちに置きません。</p>
+          <p class="related">くわしい説明：<a href="index.html#about-pillars">大事にしていること</a></p>
+        </div>
         <div class="decision" id="no-excel-compat">
           <p class="decision-title">Excel との互換は目指さない</p>
           <p class="decision-why">理由：型の付いた列を持つテーブルを基本の単位にするため</p>
@@ -156,7 +167,7 @@
         </div>
         <div class="decision" id="speed-goals">
           <p class="decision-title">100万行×20列でも待たせない</p>
-          <p class="decision-why">理由：100万行でも引っかからずに動くことを、いちばん大事にしているため</p>
+          <p class="decision-why">理由：100万行でも引っかからずに動くことを、迷わず使えるための条件の1つと考えているため</p>
           <p>スクロールは常に60fps、再計算は200ms以内、並べ替えは500ms以内を目標にしています。くわしくは<a href="index.html#performance">性能の記録</a>へ。表の中の操作は、どの形式から開いたブックでもこの目標を守ります。</p>
           <p>ファイルの読み書きで速さの目標を置くのは、Frogel 形式（.frogel）だけです（2026-12-11）。CSV・Excel 形式などの読み書きの速さは、使う人が選んだファイルの形式によるものとし、秒数を詰めるより「止まらない」「進み具合を出す」「失敗したら必ず理由を返す」ことを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。速さはそれでも測って記録します。</p>
           <p class="related">くわしい説明：<a href="index.html#performance">性能の記録</a></p>
@@ -174,7 +185,7 @@
           <p class="decision-title">クイックアクセスツールバーはリボンの下に置き、リボンは Excel と同じく隠せるようにする</p>
           <p class="decision-why">理由：リボンを隠しても、よく使うボタンはタブの行のすぐ下に残るため（2026-12-09）</p>
           <p>初めは保存・元に戻す・やり直す（Excel と同じ）。足すのはリボンのボタンの右クリックから、並べ替えはドラッグ（右クリックの「左へ移動」「右へ移動」でも）。上の帯に収まるよう12個までにし、超えて足そうとしたら理由を出して止めます。隠しているときにタブを押すと、リボンを表の上に重ねて一時的に出します（表を動かさないため）。ショートカットキーは Excel（Windows）と同じ <kbd>⌘F1</kbd>（Windows は <kbd>Ctrl+F1</kbd>）。Mac の Excel の <kbd>⌥⌘R</kbd> は「右に列を追加」に使っているので使いません。テーマのスイッチとダウンロードのメニューは作りが違うので、ツールバーには入れられません。</p>
-          <p class="related">くわしい説明：<a href="index.html#screens-quick-access">クイックアクセスツールバーとリボンを隠す</a></p>
+          <p class="related">くわしい説明：<a href="index.html#screens-quick-access">よく使うボタンを並べる</a></p>
         </div>
         <div class="decision" id="links">
           <p class="decision-title">リンクは型にせず、テキストの列の値で見分けて Ctrl+クリックで開く</p>
@@ -191,7 +202,7 @@
           <p class="decision-title">ボタンは上の「リボン」にまとめる</p>
           <p class="decision-why">理由：Excel のリボンにならった（画面デザインの案をいくつか比べて決めた）</p>
           <p>アイコンの下に名前を書いたボタンを、「ファイル」「ホーム」「操作」「表示」「ヘルプ」のタブに分けて並べます。タブを切り替えてもリボンの高さは変えず、下の表を動かしません。Excel のメニューは機能が足されつづけて、同じ機能があちこちにあり、どこを探せばよいか迷います。Frogel では、同じ名前のまとまりを2つのタブに置かず、対になる操作（追加と削除）は隣に並べ、テーブルに付ける決まり（読み取り専用）はテーブルの右クリックに置きます。</p>
-          <p class="related">くわしい説明：<a href="index.html#screens-ribbon">リボンのタブ</a></p>
+          <p class="related">くわしい説明：<a href="index.html#screens-ribbon">画面の全体</a></p>
         </div>
         <div class="decision" id="find-format">
           <p class="decision-title">検索は、セルを直すときの形（数値は 1200）と比べる</p>
@@ -233,7 +244,7 @@
           <p class="decision-title">エラーは下の欄に出す</p>
           <p class="decision-why">理由：表の上に帯で出すと、表が下へずれてしまうため</p>
           <p>ファイルが開けない、などのエラーは下の欄に赤い文字で出し、「×」で閉じるまで残します。セルへの入力の誤りはセルの下に、ダイアログの中の誤りは入力欄のそばに出します（入力したその場で見えるように）。</p>
-          <p class="related">くわしい説明：<a href="index.html#screens-errors">エラーが出る場所</a></p>
+          <p class="related">くわしい説明：<a href="index.html#screens-errors">理由が見つからないとき</a></p>
         </div>
         <div class="decision" id="keyboard">
           <p class="decision-title">すべての操作をキーボードだけで行える</p>

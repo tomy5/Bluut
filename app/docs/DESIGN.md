@@ -3501,6 +3501,13 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 - ページどうしは相対パスでつなぐ。手元のファイルを直接開いても、公開の場所でも、同じに動く
 - index.html から移した見出しの id（#enterprise・#screens-intranet・#decisions とその下）は、新しい場所への案内と一緒に残す。前に配った zip の案内や、外からのリンクが指しているため。JavaScript で自動では移さない
 
+幅が 960px 以下の画面では、目次を左から出るメニューにする。開発者の決定。
+
+- HTML の popover を使い、上の帯の「目次」で開く。JavaScript が動かなくても開け閉めできる
+- 目次のリンクを押すと閉じる。ここだけ、nav の onclick で閉じている。JavaScript がなければ、開いたままなので「閉じる」を押す
+- 広い画面では、同じ目次を左に出したままにする。印刷では、本文の前に出す
+- スマホで見出しが上の帯に隠れないよう、scroll-padding-top を付ける
+
 #### 途中のパスでの確かめ方
 
 tests/e2e/subpath.spec.ts が、小さな静的ファイルのサーバーから、dist/ を /tools/frogel/ に配る。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、置いた場所の外を読みにいかないこと、ネットを切っても開けることを確かめる。サーバーが返す Content-Type は、docs/enterprise.html の手順の表と同じにする。

@@ -10,8 +10,11 @@
 <body>
   <!-- 情報システム・セキュリティの担当に向けた説明。操作の説明は index.html、決めた理由は philosophy.html。見た目は handbook.css。
        外から指されている見出し：#intranet（社内向けの zip の README.txt） -->
+  <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span>企業で使うとき</span></header>
   <div class="layout">
-    <nav class="toc" aria-label="目次">
+    <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+      <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
       <ol class="pages">
           <li><a href="index.html">ハンドブック（使い方）</a></li>
           <li><a href="philosophy.html">設計思想と決めたこと</a></li>
