@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { msg } from "../shared/i18n";
+import { ActionButton } from "./ActionButton";
 
 export type DownloadFormat = "frogel" | "xlsx" | "csv" | "tsv";
 
@@ -23,7 +24,7 @@ export function DownloadMenu({
   icon: ReactNode;
   /** ボタンの説明（ショートカットキー付き） */
   title: string;
-  /** 使えない理由。あればボタンを押せなくする */
+  /** 使えない理由。あればメニューを開かず、押すと理由を出す */
   disabledReason: string | null;
   /** ブックの名前。名前のないブック（新しいブック）は null */
   bookName: string | null;
@@ -172,18 +173,20 @@ export function DownloadMenu({
         if (!wrapper.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
-      <button
+      <ActionButton
         ref={button}
-        type="button"
+        name={msg.download.button}
+        reason={disabledReason}
         className={`ribbon-button${open ? " pressed" : ""}`}
         title={disabledReason ?? title}
-        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onFocus={() => !quietFocus.current && show()}
         onClick={openAndFocus}
         onKeyDown={(e) => {
+          // 使えないときの Enter・Space は、ふつうのボタンとして押して理由を出す
+          if (disabled) return;
           if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             openAndFocus();
@@ -195,7 +198,7 @@ export function DownloadMenu({
       >
         {icon}
         <span className="ribbon-label">{msg.download.button}</span>
-      </button>
+      </ActionButton>
       {open && (
         <div
           ref={menu}

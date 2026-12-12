@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { COLUMN_TYPES, TYPE_LABELS, type ColumnMeta, type ColumnType, type CurrencyCode } from "../shared/schema";
 import type { TypeChangePreview } from "../shared/protocol";
 import { textIconSize, typeIconLabel, typeIconSpec, type TypeIconKind } from "../grid/typeIcons";
+import { ActionButton } from "./ActionButton";
 import type { ConfirmRequest } from "./Modal";
 import { msg } from "../shared/i18n";
 
@@ -137,16 +138,17 @@ export function TypeChoices({
   return (
     <div className="type-choices" role="radiogroup" aria-label={msg.typeChange.group} ref={ref} onKeyDown={onKeyDown}>
       {kinds.map((kind) => {
-        // 計算列では、ほかの型は選べない（理由はマウスを乗せると出す）
+        // 計算列では、ほかの型は選べない（理由は、マウスを乗せるか押すと出す）
         const locked = isFormula && kind !== "formula";
         return (
-          <button
+          <ActionButton
             key={kind}
-            type="button"
+            name={typeIconLabel(kind, column.format.currency)}
+            reason={locked ? msg.typeChange.formulaReason : null}
             role="radio"
             aria-checked={kind === current}
             className={`type-choice${kind === current ? " current" : ""}`}
-            disabled={disabled || locked}
+            disabled={disabled}
             title={locked ? msg.typeChange.formulaReason : undefined}
             tabIndex={kind === current ? 0 : -1}
             onClick={() => {
@@ -157,7 +159,7 @@ export function TypeChoices({
           >
             <TypeIcon kind={kind} currency={column.format.currency} />
             <span>{typeIconLabel(kind, column.format.currency)}</span>
-          </button>
+          </ActionButton>
         );
       })}
     </div>

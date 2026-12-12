@@ -277,7 +277,7 @@ body,
   touch-action: none;
 }
 
-.quick-access-button:hover:not(:disabled) {
+.quick-access-button:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--hover-2);
 }
 
@@ -291,7 +291,7 @@ body,
   border-color: var(--selected-border);
 }
 
-.quick-access-button:disabled {
+.quick-access-button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
 }
@@ -411,7 +411,7 @@ body,
   cursor: pointer;
 }
 
-.ribbon-button:hover:not(:disabled) {
+.ribbon-button:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--hover-2);
 }
 
@@ -470,7 +470,7 @@ body,
   color: var(--on-accent);
 }
 
-.ribbon-button:disabled {
+.ribbon-button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
 }
@@ -611,7 +611,7 @@ body,
   cursor: pointer;
 }
 
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--subtle);
 }
 
@@ -621,7 +621,7 @@ body,
   color: var(--on-accent);
 }
 
-.btn.primary:hover:not(:disabled) {
+.btn.primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accent-strong);
 }
 
@@ -630,7 +630,7 @@ body,
   flex: none;
 }
 
-.btn:disabled {
+.btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.5;
   cursor: default;
 }
@@ -738,7 +738,7 @@ body,
   background: var(--danger-strong);
 }
 
-.btn.primary.danger:hover:not(:disabled) {
+.btn.primary.danger:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--danger-text-2);
 }
 
@@ -1460,17 +1460,17 @@ body.resizing-panel {
   flex: 1;
 }
 
-.menu-item:hover:not(:disabled),
+.menu-item:hover:not(:disabled, [aria-disabled="true"]),
 .menu-item:focus-visible {
   outline: none;
   background: var(--info-bg);
 }
 
-.menu-item:disabled {
+.menu-item:is(:disabled, [aria-disabled="true"]) {
   color: var(--strong-line);
 }
 
-.menu-item.danger:not(:disabled) {
+.menu-item.danger:not(:disabled, [aria-disabled="true"]) {
   color: var(--danger);
 }
 
@@ -1534,8 +1534,8 @@ body.resizing-panel {
   color: var(--muted);
 }
 
-.btn.add-table:hover:not(:disabled),
-.btn.add-constant:hover:not(:disabled) {
+.btn.add-table:hover:not(:disabled, [aria-disabled="true"]),
+.btn.add-constant:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--surface);
   color: var(--accent);
 }
@@ -1925,13 +1925,13 @@ body.resizing-panel {
   cursor: pointer;
 }
 
-.dropdown-item:hover:not(:disabled),
+.dropdown-item:hover:not(:disabled, [aria-disabled="true"]),
 .dropdown-item:focus-visible {
   outline: none;
   background: var(--info-bg);
 }
 
-.dropdown-item:disabled {
+.dropdown-item:is(:disabled, [aria-disabled="true"]) {
   color: var(--strong-line);
   cursor: default;
 }
@@ -1946,7 +1946,7 @@ body.resizing-panel {
   font-size: 12px;
 }
 
-.dropdown-item:disabled .dropdown-detail {
+.dropdown-item:is(:disabled, [aria-disabled="true"]) .dropdown-detail {
   color: var(--strong-line);
 }
 
@@ -2170,7 +2170,7 @@ body.resizing-panel {
 }
 
 .find-option:hover,
-.find-button:hover:not(:disabled),
+.find-button:hover:not(:disabled, [aria-disabled="true"]),
 .find-toggle-replace:hover {
   background: var(--placeholder);
 }
@@ -2181,7 +2181,7 @@ body.resizing-panel {
   color: var(--accent);
 }
 
-.find-button:disabled {
+.find-button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.4;
   cursor: default;
 }
@@ -2215,11 +2215,11 @@ body.resizing-panel {
   margin-left: 6px;
 }
 
-.find-text-button:hover:not(:disabled) {
+.find-text-button:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--placeholder);
 }
 
-.find-text-button:disabled {
+.find-text-button:is(:disabled, [aria-disabled="true"]) {
   color: var(--strong-line);
   cursor: default;
 }
@@ -2477,7 +2477,7 @@ body.resizing-panel {
   cursor: pointer;
 }
 
-.type-choice:hover:not(:disabled) {
+.type-choice:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--subtle-2);
 }
 
@@ -2496,7 +2496,7 @@ body.resizing-panel {
   color: var(--accent);
 }
 
-.type-choice:disabled {
+.type-choice:is(:disabled, [aria-disabled="true"]) {
   cursor: default;
   opacity: 0.6;
 }

@@ -543,6 +543,10 @@ export const ja = {
       minZoom: "これ以上は縮小できません",
       summarySelect: "集計する列を選んでください（右端の空の列には値がありません）",
       freezeSelect: "固定する最後の列を選んでください",
+      fitSelect: "幅を合わせる列を選んでください（右端の空の列は合わせられません）",
+      settingsSelect: "設定する列を選んでください（右端の空の列には設定がありません）",
+      leftmostButton: "左端のボタンです",
+      rightmostButton: "右端のボタンです",
     },
   },
   /** 画面の外枠・知らせ・メニュー（app/App.tsx） */

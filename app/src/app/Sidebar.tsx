@@ -5,15 +5,16 @@ import { msg } from "../shared/i18n";
 import type { TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { Setter } from "./actions/context";
 import type { PickedTables, tableActions } from "./actions/tables";
+import { ActionButton } from "./ActionButton";
 import { LockIcon, PlusIcon } from "./icons";
 import { TableNameEditor } from "./NameEditors";
-import { IS_MAC, withShortcut } from "./shortcuts";
+import { IS_MAC, iconButtonTip } from "./shortcuts";
 
 /** テーブルの一覧。押して開く・複数選ぶ・ドラッグで並べ替える・名前を変える・コピーと貼り付け・消す */
 export function TableList({
   tables,
   activeId,
-  canCreate,
+  createReason,
   renamingId,
   pickedTables,
   tableDrop,
@@ -27,7 +28,8 @@ export function TableList({
 }: {
   tables: TableInfo[];
   activeId: string | null;
-  canCreate: boolean;
+  /** 新しく足せない理由。足せるなら null */
+  createReason: string | null;
   renamingId: string | null;
   pickedTables: PickedTables | null;
   /** ドラッグしているテーブルと、入るすき間 */
@@ -46,16 +48,16 @@ export function TableList({
     <div className="table-section">
       <div className="sidebar-heading">
         <h2>{msg.app.tables}</h2>
-        <button
-          type="button"
+        <ActionButton
+          name={msg.commands.newTable}
+          reason={createReason}
           className="btn icon add-table"
           aria-label={msg.commands.newTable}
-          title={withShortcut(msg.commands.newTable, "newTable")}
-          disabled={!canCreate}
+          title={iconButtonTip({ name: msg.commands.newTable, reason: createReason, shortcut: "newTable" })}
           onClick={() => void createTable()}
         >
           <PlusIcon size={14} />
-        </button>
+        </ActionButton>
       </div>
       <nav
         className="table-list"
@@ -179,14 +181,15 @@ export function TableList({
 export function ConstantList({
   constants,
   openedId,
-  canCreate,
+  createReason,
   onAdd,
   onOpen,
 }: {
   constants: WorkbookInfo["constants"];
   /** 設定を開いている定数 */
   openedId: string | null;
-  canCreate: boolean;
+  /** 新しく足せない理由。足せるなら null */
+  createReason: string | null;
   onAdd: () => void;
   onOpen: (constantId: string) => void;
 }) {
@@ -194,16 +197,16 @@ export function ConstantList({
     <section className="constant-list" aria-label={msg.app.constants}>
       <div className="sidebar-heading">
         <h2>{msg.app.constants}</h2>
-        <button
-          type="button"
+        <ActionButton
+          name={msg.app.newConstant}
+          reason={createReason}
           className="btn icon add-constant"
           aria-label={msg.app.newConstant}
-          title={msg.app.newConstantTitle}
-          disabled={!canCreate}
+          title={createReason ? iconButtonTip({ name: msg.app.newConstant, reason: createReason }) : msg.app.newConstantTitle}
           onClick={onAdd}
         >
           <PlusIcon size={14} />
-        </button>
+        </ActionButton>
       </div>
       {constants.map((c) => (
         <button

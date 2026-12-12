@@ -522,6 +522,10 @@ export default {
       minZoom: "Impossible de dézoomer davantage",
       summarySelect: "Sélectionnez la colonne à totaliser (la colonne vide de droite n’a pas de valeurs)",
       freezeSelect: "Sélectionnez la dernière colonne à figer",
+      fitSelect: "Sélectionnez la colonne à ajuster (la colonne vide à droite ne peut pas l’être)",
+      settingsSelect: "Sélectionnez la colonne à paramétrer (la colonne vide à droite n’a pas de paramètres)",
+      leftmostButton: "C’est le bouton le plus à gauche",
+      rightmostButton: "C’est le bouton le plus à droite",
     },
   },
   app: {

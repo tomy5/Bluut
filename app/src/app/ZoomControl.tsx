@@ -2,8 +2,9 @@
 
 import { ZOOM_MAX, ZOOM_MIN, clampZoom } from "../grid/gridTypes";
 import { msg } from "../shared/i18n";
+import { ActionButton } from "./ActionButton";
 import { MinusIcon, PlusIcon } from "./icons";
-import { withShortcut } from "./shortcuts";
+import { iconButtonTip, withShortcut } from "./shortcuts";
 
 /** 表示倍率を10%の区切りに合わせて1段動かす（112% から拡大なら 120%） */
 export function stepZoom(zoom: number, dir: 1 | -1): number {
@@ -15,12 +16,14 @@ export function stepZoom(zoom: number, dir: 1 | -1): number {
 /** 右下の表示倍率。「−」「＋」で10%ずつ、つまみで自由に変える。倍率を押すと100%に戻す */
 export function ZoomControl({ zoom, onChange }: { zoom: number; onChange: (zoom: number) => void }) {
   const percent = Math.round(zoom * 100);
+  const noZoomOut = zoom <= ZOOM_MIN ? msg.commands.reasons.minZoom : null;
+  const noZoomIn = zoom >= ZOOM_MAX ? msg.commands.reasons.maxZoom : null;
   const step = (dir: 1 | -1) => onChange(stepZoom(zoom, dir));
   return (
     <div className="zoom-control" role="group" aria-label={msg.app.zoom}>
-      <button type="button" className="btn" aria-label={msg.commands.zoomOut} title={withShortcut(msg.commands.zoomOut, "zoomOut")} disabled={zoom <= ZOOM_MIN} onClick={() => step(-1)}>
+      <ActionButton name={msg.commands.zoomOut} reason={noZoomOut} className="btn" aria-label={msg.commands.zoomOut} title={iconButtonTip({ name: msg.commands.zoomOut, reason: noZoomOut, shortcut: "zoomOut" })} onClick={() => step(-1)}>
         <MinusIcon size={14} />
-      </button>
+      </ActionButton>
       <input
         type="range"
         aria-label={msg.app.zoom}
@@ -31,9 +34,9 @@ export function ZoomControl({ zoom, onChange }: { zoom: number; onChange: (zoom:
         value={percent}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
       />
-      <button type="button" className="btn" aria-label={msg.commands.zoomIn} title={withShortcut(msg.commands.zoomIn, "zoomIn")} disabled={zoom >= ZOOM_MAX} onClick={() => step(1)}>
+      <ActionButton name={msg.commands.zoomIn} reason={noZoomIn} className="btn" aria-label={msg.commands.zoomIn} title={iconButtonTip({ name: msg.commands.zoomIn, reason: noZoomIn, shortcut: "zoomIn" })} onClick={() => step(1)}>
         <PlusIcon size={14} />
-      </button>
+      </ActionButton>
       <button type="button" className="btn zoom-value" title={withShortcut(msg.app.zoomResetShort, "zoomReset")} data-testid="zoom-value" onClick={() => onChange(1)}>
         {percent}%
       </button>

@@ -522,6 +522,10 @@ export default {
       minZoom: "Can’t zoom out any further",
       summarySelect: "Select the column to summarize (the empty column at the right has no values)",
       freezeSelect: "Select the last column to freeze",
+      fitSelect: "Select the column to fit (the empty column at the right can’t be fitted)",
+      settingsSelect: "Select the column to set up (the empty column at the right has no settings)",
+      leftmostButton: "This is the leftmost button",
+      rightmostButton: "This is the rightmost button",
     },
   },
   app: {

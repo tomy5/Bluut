@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ShowReason } from "./ActionButton";
 
 export type MenuItem =
   /**
    * checked を渡すと、選んでいるものに印が付く（3つから1つを選ぶメニューなど）。title はマウスを乗せたときに出す説明。
+   * reason は選べない理由（あれば、選ぶと操作の代わりに理由を出す）。
    * detail は名前の右に並べる値（集計の一覧で、選んだら出る値など。表の値と同じ等幅の文字）
    */
-  | { kind: "item"; label: string; shortcut?: string; detail?: string; disabled?: boolean; danger?: boolean; checked?: boolean; title?: string; onSelect: () => void }
+  | { kind: "item"; label: string; shortcut?: string; detail?: string; reason?: string | null; danger?: boolean; checked?: boolean; title?: string; onSelect: () => void }
   | { kind: "separator" };
 
 type Props = {
@@ -17,9 +19,10 @@ type Props = {
   onClose: () => void;
 };
 
-/** 右クリックのメニュー。矢印キーで選び、Enter で実行、Esc や外を押すと閉じる */
+/** 右クリックのメニュー。矢印キーで選び、Enter で実行、Esc や外を押すと閉じる。選べない項目にも移れ、選ぶと閉じて理由を出す */
 export function ContextMenu({ x, y, label, items, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const showReason = useContext(ShowReason);
   const [pos, setPos] = useState({ left: x, top: y });
 
   // 画面からはみ出さないように寄せる（あとから値が入って幅が変わったときも寄せ直す）
@@ -36,7 +39,7 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
   }, [x, y, contentKey]);
 
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>("[role^=menuitem]:not(:disabled)")?.focus();
+    ref.current?.querySelector<HTMLButtonElement>("[role^=menuitem]:not([aria-disabled=true])")?.focus();
     const onPointerDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose();
     };
@@ -52,7 +55,7 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
   }, [onClose]);
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]:not(:disabled)") ?? [])];
+    const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]") ?? [])];
     const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const focusAt = (n: number) => buttons[(n + buttons.length) % buttons.length]?.focus();
     switch (e.key) {
@@ -99,11 +102,12 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
             role={item.checked === undefined ? "menuitem" : "menuitemradio"}
             aria-checked={item.checked}
             className={`menu-item${item.danger ? " danger" : ""}`}
-            disabled={item.disabled}
-            title={item.title}
+            aria-disabled={item.reason ? true : undefined}
+            title={item.reason ?? item.title}
             onClick={() => {
               onClose();
-              item.onSelect();
+              if (item.reason) showReason(item.label, item.reason);
+              else item.onSelect();
             }}
           >
             {item.checked !== undefined && (

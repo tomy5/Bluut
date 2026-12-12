@@ -33,6 +33,7 @@ import { FilterPopover } from "./FilterPopover";
 import { TypeMenu } from "./TypeIcon";
 import { browserFileAccess } from "./files/fileAccess";
 import { BookFiles, type UnsavedChoice } from "./files/bookFiles";
+import { ShowReason } from "./ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
 import { writeClipboard } from "./clipboard";
 import { createCommands } from "./commandList";
@@ -144,6 +145,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 使えない操作をしようとしたとき、理由を下の欄に出す（ショートカットキー・押せないボタン・右クリックのメニュー） */
+  const showReason = useCallback((name: string, reason: string) => setNotice(msg.app.labeled(name, reason)), []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<{ kind: ContextMenuKind; x: number; y: number } | null>(null);
@@ -660,7 +663,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (command.id !== "textPanel") return;
       } else if (target?.closest("input, select, textarea:not(.cell-editor), [contenteditable]")) return;
       if (command.disabledReason) {
-        setNotice(msg.app.labeled(command.label, command.disabledReason));
+        showReason(command.label, command.disabledReason);
         return;
       }
       void (async () => {
@@ -1044,6 +1047,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   commandsRef.current = commands;
 
   return (
+    <ShowReason value={showReason}>
     <div className="app">
       <header className="app-header">
         <TopBar
@@ -1110,7 +1114,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           <TableList
             tables={tables}
             activeId={activeId}
-            canCreate={ready && busy === null}
+            createReason={ready && busy === null ? null : msg.commands.reasons.loading}
             renamingId={renamingId}
             pickedTables={pickedTables}
             tableDrop={tableDrop}
@@ -1125,7 +1129,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             setTableMenu={setTableMenu}
             setFocusTableItem={setFocusTableItem}
           />
-          <ConstantList constants={workbook.constants} openedId={openedConstant?.id ?? null} canCreate={ready && busy === null} onAdd={() => void addConstant()} onOpen={openConstant} />
+          <ConstantList constants={workbook.constants} openedId={openedConstant?.id ?? null} createReason={ready && busy === null ? null : msg.commands.reasons.loading} onAdd={() => void addConstant()} onOpen={openConstant} />
         </aside>
         <main
           className={`main${dragging ? " dragging" : ""}`}
@@ -1366,5 +1370,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         />
       )}
     </div>
+    </ShowReason>
   );
 }

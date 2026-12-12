@@ -4,6 +4,7 @@ import { single } from "../grid/selection";
 import type { FindQuery, ReplaceResult, TableInfo } from "../shared/protocol";
 import type { EngineClient } from "./engineClient";
 import { indexOfCell, stepFrom } from "./findNav";
+import { ActionButton } from "./ActionButton";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from "./icons";
 import type { ConfirmRequest } from "./Modal";
 import { IS_MAC, formatShortcut, matchesShortcut, SHORTCUTS, withShortcut } from "./shortcuts";
@@ -43,7 +44,7 @@ type Props = {
   onError: (message: string) => void;
   confirm: (request: ConfirmRequest) => void;
   onClose: () => void;
-  /** 置換できない理由（行と列を入れ替えた表示のあいだ）。あれば置換のボタンを使えなくする */
+  /** 置換できない理由（行と列を入れ替えた表示のあいだ）。あれば置換のボタンは、押すと理由を出す */
   readOnly?: string | null;
 };
 
@@ -425,26 +426,28 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
                 }}
               />
             </div>
-            <button
-              type="button"
+            <ActionButton
+              name={msg.find.replaceOne}
+              reason={readOnly}
               className="find-text-button"
               title={readOnly ?? msg.find.replaceOneTitle}
-              disabled={!found || found.total === 0 || stale || replacing !== null || readOnly !== null}
+              disabled={!readOnly && (!found || found.total === 0 || stale || replacing !== null)}
               data-testid="replace-one"
               onClick={() => void replaceOne()}
             >
               {msg.find.replaceOne}
-            </button>
-            <button
-              type="button"
+            </ActionButton>
+            <ActionButton
+              name={msg.find.replaceAll}
+              reason={readOnly}
               className="find-text-button"
               title={readOnly ?? msg.find.replaceAllTitle(IS_MAC ? "⌘Enter" : "Ctrl+Enter", IS_MAC ? "⌘Z" : "Ctrl+Z")}
-              disabled={query === "" || problem !== null || stale || !found || found.total === 0 || replacing !== null || readOnly !== null}
+              disabled={!readOnly && (query === "" || problem !== null || stale || !found || found.total === 0 || replacing !== null)}
               data-testid="replace-all"
               onClick={() => void replaceAll()}
             >
               {replacing !== null ? msg.find.replacing(replacing) : msg.find.replaceAll}
-            </button>
+            </ActionButton>
           </div>
         )}
         {problem && (

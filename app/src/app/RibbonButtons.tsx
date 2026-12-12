@@ -1,4 +1,5 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { ActionButton } from "./ActionButton";
 import type { Command } from "./commands";
 import { iconButtonTip, labeledButtonTip } from "./shortcuts";
 import { msg } from "../shared/i18n";
@@ -39,36 +40,30 @@ function menuKey(e: ReactKeyboardEvent<HTMLButtonElement>, open: (x: number, y: 
  * マウスを当てたときは、押せないときはその理由、押せるときは名前から推測できない説明（title）だけを出す。
  * 名前で分かるボタンには説明を付けず、ショートカットキーがあればキーだけを出す（情報を増やしすぎないように。2026-12-08 に開発者が決めた）。
  * 押せないときは、押しても使えないキーは出さず、理由だけを出す。
- * 右クリックで、クイックアクセスツールバーに足す・外すメニューを出す（押せないボタンでも出せるよう、右クリックはリボンの欄で受け取る）
+ * 右クリックで、クイックアクセスツールバーに足す・外すメニューを出す（押せないボタンでも出す）
  */
 export function RibbonCommand({ id, item, onMenu }: { id: string; item: RibbonItem; onMenu: QuickAccessMenuOpener }) {
   const { command, icon, label = command.label, title, pressed } = item;
   return (
-    <button
-      type="button"
+    <ActionButton
+      name={command.label}
+      reason={command.disabledReason}
       className={`ribbon-button${pressed ? " pressed" : ""}`}
       data-command-id={id}
       title={labeledButtonTip({ reason: command.disabledReason, note: title, shortcut: command.shortcut })}
-      disabled={!!command.disabledReason}
       aria-pressed={pressed}
       onClick={() => run(item)}
       onKeyDown={(e) => menuKey(e, (x, y) => onMenu(id, x, y, "ribbon"))}
     >
       {icon({ size: 22 })}
       <span className="ribbon-label">{label}</span>
-    </button>
+    </ActionButton>
   );
 }
 
-/**
- * 押せないボタン（disabled）の上の右クリックは、ボタンに届かないことがあるので、リボンの欄で受け取って、押した位置のボタンを探す
- */
+/** リボンの欄の右クリック。押した所のボタンのメニューを出す */
 export function ribbonContextMenu(e: ReactMouseEvent<HTMLElement>, onMenu: QuickAccessMenuOpener, from: "ribbon" | "quick"): void {
-  const buttons = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-command-id]")];
-  const hit = buttons.find((b) => {
-    const r = b.getBoundingClientRect();
-    return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
-  });
+  const hit = (e.target as Element).closest<HTMLElement>("[data-command-id]");
   if (!hit) return;
   e.preventDefault();
   onMenu(hit.dataset.commandId!, e.clientX, e.clientY, from);
@@ -143,24 +138,24 @@ export function QuickAccessBar({
         const dropClass =
           drop?.gap === i ? " drop-before" : drop?.gap === shown.length && i === shown.length - 1 ? " drop-after" : "";
         return (
-          <button
+          <ActionButton
             key={id}
-            type="button"
+            name={command.label}
+            reason={command.disabledReason}
             className={`quick-access-button${pressed ? " pressed" : ""}${drop?.id === id ? " dragging" : ""}${dropClass}`}
             data-command-id={id}
             aria-label={iconName}
             // アイコンだけなので名前を出す（押せないときは理由、名前から分からない説明があれば説明も）
             title={iconButtonTip({ name: iconName, reason: command.disabledReason, note: title, shortcut: command.shortcut })}
-            disabled={!!command.disabledReason}
             aria-pressed={pressed}
-            onPointerDown={(e) => startDrag(e, id)}
+            onPointerDown={command.disabledReason ? undefined : (e) => startDrag(e, id)}
             onClick={() => {
               if (!suppressClick.current) run(item);
             }}
             onKeyDown={(e) => menuKey(e, (x, y) => onMenu(id, x, y, "quick"))}
           >
             {icon({ size: 16 })}
-          </button>
+          </ActionButton>
         );
       })}
     </div>

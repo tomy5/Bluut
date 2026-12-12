@@ -522,6 +522,10 @@ export default {
       minZoom: "无法再缩小",
       summarySelect: "请选择要汇总的列（最右侧的空列没有值）",
       freezeSelect: "请选择要冻结的最后一列",
+      fitSelect: "请选择要调整宽度的列（最右侧的空列不能调整）",
+      settingsSelect: "请选择要设置的列（最右侧的空列没有设置）",
+      leftmostButton: "已是最左侧的按钮",
+      rightmostButton: "已是最右侧的按钮",
     },
   },
   app: {

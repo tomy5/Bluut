@@ -18,6 +18,7 @@ import {
   type DatePattern,
   type DatetimePattern,
 } from "../shared/schema";
+import { ActionButton } from "./ActionButton";
 import type { ConfirmRequest } from "./Modal";
 import { renderFormulaHighlight } from "../grid/formulaHighlightDom";
 import { IS_MAC } from "./shortcuts";
@@ -102,6 +103,7 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, fo
   const ref = useRef<HTMLElement>(null);
   /** 数式の欄を出している（まだ計算列でない）列の id */
   const [formulaFor, setFormulaFor] = useState<string | null>(null);
+  const lastColumn = table.columns.length <= 1 ? msg.columnPanel.lastColumn : null;
   const [formulaFocus, setFormulaFocus] = useState(0);
   useEffect(() => {
     if (formulaRequest === 0 || !column) return;
@@ -226,11 +228,11 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, fo
         </div>
       </section>
       <section className="panel-section">
-        <button
-          type="button"
+        <ActionButton
+          name={msg.columnPanel.delete}
+          reason={lastColumn}
           className="btn danger-outline"
-          disabled={table.columns.length <= 1}
-          title={table.columns.length <= 1 ? msg.columnPanel.lastColumn : undefined}
+          title={lastColumn ?? undefined}
           onClick={() =>
             ops.confirm({
               title: msg.columnPanel.deleteTitle,
@@ -242,7 +244,7 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, fo
           }
         >
           {msg.columnPanel.delete}
-        </button>
+        </ActionButton>
       </section>
     </aside>
   );
@@ -884,6 +886,7 @@ function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     });
   };
 
+  const full = column.options.length >= MAX_CHOICES ? msg.workbook.tooManyChoices(MAX_CHOICES.toLocaleString("ja-JP")) : null;
   return (
     <section className="panel-section">
       <h3>{msg.columnPanel.choices}</h3>
@@ -902,9 +905,9 @@ function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
           {error}
         </p>
       )}
-      <button type="button" className="btn" disabled={column.options.length >= MAX_CHOICES} onClick={add}>
+      <ActionButton name={msg.columnPanel.addChoice} reason={full} className="btn" title={full ?? undefined} onClick={add}>
         {msg.columnPanel.addChoice}
-      </button>
+      </ActionButton>
     </section>
   );
 }
