@@ -190,6 +190,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [quickMenu, setQuickMenu] = useState<{ id: string; x: number; y: number; from: "ribbon" | "quick" } | null>(null);
   /** ヘルプの画面（「Frogel について」「ショートカットキー」） */
   const [help, setHelp] = useState<HelpPage | null>(null);
+  /** ヘルプを閉じる。セルに入力中なら、読んだあとすぐ続きを打てるよう入力欄に戻す（窓が閉じて、開く前のボタンにフォーカスを戻したあとに） */
+  const closeHelp = () => {
+    setHelp(null);
+    requestAnimationFrame(() => {
+      if (grid.current?.isEditing && !document.querySelector("[role=dialog]")) grid.current.focus();
+    });
+  };
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
@@ -1293,10 +1300,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onClose={() => setSortDialog(false)}
         />
       )}
-      {help === "about" && <AboutDialog onClose={() => setHelp(null)} />}
-      {help === "version" && <VersionDialog onClose={() => setHelp(null)} />}
-      {help === "shortcuts" && <ShortcutsDialog onClose={() => setHelp(null)} />}
-      {help === "formula" && <FormulaGuideDialog onClose={() => setHelp(null)} />}
+      {help === "about" && <AboutDialog onClose={closeHelp} />}
+      {help === "version" && <VersionDialog onClose={closeHelp} />}
+      {help === "shortcuts" && <ShortcutsDialog onClose={closeHelp} />}
+      {help === "formula" && <FormulaGuideDialog onClose={closeHelp} />}
       {paletteOpen && (
         <CommandPalette
           commands={commands.filter((c) => c.id !== "commandPalette")}

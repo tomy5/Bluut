@@ -826,7 +826,7 @@ export class GridView {
     }
     // 入力中なら先に確定する（型に合わなければ選択を動かさない）
     if (this.editor.isEditing) {
-      void this.editor.commit("none").then((ok) => ok && this.onPointerDown(event));
+      this.commitThen(() => this.onPointerDown(event));
       return;
     }
     this.editor.focus();
@@ -964,9 +964,14 @@ export class GridView {
       this.editor.focus();
       this.actions.contextMenu?.(hit.kind === "cell" ? "cell" : hit.kind === "rowHeader" ? "row" : "column", event.clientX, event.clientY);
     };
-    if (this.editor.isEditing) void this.editor.commit("none").then((ok) => ok && open());
+    if (this.editor.isEditing) this.commitThen(open);
     else open();
   };
+
+  /** 入力中のセルを確定してから続ける。確定できなければ、続きを直せるよう入力欄にフォーカスを戻す（リボンなどを押して外れていることがある） */
+  private commitThen(next: () => void): void {
+    void this.editor.commit("none").then((ok) => (ok ? next() : this.editor.focus()));
+  }
 
   /** キーボード（メニューキー・Shift+F10）で、選んだセルのところにメニューを出す */
   private openMenuAtActive(): void {

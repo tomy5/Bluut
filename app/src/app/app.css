@@ -1637,7 +1637,8 @@ body.resizing-panel {
   pointer-events: none;
 }
 
-.grid-overlay > * {
+/* 上に重ねるだけの部品（数式の色付け・文字数）が自分の指定で素通りにできるよう、:where で弱くしておく */
+:where(.grid-overlay > *) {
   pointer-events: auto;
 }
 

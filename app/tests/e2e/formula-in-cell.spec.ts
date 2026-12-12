@@ -152,3 +152,63 @@ test("円周率は PI()、平方根は SQRT で書ける。計算できない行
   // 数量 0 の行はマイナスの数の平方根になるので、計算できない行
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellError(1, 4))).toBe("マイナスの数の平方根は求められません");
 });
+
+/** 入力欄の中の右端を押す（色付けの文字より右でも、重ねた要素の上になる） */
+async function clickInEditor(page: Page) {
+  const box = (await editor(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width - 6, box.y + box.height / 2);
+}
+
+test("誤りのある数式を打ちかけたままヘルプを開いて閉じると、入力欄に戻り、続きを打って直せる", async ({ page }) => {
+  await selectColumn(page, 3);
+  await page.keyboard.type("=[単価]+");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("数式が途中で終わっています")).toBeVisible();
+
+  await (await ribbonButton(page, "数式の書き方")).click();
+  await page.getByRole("dialog").getByRole("button", { name: "閉じる" }).click();
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type("1");
+  await expect(editor(page)).toHaveValue("=[単価]+1");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 3)).toBe("101");
+});
+
+test("数式を打っている途中に入力欄を押しても、確定せずにそのまま打てる。リボンを押して外れたあとも、押せば戻る", async ({ page }) => {
+  await selectColumn(page, 3);
+  await page.keyboard.type("=[単価]+1");
+  await clickInEditor(page);
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type("0+");
+  await expect(editor(page)).toHaveValue("=[単価]+10+");
+
+  // 誤りがあるので、リボンのタブを押しても入力中のまま残る
+  await page.getByRole("tab", { name: "ヘルプ" }).click();
+  await expect(page.getByText("数式が途中で終わっています")).toBeVisible();
+  await expect(editor(page)).not.toBeFocused();
+  await clickInEditor(page);
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type("2");
+  await expect(editor(page)).toHaveValue("=[単価]+10+2");
+  await page.keyboard.press("Escape");
+  await expect(editor(page)).toHaveValue("");
+});
+
+test("型に合わない値を打ちかけたままリボンを押し、ほかのセルを押すと、選択は動かさずに入力欄へ戻る。右クリックも同じ", async ({ page }) => {
+  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 0, col: 1 } }));
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type("abc");
+  for (const button of ["left", "right"] as const) {
+    await page.getByRole("tab", { name: "ヘルプ" }).click();
+    await expect(editor(page)).not.toBeFocused();
+    const box = (await editor(page).boundingBox())!;
+    // 1つ左の列の、2つ下の行
+    await page.mouse.click(box.x - 40, box.y + box.height * 2.5, { button });
+    await expect(editor(page)).toBeFocused();
+    await expect(editor(page)).toHaveValue("abc");
+  }
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(editor(page)).toHaveValue("");
+  expect(await cellText(page, 0, 1)).toBe("100");
+});
