@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { chooseFileToOpen, csv, openApp, waitForGridDrawn } from "../e2e/helpers";
 import { ja } from "../../src/shared/i18n/ja";
 import en from "../../src/shared/i18n/en";
-import { CREDIT, type NarrationKey } from "./narration";
+import { CREDIT, NARRATION, type NarrationKey } from "./narration";
 
 const OUT = "test-results/video";
 
@@ -56,43 +56,9 @@ const NAMES = {
 } as const;
 
 const CAPTIONS = {
-  ja: {
-    title: "Frogel\nデータを壊さない、読みやすい表計算アプリ",
-    open: "問い合わせの一覧（CSV）を開きます",
-    types: "① 列ごとに型があります",
-    typeIcons: "列名の左のアイコンが型。押すと型を変えられます",
-    typeNumber: "「時間（分）」は数値の列。ここに「30分」と入れると…",
-    typeStop: "入りません。理由を示して止めます\n数字に見える文字が紛れ込み、合計が合わなくなることがありません",
-    formula: "② 数式は列の名前で書きます",
-    formulaHow: "A1 のような番地ではなく、[時間（分）] のように列の名前で。入力中に候補も出ます",
-    formulaDone: "すべての行をいっぺんに計算します。行を足しても、数式を写す手間はありません",
-    constant: "③ 定数",
-    constantHow: "時給のような決まった値は、左の「定数」に名前を付けて置きます",
-    constantUse: "数式では {時給} と書きます",
-    constantChange: "定数の値を変えると、使っている数式がすべて計算し直されます",
-    summary: "④ 集計",
-    summaryHow: "表の下の集計行で、列ごとに合計や平均を選びます",
-    summaryFilter: "絞り込むと、見えている行だけを集計し直します",
-    repeats: "⑤ グループ化",
-    repeatsHow: "列の右クリックで、上の行と同じ値を表示しないようにします",
-    repeatsMore: "担当ごとのまとまりが見やすくなります。セルの結合と違い、値は1行ずつ残ります",
-    repeatsSelect: "選んだセルでは値が見えます。並べ替えや計算も今までどおり",
-    panel: "⑥ 長い文章は右の「全文」のパネルで",
-    panelRead: "表の中では改行を「↵」にして1行で見せ、選ぶと全文が右に出ます",
-    panelEdit: "パネルでそのまま書き足し、⌘Enter で確定します",
-    decode: "⑦ URL のデコード",
-    decodeBefore: "日本語の入った URL は、%E3%83%98… のような読めない形になりがちです",
-    decodeAfter: "右クリックの「デコード」で、読める形に戻します（元に戻すこともできます）",
-    move: "⑧ 列の移動",
-    moveHow: "列を選び、見出しをドラッグするだけで順番を変えられます",
-    transpose: "⑨ 行と列を入れ替えて表示",
-    transposeHow: "列の多い表は、1件ずつ縦に並べて読めます",
-    transposeNote: "見せ方を変えるだけで、データは変わりません。もう一度押すと元に戻ります",
-    end: "無料・インストール不要。ブラウザで開くだけ",
-  },
+  ja: NARRATION,
   en: {
-    title: "Frogel\nA spreadsheet app that keeps your data safe and easy to read",
-    open: "Open a list of customer inquiries (CSV)",
+    title: "Calculate support costs with Frogel",
     types: "① Every column has a type",
     typeIcons: "The icon left of the name shows the type. Click it to change the type",
     typeNumber: "“Minutes” is a number column. Type “30 min” into it and…",
@@ -106,13 +72,14 @@ const CAPTIONS = {
     constantChange: "Change the value and every formula that uses it is recalculated",
     summary: "④ Totals",
     summaryHow: "In the totals row under the table, pick a sum, an average and more for each column",
-    summaryFilter: "Filter the table and the totals cover only the visible rows",
+    summaryFilter: "Filter by owner to see only Alice’s inquiries",
+    summaryResult: "The three visible rows add up to 3,900",
     repeats: "⑤ Group",
     repeatsHow: "Right-click a column to hide values that repeat the row above",
     repeatsMore: "Groups are easy to see. Unlike merged cells, every row keeps its value",
     repeatsSelect: "The selected cell shows its value. Sorting and formulas work as before",
     panel: "⑥ Long text in the side panel",
-    panelRead: "In the table, line breaks show as “↵”. Select a cell to read it all on the right",
+    panelRead: "Select a cell and choose View → Full text to read it with line breaks",
     panelEdit: "Add to it right in the panel and press ⌘Enter",
     decode: "⑦ Decode URLs",
     decodeBefore: "URLs with non-English text often turn into %E3%83%98… and can’t be read",
@@ -120,8 +87,9 @@ const CAPTIONS = {
     move: "⑧ Move columns",
     moveHow: "Select a column and drag its header to change the order",
     transpose: "⑨ Swap rows and columns",
-    transposeHow: "Read a wide table one record at a time, top to bottom",
+    transposeHow: "Swap rows and columns to read each record vertically in a read-only view",
     transposeNote: "Only the view changes, not the data. Click again to switch back",
+    save: "Save in Frogel format to keep your formulas and constants",
     end: "Free. Nothing to install — just open it in your browser",
   },
 } as const;
@@ -288,7 +256,7 @@ test("紹介動画", async ({ page }, info) => {
   /** 章の題（大きな字幕） */
   const chapter = async (key: NarrationKey) => {
     await show(key, true);
-    await pause(2000);
+    await pause(1750);
     await hide();
     await pause(300);
   };
@@ -309,7 +277,7 @@ test("紹介動画", async ({ page }, info) => {
   }
   await click(page);
   await expect(page.getByTestId("type-menu")).toBeVisible();
-  await pause(2600);
+  await pause(1550);
   await page.keyboard.press("Escape");
   await pause(400);
   await show("typeNumber");
@@ -405,12 +373,11 @@ test("紹介動画", async ({ page }, info) => {
     await pause(300);
     await click(page);
     await expect(summaryMenu).toBeVisible();
-    await pause(1200);
+    await pause(800);
     await clickLocator(summaryMenu.getByRole("menuitemradio", { name: kind }).first());
     await expect.poll(() => page.evaluate((c) => window.__frogel!.grid!.summaryCell(c), col)).not.toBeNull();
     await pause(1000);
   }
-  await pause(1200);
   await show("summaryFilter", false, true);
   // 担当の列のセルを選ぶと、見出しに絞り込みのボタンが出る
   await clickCell(0, 1);
@@ -429,9 +396,11 @@ test("紹介動画", async ({ page }, info) => {
   }
   await clickLocator(page.getByTestId("filter-apply"));
   await expect(popover).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.summaryCell(4)?.text.replaceAll(",", ""))).toBe("3900");
+  await show("summaryResult", false, true);
   await pause(3600);
   await clickLocator(page.getByTestId("filter-clear-all"));
-  await pause(1500);
+  await pause(500);
   await hide();
   await pause(300);
 
@@ -453,7 +422,7 @@ test("紹介動画", async ({ page }, info) => {
     await pause(1400);
     if (col === 1) await show("repeatsMore");
   }
-  await pause(2400);
+  await pause(650);
   await show("repeatsSelect");
   await clickCell(4, 1);
   await pause(1200);
@@ -462,7 +431,7 @@ test("紹介動画", async ({ page }, info) => {
   await hide();
   await pause(300);
 
-  // ⑥ 全文のパネル：本文のセルを選ぶと右に全文が出る
+  // ⑥ 本文のセルを選び、「表示」から「全文」を開く
   await closeSidePanels();
   await chapter("panel");
   await show("panelRead");
@@ -470,10 +439,13 @@ test("紹介動画", async ({ page }, info) => {
   await clickCell(3, 5);
   await pause(400);
   await page.keyboard.press("ArrowRight");
+  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
+  const fullText = page.getByRole("banner").getByRole("button", { name: t.ribbon.textPanel, exact: true });
+  await clickLocator(fullText);
   const panelInput = page.getByTestId("text-panel-input");
   await expect(panelInput).toBeVisible();
   await pause(1800);
-  await page.keyboard.press("ArrowDown");
+  await clickCell(4, 6);
   await pause(1300);
   await page.keyboard.press("ArrowDown");
   await pause(1600);
@@ -489,9 +461,7 @@ test("紹介動画", async ({ page }, info) => {
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(5, 6))).toContain("12/5");
   await pause(2400);
   // パネルを閉じる（「表示」タブの「全文」）
-  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
-  await pause(300);
-  await clickLocator(page.getByRole("banner").getByRole("button", { name: t.ribbon.textPanel, exact: true }).first());
+  await clickLocator(fullText);
   await expect(panelInput).toBeHidden();
   await hide();
   await pause(300);
@@ -560,6 +530,12 @@ test("紹介動画", async ({ page }, info) => {
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.isTransposed)).toBe(false);
   await pause(2000);
 
+  await hide();
+  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.file }));
+  await show("save");
+  await pause(3200);
+  await hide();
+
   // 終わり：白い地にアイコンと名前で締める（ナレーションのクレジットは日本語版だけ。VOICEVOX の利用規約の条件）
   await waitSpeech();
   await page.evaluate(([text, credit]) => (window as unknown as { __ending: (text: string, credit: string) => void }).__ending(text!, credit!), [c.end, lang === "ja" ? `ナレーション：${CREDIT}` : ""]);
@@ -572,6 +548,7 @@ test("紹介動画", async ({ page }, info) => {
   await pause(500);
 
   const end = (Date.now() - started) / 1000;
+  if (lang === "ja") expect(cues.map(({ key }) => key)).toEqual(Object.keys(NARRATION));
   const video = page.video()!;
   await page.close();
   mkdirSync(OUT, { recursive: true });
