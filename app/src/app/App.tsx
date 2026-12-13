@@ -33,6 +33,7 @@ import { FilterPopover } from "./FilterPopover";
 import { TypeMenu } from "./TypeIcon";
 import { browserFileAccess } from "./files/fileAccess";
 import { BookFiles, type UnsavedChoice } from "./files/bookFiles";
+import { readSampleParam } from "./files/sample";
 import { ShowReason } from "./ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
 import { writeClipboard } from "./clipboard";
@@ -450,8 +451,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const downloaded = filesState.downloaded;
   const savingInBackground = filesState.saving;
   // インストールしたアプリで .frogel をダブルクリックしたときのファイルは、エンジンの準備ができてから受け取る（それまではブラウザが預かる）
+  // 紹介ページの「アプリで開く」（?sample=）は、エンジンの準備ができてから1回だけ開く。?sample= はアドレスから消す
+  const sampleRead = useRef(false);
   useEffect(() => {
-    if (status.kind === "ready") files.listenLaunch();
+    if (status.kind !== "ready") return;
+    files.listenLaunch();
+    if (sampleRead.current) return;
+    sampleRead.current = true;
+    const sample = readSampleParam(location.href);
+    if (sample.cleaned !== null) history.replaceState(history.state, "", sample.cleaned);
+    if (sample.path) void files.openSample(sample.path, location.href);
   }, [status.kind, files]);
   // 開いている .frogel が外（マクロなど）で書き換えられたら読み直す（Chrome・Edge）
   useEffect(() => {

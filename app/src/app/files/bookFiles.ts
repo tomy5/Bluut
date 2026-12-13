@@ -9,6 +9,7 @@ import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type W
 import type { EngineClient, Progress } from "../engineClient";
 import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "../localFile";
 import type { FileAccess, OpenedFile } from "./fileAccess";
+import { fetchSample, sampleFileName } from "./sample";
 
 /** エンジンとのやり取り（単体テストでは偽物を渡す） */
 export type BookEngine = Pick<EngineClient, "request">;
@@ -188,6 +189,27 @@ export class BookFiles {
   listenLaunch(): void {
     this.access.onLaunch((file) => void this.open(file));
   }
+
+  /**
+   * 紹介ページの「アプリで開く」で頼まれたサンプルを、アプリと同じ場所から取ってきて開く（起動したときに1回だけ）。
+   * 取ってくるあいだも、表の真ん中に進み具合を出す。取ってこられなければ、理由とダウンロードの道を知らせる
+   */
+  openSample = async (path: string, base: string): Promise<void> => {
+    if (!this.ui.engine() || this.ui.isBusy()) return;
+    const label = msg.app.opening(sampleFileName(path));
+    this.ui.setBusy({ label, loaded: 0, total: 0 });
+    let file: File | null;
+    try {
+      file = await fetchSample(path, base, (loaded, total) => this.ui.setBusy({ label, loaded, total }));
+    } finally {
+      this.ui.setBusy(null);
+    }
+    if (!file) {
+      this.ui.error(msg.app.sampleUnavailable);
+      return;
+    }
+    await this.open({ file, handle: null });
+  };
 
   /** ドロップされたファイルを開く。「開く」から選んだときと同じく、新しいブックとして開く（開けないファイルは理由を出して断る） */
   openDropped = async (data: DataTransfer): Promise<void> => {

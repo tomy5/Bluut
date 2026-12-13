@@ -572,6 +572,7 @@ export default {
     cannotOpenXlsb: (file: string) => `Impossible d’ouvrir « ${file} ». Les classeurs binaires .xlsb ne sont pas lisibles ; enregistrez-le en .xlsx dans Excel puis ouvrez-le`,
     cannotOpen: (file: string) => `Impossible d’ouvrir « ${file} ». Choisissez un fichier .frogel, .xlsx, .xls, .csv ou .tsv`,
     opening: (file: string) => `Ouverture de « ${file} »…`,
+    sampleUnavailable: "Impossible de récupérer les données d’exemple. Téléchargez-les depuis la page de présentation et déposez-les sur le tableau",
     openTitle: (file: string) => `Ouvrir « ${file} »`,
     truncateOpen: "Couper et ouvrir",
     opened: (file: string) => `« ${file} » ouvert`,

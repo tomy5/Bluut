@@ -594,6 +594,7 @@ export const ja = {
     cannotOpenXlsb: (file: string) => `「${file}」は開けません。バイナリ形式の .xlsb は読めないので、Excel で .xlsx 形式で保存し直してから開いてください`,
     cannotOpen: (file: string) => `「${file}」は開けません。.frogel・.xlsx・.xls・.csv・.tsv のどれかのファイルを選んでください`,
     opening: (file: string) => `「${file}」を開いています…`,
+    sampleUnavailable: "試し用のデータを取ってこられませんでした。紹介ページからダウンロードして、表の上にドロップしてください",
     openTitle: (file: string) => `「${file}」を開く`,
     truncateOpen: "切り詰めて開く",
     opened: (file: string) => `「${file}」を開きました`,

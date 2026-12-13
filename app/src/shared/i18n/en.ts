@@ -572,6 +572,7 @@ export default {
     cannotOpenXlsb: (file: string) => `Can’t open “${file}”. Binary .xlsb workbooks can’t be read; save it as .xlsx in Excel and open that`,
     cannotOpen: (file: string) => `Can’t open “${file}”. Choose a .frogel, .xlsx, .xls, .csv or .tsv file`,
     opening: (file: string) => `Opening “${file}”…`,
+    sampleUnavailable: "Couldn’t fetch the sample data. Download it from the introduction page and drop it onto the table",
     openTitle: (file: string) => `Open “${file}”`,
     truncateOpen: "Cut and open",
     opened: (file: string) => `Opened “${file}”`,

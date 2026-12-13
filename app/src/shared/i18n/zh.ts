@@ -572,6 +572,7 @@ export default {
     cannotOpenXlsb: (file: string) => `无法打开“${file}”。无法读取二进制格式的 .xlsb，请在 Excel 中另存为 .xlsx 格式后再打开`,
     cannotOpen: (file: string) => `无法打开“${file}”。请选择 .frogel、.xlsx、.xls、.csv 或 .tsv 文件`,
     opening: (file: string) => `正在打开“${file}”…`,
+    sampleUnavailable: "无法获取试用数据。请从介绍页面下载，然后拖放到表格上",
     openTitle: (file: string) => `打开“${file}”`,
     truncateOpen: "截断后打开",
     opened: (file: string) => `已打开“${file}”`,

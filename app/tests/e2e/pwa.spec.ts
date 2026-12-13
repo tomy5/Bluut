@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { HEADER_HEIGHT } from "./helpers";
+import { readSampleParam } from "../../src/app/files/sample";
 
 test("アプリとしてインストールできる情報（manifest）とアイコンがある", async ({ page, request }) => {
   await page.goto("/");
@@ -67,6 +68,14 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   await expect(page.getByRole("link", { name: "アプリを開く" }).first()).toHaveAttribute("href", PUBLIC);
   for (const link of await page.locator(".downloads a").all()) {
     const href = (await link.getAttribute("href"))!;
+    // 「アプリで開く」は、アプリを ?sample=名前 で開く。名前はアプリの一覧にあり、その先のファイルがビルドの中にある
+    if ((await link.getAttribute("download")) === null) {
+      expect(href.startsWith(`${PUBLIC}?sample=`), href).toBe(true);
+      const path = readSampleParam(href).path;
+      expect(path, href).not.toBeNull();
+      expect((await request.get(encodeURI(`/${path!}`))).ok(), path!).toBe(true);
+      continue;
+    }
     expect(href.startsWith(`${PUBLIC}samples/`), href).toBe(true);
     const local = `/${href.slice(PUBLIC.length)}`;
     expect((await request.get(local)).ok(), local).toBe(true);
