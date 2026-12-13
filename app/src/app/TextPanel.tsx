@@ -4,6 +4,7 @@ import { MAX_TEXT_LENGTH, TEXT_COUNT_SHOWN_FROM, TEXT_COUNT_WARN_FROM, graphemeC
 import type { CommitResult } from "../grid/CellEditor";
 import { IS_MAC } from "./shortcuts";
 import { msg } from "../shared/i18n";
+import { SidebarToggleIcon } from "./icons";
 
 /** 書き込む先のセル。columnId が null なら右端の空の列、row が行数と同じなら一番下の空の行 */
 type Target = { tableId: string; row: number; columnId: string | null };
@@ -27,6 +28,8 @@ type Props = {
   /** 確定・取り消しのあと、表にフォーカスを戻す */
   onDone: () => void;
   onClose: () => void;
+  /** 右パネルを畳む（ディスカッション #109）。畳んでいるあいだは、全文のパネルを自動では開かない */
+  onCollapse: () => void;
   /** パネルの幅（px）。左の境界線を引っ張ると変わる */
   width: number;
   onResize: (width: number) => void;
@@ -46,7 +49,7 @@ const COUNT_DELAY_MS = 150;
 
 /** 右のパネル：選んでいるセルの全文を出し、テキストの列なら改行を含めて読み書きする */
 export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
-  { table, row, col, loadText, save, draft, focusRequest, onDone, onClose, width, onResize },
+  { table, row, col, loadText, save, draft, focusRequest, onDone, onClose, onCollapse, width, onResize },
   ref,
 ) {
   const column = table.columns[col];
@@ -216,6 +219,9 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
         }}
       />
       <div className="text-panel-header">
+        <button type="button" className="btn icon panel-collapse" data-testid="panel-collapse" data-panel-close aria-label={msg.app.panelCollapse} title={msg.app.panelCollapse} onClick={onCollapse}>
+          <SidebarToggleIcon open={false} size={16} />
+        </button>
         <button type="button" className="btn icon" aria-label={msg.textPanel.close} title={msg.textPanel.close} onClick={onClose}>
           ×
         </button>

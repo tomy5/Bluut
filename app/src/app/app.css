@@ -515,6 +515,48 @@ body,
   overflow-y: auto;
 }
 
+/* 左パネルを閉じたとき（ディスカッション #109）。開閉の矢印だけを残し、表を広く使う。
+   ファイルを開く入力欄も中にあるので、欄は消さずに中身を隠す */
+.sidebar-toggle {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: -8px -6px -12px 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sidebar.collapsed {
+  flex-basis: 24px;
+  padding: 8px 0;
+  overflow: hidden;
+}
+
+.sidebar.collapsed .sidebar-toggle {
+  align-self: center;
+  margin: 0;
+}
+
+.sidebar.collapsed > :not(.sidebar-toggle) {
+  display: none;
+}
+
+.statusbar-table {
+  font-weight: 600;
+}
+
 .table-list {
   display: flex;
   flex-direction: column;
@@ -2796,4 +2838,20 @@ body.resizing-panel {
 
 .data-check-reason {
   margin: 8px 0 0;
+}
+
+/* 畳んだ右パネル（ディスカッション #109）。開く矢印だけの細い欄 */
+.side-strip {
+  flex: 0 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  background: var(--subtle);
+  border-left: 1px solid var(--border);
+}
+
+.side-strip .sidebar-toggle {
+  align-self: center;
+  margin: 0;
 }

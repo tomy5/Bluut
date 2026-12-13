@@ -26,6 +26,7 @@ import { applyColumnPick, applySuggestion, argumentHint, columnPickRange, formul
 import { typeIconLabel } from "../grid/typeIcons";
 import { requestTypeChange, TypeChoices } from "./TypeIcon";
 import { msg } from "../shared/i18n";
+import { SidebarToggleIcon } from "./icons";
 
 const nf = new Intl.NumberFormat("ja-JP");
 
@@ -78,6 +79,8 @@ type Props = {
   unfitFrozen?: number;
   ops: PanelOps;
   onClose: () => void;
+  /** 右パネルを畳む（ディスカッション #109）。畳んでいるあいだは、全文のパネルを自動では開かない */
+  onCollapse: () => void;
   /** 数が変わったら、パネルの最初の入力欄へフォーカスを移す（キーボードで開いたとき） */
   focusRequest?: number;
   /** 数が変わったら、今の列の数式の欄を出してフォーカスを移す（型のメニューで「数式」を選んだとき） */
@@ -98,7 +101,7 @@ type Props = {
 };
 
 /** 右の列の設定：名前・型・書式・選択肢・固定・削除 */
-export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
+export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, onCollapse, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
   const column = table.columns[colIndex];
   const ref = useRef<HTMLElement>(null);
   /** 数式の欄を出している（まだ計算列でない）列の id */
@@ -132,6 +135,9 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onClose, fo
   const header = (
     <div className="panel-header">
       <h2>{msg.columnPanel.title}</h2>
+      <button type="button" className="btn icon panel-collapse" data-testid="panel-collapse" data-panel-close aria-label={msg.app.panelCollapse} title={msg.app.panelCollapse} onClick={onCollapse}>
+        <SidebarToggleIcon open={false} size={16} />
+      </button>
       <button type="button" className="btn icon" aria-label={msg.columnPanel.close} title={msg.columnPanel.close} data-panel-close onClick={onClose}>
         ×
       </button>

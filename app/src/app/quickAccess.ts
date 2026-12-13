@@ -1,4 +1,4 @@
-// クイックアクセスツールバー（リボンの下に、よく使う操作のボタンを並べる）と、リボンを隠すかどうか。
+// クイックアクセスツールバー（リボンの下に、よく使う操作のボタンを並べる）と、リボン・左パネルを隠すかどうか。
 // どちらもブックごとではなくブラウザに覚えさせる（テーマと同じく localStorage）
 
 import { msg } from "../shared/i18n";
@@ -6,6 +6,8 @@ import { msg } from "../shared/i18n";
 /** localStorage のキー */
 export const QUICK_ACCESS_KEY = "frogel.quickAccess";
 export const RIBBON_COLLAPSED_KEY = "frogel.ribbonCollapsed";
+export const SIDEBAR_COLLAPSED_KEY = "frogel.sidebarCollapsed";
+export const PANEL_COLLAPSED_KEY = "frogel.panelCollapsed";
 
 /** 初めて開いたときに入れておくボタン（Excel と同じ） */
 export const DEFAULT_QUICK_ACCESS: readonly string[] = ["save", "undo", "redo"];
@@ -74,6 +76,40 @@ export function loadRibbonCollapsed(storage: Pick<Storage, "getItem"> | null = s
 export function saveRibbonCollapsed(collapsed: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
   try {
     storage?.setItem(RIBBON_COLLAPSED_KEY, String(collapsed));
+  } catch {
+    // 覚えられなくても、今の画面では使える
+  }
+}
+
+/** 左パネルを閉じているか（ディスカッション #109）。読めなければ開いている */
+export function loadSidebarCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
+  try {
+    return storage?.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function saveSidebarCollapsed(collapsed: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
+  try {
+    storage?.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
+  } catch {
+    // 覚えられなくても、今の画面では使える
+  }
+}
+
+/** 右パネル（列の設定・全文・定数）を畳んでいるか（ディスカッション #109）。読めなければ畳んでいない */
+export function loadPanelCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
+  try {
+    return storage?.getItem(PANEL_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function savePanelCollapsed(collapsed: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
+  try {
+    storage?.setItem(PANEL_COLLAPSED_KEY, String(collapsed));
   } catch {
     // 覚えられなくても、今の画面では使える
   }

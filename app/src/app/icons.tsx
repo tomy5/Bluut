@@ -465,6 +465,21 @@ export const ArrowDownIcon = (p: Props) => (
 );
 
 /** 全文：右に開いたパネルに、何行かの文章 */
+/** 左パネル：枠の左に細い欄 */
+export const SidebarIcon = (p: Props) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+  </Icon>
+);
+
+/** 左パネルの開閉の矢印。開いているときは左向き（閉じる）、閉じているときは右向き（開く） */
+export const SidebarToggleIcon = ({ open, ...p }: Props & { open: boolean }) => (
+  <Icon {...p}>
+    <path d={open ? "M14 6l-6 6 6 6" : "M10 6l6 6-6 6"} />
+  </Icon>
+);
+
 export const TextPanelIcon = (p: Props) => (
   <Icon {...p}>
     <rect x="3" y="4" width="18" height="16" rx="2" />

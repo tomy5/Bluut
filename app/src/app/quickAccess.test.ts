@@ -10,6 +10,12 @@ import {
   removeQuickAccess,
   saveQuickAccess,
   saveRibbonCollapsed,
+  loadSidebarCollapsed,
+  saveSidebarCollapsed,
+  SIDEBAR_COLLAPSED_KEY,
+  loadPanelCollapsed,
+  savePanelCollapsed,
+  PANEL_COLLAPSED_KEY,
 } from "./quickAccess";
 
 function memory(initial: Record<string, string> = {}) {
@@ -80,5 +86,31 @@ describe("リボンを隠すか", () => {
     expect(loadRibbonCollapsed(s)).toBe(true);
     saveRibbonCollapsed(false, s);
     expect(loadRibbonCollapsed(s)).toBe(false);
+  });
+});
+
+describe("左パネルを閉じるか", () => {
+  it("初めは開いている。閉じたことを覚え、開けば戻る。覚えられない・読めないときは開いている", () => {
+    const s = memory();
+    expect(loadSidebarCollapsed(s)).toBe(false);
+    saveSidebarCollapsed(true, s);
+    expect(s.data.get(SIDEBAR_COLLAPSED_KEY)).toBe("true");
+    expect(loadSidebarCollapsed(s)).toBe(true);
+    saveSidebarCollapsed(false, s);
+    expect(loadSidebarCollapsed(s)).toBe(false);
+    const broken = { getItem: () => { throw new Error("読めない"); }, setItem: () => { throw new Error("書けない"); } };
+    expect(loadSidebarCollapsed(broken)).toBe(false);
+    expect(() => saveSidebarCollapsed(true, broken)).not.toThrow();
+  });
+});
+
+describe("右パネルを畳むか", () => {
+  it("初めは畳んでいない。畳んだことを左パネルとは別のキーに覚える", () => {
+    const s = memory();
+    expect(loadPanelCollapsed(s)).toBe(false);
+    savePanelCollapsed(true, s);
+    expect(s.data.get(PANEL_COLLAPSED_KEY)).toBe("true");
+    expect(loadPanelCollapsed(s)).toBe(true);
+    expect(loadSidebarCollapsed(s)).toBe(false);
   });
 });

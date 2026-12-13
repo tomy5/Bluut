@@ -215,3 +215,65 @@ test("右端の空の列・型がまだ決まっていない列では閉じる",
   await clickCell(page, 0, 3, [...W, 120]);
   await expect(panel(page)).toBeHidden();
 });
+
+// 右パネルを畳む（ディスカッション #109）。畳んでいるあいだは、テキストの列に移っても全文のパネルを自動では開かない。
+// 列の見出し・リボンなど、使う人が開いたときは広げる。畳んだ状態はブラウザに覚える
+test("右パネルを畳むと矢印だけの細い欄になり、テキストの列に移っても全文は自動で開かない。矢印で広げると元のパネルに戻る", async ({ page }) => {
+  const grid = page.getByRole("grid", { name: "表" });
+  await clickCell(page, 0, 1, W);
+  await expect(panelInput(page)).toHaveValue("1行目\n2行目");
+  const narrow = (await grid.boundingBox())!.width;
+
+  await panel(page).getByTestId("panel-collapse").click();
+  await expect(panel(page)).toHaveCount(0);
+  const strip = page.getByRole("complementary", { name: "畳んだ右パネル" });
+  await expect(strip).toBeVisible();
+  expect(Math.round((await strip.boundingBox())!.width)).toBeLessThanOrEqual(24);
+  await expect.poll(async () => (await grid.boundingBox())!.width).toBeGreaterThan(narrow + 200);
+  // 「全文」のボタンは押していない見た目になる
+  await expect(await ribbonButton(page, "全文")).toHaveAttribute("aria-pressed", "false");
+
+  // テキストの列のほかのセルへ移っても開かない
+  await clickCell(page, 1, 1, W);
+  await clickCell(page, 2, 0, W);
+  await expect(panel(page)).toHaveCount(0);
+
+  // 矢印で広げると、全文のパネルが戻る
+  await strip.getByRole("button", { name: "右パネルを開く" }).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(panelInput(page)).toHaveValue("納品");
+  await expect(strip).toHaveCount(0);
+});
+
+test("畳んでいても、列の見出し・リボンの「全文」で開くと広げる。畳んだ状態は読み込み直しても残る", async ({ page }) => {
+  await clickCell(page, 0, 1, W);
+  await panel(page).getByTestId("panel-collapse").click();
+  await expect(panel(page)).toHaveCount(0);
+
+  // 列の見出しを押すと、列の設定を開いて広げる
+  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  await page.mouse.click(box.x + 48 + W[0]! / 2, box.y + 34);
+  const columnPanel = page.getByRole("complementary", { name: "列の設定" });
+  await expect(columnPanel).toBeVisible();
+
+  // 列の設定から畳み、リボンの「全文」で開くと、全文のパネルで広げる
+  await columnPanel.getByTestId("panel-collapse").click();
+  await expect(columnPanel).toHaveCount(0);
+  await (await ribbonButton(page, "全文")).click();
+  await expect(panel(page)).toBeVisible();
+
+  // 畳んだまま読み込み直すと、畳んだ状態で始まる
+  await panel(page).getByTestId("panel-collapse").click();
+  await page.reload();
+  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+  await expect(page.getByRole("complementary", { name: "畳んだ右パネル" })).toBeVisible();
+});
+
+test("書きかけの全文は、畳む前に確定する", async ({ page }) => {
+  await clickCell(page, 1, 1, W);
+  await panelInput(page).click();
+  await panelInput(page).fill("書きかけ");
+  await panel(page).getByTestId("panel-collapse").click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect.poll(() => cellText(page, 1, 1)).toBe("書きかけ");
+});

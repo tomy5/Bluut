@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import type { TableHint } from "../shared/formulaComplete";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
-import { DownloadIcon } from "./icons";
+import { DownloadIcon, SidebarToggleIcon } from "./icons";
 import type { BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { ContextMenuKind, FrameInfo, GridActions } from "../grid/gridTypes";
@@ -20,7 +20,7 @@ import { ContextMenu } from "./ContextMenu";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { SHORTCUTS, matchesShortcut, noteWithShortcut } from "./shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./RibbonButtons";
-import { loadQuickAccess, loadRibbonCollapsed, saveRibbonCollapsed } from "./quickAccess";
+import { loadPanelCollapsed, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./BookDialogs";
 import { DownloadMenu } from "./DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./HelpDialogs";
@@ -88,8 +88,22 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [constantFocus, setConstantFocus] = useState(0);
   const panelOpen = sidePanel === "column";
   const textPanelOpen = sidePanel === "text";
-  /** 列の設定を開け閉めする（全文のパネルが開いていれば、開くときに入れ替える） */
-  const setPanelOpen = useCallback((open: boolean) => setSidePanel((s) => (open ? "column" : s === "column" ? null : s)), []);
+  /**
+   * 右パネルを畳んでいるか（ディスカッション #109）。畳むと、右は開く矢印だけの細い欄になり、全文のパネルはテキストの列に移っても
+   * 自動では開かない。列の見出し・リボン・⌥⌘P などで使う人が開いたときは広げる。ブックには入れず、ブラウザに覚える
+   */
+  const [panelCollapsed, setPanelCollapsed] = useState(() => loadPanelCollapsed());
+  useEffect(() => savePanelCollapsed(panelCollapsed), [panelCollapsed]);
+  /** 列の設定を開け閉めする（全文のパネルが開いていれば、開くときに入れ替える）。開くときは、畳んだ右パネルを広げる */
+  const setPanelOpen = useCallback((open: boolean) => {
+    if (open) setPanelCollapsed(false);
+    setSidePanel((s) => (open ? "column" : s === "column" ? null : s));
+  }, []);
+  /** 定数の設定を開くとき（値を渡したとき）は、畳んだ右パネルを広げる */
+  const openSidePanel: typeof setSidePanel = useCallback((v) => {
+    if (typeof v !== "function" && v !== null) setPanelCollapsed(false);
+    setSidePanel(v);
+  }, []);
   const textPanel = useRef<TextPanelHandle>(null);
   /** 入力中の Alt+Enter で、全文のパネルで書き続ける文字 */
   const [textDraft, setTextDraft] = useState<{ text: string; caret: number; n: number } | null>(null);
@@ -189,6 +203,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [ribbonCollapsed, setRibbonCollapsed] = useState(() => loadRibbonCollapsed());
   const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
   useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
+  // 左パネル（テーブルと定数の一覧）を閉じているか。ブックには入れず、ブラウザに覚える（ディスカッション #109）
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
+  useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
+  const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
   /** クイックアクセスツールバーに並べる操作（リボンのボタンの id）。ブラウザに覚えさせる */
   const [quickAccess, setQuickAccess] = useState<string[]>(() => loadQuickAccess((id) => RIBBON_ITEM_IDS.has(id)));
   /** クイックアクセスツールバーに足す・外すメニュー */
@@ -791,6 +809,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       fillDown: (tableId, range) => void fillDown.current(tableId, range),
       appendRow: (tableId, at) => void appendRow.current(tableId, at),
       editInTextPanel: (draft) => {
+        setPanelCollapsed(false);
         setSidePanel("text");
         if (draft) setTextDraft((d) => ({ ...draft, n: (d?.n ?? 0) + 1 }));
         else setTextPanelFocus((n) => n + 1);
@@ -843,7 +862,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setSummaryPreview,
     setSummaryFormulaRequest,
   });
-  const { addConstant, openConstant, constantOps } = constantActions(ctx, { setSidePanel, setConstantId, setConstantFocus });
+  const { addConstant, openConstant, constantOps } = constantActions(ctx, { setSidePanel: openSidePanel, setConstantId, setConstantFocus });
   const tableListOps = tableActions(ctx, {
     activeId,
     pickedTables,
@@ -945,7 +964,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   /** 列の設定を開け閉めする。開くときはパネルへ、閉じるときは表へフォーカスを移す */
   const toggleColumnSettings = (focusPanel: boolean) => {
-    if (panelOpen) {
+    if (panelOpen && !panelCollapsed) {
       setPanelOpen(false);
       grid.current?.focus();
     } else {
@@ -955,13 +974,24 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   /** 全文のパネルを開け閉めする。閉じるときは、書きかけの文章を先に確定する（確定できなければ閉じない） */
   const toggleTextPanel = async () => {
-    if (textPanelOpen) {
+    if (textPanelOpen && !panelCollapsed) {
       if (!(await textPanel.current?.commit()) && textPanel.current) return;
       setSidePanel(null);
       grid.current?.focus();
     } else {
+      setPanelCollapsed(false);
       setSidePanel("text");
     }
+  };
+  /** 右パネルを畳む・広げる。畳むときは、全文の書きかけを先に確定する（確定できなければ畳まない） */
+  const togglePanelCollapsed = async () => {
+    if (panelCollapsed) {
+      setPanelCollapsed(false);
+      return;
+    }
+    if (textPanelOpen && !(await textPanel.current?.commit()) && textPanel.current) return;
+    setPanelCollapsed(true);
+    grid.current?.focus();
   };
   /**
    * 選んだセル（起点）が移ったら、テキストの列なら全文のパネルを開き、それ以外の列なら閉じる（押す・Tab・矢印・検索など
@@ -983,8 +1013,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     if (text) {
       // パネルの欄にフォーカスを移さない（前に「全文で書く」を頼んだ回数が残っていると、開いたときに欄へ移るため 0 に戻す）
       setTextPanelFocus(0);
-      // 定数の設定はセルを移っても開いたままにする（表を見ながら値を直せるように）
-      setSidePanel((s) => (s === "constant" ? s : "text"));
+      // 定数の設定はセルを移っても開いたままにする（表を見ながら値を直せるように）。
+      // 右パネルを畳んでいるあいだは、自動では開かない（表を広く使い続けられるように。ディスカッション #109）
+      if (!panelCollapsed) setSidePanel((s) => (s === "constant" ? s : "text"));
     } else setSidePanel((s) => (s === "text" ? null : s));
     // 選んだセル・開いているテーブル・ブックが変わったときだけ動かす（パネルを閉じたあとや型を変えたときには動かさない）
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1038,12 +1069,17 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       toggleTranspose,
       colorScheme,
       toggleColorScheme,
-      panelOpen,
+      // 畳んでいるあいだは、見えていないので「開いていない」として、ボタンの押した印と名前を決める
+      panelOpen: panelOpen && !panelCollapsed,
       toggleColumnSettings,
-      textPanelOpen,
+      textPanelOpen: textPanelOpen && !panelCollapsed,
       toggleTextPanel,
       ribbonCollapsed,
       toggleRibbon,
+      sidebarCollapsed,
+      toggleSidebar,
+      panelCollapsed,
+      togglePanelCollapsed: () => void togglePanelCollapsed(),
       setRibbonTab,
       findBar,
       find: () => findRef.current,
@@ -1058,7 +1094,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const commandById = new Map(commands.map((c) => [c.id, c]));
   const cmd = (id: string): Command => commandById.get(id)!;
 
-  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen, textPanelOpen, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
+  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen: panelOpen && !panelCollapsed, textPanelOpen: textPanelOpen && !panelCollapsed, sidebarCollapsed, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
   const { moveQuick, quickMenuItems } = quickAccessMenu({ quickAccess, setQuickAccess, setError });
   const openQuickMenu: QuickAccessMenuOpener = (id, x, y, from) => setQuickMenu({ id, x, y, from });
   const commandsRef = useRef(commands);
@@ -1116,7 +1152,18 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         <QuickAccessBar ids={quickAccess} items={ribbonItems} onMenu={openQuickMenu} onMove={moveQuick} />
       </header>
       <div className="workspace">
-        <aside className="sidebar" aria-label={msg.app.tablesList}>
+        <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}>
+          <button
+            type="button"
+            className="sidebar-toggle"
+            data-testid="sidebar-toggle"
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? msg.app.sidebarOpen : msg.app.sidebarClose}
+            title={sidebarCollapsed ? msg.app.sidebarOpen : msg.app.sidebarClose}
+            onClick={toggleSidebar}
+          >
+            <SidebarToggleIcon open={!sidebarCollapsed} size={16} />
+          </button>
           <input
             ref={openFileInput}
             type="file"
@@ -1231,7 +1278,22 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 </div>
               )}
             </div>
-            {textPanelOpen && activeTable && engine && (
+            {panelCollapsed && (
+              <aside className="side-strip" aria-label={msg.app.panelStrip}>
+                <button
+                  type="button"
+                  className="sidebar-toggle"
+                  data-testid="panel-expand"
+                  aria-expanded={false}
+                  aria-label={msg.app.panelExpand}
+                  title={msg.app.panelExpand}
+                  onClick={() => void togglePanelCollapsed()}
+                >
+                  <SidebarToggleIcon open size={16} />
+                </button>
+              </aside>
+            )}
+            {!panelCollapsed && textPanelOpen && activeTable && engine && (
               <TextPanel
                 ref={textPanel}
                 table={activeTable}
@@ -1243,14 +1305,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 focusRequest={textPanelFocus}
                 onDone={() => grid.current?.focus()}
                 onClose={() => void toggleTextPanel()}
+                onCollapse={() => void togglePanelCollapsed()}
                 width={textPanelWidth}
                 onResize={setTextPanelWidth}
               />
             )}
-            {openedConstant && constantOps && (
+            {!panelCollapsed && openedConstant && constantOps && (
               <ConstantPanel
                 constant={openedConstant}
                 ops={constantOps}
+                onCollapse={() => void togglePanelCollapsed()}
                 focusRequest={constantFocus}
                 onClose={() => {
                   setSidePanel(null);
@@ -1258,9 +1322,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 }}
               />
             )}
-            {panelOpen && activeTable && panelOps && (
+            {!panelCollapsed && panelOpen && activeTable && panelOps && (
               <ColumnPanel
                 table={activeTable}
+                onCollapse={() => void togglePanelCollapsed()}
                 colIndex={activeCol}
                 unfitFrozen={unfitFrozen}
                 ops={panelOps}
@@ -1283,6 +1348,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       <StatusBar
         status={status}
         activeTable={activeTable}
+        tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}
         range={range}
         error={error}
         notice={notice}

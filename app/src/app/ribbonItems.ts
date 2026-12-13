@@ -39,6 +39,7 @@ import {
   SaveIcon,
   SearchIcon,
   SortMultiIcon,
+  SidebarIcon,
   TextPanelIcon,
   ThousandsIcon,
   TransposeIcon,
@@ -58,6 +59,7 @@ export function createRibbonItems(
     FILE_SAVE,
     panelOpen,
     textPanelOpen,
+    sidebarCollapsed,
     transposed,
     allHideRepeats,
     frozenHere,
@@ -69,6 +71,7 @@ export function createRibbonItems(
     FILE_SAVE: boolean;
     panelOpen: boolean;
     textPanelOpen: boolean;
+    sidebarCollapsed: boolean;
     transposed: boolean;
     allHideRepeats: boolean;
     frozenHere: boolean;
@@ -180,6 +183,13 @@ export function createRibbonItems(
       label: msg.ribbon.textPanel,
       title: msg.ribbon.textPanelTitle,
       pressed: textPanelOpen,
+    },
+    sidebar: {
+      command: cmd("toggleSidebar"),
+      icon: SidebarIcon,
+      label: msg.ribbon.sidebar,
+      title: msg.ribbon.sidebarTitle,
+      pressed: !sidebarCollapsed,
     },
     rowStripes: { command: cmd("rowStripes"), icon: RowStripesIcon, label: msg.ribbon.rowStripes, pressed: !!activeTable?.rowStripes },
     columnStripes: { command: cmd("columnStripes"), icon: ColumnStripesIcon, label: msg.ribbon.columnStripes, pressed: !!activeTable?.columnStripes },

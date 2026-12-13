@@ -66,6 +66,10 @@ export type CommandInput = {
     toggleTextPanel: () => Promise<void>;
     ribbonCollapsed: boolean;
     toggleRibbon: () => void;
+    sidebarCollapsed: boolean;
+    toggleSidebar: () => void;
+    panelCollapsed: boolean;
+    togglePanelCollapsed: () => void;
     setRibbonTab: Setter<RibbonTab>;
     findBar: { replace: boolean } | null;
     find: () => FindBarHandle | null;
@@ -90,6 +94,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const { files, workbook, ready, save, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo } = book;
   const { save: saveNow, saveAs: saveAsNew, download: saveToFile } = files;
   const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, textPanelOpen, toggleTextPanel } = view;
+  const { sidebarCollapsed, toggleSidebar, panelCollapsed, togglePanelCollapsed } = view;
   const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setDataCheckOpen, setHelp, setPaletteOpen } = view;
   const tableIndex = tables.findIndex((t) => t.id === activeId);
 
@@ -519,6 +524,22 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       shortcut: "textPanel",
       disabledReason: noTable,
       run: () => toggleTextPanel(),
+    },
+    {
+      id: "toggleSidebar",
+      group: G.view,
+      label: sidebarCollapsed ? C.sidebarOpen : C.sidebarClose,
+      keywords: C.sidebarKeywords,
+      disabledReason: null,
+      run: toggleSidebar,
+    },
+    {
+      id: "togglePanelCollapsed",
+      group: G.view,
+      label: panelCollapsed ? C.panelExpand : C.panelCollapse,
+      keywords: C.panelCollapseKeywords,
+      disabledReason: null,
+      run: togglePanelCollapsed,
     },
     {
       id: "toggleRibbon",

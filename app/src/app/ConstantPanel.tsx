@@ -8,6 +8,7 @@ import { typeIconLabel } from "../grid/typeIcons";
 import type { ConfirmRequest } from "./Modal";
 import { TypeIcon } from "./TypeIcon";
 import { msg } from "../shared/i18n";
+import { SidebarToggleIcon } from "./icons";
 
 export type ConstantOps = {
   /** 失敗したら理由を返す */
@@ -21,11 +22,14 @@ export function ConstantPanel({
   constant,
   ops,
   onClose,
+  onCollapse,
   focusRequest = 0,
 }: {
   constant: ConstantInfo;
   ops: ConstantOps;
   onClose: () => void;
+  /** 右パネルを畳む（ディスカッション #109）。畳んでいるあいだは、全文のパネルを自動では開かない */
+  onCollapse: () => void;
   /** 数が変わったら、名前の欄へフォーカスを移す（定数を追加したとき） */
   focusRequest?: number;
 }) {
@@ -48,6 +52,9 @@ export function ConstantPanel({
     <aside ref={ref} className="column-panel constant-panel" aria-label={msg.constant.panel} data-testid="constant-panel" onKeyDown={onKeyDown}>
       <div className="panel-header">
         <h2>{msg.constant.panel}</h2>
+        <button type="button" className="btn icon panel-collapse" data-testid="panel-collapse" data-panel-close aria-label={msg.app.panelCollapse} title={msg.app.panelCollapse} onClick={onCollapse}>
+          <SidebarToggleIcon open={false} size={16} />
+        </button>
         <button type="button" className="btn icon" aria-label={msg.constant.close} title={msg.constant.close} onClick={onClose}>
           ×
         </button>

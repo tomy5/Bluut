@@ -94,6 +94,9 @@ export function RibbonContent({
           <RibbonGroup label={msg.ribbon.groups.orientation}>
             {R("transpose")}
           </RibbonGroup>
+          <RibbonGroup label={msg.ribbon.groups.panels}>
+            {R("sidebar")}
+          </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.text}>
             {R("textPanel")}
           </RibbonGroup>

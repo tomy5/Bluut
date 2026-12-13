@@ -12,6 +12,7 @@ export type EngineStatus = { kind: "connecting" } | { kind: "ready" } | { kind: 
 export function StatusBar({
   status,
   activeTable,
+  tableName,
   range,
   error,
   notice,
@@ -25,6 +26,8 @@ export function StatusBar({
 }: {
   status: EngineStatus;
   activeTable: TableInfo | null;
+  /** 左パネルを閉じているときに出す、開いているテーブルの名前。開いているときは null */
+  tableName: string | null;
   /** 選んでいる範囲 */
   range: CellRange | null;
   error: string | null;
@@ -41,6 +44,11 @@ export function StatusBar({
   const selectedCells = range ? (range.rowEnd - range.rowStart) * (range.colEnd - range.colStart) : 0;
   return (
     <footer className="statusbar">
+      {tableName !== null && (
+        <span className="statusbar-table" data-testid="statusbar-table">
+          {msg.app.currentTable(tableName)}
+        </span>
+      )}
       {activeTable &&
         (activeTable.filter ? (
           <span className="statusbar-filter" data-testid="table-size">
