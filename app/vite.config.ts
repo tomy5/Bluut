@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -33,12 +33,6 @@ function serviceWorker(): Plugin {
   };
 }
 
-/**
- * 紹介ページ（../docs/about/、英語版は about/en/）と、そこで使う画面の写真（../docs/images/）と動画（../docs/videos/）、試すためのサンプルを、
- * ビルドした場所の about/・images/・videos/・samples/ に写す（https://tomy5.github.io/frogel/about/ で見られるように）。アプリではないので、
- * Service Worker の取り置きの一覧には入れない（書き出したあとに写すので、一覧を作るときには見えない）
- */
-/** 紹介ページからダウンロードできるサンプル（../samples/ の中の場所） */
 /** 公開の場所の samples/ に写すサンプル（リポジトリの samples/ からの場所 → 公開の場所の samples/ からの場所）。
  * リポジトリではフォルダを分けているが、公開の場所では前からのリンクが切れないよう、置き場所を変えない */
 const INTRO_SAMPLES: readonly [string, string][] = [
@@ -48,9 +42,7 @@ const INTRO_SAMPLES: readonly [string, string][] = [
   ["large/売上_10万行.csv", "large/売上_10万行.csv"],
 ];
 
-/** ハンドブックのページ：使い方・設計思想・企業で使うとき */
-const HANDBOOK_PAGES = ["index.html", "philosophy.html", "enterprise.html"];
-
+/** 紹介ページ、ハンドブックとその素材、サンプルは、Service Worker の取り置きの一覧を作ったあとに写す */
 function introSite(): Plugin {
   let outDir = "dist";
   return {
@@ -61,15 +53,10 @@ function introSite(): Plugin {
     },
     writeBundle() {
       cpSync("../docs/about", join(outDir, "about"), { recursive: true });
+      cpSync("../docs/handbook", join(outDir, "docs"), { recursive: true });
       cpSync("../docs/images", join(outDir, "images"), { recursive: true });
       // 動画（mp4）は git に入れず、GitHub の Releases の media に置く。公開版のビルド（pages.yml）が先に取ってくる。手元になければ写さない
       cpSync("../docs/videos", join(outDir, "videos"), { recursive: true });
-      // ハンドブックの3つのページと見た目（CSS）も docs/ に載せる（情シスなどにリンク1つで渡せるように）。写真は紹介ページと同じ images/ を使う
-      mkdirSync(join(outDir, "docs"), { recursive: true });
-      for (const page of HANDBOOK_PAGES) {
-        writeFileSync(join(outDir, "docs", page), readFileSync(join("../docs", page), "utf-8").replaceAll('src="images/', 'src="../images/').replaceAll('href="images/', 'href="../images/'));
-      }
-      cpSync("../docs/handbook.css", join(outDir, "docs", "handbook.css"));
       // 紹介ページからダウンロードして試せるサンプル（同じ場所から配ると、押しただけでダウンロードになる）。
       // 10万行のサンプル（18MB）は git に入れず、なければここで作る（乱数の種を固定しているので毎回同じ中身。2026-12-11）
       execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });

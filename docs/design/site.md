@@ -1,6 +1,6 @@
 # 紹介ページと動画
 
-[設計書の目次へ](../DESIGN.md)
+[設計書の目次へ](README.md#目次)
 
 ## 打ち出し方
 
@@ -34,7 +34,7 @@
 
 作成：2026-12-07
 
-使ってみたい人に向けた、宣伝のページ。書き方の決まりは CLAUDE.md にある。「ヘルプ」の「Frogel について」と、README からリンクする。
+使ってみたい人に向けた、宣伝のページ。[紹介ページの書き方](../../.claude/CLAUDE.md#紹介ページ)に従う。「ヘルプ」の「Frogel について」と、README からリンクする。
 
 - 見た目は、日本語版と英語版で共通の docs/about/site.css。色はアイコンに合わせて、墨・紫 #763491・白
 - アイコンは app/public/icon.svg の写しを、docs/about/icon.svg と docs/images/icon.svg に置く。変えたら写し直す
@@ -46,6 +46,7 @@ https://tomy5.github.io/frogel/about/ 。英語版は about/en/。ビルドの�
 | 元 | 写す先 |
 | --- | --- |
 | docs/about/ | dist/about/ |
+| docs/handbook/ | dist/docs/ |
 | docs/images/ | dist/images/ |
 | docs/videos/ | dist/videos/ |
 | INTRO_SAMPLES に書いたサンプル | dist/samples/ |
@@ -114,7 +115,7 @@ app/ の中で `npm run docs:video` を流す。ffmpeg と、起動した VOICEV
 - mp4 は git に入れない。撮り直すたびに約8MB ずつリポジトリが重くなり、.git が 156MB になっていたため
 - GitHub の Releases の media に置く。media はアプリのバージョンではないので、プレリリースにして、最新のバージョンとして出ないようにする
 - 公開版のビルドの .github/workflows/pages.yml が、`gh release download media` で docs/videos/ に取ってくる。そのあと introSite が写す
-- 公開動画の差し替えには `npm run docs:video:upload` を使う。`gh release upload --clobber` で既存の動画を上書きするため、[公開前の許可と手順](../../CLAUDE.md#写真と動画)に従う
+- 公開動画の差し替えには `npm run docs:video:upload` を使う。`gh release upload --clobber` で既存の動画を上書きするため、[公開前の許可と手順](../../.claude/CLAUDE.md#写真と動画)に従う
 - 手元や CI の E2E のビルドで mp4 がなければ、動画のないまま写す
 
 LFS は使わない。入れた分の履歴は減らず、無料の転送量の上限に公開版のビルドが引っかかりやすいため。

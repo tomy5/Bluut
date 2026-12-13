@@ -1,6 +1,6 @@
 # app（開発用）
 
-作業分担と完了条件は[開発体制](../AGENTS.md)、Frogel 固有の実装・検証の決まりは[開発ガイドライン](../CLAUDE.md)を参照。仕組みと判断の理由は[設計書](../docs/DESIGN.md)、使い方は[ハンドブック](../docs/index.html)にまとめている。
+作業分担と完了条件は[開発体制](../AGENTS.md)、Frogel 固有の実装・検証の決まりは[開発ガイドライン](../.claude/CLAUDE.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../docs/handbook/index.html)にまとめている。
 
 ## 準備と起動
 
@@ -28,7 +28,7 @@
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
 | `npm run docs:video` | 紹介ページの動画を撮る（`tests/video/` と `scripts/video.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
-| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../CLAUDE.md#写真と動画)を確認する |
+| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
 | `npm run samples` | サンプルのブック（`../samples/frogel/`・`../samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |
@@ -44,7 +44,7 @@
 - 紹介ページの日英の対応は `npx vitest run tests/unit/docs/about-parity.test.ts` で確認する。
 - E2E の初回は `npx playwright install chromium` でブラウザを入れる。ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/distribution/pwa.spec.ts` を使う。
 
-テストの範囲と全件を実行する条件は[開発ガイドライン](../CLAUDE.md#テストの範囲)に従う。
+テストの範囲と全件を実行する条件は[開発ガイドライン](../.claude/CLAUDE.md#テストの範囲)に従う。
 
 ### 対象を絞って実行する
 
@@ -73,7 +73,7 @@
 
 | 場所 | 内容 |
 | --- | --- |
-| `../docs/` | [設計書](../docs/DESIGN.md)と各章、ハンドブック、紹介ページ |
+| `../docs/` | [設計書](../docs/design/README.md)と各章、ハンドブック、紹介ページ |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
 | `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`video/` 紹介動画の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |

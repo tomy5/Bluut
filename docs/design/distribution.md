@@ -1,10 +1,10 @@
 # 配布とセキュリティ
 
-[設計書の目次へ](../DESIGN.md)
+[設計書の目次へ](README.md#目次)
 
 ## 通信する先
 
-表計算アプリの通信と、利用者がリンクを開いたときの移動を分けて示す。紹介ページでのアクセス集計は[企業向け資料の通信の表](../enterprise.html#communication)を参照。
+表計算アプリの通信と、利用者がリンクを開いたときの移動を分けて示す。紹介ページでのアクセス集計は[企業向け資料の通信の表](../handbook/enterprise.html#communication)を参照。
 
 | 種類 | 先 |
 | --- | --- |
@@ -60,7 +60,7 @@ tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探�
 
 作成：2026-12-10
 
-置き方の手順は、docs/enterprise.html の「社内のサーバーに置く」にある。
+置き方の手順は、企業向け資料の[社内のサーバーに置く](../handbook/enterprise.html#intranet)にある。
 
 ### 相対パスでビルドする
 
@@ -88,7 +88,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 設計思想のページには、大もとの考え方だけを載せる。1つ1つの決定とその理由は、この設計書のそれぞれの節に書く。開発者の決定。
 
-- ビルドのとき、introSite が3つのページと handbook.css を dist/docs/ に写し、src と href の images/ を ../images/ に書き換える。Service Worker は取り置かない
+- ビルドのとき、introSite が docs/handbook/ の中身をそのまま dist/docs/ に写す。画像は手元でも公開先でも ../images/ から読み込む。Service Worker はハンドブックを取り置かない
 - ページどうしは相対パスでつなぐ。手元のファイルを直接開いても、公開の場所でも、同じに動く
 - index.html から移した見出しの id（#enterprise・#screens-intranet）は、新しい場所への案内と一緒に残す。前に配った zip の案内や、外からのリンクが指しているため。JavaScript で自動では移さない
 
@@ -101,7 +101,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### 途中のパスでの確かめ方
 
-tests/e2e/distribution/subpath.spec.ts が、小さな静的ファイルのサーバーから、dist/ を /tools/frogel/ に配る。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、置いた場所の外を読みにいかないこと、ネットを切っても開けることを確かめる。サーバーが返す Content-Type は、docs/enterprise.html の手順の表と同じにする。
+tests/e2e/distribution/subpath.spec.ts が、小さな静的ファイルのサーバーから、dist/ を /tools/frogel/ に配る。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、置いた場所の外を読みにいかないこと、ネットを切っても開けることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../handbook/enterprise.html#intranet)と同じにする。
 
 ## ライセンス
 
@@ -132,14 +132,14 @@ MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightning
 
 tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
-- 配るアプリに入るのが、React の3つだけであること。落ちたら、docs/enterprise.html・NOTICE・SECURITY.md も直す
+- 配るアプリに入るのが、React の3つだけであること。落ちたら、docs/handbook/enterprise.html・NOTICE・SECURITY.md も直す
 - どのライブラリも、決めた中のライセンスであること。配るアプリに入るものは MIT・Apache-2.0・BSD・ISC・0BSD だけで、コピーレフトなし
 
 ## バージョンと変更の履歴
 
 作成：2026-12-10
 
-番号の付け方・区切り・push の手順は CLAUDE.md にある。バージョンごとの変更は docs/CHANGELOG.md に書く。
+番号の付け方・区切り・push の手順は[開発ガイドライン](../../.claude/CLAUDE.md#バージョン)にある。バージョンごとの変更は docs/CHANGELOG.md に書く。
 
 ### 部品ごとの番号は持たない
 
@@ -163,7 +163,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 released は、次のどれかなら true にする。
 
 - 今のコミットに、タグ v{version} が付いている
-- タグのコミットから、app/ の中が変わっていない。文書だけの push では、番号を上げないため。app/README.md は、違いがあるものに数える。番号を上げるものの一覧は CLAUDE.md にある
+- タグのコミットから、app/ の中が変わっていない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[番号を上げるものの一覧](../../.claude/CLAUDE.md#ふだんの-push)を参照
 - git がない
 
 GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。main だけが先に届くとタグのないままビルドされるので、main とタグは一緒に push する。
@@ -198,7 +198,7 @@ GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth
 
 作成：2026-12-10
 
-情報システム・セキュリティの担当が、社内で使ってよいかを判断するための材料。docs/enterprise.html に置く。
+情報システム・セキュリティの担当が、社内で使ってよいかを判断するための材料。[企業向け資料](../handbook/enterprise.html)にまとめる。
 
 - 中身は、データの置き場所・通信・使い方の形・ブラウザごとの違い・社内のサーバーに置く・配布と更新・ライセンスと費用・続けていく体制
 - 紹介ページの「会社でも、安心して使える」と、.github/SECURITY.md からリンクする

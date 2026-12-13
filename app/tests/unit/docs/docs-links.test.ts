@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -70,8 +70,11 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
 }
 
 const scriptsOf = (path: string) => Object.keys((JSON.parse(read(path)) as { scripts: Record<string, string> }).scripts);
-/** 設計書の本文。章ごとに分けてある */
-const DESIGN = readdirSync(join(ROOT, "docs/design")).map((name) => `docs/design/${name}`);
+const HANDBOOK = ["docs/handbook/index.html", "docs/handbook/philosophy.html", "docs/handbook/enterprise.html"];
+const DESIGN_INDEX = "docs/design/README.md";
+const DESIGN = readdirSync(join(ROOT, "docs/design"))
+  .filter((name) => name.endsWith(".md"))
+  .map((name) => `docs/design/${name}`);
 const AGENT_INSTRUCTIONS = readdirSync(join(ROOT, ".agents"), { withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
   .map((entry) => `.agents/${entry.name}`);
@@ -79,7 +82,7 @@ const APP = scriptsOf("app/package.json");
 
 describe("文書に書いたコマンドがある", () => {
   // どの文書も、app/ の中で打つコマンドを書く
-  it.each(["README.md", "app/README.md", "samples/README.md", "samples/macros/README.md", "CLAUDE.md", "docs/index.html", "docs/philosophy.html", "docs/enterprise.html", ...DESIGN])("%s のコマンドは、app/ の中で打てる", (file) => {
+  it.each(["README.md", "app/README.md", "samples/README.md", "samples/macros/README.md", ".claude/CLAUDE.md", ...HANDBOOK, ...DESIGN])("%s のコマンドは、app/ の中で打てる", (file) => {
     expect(missingScripts(file, read(file), APP)).toEqual([]);
   });
 
@@ -91,11 +94,10 @@ describe("文書に書いたコマンドがある", () => {
 describe("文書のリンクと画像の行き先がある", () => {
   it.each([
     "README.md",
-    "CLAUDE.md",
+    ".claude/CLAUDE.md",
     "AGENTS.md",
     ...AGENT_INSTRUCTIONS,
     "app/README.md",
-    "docs/DESIGN.md",
     ...DESIGN,
     "samples/README.md",
     "samples/macros/README.md",
@@ -106,9 +108,7 @@ describe("文書のリンクと画像の行き先がある", () => {
     "docs/kit/CLAUDE-template.md",
     "docs/kit/REVIEW-template.md",
     "docs/kit/RELEASE-checklist.md",
-    "docs/index.html",
-    "docs/philosophy.html",
-    "docs/enterprise.html",
+    ...HANDBOOK,
     "docs/about/index.html",
     "docs/about/en/index.html",
   ])("%s", (file) => {
@@ -130,7 +130,8 @@ describe("設計書の本文が、GitHub で読める形に分かれている", 
   });
 
   it("どの章も、入口の目次からたどれる", () => {
-    const links = targetsOf("docs/DESIGN.md", read("docs/DESIGN.md")).map((target) => join("docs", target.replace(/#.*$/, "")));
-    expect(DESIGN.filter((file) => !links.includes(file))).toEqual([]);
+    const toc = read(DESIGN_INDEX).split(/^## 目次\s*$/m)[1] ?? "";
+    const links = targetsOf(DESIGN_INDEX, toc).map((target) => posix.join(posix.dirname(DESIGN_INDEX), target.replace(/#.*$/, "")));
+    expect(DESIGN.filter((file) => file !== DESIGN_INDEX && !links.includes(file))).toEqual([]);
   });
 });

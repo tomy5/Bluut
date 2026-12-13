@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// CLAUDE.md の約束：src/engine は Web Worker で動くので、React や画面側のコードを import しない
+// .claude/CLAUDE.md の約束：src/engine は Web Worker で動くので、React や画面側のコードを import しない
 const ENGINE_DIR = join(import.meta.dirname, "../../../src/engine");
 // ファイルの解析・生成は src/engine/io に置き、ブラウザ固有のファイル操作は src/app/files に分ける
 const FORBIDDEN = [/^react(-dom)?(\/|$)/, /^(\.\.\/)+(app|grid)(\/|$)/];

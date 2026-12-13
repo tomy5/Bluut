@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FONT_FAMILY, MONO_FAMILY } from "../../../src/grid/theme";
 
-// CLAUDE.md の約束：フォントは src/grid/theme.ts と src/app/app.css で揃える
+// .claude/CLAUDE.md の約束：フォントは src/grid/theme.ts と src/app/app.css で揃える
 const css = readFileSync(join(import.meta.dirname, "../../../src/app/app.css"), "utf8");
 
 function block(selector: string): string {
