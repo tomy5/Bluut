@@ -94,10 +94,9 @@ readBlocks で、先頭から 64KB ずつに区切り直してから読む。ブ
 | LICENSE | Apache License 2.0 の全文 |
 | NOTICE | 著作権の表示。Frogel、Copyright 2026 tomy5 |
 | Frogel.code-workspace | VSCode でこのフォルダを開くためのファイル |
-| package.json | app/ のコマンドを一番上から打つための中継 |
-| docs/ | 人向けの説明の HTML。ブラウザで index.html を開く。images/ に画面の写真 |
+| docs/ | 人向けの説明の HTML。ブラウザで index.html を開く。images/ に画面の写真。設計書は DESIGN.md と design/、次の開発に使う文書は kit/ |
 | samples/ | 手で動きを確かめるためのデータ |
-| memo/ | 開発者の一時的なメモ。git に入れない |
+| out/ | `npm run stats` などが書く出力。git に入れない |
 | app/ | 開発用 |
 
 ### samples/
@@ -340,8 +339,8 @@ DOM が要るので単体テストはなく、E2E で確かめる。主なもの
 
 | ファイル | 区切り |
 | --- | --- |
-| memo/stats.csv | 1日。その日の最後のコミットの時点 |
-| memo/stats-today.csv | 今日の1時間。0時から今の時間まで、それぞれの時間の終わりの時点。打つたびに上書きする |
+| out/stats.csv | 1日。その日の最後のコミットの時点 |
+| out/stats-today.csv | 今日の1時間。0時から今の時間まで、それぞれの時間の終わりの時点。打つたびに上書きする |
 
 列は、日時・コミット・種類・ファイル数・行数の5つ。1つの種類を1行にして、縦に並べる。種類ごとに列を分けると、横に長くて読めないため。開発者の決定。
 
@@ -358,7 +357,7 @@ DOM が要るので単体テストはなく、E2E で確かめる。主なもの
 ### 数え方
 
 - 分類は、app/src の下の engine・grid・app・shared・cli・vscode・macro と、単体テスト・E2E・docs。どれにも入らないファイルは数えない。開発者の決定
-- 単体テストは、*.test.ts(x) と app/tests/unit。E2E は app/tests/e2e、docs は docs/ と app/docs/
+- 単体テストは、*.test.ts(x) と app/tests/unit。E2E は app/tests/e2e、docs は docs/。前の置き場の app/docs/ も含める
 - 言語は拡張子で見分ける。TypeScript・JavaScript・CSS・HTML・Markdown・その他。数えるのは分類に入るファイルだけなので、分類の合計と言語の合計は同じになる
 - 空行と、空白だけの行は数えない。写真などの文字でないファイルは、ファイル数にも入れない。先頭 8000 バイトに 0 のバイトがあるかで見分ける。SVG も、絵なので数えない
 

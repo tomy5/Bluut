@@ -118,8 +118,6 @@ npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や�
 - `--slow` と `debug` は、1手ずつ書き戻す。動かす前の写しを `売上.before.frogel` に残し、最後まで動いたら消す。途中で止まったときは、写しを元の名前に戻す
 - デバッグは、`init` で作ったフォルダを VS Code で開き、「実行とデバッグ」の「Frogel：マクロをデバッグ」で F5 を押しても始められる
 
-リポジトリを `Frogel.code-workspace` から開いているときも、「Frogel：マクロをデバッグ」を使える。このフォルダのブックが書き換わるので、試したあとは `git checkout -- samples/macros` で戻す。
-
 ## 例の中身
 
 | ファイル | 内容 |

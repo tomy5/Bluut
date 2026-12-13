@@ -161,7 +161,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 released は、次のどれかなら true にする。
 
 - 今のコミットに、タグ v{version} が付いている
-- タグのコミットから、app/docs を除く app/ の中が変わっていない。文書だけの push では、番号を上げないため。app/README.md は、違いがあるものに数える。番号を上げるものの一覧は CLAUDE.md にある
+- タグのコミットから、app/ の中が変わっていない。文書だけの push では、番号を上げないため。app/README.md は、違いがあるものに数える。番号を上げるものの一覧は CLAUDE.md にある
 - git がない
 
 GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。main だけが先に届くとタグのないままビルドされるので、main とタグは一緒に push する。

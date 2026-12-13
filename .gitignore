@@ -11,8 +11,8 @@ playwright-report/
 samples/large/*
 *.tsbuildinfo
 
-# 開発者が次の指示などを書いておくメモ。git に入れない
-memo/
+# npm run stats などが書く出力。git に入れない
+out/
 
 # 紹介動画は大きく、撮り直すたびにリポジトリが重くなるので git に入れない。GitHub の Releases の media に置く（npm run docs:video:upload）
 docs/videos/*.mp4

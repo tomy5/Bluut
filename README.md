@@ -17,7 +17,7 @@
 | 場所 | 中身 |
 | --- | --- |
 | [README.md](README.md) | この案内 |
-| [docs/](docs/index.html) | 使う人・開発する人に向けた文書。中身は下の表にある |
+| [docs/](docs/index.html) | 使う人・開発する人に向けた文書と、技術の[設計書](docs/DESIGN.md)。中身は下の表にある |
 | [samples/](samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .frogel・マクロの例と、その開き方 |
 | [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンスの全文と、著作権の表示 |
 
@@ -27,9 +27,8 @@
 | --- | --- |
 | [CLAUDE.md](CLAUDE.md) | 開発の決まりと進め方。Claude Code もこれを読んで作業する |
 | [AGENTS.md](AGENTS.md) | Codex など、ほかの AI の道具に CLAUDE.md を読むよう案内する |
-| [app/](app/README.md) | アプリのコード・テスト・設定と、技術の[設計書](app/docs/DESIGN.md) |
+| [app/](app/README.md) | アプリのコード・テスト・設定 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
-| [package.json](package.json) | 一番上で打ったコマンドを `app/` へ中継する |
 | `Frogel.code-workspace` | VS Code でこのフォルダを開くためのファイル |
 
 ### docs/ の中身
@@ -40,26 +39,27 @@
 | 考え方を知りたい人 | [設計思想](docs/philosophy.html) |
 | 社内で配る人 | [企業で使うとき](docs/enterprise.html) |
 | 初めて見る人 | [紹介ページ](docs/about/index.html)と、その[英語版](docs/about/en/index.html) |
-| ほかの開発を始める人 | [教訓集](docs/vibe-coding-knowledge.md)・[始めるときのチェックリスト](docs/vibe-coding-checklist.md)・[公開の前後のチェックリスト](docs/RELEASE-checklist.md) |
-| 同じく、雛形がほしい人 | [要件](docs/REQUIREMENTS-template.md)・[CLAUDE.md](docs/CLAUDE-template.md)・[レビューの依頼文](docs/REVIEW-template.md) |
+| 開発する人 | [設計書](docs/DESIGN.md) |
+| ほかの開発を始める人 | [教訓集](docs/kit/vibe-coding-knowledge.md)・[始めるときのチェックリスト](docs/kit/vibe-coding-checklist.md)・[公開の前後のチェックリスト](docs/kit/RELEASE-checklist.md) |
+| 同じく、雛形がほしい人 | [要件](docs/kit/REQUIREMENTS-template.md)・[CLAUDE.md](docs/kit/CLAUDE-template.md)・[レビューの依頼文](docs/kit/REVIEW-template.md) |
 
 HTML の文書は、GitHub の上ではコードとして表示される。手元に取り込み、ダブルクリックしてブラウザで開く。
 
 ## コマンド
 
-初めに `npm run setup` を一度だけ打ち、必要なライブラリを入れる。そのあと `npm run dev` で、開発サーバーが起動する。
+コマンドは `app/` の中で打つ。初めに `cd app` で移り、`npm install` を一度だけ打って、必要なライブラリを入れる。そのあと `npm run dev` で、開発サーバーが起動する。
 
-この一番上の場所で打てるのは、次のコマンド。どれも `app/` の同じ名前のコマンドへ中継する。`setup` だけは、`app/` の中の `npm install` に当たる。
+よく使うコマンドは次のとおり。
 
 | すること | コマンド |
 | --- | --- |
-| 準備と起動 | `npm run setup`・`npm run dev` |
+| 準備と起動 | `npm install`・`npm run dev` |
 | 確かめる | `npm run typecheck`・`npm test`・`npm run test:watch`・`npm run test:e2e` |
 | 性能を測る | `npm run bench`・`npm run bench:browser` |
 | ビルドする | `npm run build`・`npm run preview` |
 | そのほか | `npm run docs:screenshots`・`npm run stats` |
 
-それぞれの内容と、`app/` の中でだけ打てるマクロ・動画・配布などのコマンドは、[app/README.md](app/README.md) にある。
+それぞれの内容と、マクロ・動画・配布などのほかのコマンドは、[app/README.md](app/README.md) にある。
 
 ## ライセンス
 

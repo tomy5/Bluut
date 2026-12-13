@@ -1,6 +1,6 @@
 // コードの量の推移を数える。git の履歴から、その時点のファイル数と行数を分類ごとに数え、2つのファイル（git に入れない）に書く。
-//   memo/stats.csv       1日ごと（その日の最後のコミット）
-//   memo/stats-today.csv 今日の1時間ごと（0時から今の時間まで。それぞれの時間の終わりの時点）。打つたびに、その日の分で上書きする
+//   out/stats.csv        1日ごと（その日の最後のコミット）
+//   out/stats-today.csv  今日の1時間ごと（0時から今の時間まで。それぞれの時間の終わりの時点）。打つたびに、その日の分で上書きする
 // 作業中のファイルには触れず、git から直接読む（取り出し・ブランチの切り替えはしない）。
 //
 //   npm run stats
@@ -10,7 +10,7 @@
 // - stats.csv の日時は、数えたコミットの実際の時刻。ファイルが1つもない種類の行は作らない
 // - 行数は空行（空白だけの行も）を数えない
 // - *.test.ts(x) は置き場所によらず「単体テスト」に数え、engine などには入れない
-// - docs は docs/ と app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
+// - docs は docs/ と、前の置き場の app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
 // - どの分類にも入らないファイル（app/src/main.tsx、app/src/pwa/、app/tests/perf など）は数えない
 // - 日付と時間はコミットした時刻（committer date）を、この PC の時刻で区切る。stats.csv では、コミットのない日の行は作らない
 // - 1コミットを1行にすると行が多すぎるので、日ごとと、今日の1時間ごとに分ける
@@ -223,11 +223,11 @@ async function main(): Promise<void> {
   const days = await countAll(lastPerDay(commits));
   const now = new Date();
   const hours = await countAll(statePerHour(commits, localDate(now), now.getHours()));
-  mkdirSync(`${root}/memo`, { recursive: true });
-  writeFileSync(`${root}/memo/stats.csv`, toCsv(days));
-  writeFileSync(`${root}/memo/stats-today.csv`, toCsv(hours));
-  process.stdout.write(`\r${days.length}日分を ${root}/memo/stats.csv に書きました\n`);
-  console.log(hours.length > 0 ? `今日の${hours.length}時間分を ${root}/memo/stats-today.csv に書きました` : `今日のコミットはまだないので、${root}/memo/stats-today.csv は見出しだけです`);
+  mkdirSync(`${root}/out`, { recursive: true });
+  writeFileSync(`${root}/out/stats.csv`, toCsv(days));
+  writeFileSync(`${root}/out/stats-today.csv`, toCsv(hours));
+  process.stdout.write(`\r${days.length}日分を ${root}/out/stats.csv に書きました\n`);
+  console.log(hours.length > 0 ? `今日の${hours.length}時間分を ${root}/out/stats-today.csv に書きました` : `今日のコミットはまだないので、${root}/out/stats-today.csv は見出しだけです`);
   const last = days.at(-1);
   if (last) {
     const show = (label: string, c: Count) => `${label} ${c.files}ファイル・${c.lines}行`;

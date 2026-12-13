@@ -71,28 +71,17 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
 
 const scriptsOf = (path: string) => Object.keys((JSON.parse(read(path)) as { scripts: Record<string, string> }).scripts);
 /** 設計書の本文。章ごとに分けてある */
-const DESIGN = readdirSync(join(ROOT, "app/docs/design")).map((name) => `app/docs/design/${name}`);
+const DESIGN = readdirSync(join(ROOT, "docs/design")).map((name) => `docs/design/${name}`);
 const APP = scriptsOf("app/package.json");
-const TOP = scriptsOf("package.json");
 
 describe("文書に書いたコマンドがある", () => {
-  // README は一番上の場所、ほかは app/ の中で打つコマンドを書く
-  it("README.md のコマンドは、一番上の場所で打てる", () => {
-    expect(missingScripts("README.md", read("README.md"), TOP)).toEqual([]);
-  });
-
-  it.each(["app/README.md", "samples/README.md", "samples/macros/README.md", "CLAUDE.md", "docs/index.html", "docs/philosophy.html", "docs/enterprise.html", ...DESIGN])("%s のコマンドは、app/ の中で打てる", (file) => {
-    // setup だけは、一番上の場所から入れるときのコマンドとして書いている
-    expect(missingScripts(file, read(file), [...APP, "setup"])).toEqual([]);
-  });
-
-  it("一番上の場所のコマンドは、app/ の同じ名前のコマンドへ中継する", () => {
-    const top = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
-    expect(missingScripts("package.json", Object.values(top).join("\n").replaceAll("npm --prefix app run", "npm run"), APP)).toEqual([]);
+  // どの文書も、app/ の中で打つコマンドを書く
+  it.each(["README.md", "app/README.md", "samples/README.md", "samples/macros/README.md", "CLAUDE.md", "docs/index.html", "docs/philosophy.html", "docs/enterprise.html", ...DESIGN])("%s のコマンドは、app/ の中で打てる", (file) => {
+    expect(missingScripts(file, read(file), APP)).toEqual([]);
   });
 
   it("ないコマンドを、ファイルの名前と一緒に見つける", () => {
-    expect(missingScripts("README.md", "`npm run dev`、`npm run docs:video`、`npm run docs:video`", TOP)).toEqual(["README.md：npm run docs:video"]);
+    expect(missingScripts("README.md", "`npm run dev`、`npm run nothing`、`npm run nothing`", ["dev"])).toEqual(["README.md：npm run nothing"]);
   });
 });
 
@@ -102,17 +91,17 @@ describe("文書のリンクと画像の行き先がある", () => {
     "CLAUDE.md",
     "AGENTS.md",
     "app/README.md",
-    "app/docs/DESIGN.md",
+    "docs/DESIGN.md",
     ...DESIGN,
     "samples/README.md",
     "samples/macros/README.md",
     "docs/CHANGELOG.md",
-    "docs/vibe-coding-knowledge.md",
-    "docs/vibe-coding-checklist.md",
-    "docs/REQUIREMENTS-template.md",
-    "docs/CLAUDE-template.md",
-    "docs/REVIEW-template.md",
-    "docs/RELEASE-checklist.md",
+    "docs/kit/vibe-coding-knowledge.md",
+    "docs/kit/vibe-coding-checklist.md",
+    "docs/kit/REQUIREMENTS-template.md",
+    "docs/kit/CLAUDE-template.md",
+    "docs/kit/REVIEW-template.md",
+    "docs/kit/RELEASE-checklist.md",
     "docs/index.html",
     "docs/philosophy.html",
     "docs/enterprise.html",
@@ -137,7 +126,7 @@ describe("設計書の本文が、GitHub で読める形に分かれている", 
   });
 
   it("どの章も、入口の目次からたどれる", () => {
-    const links = targetsOf("app/docs/DESIGN.md", read("app/docs/DESIGN.md")).map((target) => join("app/docs", target.replace(/#.*$/, "")));
+    const links = targetsOf("docs/DESIGN.md", read("docs/DESIGN.md")).map((target) => join("docs", target.replace(/#.*$/, "")));
     expect(DESIGN.filter((file) => !links.includes(file))).toEqual([]);
   });
 });

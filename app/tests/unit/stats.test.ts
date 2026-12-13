@@ -3,7 +3,7 @@ import { classify, countLines, languageOf, lastPerDay, statePerHour, localDate, 
 
 // コードの量の推移（npm run stats）の数え方
 describe("stats", () => {
-  it("分類：テストは置き場所によらず単体テスト。docs は docs/ と app/docs/。どれにも入らなければ null", () => {
+  it("分類：テストは置き場所によらず単体テスト。docs は docs/ と、前の置き場の app/docs/。どれにも入らなければ null", () => {
     expect(classify("app/src/engine/handler.ts")).toBe("engine");
     expect(classify("app/src/engine/file/xlsx.ts")).toBe("engine");
     expect(classify("app/src/engine/handler.test.ts")).toBe("unit");
@@ -17,6 +17,7 @@ describe("stats", () => {
     expect(classify("app/tests/unit/fonts.test.ts")).toBe("unit");
     expect(classify("app/tests/e2e/helpers.ts")).toBe("e2e");
     expect(classify("docs/index.html")).toBe("docs");
+    expect(classify("docs/design/files.md")).toBe("docs");
     expect(classify("app/docs/DESIGN.md")).toBe("docs");
     expect(classify("app/src/main.tsx")).toBeNull();
     expect(classify("app/src/pwa/sw.js")).toBeNull();

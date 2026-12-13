@@ -100,8 +100,6 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 
 `init` は .vscode/launch.json も書く。作るのは frogelTypes.ts の launchJson で、あれば書き換えない。F5 で debug を動かす「Frogel：マクロをデバッグ」と、`--slow 800` の構成を入れる。コマンドのある app/ とブックの場所は、init のときの本当の場所を書く。
 
-リポジトリを開いたままでも試せるよう、Frogel.code-workspace にも同じ3つの構成がある。一番上に .vscode/ を増やさないため。ブックは F5 のたびに聞き、初めの値は samples/macros/売上.frogel。
-
 ## VS Code の拡張
 
 作成：2026-12-12

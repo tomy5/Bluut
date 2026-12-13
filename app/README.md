@@ -1,12 +1,12 @@
 # app（開発用）
 
-Frogel のコード・テスト・設定。方針と開発の約束は一番上の [CLAUDE.md](../CLAUDE.md)、設計は [docs/DESIGN.md](docs/DESIGN.md) を入口に、`docs/design/` に章ごと（どう作ってあるか・なぜそうしたか・性能の数字。使い方は、一番上の [docs/](../docs/index.html)）。
+Frogel のコード・テスト・設定。方針と開発の約束は一番上の [CLAUDE.md](../CLAUDE.md)、設計は [docs/DESIGN.md](../docs/DESIGN.md) を入口に、`docs/design/` に章ごと（どう作ってあるか・なぜそうしたか・性能の数字。使い方は、一番上の [docs/](../docs/index.html)）。
 
-コマンドはこのフォルダの中で打つ。一番上の場所で使えるのは、`../package.json` に書いてあるもの（起動・テスト・計測など）だけで、マクロ・動画・配布のコマンドなどは使えない。
+コマンドはこのフォルダの中で打つ。
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm install` | 必要なライブラリを入れる（一番上の場所から入れるときは `npm run setup`。どちらか一方でよい） |
+| `npm install` | 必要なライブラリを入れる |
 | `npm run dev` | 開発サーバーを起動 |
 | `npm run typecheck` | 型チェック（画面側・Worker側・設定ファイル） |
 | `npm test` | 型チェックと単体テスト |
@@ -21,7 +21,7 @@ Frogel のコード・テスト・設定。方針と開発の約束は一番上�
 | `npm run docs:video:upload` | 撮った動画を GitHub の Releases の media に上げる（動画は git に入れない。push を指示されたときに） |
 | `npm run samples` | サンプルのブック（`../samples/frogel/`・`../samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
-| `npm run stats` | コードの量の推移を数え、`../memo/` の CSV に書く（git には入れない） |
+| `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |
 | `npm run icons` | アイコンの PNG を `public/icon.svg`・`public/file-icon.svg` から作る |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
@@ -36,7 +36,7 @@ Frogel のコード・テスト・設定。方針と開発の約束は一番上�
 
 | 場所 | 内容 |
 | --- | --- |
-| `docs/` | 設計書。[DESIGN.md](docs/DESIGN.md) が入口で、本文は `design/` に章ごとに置く |
+| `docs/` | 設計書。[DESIGN.md](../docs/DESIGN.md) が入口で、本文は `design/` に章ごとに置く |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
 | `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`video/` 紹介動画の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |
