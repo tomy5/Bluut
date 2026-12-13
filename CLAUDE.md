@@ -163,7 +163,8 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](AGENTS
 
 ## ファイルの置き場所
 
-- ルートには README.md、CLAUDE.md、AGENTS.md、docs/、samples/、app/、Frogel.code-workspace、LICENSE、NOTICE を置く。新しい開発用ファイルをルートに増やさない。Git に入れない出力の置き場として、out/ だけは置く。
+- ルートには README.md、CLAUDE.md、AGENTS.md、.agents/、docs/、samples/、app/、Frogel.code-workspace、LICENSE、NOTICE を置く。新しい開発用ファイルをルートに増やさない。Git に入れない出力の置き場として、out/ だけは置く。
+- `.agents/` にはサブエージェントの共通指示と担当別の手順を置く。[起動時に渡す指示](AGENTS.md#起動時に渡す指示)に従い、個別の依頼内容は起動時に伝える。開発体制や製品固有の決まりは元の文書を参照し、重複して管理しない。
 - コード、テスト、設定、スクリプトは app/ に置き、コマンドも app/ で実行する。[開発用 README](app/README.md) を参照する。app/ にはアプリを作り、確かめるためのものだけを置く。
 - 設計書は docs/DESIGN.md と docs/design/、次の開発に使う文書は docs/kit/ に置く。
 - 動画、10万行のサンプルなど大きいファイルは Git に入れない。out/ は `npm run stats` などが書く出力の置き場で、Git に入れない。
@@ -184,6 +185,7 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](AGENTS
 |---|---|
 | 製品の考え方 | [設計思想](docs/philosophy.html) |
 | 開発体制・進め方・完了条件 | [AGENTS.md](AGENTS.md) |
+| サブエージェントの作業手順 | 全担当に共通する手順は [common.md](.agents/common.md)、担当固有の手順は [担当別指示](AGENTS.md#起動時に渡す指示)の該当ファイル |
 | Frogel 固有の開発・検証・公開の決まり | この文書 |
 | 現在の仕様、仕組み、設計判断 | docs/design/ の該当章。全体に関わるときは docs/DESIGN.md も見直す |
 | 使う人に見える動作 | docs/CHANGELOG.md。画面だけで分からない操作や保存上の注意は docs/index.html |
