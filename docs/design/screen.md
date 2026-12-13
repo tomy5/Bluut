@@ -418,3 +418,13 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 - 隠しているあいだは、タブに選んだ印を付けない
 
 確かめるのは tests/e2e/quick-access.spec.ts と quickAccess.test.ts。
+
+## 列の固定と表示幅
+
+「列の設定」またはリボンの「表示」→「列」→「列を固定」で、左端から選択中の列までを固定できる。「操作を探す」からも実行できる。選択中の列まで固定されている場合、リボンのボタンをもう一度押すと固定を解除する。
+
+固定列が画面を占めると、横にスクロールしても他の列や入力欄が見えなくなる。開発者の決定により、`GridLayout.fitFrozen` はスクロール領域に120px（`GHOST_WIDTH`）を確保し、残りの幅に収まる列だけを固定する。`TableInfo.frozenColumns` と保存ファイルの設定は変更しない。画面が広くなると設定した列数まで戻る。
+
+- 表のサイズ、表示倍率、行番号欄の幅、テーブル情報が変わったときに再計算する。列幅のドラッグ中は固定列数を変えない。
+- 固定できなかった列数（`unfitFrozen`）が変わると、`GridActions.unfitFrozenChanged` を通じて「列の設定」の表示を更新する。
+- 固定操作の直後にも列数を通知する。指定した列数が収まらない場合は、`GridLayout.fittingFrozen` で求めた実際の固定列数も表示する。
