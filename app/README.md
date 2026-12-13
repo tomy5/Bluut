@@ -1,6 +1,6 @@
 # app（開発用）
 
-[開発ガイドライン](../CLAUDE.md)には作業の進め方、[設計書](../docs/DESIGN.md)には仕組みと判断の理由、[ハンドブック](../docs/index.html)には使い方をまとめている。
+作業分担と完了条件は[開発体制](../AGENTS.md)、Frogel 固有の実装・検証の決まりは[開発ガイドライン](../CLAUDE.md)を参照。仕組みと判断の理由は[設計書](../docs/DESIGN.md)、使い方は[ハンドブック](../docs/index.html)にまとめている。
 
 ## 準備と起動
 
@@ -28,7 +28,7 @@
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
 | `npm run docs:video` | 紹介ページの動画を撮る（`tests/video/` と `scripts/video.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
-| `npm run docs:video:upload` | 撮った動画を GitHub の Releases の media に上げる（動画は git に入れない。push を指示されたときに） |
+| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../CLAUDE.md#写真と動画)を確認する |
 | `npm run samples` | サンプルのブック（`../samples/frogel/`・`../samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |

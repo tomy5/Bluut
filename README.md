@@ -25,8 +25,8 @@
 
 | 場所 | 中身 |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md) | 開発の決まりと、[Codex による開発と Claude Code によるレビュー](CLAUDE.md#役割分担とレビュー)の進め方 |
-| [AGENTS.md](AGENTS.md) | AI が共通の開発ガイドラインを読むための入口 |
+| [AGENTS.md](AGENTS.md) | 開発責任者と各担当の役割、並行作業の進め方、完了条件 |
+| [CLAUDE.md](CLAUDE.md) | Frogel 固有の設計方針と、実装・検証・文書管理・公開の決まり |
 | [app/](app/README.md) | アプリのコード・テスト・設定 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | `Frogel.code-workspace` | VS Code でこのフォルダを開くためのファイル |
