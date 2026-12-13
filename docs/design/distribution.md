@@ -157,7 +157,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 | --- | --- |
 | バージョン | package.json の version |
 | コミット | `git rev-parse --short HEAD`。git がなければ空 |
-| ビルドした日 | PC の時刻 |
+| ビルドした日 | [ビルド時刻を日本時間に変換](../../app/scripts/buildDate.ts)し、`YYYY-MM-DD` で記録する。GitHub Actions と手元で日付の切り替わりをそろえるため |
 | released | そのバージョンそのもののビルドか |
 
 released は、次のどれかなら true にする。

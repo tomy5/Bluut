@@ -6,6 +6,6 @@ declare const __APP_BUILD__: {
   released: boolean;
   /** ビルドしたコミット（短い形。git がなければ空） */
   commit: string;
-  /** ビルドした日（ISO の形 2026-12-10） */
+  /** ビルドした日（日本時間、ISO の形 2026-12-10） */
   date: string;
 };

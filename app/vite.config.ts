@@ -5,6 +5,7 @@ import { join, sep } from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
+import { buildDate } from "./scripts/buildDate.ts";
 
 /**
  * Service Worker（src/pwa/sw.js）を、そのビルドのファイルの一覧と版を入れて dist/sw.js として書き出す。
@@ -158,7 +159,7 @@ function licenses(): Plugin {
   };
 }
 
-/** アプリの版・ビルドしたコミット・ビルドした日（src/app/build.d.ts）。ヘルプの「Frogel について」に出す */
+/** アプリの版・ビルドしたコミット・ビルドした日（src/app/build.d.ts）。ヘルプの「バージョン」に出す */
 function buildInfo() {
   let commit = "";
   try {
@@ -186,8 +187,7 @@ function buildInfo() {
       // 変わっている（またはタグのコミットがない）ので、そのあとのビルドとして出す
     }
   }
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = buildDate(new Date());
   return { version, commit, date, released };
 }
 
