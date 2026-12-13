@@ -4,7 +4,7 @@ import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
 import { PanelToggle } from "./components/PanelToggle";
 import { DownloadIcon } from "./components/icons";
-import type { BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
+import type { MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { ContextMenuKind, FrameInfo, GridActions } from "../grid/gridTypes";
 import { single, type Selection } from "../grid/layout/selection";
@@ -17,7 +17,7 @@ import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
 import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth, type RightPanelTab } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
-import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
+import { Modal, ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesShortcut } from "./commands/shortcuts";
@@ -28,6 +28,9 @@ import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
 import { SortDialog } from "./dialogs/SortDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
+import { openMacroWindow } from "./dialogs/MacroWindow";
+import { debugMessages } from "../shared/i18n/debug";
+import { ScriptsDialog, type ScriptActions } from "./dialogs/ScriptsDialog";
 import { DataCheckDialog } from "./dialogs/DataCheckDialog";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
@@ -251,6 +254,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
+  const popup = useRef<ReturnType<typeof openMacroWindow>>(null);
+  const [macroBusy, setMacroBusy] = useState(false);
+  useEffect(() => () => popup.current?.disconnect(), []);
+  useEffect(() => { popup.current?.check(workbook.scripts); }, [workbook.scripts]);
+  const [scriptMode, setScriptMode] = useState<"functions" | "macros" | null>(null);
   const [dataCheckOpen, setDataCheckOpen] = useState(false);
   /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
@@ -407,6 +415,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   const bookRef = useRef(book);
   bookRef.current = book;
+  const hasScriptsRef = useRef(!!workbook.hasScripts);
+  hasScriptsRef.current = !!workbook.hasScripts;
   const snapshotCountRef = useRef(workbook.snapshots.length);
   snapshotCountRef.current = workbook.snapshots.length;
 
@@ -490,6 +500,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         },
         focusGrid: () => grid.current?.focus(),
         snapshotCount: () => snapshotCountRef.current,
+        hasScripts: () => hasScriptsRef.current,
       }),
   );
   const filesState = useSyncExternalStore(files.subscribe, files.getState);
@@ -596,7 +607,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const reload = e.key === "F5" || ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "r");
-      if (!reload || !hasUnsavedRef.current) return;
+      if (!reload) return;
+      if (scriptMode) {
+        e.preventDefault();
+        return;
+      }
+      if (!hasUnsavedRef.current) return;
       e.preventDefault();
       e.stopPropagation();
       if (unsavedAsk) return;
@@ -608,7 +624,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [confirmDiscard, unsavedAsk]);
+  }, [confirmDiscard, unsavedAsk, scriptMode]);
 
   // ---- ブック ----
 
@@ -618,6 +634,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
    */
   const showBook = useCallback(
     (next: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo }, keepView = false) => {
+      popup.current?.disconnect();
+      popup.current = null;
       let activate = next.activeTableId ?? undefined;
       keptView.current = null;
       if (keepView && grid.current) {
@@ -722,7 +740,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         // 全文のパネルの中では、パネルを閉じるショートカットだけを行う
         if (command.id !== "textPanel" && command.id !== "togglePanelCollapsed") return;
       } else if (target?.closest("input, select, textarea:not(.cell-editor), [contenteditable]")) return;
-      if (command.disabledReason) {
+      // 最初のセルの入力中や確定の直後は、描画済みのブックがまだ空のことがある。
+      const checkBlank = command.id === "saveAs" || command.id === "download";
+      if (command.disabledReason && !(checkBlank && command.disabledReason === msg.engineCommon.nothingToSave)) {
         showReason(command.label, command.disabledReason);
         return;
       }
@@ -731,6 +751,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         const inserts = command.id === "insertToday" || command.id === "insertNow";
         // 入力中のセルは先に確定する（型に合わなければ入力欄に理由が出て、操作はしない）
         if (grid.current && !(inserts && grid.current.isEditing) && !(await grid.current.commitEdit())) return;
+        if (checkBlank && blankRef.current) {
+          showReason(command.label, msg.engineCommon.nothingToSave);
+          return;
+        }
         await commandsRef.current.find((c) => c.id === command.id)?.run();
       })();
     };
@@ -1064,6 +1088,38 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setFindBar(null);
     grid.current?.focus();
   };
+  const scriptActions: ScriptActions | null = engine && {
+    onApply: async (scripts, expectedMacros) => {
+      const result = await engine.request({ type: "setScripts", scripts, ...(expectedMacros && { expectedMacros }) });
+      if (!result.ok) throw new Error(result.message);
+      apply(result.workbook);
+    },
+    onRun: async (name, lines, pause, expectedMacros) => {
+      const channel = lines.length ? new MessageChannel() : undefined;
+      if (channel) {
+        channel.port1.onmessage = async (event: MessageEvent<MacroPause>) => {
+          channel.port1.postMessage(await pause(event.data));
+        };
+      }
+      try {
+        const result = await engine.request({ type: "runMacro", name, ...(expectedMacros && { expectedMacros }),
+          ...(channel && { debug: { lines, port: channel.port2 } }) });
+        if (!result.ok) return { log: result.log ?? "", error: result.message };
+        apply(result.workbook);
+        return { log: result.log };
+      } finally {
+        channel?.port1.close();
+      }
+    },
+  };
+
+  const prepareMacro = useRef<() => Promise<boolean>>(async () => false);
+  prepareMacro.current = async () => {
+    const available = () => !switching.current && !busyRef.current && !document.querySelector("[role=dialog]");
+    if (!available() || (grid.current && !(await grid.current.commitEdit()))) return false;
+    return await commitTextPanel() && available();
+  };
+
   const commands = createCommands({
     ctx,
     sorting,
@@ -1102,6 +1158,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setDownloadOpen,
       setDuplicateDialog,
       setDataCheckOpen,
+      openScripts: async (mode) => {
+        if (grid.current && !(await grid.current.commitEdit())) return;
+        if (!(await commitTextPanel()) || switching.current || busyRef.current) return;
+        if (mode === "macros" && scriptActions) {
+          if (popup.current?.focus()) return;
+          popup.current = openMacroWindow(book.name, workbook.scripts, scriptActions, () => prepareMacro.current(), setMacroBusy);
+          if (popup.current) return;
+        }
+        setScriptMode(mode);
+      },
       setSnapshotDialog,
       setHelp,
       setPaletteOpen,
@@ -1380,6 +1446,15 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onRemove={(ids) => void removeDuplicates(ids)}
           onClose={() => setDuplicateDialog(false)}
         />
+      )}
+      {scriptMode && scriptActions && (
+        <ScriptsDialog mode={scriptMode} scripts={workbook.scripts} {...scriptActions} onClose={() => setScriptMode(null)} />
+      )}
+      {macroBusy && (
+        <Modal title={msg.scripts.macros} onClose={() => popup.current?.focus()}
+          footer={<button className="btn primary" onClick={() => popup.current?.focus()}>{debugMessages().focus}</button>}>
+          <p role="status">{msg.scripts.pending}</p>
+        </Modal>
       )}
       {dataCheckOpen && activeTable && engine && (
         <DataCheckDialog

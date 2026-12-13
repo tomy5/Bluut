@@ -25,6 +25,8 @@ describe("stats", () => {
     expect(classify("app/src/main.tsx")).toBeNull();
     expect(classify("app/src/pwa/sw.js")).toBeNull();
     expect(classify("app/tests/perf/scroll.spec.ts")).toBeNull();
+    expect(classify("site/samples/csv/sample.csv")).toBeNull();
+    expect(classify("site/samples/macros/example.ts")).toBeNull();
     expect(classify("README.md")).toBeNull();
     // SVG は絵なので数えない
     expect(classify("docs/images/icon.svg")).toBeNull();
@@ -33,7 +35,7 @@ describe("stats", () => {
   it("言語は拡張子で見分ける。.ts と .tsx は TypeScript、表にない拡張子は「その他」", () => {
     expect(languageOf("app/src/engine/handler.ts")).toBe("typescript");
     expect(languageOf("app/src/app/App.tsx")).toBe("typescript");
-    expect(languageOf("app/src/pwa/sw.js")).toBe("javascript");
+    expect(languageOf("site/about/example.js")).toBe("other");
     expect(languageOf("app/src/app/app.css")).toBe("css");
     expect(languageOf("docs/handbook/index.html")).toBe("html");
     expect(languageOf("app/docs/DESIGN.md")).toBe("markdown");
@@ -124,11 +126,10 @@ describe("stats", () => {
       `${at},単体テスト,7,70`,
       `${at},E2E,8,80`,
       `${at},docs,9,90`,
-      `${at},言語：JavaScript,1,100`,
-      `${at},言語：CSS,2,200`,
-      `${at},言語：HTML,3,300`,
-      `${at},言語：Markdown,4,400`,
-      `${at},言語：その他,5,500`,
+      `${at},言語：CSS,1,100`,
+      `${at},言語：HTML,2,200`,
+      `${at},言語：Markdown,3,300`,
+      `${at},言語：その他,4,400`,
       "",
     ]);
     // コミットがなければ見出しだけ

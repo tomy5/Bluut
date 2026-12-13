@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { defaultContext } from "../engine/types/values";
+import { Workbook } from "../engine/workbook";
+import { macroBook } from "./api";
+import { runMacro, validateMacro } from "./runtime";
+
+function sample() {
+  const wb = new Workbook(defaultContext);
+  const table = macroBook(wb).addTable("sales", [{ name: "amount", type: "number" }]);
+  table.addRows(3);
+  table.column("amount").setValues([12, null, 34]);
+  return { wb, table };
+}
+
+const macro = (body: string) => `export default function (book: Book): void { ${body} }`;
+
+describe("ブック内のマクロ", () => {
+  it("import や export なしで main に現在のブックを渡す", async () => {
+    const { wb } = sample();
+    const source = `function main(book: Book): void {
+      console.log(book.table("sales").rowCount);
+    }`;
+    await validateMacro(source, wb);
+    expect(await runMacro(wb, source)).toBe("3");
+  });
+
+  it("main の宣言と同じ行の型エラーも入力した行・列で示す", async () => {
+    const { wb } = sample();
+    const source = '// 注文数\nfunction main(book: Book): void { const n: number = "x"; }';
+    await expect(validateMacro(source, wb)).rejects.toThrow(/\n2:41 TS2322\b/);
+  });
+
+  it("既存の API で列をまとめて読み書きし、空欄を保ち、ログを返す", async () => {
+    const { wb, table } = sample();
+    const source = `import type { Book } from "frogel";
+      export default function (book: Book): void {
+        const sales = book.table("sales");
+        const amounts = sales.column("amount");
+        amounts.setValues(amounts.values().map(n => n === null ? null : n * 2));
+        console.log(sales.name, sales.rowCount);
+      }`;
+    await validateMacro(source, wb);
+    expect(table.column("amount").values()).toEqual([12, null, 34]);
+    expect(await runMacro(wb, source)).toBe("sales 3");
+    expect(table.column("amount").values()).toEqual([24, null, 68]);
+  });
+
+  it("通常の import、非同期関数、構文の誤り、列に合わない値を拒否する", async () => {
+    const { wb } = sample();
+    await expect(validateMacro('import fs from "fs";' + macro(""))).rejects.toThrow(/frogel/);
+    await expect(validateMacro("export default async function () {}")).rejects.toThrow(/main/);
+    await expect(validateMacro("export default function (book: string) {}", wb)).rejects.toThrow(/main/);
+    await expect(validateMacro(macro("const n = ;"))).rejects.toThrow(/TS/);
+    await expect(runMacro(wb, macro('book.table("sales").column("amount").setValues(["1", "2", "3"]);'))).rejects.toThrow(/TS/);
+  });
+
+  it("ブラウザと Node.js の機能は見えない。実行ごとに新しい環境を使う", async () => {
+    const { wb } = sample();
+    expect(await runMacro(wb, macro(`
+      const g = globalThis as any;
+      console.log(typeof g.fetch, typeof g.process, typeof g.document, typeof g.postMessage);
+      g.secret = "test";
+    `))).toBe("undefined undefined undefined undefined");
+    expect(await runMacro(wb, macro("console.log(typeof (globalThis as any).secret)"))).toBe("undefined");
+  });
+
+  it("行数を先に制限し、マクロ内でエラーを捕捉しても成功扱いにしない", async () => {
+    const { wb, table } = sample();
+    await expect(runMacro(wb, macro('try { book.table("sales").addRows(1_000_000_000); } catch {}'))).rejects.toThrow(/上限/);
+    expect(table.rowCount).toBe(3);
+  });
+});
+
+it("ループ内で同じ行に繰り返し停止し、再実行せず続きから進む", async () => {
+  const { wb } = sample();
+  const seen: string[] = [];
+  const log = await runMacro(wb, `function main(book: Book): void {
+    for (const n of [10, 20]) {
+      console.log(n);
+    }
+  }`, undefined, {
+    lines: [3],
+    pause: async ({ line, variables, log }) => {
+      seen.push([line, variables.find((v) => v.name === "n")?.value, log].join("/"));
+      return true;
+    },
+  });
+  expect(seen).toEqual(["3/10/", "3/20/10"]);
+  expect(log).toBe("10\n20");
+});
+
+it("停止できない行が指定された場合は書き込む前に知らせる", async () => {
+  const { wb, table } = sample();
+  await expect(runMacro(wb, 'function main(book: Book) {\n book.table("sales").addRows(1);\n}', undefined,
+    { lines: [3], pause: async () => true })).rejects.toThrow(/停止/);
+  expect(table.rowCount).toBe(3);
+});

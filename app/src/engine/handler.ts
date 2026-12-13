@@ -1,3 +1,6 @@
+import { debugMessages } from "../shared/i18n/debug";
+import { checkedScripts } from "./scripts";
+import { scriptMessages } from "../shared/i18n/bookScripts";
 import { writeCsv } from "./io/csv/csvWriter";
 import { setLocale } from "../shared/i18n";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
@@ -9,6 +12,7 @@ import {
   MAX_ROWS_PER_REQUEST,
   nothingToSave,
   type EditResult,
+  type MacroPause,
   type EngineEvent,
   type EngineMessage,
   type EngineRequest,
@@ -355,7 +359,7 @@ export function createEngine(options: EngineOptions = {}) {
   async function addSnapshot(memo: string, appVersion: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
       wb.checkSnapshotMemo(memo);
-      const book = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs, onProgress);
+      const book = await packBook({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constants }, wb.blobs, onProgress);
       wb.addSnapshot(memo, book, appVersion);
       return { ok: true, workbook: wb.info() };
     } catch (e) {
@@ -379,8 +383,8 @@ export function createEngine(options: EngineOptions = {}) {
   /** 今の状態だけを、履歴を含まない .frogel にする。過去の時点にしかない値は入らない（辞書も、使っている値だけを書く） */
   async function copyWithoutHistory(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
-      if (wb.isBlank() || wb.tablesWithoutBlanks(true).length === 0 && wb.constants.length === 0) return { ok: false, message: nothingToSave() };
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, { onProgress });
+      if (wb.isBlank() || (!wb.scripts && wb.tablesWithoutBlanks(true).length === 0 && wb.constants.length === 0)) return { ok: false, message: nothingToSave() };
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constants }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -393,7 +397,7 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress });
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -404,6 +408,9 @@ export function createEngine(options: EngineOptions = {}) {
   /** 手元のファイルに保存する中身。空のテーブル・行・列は入れない（ダウンロードと同じ） */
   async function fileContent(format: FileFormat, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
+    if (format !== "frogel" && wb.hasScripts) {
+      return { ok: false, message: scriptMessages().format };
+    }
     const at = revision;
     // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの中身と同じ
     lastContent = { revision: at, wb, stamp: wb.contentStamp() };
@@ -427,7 +434,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
         return { ok: true, file, fileName, revision: at, renamed };
       }
-      return { ok: true, file: await writeFrogel({ tables, constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
+      return { ok: true, file: await writeFrogel({ tables, scripts: wb.scripts, constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };
@@ -769,6 +776,56 @@ export function createEngine(options: EngineOptions = {}) {
       }
       case "updateConstant":
         return tryEdit(() => wb.updateConstant(request.constantId, request.changes));
+      case "setScripts": {
+        try {
+          // 別窓で編集中に変わった関数は保持し、マクロが入れ替わっていたら反映しない。
+          if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
+            return { ok: false, message: debugMessages().offline };
+          }
+          const scripts = checkedScripts(request.expectedMacros
+            ? { functions: wb.scripts?.functions ?? "", macros: request.scripts.macros }
+            : request.scripts);
+          const source = scripts?.functions;
+          const functions = source?.trim() ? await (await import("./formula/custom")).compileFunctions(source) : undefined;
+          for (const macro of scripts?.macros ?? []) {
+            if (!wb.scripts?.macros.some((m) => m.source === macro.source)) {
+              await (await import("../macro/runtime")).validateMacro(macro.source, wb);
+            }
+          }
+          wb.setScripts(scripts, functions);
+          return { ok: true, workbook: wb.info() };
+        } catch (e) {
+          return { ok: false, message: e instanceof Error ? e.message : scriptMessages().invalid };
+        }
+      }
+      case "runMacro": {
+        if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
+          request.debug?.port.close();
+          return { ok: false, message: debugMessages().offline };
+        }
+        const macro = wb.scripts?.macros.find((m) => m.name === request.name);
+        if (!macro) return { ok: false, message: scriptMessages().missing };
+        let failureLog = "";
+        try {
+          const { runMacro } = await import("../macro/runtime");
+          const copy = wb.macroCopy();
+          let changed = false;
+          const debug = request.debug;
+          // 通常の操作は順番待ちのまま、再開と中止だけを専用ポートで受け取る。
+          const pause = (state: MacroPause) => new Promise<boolean>((resolve) => {
+            debug!.port.onmessage = (event) => resolve(event.data === true);
+            debug!.port.postMessage(state);
+          });
+          const log = await runMacro(copy, macro.source, () => { changed = true; }, debug && { lines: debug.lines, pause },
+            (text) => { failureLog = text; });
+          if (changed) wb.applyMacro(copy);
+          return { ok: true, workbook: wb.info(), log };
+        } catch (e) {
+          return { ok: false, log: failureLog, message: e instanceof Error ? e.message : scriptMessages().invalid };
+        } finally {
+          request.debug?.port.close();
+        }
+      }
       case "deleteConstant":
         return tryEdit(() => wb.deleteConstant(request.constantId));
       case "setStripes":

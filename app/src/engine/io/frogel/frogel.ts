@@ -12,6 +12,9 @@
 // 履歴の時点（ディスカッション #107）は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
 // 時点の中身は、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
+import type { BookScripts } from "../../../shared/protocol";
+import { checkedScripts } from "../../scripts";
+import { scriptMessages } from "../../../shared/i18n/bookScripts";
 import {
   CHOICE_COLORS,
   COLUMN_TYPES,
@@ -43,6 +46,8 @@ export const FILE_FORMAT = "frogel";
  * 履歴の時点を入れられるようにした（2026-12-13。ディスカッション #107）。正式リリースまでは前の形のファイルは開かない
  */
 export const FILE_VERSION = 4;
+// コードを持つブックだけ新しい形式にし、旧版でコードを落として上書きするのを防ぐ。
+const SCRIPT_VERSION = 5;
 export const FILE_EXTENSION = ".frogel";
 export const MANIFEST_NAME = "manifest.json";
 
@@ -79,9 +84,10 @@ export type FileConstant = { id: string; name: string; type: ConstantType; forma
  * 時点の一覧は入れない。createdAt は残した日時（ISO 8601）、appVersion は残した Frogel のバージョン
  */
 /** 履歴の時点。number は 1 からの通し番号（消しても使い回さない）。memo は空なら書かない */
-export type FileSnapshot = { number: number; memo?: string; createdAt: string; appVersion: string; tables: FileTable[]; constants?: FileConstant[] };
+export type FileSnapshot = { scripts?: BookScripts; number: number; memo?: string; createdAt: string; appVersion: string; tables: FileTable[]; constants?: FileConstant[] };
 
 export type FileManifest = {
+  scripts?: BookScripts;
   format: typeof FILE_FORMAT;
   version: number;
   byteOrder: "little";
@@ -160,6 +166,7 @@ function encodeColumn(table: Table, meta: ColumnMeta, data: Column, out: Part[])
 
 /** .frogel に書くもの。snapshots と、時点が使う中身 blobs は Workbook が持つ（なければ履歴なし） */
 export type FrogelSource = Pick<Workbook, "tables"> & {
+  scripts?: BookScripts | undefined;
   constants?: readonly BookConstant[];
   snapshots?: readonly FileSnapshot[];
   /** 次に残す時点の番号 */
@@ -212,14 +219,14 @@ function describeBook(source: Pick<FrogelSource, "tables" | "constants">): { tab
 }
 
 /** 書いたブック：定義と、使う中身（名前 → 圧縮した中身） */
-export type PackedBook = { tables: FileTable[]; constants: FileConstant[]; blobs: Map<string, PackedBlob> };
+export type PackedBook = { scripts?: BookScripts; tables: FileTable[]; constants: FileConstant[]; blobs: Map<string, PackedBlob> };
 
 /**
  * 今のブックの列を、名前の付いた圧縮した中身にする。known にある中身（時点が使う中身）は、圧縮し直さずに使い回す。
  * onProgress には、処理したバイト数と全体のバイト数を渡す
  */
 export async function packBook(
-  source: Pick<FrogelSource, "tables" | "constants">,
+  source: Pick<FrogelSource, "tables" | "constants" | "scripts">,
   known: ReadonlyMap<string, PackedBlob> = new Map(),
   onProgress?: ZipProgress,
 ): Promise<PackedBook> {
@@ -234,12 +241,12 @@ export async function packBook(
     done += part.data.length;
     onProgress?.(done, total);
   }
-  return { tables, constants, blobs };
+  return { tables, constants, blobs, ...(source.scripts && { scripts: source.scripts }) };
 }
 
 /** packBook を待たずにその場で（マクロを1手ずつ書き戻すとき）。hash は SHA-256 の16進を返す関数（Node の crypto など） */
 function packBookSync(
-  source: Pick<FrogelSource, "tables" | "constants">,
+  source: Pick<FrogelSource, "tables" | "constants" | "scripts">,
   known: ReadonlyMap<string, PackedBlob>,
   hash: (data: Uint8Array) => string,
   deflate?: (data: Uint8Array) => Uint8Array,
@@ -251,7 +258,7 @@ function packBookSync(
     column.files![part.kind] = name;
     if (!blobs.has(name)) blobs.set(name, known.get(name) ?? packBytesSync(part.data, deflate));
   }
-  return { tables, constants, blobs };
+  return { tables, constants, blobs, ...(source.scripts && { scripts: source.scripts }) };
 }
 
 /** 時点が使う中身の名前 */
@@ -273,7 +280,8 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
   }
   const manifest: FileManifest = {
     format: FILE_FORMAT,
-    version: FILE_VERSION,
+    version: book.scripts || snapshots.some((s) => s.scripts) ? SCRIPT_VERSION : FILE_VERSION,
+    ...(book.scripts && { scripts: book.scripts }),
     byteOrder: "little",
     tables: book.tables,
     ...(book.constants.length > 0 && { constants: book.constants }),
@@ -307,7 +315,7 @@ export function writeFrogelSync(
 
 /** 履歴の1つの時点だけを、履歴を含まない .frogel にする（「別のブックとして保存」）。中身は圧縮し直さずに入れる */
 export async function writeSnapshotFile(snapshot: FileSnapshot, blobs: ReadonlyMap<string, PackedBlob>, options: { now?: Date } = {}): Promise<Blob> {
-  const book: PackedBook = { tables: snapshot.tables, constants: snapshot.constants ?? [], blobs: new Map() };
+  const book: PackedBook = { ...(snapshot.scripts && { scripts: snapshot.scripts }), tables: snapshot.tables, constants: snapshot.constants ?? [], blobs: new Map() };
   for (const name of snapshotBlobNames([snapshot])) {
     const blob = blobs.get(name);
     if (!blob) throw new FileFormatError(msg.frogel.snapshotDataMissing);
@@ -444,24 +452,37 @@ function checkFiles(raw: unknown, encoding: ColumnEncoding, where: string): Part
   return files;
 }
 
+function fileScripts(value: unknown): BookScripts | undefined {
+  try {
+    return checkedScripts(value);
+  } catch {
+    throw new FileFormatError(scriptMessages().invalid);
+  }
+}
+
 function checkManifest(raw: unknown): FileManifest {
   if (!isObject(raw) || raw.format !== FILE_FORMAT) throw new FileFormatError(msg.frogel.notFrogel);
   if (typeof raw.version !== "number") throw new FileFormatError(msg.frogel.noVersion);
-  if (raw.version > FILE_VERSION) {
+  if (raw.version > SCRIPT_VERSION) {
     throw new FileFormatError(msg.frogel.newerVersion);
   }
-  // 正式リリースまでは、前の形のファイルは開かない（files.md の「互換性」。開発者の決定）
+  // 履歴に対応する形式 4 以降を読み込む。
   if (raw.version < FILE_VERSION && raw.version >= 1) throw new FileFormatError(msg.frogel.olderVersion);
-  if (raw.version !== FILE_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
+  if (raw.version !== FILE_VERSION && raw.version !== SCRIPT_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
   if (raw.byteOrder !== "little") throw new FileFormatError(msg.frogel.badByteOrder);
   const tables = checkTables(raw.tables);
   const constants = raw.constants === undefined ? [] : checkConstants(raw.constants);
   const snapshots = raw.snapshots === undefined ? [] : checkSnapshots(raw.snapshots);
+  const scripts = fileScripts(raw.scripts);
+  if ((raw.version === SCRIPT_VERSION) !== !!(scripts || snapshots.some((s) => s.scripts))) {
+    throw new FileFormatError(scriptMessages().invalid);
+  }
   const next = raw.nextSnapshotNumber;
   if (next !== undefined && (typeof next !== "number" || !Number.isInteger(next) || next < 1)) throw new FileFormatError(msg.frogel.invalid(msg.frogel.snapshots, msg.frogel.field_number));
   return {
     format: FILE_FORMAT,
-    version: FILE_VERSION,
+    version: raw.version,
+    ...(scripts && { scripts }),
     byteOrder: "little",
     tables,
     ...(constants.length > 0 && { constants }),
@@ -484,9 +505,11 @@ function checkSnapshots(raw: unknown): FileSnapshot[] {
     if (typeof s.createdAt !== "string" || Number.isNaN(Date.parse(s.createdAt))) throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_createdAt));
     if (typeof s.appVersion !== "string") throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_appVersion));
     numbers.add(s.number);
+    const scripts = fileScripts(s.scripts);
     const constants = s.constants === undefined ? [] : checkConstants(s.constants);
     return {
       number: s.number,
+      ...(scripts && { scripts }),
       ...(typeof s.memo === "string" && s.memo !== "" && { memo: s.memo }),
       createdAt: s.createdAt,
       appVersion: s.appVersion,
@@ -698,7 +721,12 @@ export async function readFrogelInto(wb: Workbook, file: Blob, onProgress?: ZipP
       if (!zip.has(blobPath(name))) throw new FileFormatError(msg.frogel.dataMissing(msg.frogel.snapshots, blobPath(name)));
       blobs.set(name, await zip.readPacked(blobPath(name)));
     }
+    const source = manifest.scripts?.functions;
+    const functions = source?.trim() ? await import("../../formula/custom")
+      .then(({ compileFunctions }) => compileFunctions(source))
+      .catch((e: unknown) => { throw new FileFormatError(e instanceof Error ? e.message : scriptMessages().invalid); }) : undefined;
     wb.tables = tables;
+    wb.installScripts(manifest.scripts, functions);
     wb.nextTableId = tables.reduce((n, t) => Math.max(n, Number(/^t(\d+)$/.exec(t.id)?.[1] ?? 0) + 1), 1);
     wb.constants = constantsFromFile(manifest.constants ?? []);
     wb.nextConstantId = wb.constants.reduce((n, c) => Math.max(n, Number(/^k(\d+)$/.exec(c.meta.id)?.[1] ?? 0) + 1), 1);

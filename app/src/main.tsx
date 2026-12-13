@@ -1,3 +1,4 @@
+import { isMacroWindow, MacroWindow } from "./app/dialogs/MacroWindow";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
@@ -23,7 +24,7 @@ void setLocale(localeChoice.locale)
     applyLocaleToPage(locale);
     createRoot(root).render(
       <StrictMode>
-        <App localeChoices={localeChoice.choices} />
+        {isMacroWindow ? <MacroWindow /> : <App localeChoices={localeChoice.choices} />}
       </StrictMode>,
     );
   });

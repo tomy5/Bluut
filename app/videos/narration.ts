@@ -1,5 +1,5 @@
 // 日本語版の字幕と VOICEVOX の共通原稿。字幕だけを別に書かない。
-// scripts/video.ts が読みを確認して音声を作り、録画時には各音声の長さに合わせて字幕を切り替える。
+// videos/build.ts が読みを確認して音声を作り、録画時には各音声の長さに合わせて字幕を切り替える。
 
 /** 声：VOICEVOX の春日部つむぎ（ノーマル）。動画の最後と紹介ページに「VOICEVOX:春日部つむぎ」と書く（利用規約の条件） */
 export const SPEAKER = 8;
@@ -47,7 +47,7 @@ export const NARRATION = {
 export type NarrationKey = keyof typeof NARRATION;
 
 /**
- * VOICEVOX のユーザー辞書に登録する読み（video.ts が撮る前に登録・更新する。開発者の Mac の VOICEVOX に残る）。
+ * VOICEVOX のユーザー辞書に登録する読み（build.ts が撮る前に登録・更新する。開発者の Mac の VOICEVOX に残る）。
  * priority は 10（いちばん強く）。弱いと「重複データ」「一行で」は元の読みのままだった
  */
 export const DICTIONARY: { surface: string; pronunciation: string; accentType: number }[] = [

@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 48;
+export const ENGINE_PROTOCOL_VERSION = 49;
 
 // ---- 絞り込み ----
 
@@ -162,7 +162,13 @@ export const MAX_SNAPSHOT_MEMO = 100;
  */
 export type SnapshotInfo = { number: number; memo: string; createdAt: string; appVersion: string };
 
+export type MacroPause = { log: string; line: number; variables: { name: string; value: string }[] };
+export type BookScripts = { functions: string; macros: { name: string; source: string }[] };
+
 export type WorkbookInfo = {
+  scripts?: BookScripts;
+  /** 履歴の時点だけに残るコードも含む */
+  hasScripts?: boolean;
   tables: TableInfo[];
   constants: ConstantInfo[];
   /** 履歴の時点（古い順） */
@@ -374,6 +380,8 @@ export type EngineRequestBody =
   | { type: "updateConstant"; constantId: string; changes: ConstantChanges }
   /** 定数を消す（計算列で使っていれば消さずに理由を返す） */
   | { type: "deleteConstant"; constantId: string }
+  | { type: "setScripts"; scripts: BookScripts; expectedMacros?: BookScripts["macros"] }
+  | { type: "runMacro"; name: string; expectedMacros?: BookScripts["macros"]; debug?: { lines: number[]; port: MessagePort } }
   | { type: "setFrozen"; tableId: string; count: number }
   /** 行・列の縞模様のオン・オフ（渡した方だけ変える。見た目だけの設定） */
   | { type: "setStripes"; tableId: string; rows?: boolean; columns?: boolean }
@@ -517,6 +525,8 @@ export type EngineResultMap = {
   addConstant: { ok: true; workbook: WorkbookInfo; constantId: string };
   updateConstant: EditResult;
   deleteConstant: EditResult;
+  setScripts: EditResult;
+  runMacro: { ok: true; workbook: WorkbookInfo; log: string } | { ok: false; message: string; log?: string };
   setFrozen: { workbook: WorkbookInfo };
   setStripes: { workbook: WorkbookInfo };
   setReadOnly: { workbook: WorkbookInfo };

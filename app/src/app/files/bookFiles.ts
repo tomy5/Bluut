@@ -92,6 +92,8 @@ export type BookFilesUi = {
   focusGrid(): void;
   /** 今のブックに残した履歴の数（保存の知らせに添える） */
   snapshotCount?(): number;
+  /** 他形式への上書きでコードを失わないようにする */
+  hasScripts?(): boolean;
 };
 
 /** 今の画面の言語で書き出す Excel 形式の本文のフォント（engine/io/excel/xlsx.ts の recommendedFont と同じ） */
@@ -319,7 +321,7 @@ export class BookFiles {
     try {
       const file = await this.access.read(target.handle);
       // 確かめているあいだに、別のブックを開いたり保存したりしたら、やめる
-      if (!file || file.lastModified === target.lastModified || this.state.target !== target || this.isSaving) return;
+      if (!file || file.lastModified === target.lastModified || this.state.target !== target || this.isSaving || this.ui.isInteracting()) return;
       // 同じ変更は1回だけ扱う（知らせたもの・読み直しに失敗したものを、確かめるたびに繰り返さない）
       if (this.outsideNoticed === file.lastModified) return;
       this.outsideNoticed = file.lastModified;
@@ -416,6 +418,7 @@ export class BookFiles {
     }
     if (!this.access.canWriteInPlace) return this.downloadBook();
     const target = this.state.target;
+    if (this.ui.hasScripts?.() && target?.format !== "frogel") return this.saveAsFile();
     // 開いたファイルに上書きする（.xls・.xlsm には書けないので、保存先を選んでもらう）
     if (target?.handle && target.format !== null && target.format !== "xls") return this.writeBook({ ...target, handle: target.handle, format: target.format }, false);
     return this.saveAsFile();
@@ -601,7 +604,7 @@ export class BookFiles {
     const access = this.access;
     if (!access.canWriteInPlace) return false;
     const current = this.state.target?.format ?? null;
-    const preferred: FileFormat = current === null ? "frogel" : current === "xls" ? "xlsx" : current;
+    const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "frogel" : current === "xls" ? "xlsx" : current;
     let handle: FileSystemFileHandle | null;
     try {
       handle = await access.pickToSave(`${this.ui.book().name}.${preferred}`, preferred);
@@ -613,6 +616,10 @@ export class BookFiles {
     const format = formatOfName(handle.name);
     if (format === null || format === "xls") {
       this.ui.error(msg.app.badExtension(handle.name));
+      return false;
+    }
+    if (this.ui.hasScripts?.() && format !== "frogel") {
+      this.ui.error(msg.scripts.saveFormat);
       return false;
     }
     // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない

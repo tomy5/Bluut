@@ -27,7 +27,7 @@
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
-| `npm run docs:video` | 紹介動画と表紙を `../site/videos/` に生成する（`tests/video/` と `scripts/video.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
+| `npm run docs:video` | 紹介動画と表紙を `../site/videos/` に生成する（`videos/` と `videos/build.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
 | `npm run samples` | サンプルのブック（`../site/samples/frogel/`・`../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
@@ -76,9 +76,10 @@
 | `../docs/` | [設計書](../docs/design/README.md)、ハンドブック、共有画像 |
 | `../site/` | [紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/site.md#紹介動画)、[サンプル](../site/samples/README.md) |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
-| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`video/` 紹介動画の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
+| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |
-| `scripts/` | 計測用の大きな CSV（`gen-csv.ts`）・アイコン・動画・社内向けの zip などを作るスクリプト |
+| `videos/` | 紹介動画の撮影設定、操作台本、字幕と音声原稿、動画の生成 |
+| `scripts/` | 計測用の大きな CSV（`gen-csv.ts`）・アイコン・社内向けの zip などを作るスクリプト |
 | `public/` | アイコンなど、そのまま公開するファイル |
 | `index.html`、`*.config.ts`、`tsconfig*.json` | 入口のページと、ビルド・テスト・型チェックの設定 |
 

@@ -76,6 +76,10 @@ export function RibbonContent({
             {R("deleteColumns")}
             {R("columnSettings")}
           </RibbonGroup>
+          <RibbonGroup label={msg.scripts.group}>
+            {R("customFunctions")}
+            {R("macros")}
+          </RibbonGroup>
         </>
       )}
       {tab === "view" && (

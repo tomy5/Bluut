@@ -546,3 +546,15 @@ export const MoonIcon = (p: Props) => (
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
   </Icon>
 );
+
+export const CustomFunctionsIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 20h1c2 0 3-1 3.5-4L9 8c.5-3 1.5-4 4-4h1M4 10h8M13 13l7 7M20 13l-7 7" />
+  </Icon>
+);
+
+export const MacrosIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="m6 5-4 5 4 5m10-10 4 5-2 2M13 3 9 17M15 14v8l7-4z" />
+  </Icon>
+);

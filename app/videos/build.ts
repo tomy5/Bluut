@@ -1,8 +1,8 @@
 // 紹介動画を撮り、mp4 にする（npm run docs:video）。
 // 1. VOICEVOX のユーザー辞書に読み違える言葉の読みを登録し（narration.ts の DICTIONARY）、すべての文の読みを確認表（READINGS）で確かめる。
-//    合わなければ撮る前に止める。日本語版のナレーションを VOICEVOX で読み上げ、音声（wav）と長さを test-results/voice/ に置く（tests/video/narration.ts の文。
+//    合わなければ撮る前に止める。日本語版のナレーションを VOICEVOX で読み上げ、音声（wav）と長さを test-results/voice/ に置く（videos/narration.ts の文。
 //    VOICEVOX のアプリを起動しておく。手元のエンジン http://127.0.0.1:50021 を使う）。起動していなければ止める
-// 2. playwright.video.config.ts で、日本語の画面と英語の画面の動画（webm）を撮る（tests/video/intro.spec.ts）。
+// 2. videos/playwright.config.ts で、日本語の画面と英語の画面の動画（webm）を撮る（videos/intro.spec.ts）。
 //    日本語版は、字幕を出すたびにナレーションの長さだけ待ち、字幕を出した時刻を intro-ja.json の cues に書く
 // 3. ffmpeg で頭の読み込みの時間を切り、H.264 の mp4（Web 向けに先頭に目次）にして ../site/videos/intro-ja.mp4・intro-en.mp4 に置く。
 //    日本語版は cues の時刻に声を重ねる（AAC）。英語版は音なし（VOICEVOX は日本語だけのため）。
@@ -10,11 +10,7 @@
 // ffmpeg が要る（Mac なら brew install ffmpeg）
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import type { NarrationKey } from "../tests/video/narration";
-
-// Node は拡張子のない読み込みを解決できず、型チェックは .ts の拡張子を許さないので、実行するときに読み込む
-const NARRATION_MODULE: string = "../tests/video/narration.ts";
-const { NARRATION, SPEAKER, SPEED, INTONATION, DICTIONARY, READINGS } = (await import(NARRATION_MODULE)) as typeof import("../tests/video/narration");
+import { NARRATION, SPEAKER, SPEED, INTONATION, DICTIONARY, READINGS, type NarrationKey } from "./narration.ts";
 
 const OUT = "test-results/video";
 // 撮影の出力先（test-results/video）は Playwright が撮る前に空にするので、声は別のフォルダに置く
@@ -63,7 +59,7 @@ function checkReadings(kanas: Record<string, string>): void {
       kana = kana.replaceAll(want, "□");
     }
   }
-  if (problems.length > 0) throw new Error(`ナレーションの読みが違います。tests/video/narration.ts の DICTIONARY か文を直してください\n${problems.join("\n")}`);
+  if (problems.length > 0) throw new Error(`ナレーションの読みが違います。videos/narration.ts の DICTIONARY か文を直してください\n${problems.join("\n")}`);
 }
 
 async function synthesize(): Promise<void> {
@@ -101,7 +97,7 @@ async function synthesize(): Promise<void> {
 }
 
 await synthesize();
-execFileSync("npx", ["playwright", "test", "-c", "playwright.video.config.ts"], { stdio: "inherit" });
+execFileSync("npx", ["playwright", "test", "-c", "videos/playwright.config.ts"], { stdio: "inherit" });
 
 for (const lang of ["ja", "en"]) {
   const { begin, end, cues } = JSON.parse(readFileSync(`${OUT}/intro-${lang}.json`, "utf8")) as { begin: number; end: number; cues: { key: NarrationKey; t: number }[] };

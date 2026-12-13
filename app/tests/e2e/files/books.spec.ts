@@ -112,6 +112,14 @@ test("手元のファイルに保存できないブラウザでは、「名前�
   await expect(page.getByRole("menu", { name: "ダウンロードする形式" })).toBeVisible();
 });
 
+test("空のブックの最初の入力中に名前を付けて保存すると、入力を確定して形式を選べる", async ({ page }) => {
+  await clickCell(page, 0, 0, W);
+  await page.keyboard.type("123");
+  await page.keyboard.press("ControlOrMeta+Shift+KeyS");
+  await expect(page.getByRole("menu", { name: "ダウンロードする形式" })).toBeVisible();
+  expect(await cellText(page, 0, 0)).toBe("123");
+});
+
 test("⌘R（Ctrl+R）で読み込み直す前に、保存するかを聞く", async ({ page }) => {
   await typeValue(page, "100");
 

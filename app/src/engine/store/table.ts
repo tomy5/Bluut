@@ -1,3 +1,4 @@
+import type { CustomFunctions } from "../formula/custom";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ColumnFilter, SummaryResult, TableInfo } from "../../shared/protocol";
 import { columnSummary, type SummaryContext } from "../query/summary";
@@ -56,6 +57,7 @@ let infoRevision = 0;
  * 行の追加は末尾に新しいスロットを足して表示順に差し込む。データ本体は動かさない。
  */
 export class Table {
+  customFunctions?: CustomFunctions | undefined;
   columns: TableColumn[] = [];
   /** 表示順（行番号 → スロット） */
   order = new Uint32Array(INITIAL_ORDER);

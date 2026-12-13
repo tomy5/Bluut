@@ -40,6 +40,7 @@
         <h2 id="data">データの置き場所</h2>
         <ul>
           <li><strong>ブックの保存先</strong>：ブックの中身は手元のファイルに保存します。サーバーへ送信したり、ブラウザの IndexedDB に保存したりしません。</li>
+          <li><strong>ブック内のコード</strong>　自作関数は許可した構文を式に変換し、ブックを開くときにも再計算します。マクロは利用者の確認後にだけ、通信やファイル操作の機能を持たない QuickJS（WebAssembly 版）で実行します。ブックの内容は変更できるため、信頼できるマクロだけを実行してください。</li>
           <li><strong>ブラウザに残るもの</strong>：画面の言語、テーマ、クイックアクセスの設定などを保存します。オフライン起動用にアプリのファイルも保存します。旧バージョンがブラウザに保存したブックは、現在のアプリでは読み込みも削除もしません。</li>
           <li><strong>アカウントは要らない</strong>：ログインも、使う人の登録もありません。</li>
         </ul>
@@ -58,7 +59,7 @@
           </tbody>
         </table></div>
         <ul>
-          <li><strong>ブラウザにも守らせている</strong>：アプリのページに Content-Security-Policy を付け、置いた場所以外へは通信できないようにしています（<code>connect-src 'self'</code>）。万一アプリの中に外へ送るコードが入っても、ブラウザが止めます。</li>
+          <li><strong>ブラウザにも守らせている</strong>：アプリの Content-Security-Policy で、<code>fetch</code> などの接続先を同じオリジンに制限しています（<code>connect-src 'self'</code>）。</li>
           <li><strong>確かめ方</strong>：ブラウザの開発者ツールのネットワークのタブを開いたまま、ファイルを開く・直す・保存すると、置いた場所以外への通信がないことを見られます。開発でも、同じことを自動のテストで毎回確かめています。</li>
         </ul>
 
@@ -115,6 +116,7 @@
           <thead><tr><th>拡張子</th><th>Content-Type</th></tr></thead>
           <tbody>
             <tr><td><code>.js</code></td><td><code>text/javascript</code></td></tr>
+            <tr><td><code>.wasm</code></td><td><code>application/wasm</code></td></tr>
             <tr><td><code>.webmanifest</code></td><td><code>application/manifest+json</code></td></tr>
             <tr><td><code>.woff2</code></td><td><code>font/woff2</code></td></tr>
             <tr><td><code>.svg</code></td><td><code>image/svg+xml</code></td></tr>
@@ -122,6 +124,7 @@
           </tbody>
         </table></div>
         <ul>
+          <li><strong>マクロを使う場合</strong>　Web サーバーでも Content-Security-Policy を設定する場合は、Worker で WebAssembly を実行できるよう <code>script-src 'self' 'wasm-unsafe-eval'</code> を指定します。<code>'unsafe-eval'</code> は不要です。</li>
           <li><strong>インターネットにつながらない社内でも</strong>：すべての機能が動きます。アプリは置いた場所以外へ通信しません。外へのリンク（「Frogel について」の紹介ページ・GitHub・不具合を報告）は、押しても開けないだけで、ほかの動きは止まりません。紹介ページは公開の場所のものを開きます。</li>
           <li><strong>確かめ方</strong>：途中のパス（<code>/tools/frogel/</code>）に置いて CSV を開くことと、ネットを切って開き直しても使えることを、自動のテストで毎回確かめています。</li>
         </ul>
@@ -140,7 +143,7 @@
         <h2 id="license">ライセンスと費用</h2>
         <ul>
           <li><strong>Apache License 2.0</strong>：費用はかからず、会社の仕事でも使えます。ソースコードはすべて <a href="https://github.com/tomy5/frogel">GitHub</a> で読めます。</li>
-          <li><strong>中に入っているもの</strong>：配るアプリに入るのは、React（MIT License）とフォントの Noto Sans Mono（SIL Open Font License 1.1）だけです。全文は「ヘルプ」→「Frogel について」のライセンスの一覧にあります。開発だけで使うものも含めた一覧は、ソースから <code>npm run licenses</code> で出せます。</li>
+          <li><strong>中に入っているもの</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans Mono（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Frogel について」のライセンスの一覧にあります。開発だけで使うものも含めた一覧は、ソースから <code>npm run licenses</code> で出せます。</li>
         </ul>
 
         <hr>

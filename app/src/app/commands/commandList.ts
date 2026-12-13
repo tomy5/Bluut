@@ -77,6 +77,7 @@ export type CommandInput = {
     setDownloadOpen: Setter<boolean>;
     setDuplicateDialog: Setter<boolean>;
     setDataCheckOpen: Setter<boolean>;
+    openScripts: (mode: "functions" | "macros") => Promise<void>;
     /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
     setSnapshotDialog: Setter<"add" | "list" | null>;
     setHelp: Setter<HelpPage | null>;
@@ -231,6 +232,22 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       keywords: C.removeDuplicatesKeywords,
       disabledReason: noTable,
       run: () => setDuplicateDialog(true),
+    },
+    {
+      id: "customFunctions",
+      group: msg.scripts.group,
+      label: msg.scripts.functions,
+      keywords: msg.scripts.functionKeywords,
+      disabledReason: noBook,
+      run: () => view.openScripts("functions"),
+    },
+    {
+      id: "macros",
+      group: msg.scripts.group,
+      label: msg.scripts.macros,
+      keywords: msg.scripts.macroKeywords,
+      disabledReason: noBook,
+      run: () => view.openScripts("macros"),
     },
     {
       id: "dataCheck",

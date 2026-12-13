@@ -5,12 +5,12 @@
 //
 //   npm run stats
 //
-// 決めたこと（開発者の決定）：
+// 集計の範囲と出力形式
 // - 列は 日時・コミット・種類・ファイル数・行数 の5つだけにし、1つの種類を1行にして縦に並べる。種類ごとに列を分けると、横に長くて読めないため
 // - stats.csv の日時は、数えたコミットの実際の時刻。ファイルが1つもない種類の行は作らない
 // - 行数は空行（空白だけの行も）を数えない
 // - *.test.ts(x) は置き場所によらず「単体テスト」に数え、engine などには入れない
-// - docs は docs/・site/ と、前の置き場の app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
+// - docs は docs/・site/（site/samples/ を除く）と、前の置き場の app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
 // - どの分類にも入らないファイル（app/src/main.tsx、app/src/pwa/、app/tests/perf など）は数えない
 // - 日付と時間はコミットした時刻（committer date）を、この PC の時刻で区切る。stats.csv では、コミットのない日の行は作らない
 // - 1コミットを1行にすると行が多すぎるので、日ごとと、今日の1時間ごとに分ける
@@ -45,7 +45,6 @@ export type Category = (typeof CATEGORIES)[number]["id"];
 /** 言語。CSV では分類の行の後ろに、この順で並べる。表にない拡張子の文字のファイルは「その他」 */
 export const LANGUAGES = [
   { id: "typescript", label: "TypeScript", extensions: ["ts", "tsx"] },
-  { id: "javascript", label: "JavaScript", extensions: ["js", "mjs"] },
   { id: "css", label: "CSS", extensions: ["css"] },
   { id: "html", label: "HTML", extensions: ["html"] },
   { id: "markdown", label: "Markdown", extensions: ["md"] },
@@ -62,7 +61,7 @@ export function languageOf(path: string): Language {
 
 /** リポジトリの一番上から見たパスの分類。どれにも入らなければ null（SVG は絵なので数えない） */
 export function classify(path: string): Category | null {
-  if (/\.svg$/i.test(path)) return null;
+  if (/\.svg$/i.test(path) || path.startsWith("site/samples/")) return null;
   if (path.startsWith("app/tests/unit/") || (path.startsWith("app/src/") && /\.test\.tsx?$/.test(path))) return "unit";
   if (path.startsWith("app/tests/e2e/")) return "e2e";
   for (const dir of ["engine", "grid", "app", "shared", "cli", "vscode", "macro"] as const) {
@@ -231,8 +230,8 @@ async function main(): Promise<void> {
   const last = days.at(-1);
   if (last) {
     const show = (label: string, c: Count) => `${label} ${c.files}ファイル・${c.lines}行`;
-    console.log(`${last.time}：` + CATEGORIES.map((c) => show(c.label, last.categories[c.id])).join("、"));
-    console.log(`言語別：` + LANGUAGES.map((l) => show(l.label, last.languages[l.id])).join("、"));
+    console.log(`${last.time}：` + CATEGORIES.filter((c) => last.categories[c.id].files > 0).map((c) => show(c.label, last.categories[c.id])).join("、"));
+    console.log(`言語別：` + LANGUAGES.filter((l) => last.languages[l.id].files > 0).map((l) => show(l.label, last.languages[l.id])).join("、"));
   }
 }
 

@@ -11,6 +11,7 @@ import { FormulaError, columnRefText, parse, type BinaryOp, type Node } from "./
 import { msg } from "../../shared/i18n";
 import { aggregateUsage, functionUsage } from "../../shared/formula/formulaGuide";
 import { toFullwidth, toHalfwidth } from "./width";
+import type { CustomFunctions } from "./custom";
 
 
 /** 式の値の型。通貨は通貨の種類まで持つ */
@@ -63,6 +64,7 @@ export type FormulaTable = {
 };
 
 export type FormulaEnv = {
+  customFunctions?: CustomFunctions | undefined;
   /** 名前で列を探す（同じテーブルの列だけ） */
   column(name: string): FormulaColumn | null;
   /** 名前でテーブルを探す（なければ、ほかのテーブルの列は使えない） */
@@ -504,6 +506,19 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     // MIN・MAX は、引数が1つ（MIN([単価])）か、2つ目が条件（MAX([単価], [支店] = "東京")）なら集計。値を並べたら行ごとの関数
     if (AGGREGATES.has(name) || ((name === "MIN" || name === "MAX") && (n0 === 1 || (n0 === 2 && aggregateDepth === 0 && aggregateArgs(node).length === 2 && lastIsCondition)))) {
       return aggregate(node);
+    }
+    const custom = env.customFunctions?.get(name);
+    if (custom) {
+      if (n0 !== custom.params.length) {
+        throw new FormulaError(msg.formulaCheck.argCount(name, msg.formulaCheck.wantExact(custom.params.length), n0, custom.signature), node.at);
+      }
+      const args = node.args.map(compile);
+      args.forEach((arg, i) => {
+        const expected = custom.params[i]!;
+        if (expected.kind === "number" && isNum(arg.type)) return;
+        need(arg.type, expected, node.args[i]!, name);
+      });
+      return { type: custom.result, e: all(args, node.args, { need, strict1, emptyError, today: env.today }, custom.evaluate) };
     }
     const fn = FUNCTIONS[name];
     if (!fn) throw new FormulaError(msg.formulaCheck.noSuchFunction(name), node.at);

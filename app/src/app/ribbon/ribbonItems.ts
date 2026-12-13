@@ -35,6 +35,8 @@ import {
   RedoIcon,
   RemoveDuplicatesIcon,
   DataCheckIcon,
+  CustomFunctionsIcon,
+  MacrosIcon,
   HistoryIcon,
   SnapshotIcon,
   CopyWithoutHistoryIcon,
@@ -90,7 +92,7 @@ export function createRibbonItems(
     save: {
       command: cmd("save"),
       icon: SaveIcon,
-      title: FILE_SAVE ? msg.ribbon.saveTitle : msg.ribbon.downloadFrogelTitle,
+      title: FILE_SAVE ? (workbook.hasScripts ? msg.scripts.saveFormat : msg.ribbon.saveTitle) : msg.ribbon.downloadFrogelTitle,
     },
     saveAs: {
       command: cmd("saveAs"),
@@ -110,6 +112,8 @@ export function createRibbonItems(
       label: msg.ribbon.removeDuplicates,
       title: msg.ribbon.removeDuplicatesTitle,
     },
+    customFunctions: { command: cmd("customFunctions"), icon: CustomFunctionsIcon, title: msg.scripts.functionTitle },
+    macros: { command: cmd("macros"), icon: MacrosIcon, title: msg.scripts.macroTitle },
     dataCheck: {
       command: cmd("dataCheck"),
       icon: DataCheckIcon,

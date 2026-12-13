@@ -93,7 +93,7 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
       const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
       await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
     }
-    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 5 })) }]);
+    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 6 })) }]);
     await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Frogel で保存されたファイルです");
   });
 

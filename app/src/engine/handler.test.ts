@@ -279,6 +279,92 @@ describe("ブックと保存", () => {
   });
 });
 
+describe("ブックのコードと履歴", () => {
+  const tax = { functions: "export function TAX(n: number): number { return n / 10; }", macros: [] };
+  const empty = { functions: "", macros: [] };
+  const macro = { name: "確認", source: 'export default function (book: Book): void { console.log("確認済み"); }' };
+
+  it("別窓からマクロを反映しても自作関数を保持し、古いマクロの反映や実行を拒否する", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    expect(await send({ type: "setScripts", scripts: tax })).toMatchObject({ ok: true });
+    const scripts = { functions: "", macros: [macro] };
+    expect(await send({ type: "setScripts", scripts, expectedMacros: [] })).toMatchObject({
+      ok: true, workbook: { scripts: { ...tax, macros: [macro] } },
+    });
+    const changed = { ...macro, source: macro.source.replace("確認済み", "変更済み") };
+    expect(await send({ type: "setScripts", scripts: { ...tax, macros: [changed] } })).toMatchObject({ ok: true });
+    expect(await send({ type: "setScripts", scripts: empty, expectedMacros: [macro] })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", name: macro.name, expectedMacros: [macro] })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", name: macro.name, expectedMacros: [changed] })).toMatchObject({ ok: true, log: "変更済み" });
+  });
+
+  it("コードだけのブックでも履歴なしのコピーを開き直し、マクロを実行できる", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const scripts = { ...tax, macros: [macro] };
+    expect(await send({ type: "setScripts", scripts })).toMatchObject({ ok: true, workbook: { blank: false } });
+    expect(await send({ type: "addSnapshot", memo: "コードのみ", appVersion: "1.0.0" })).toMatchObject({ ok: true });
+    const copy = await send({ type: "copyWithoutHistory" });
+    if (!copy.ok) throw new Error(copy.message);
+    const other = setup();
+    const opened = await other.send({ type: "openFile", file: copy.file, fileName: copy.fileName });
+    expect(opened).toMatchObject({ ok: true, workbook: { scripts, snapshots: [], blank: false } });
+    expect(await other.send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
+  });
+
+  it("過去の時点だけにあるコードも専用形式で保持し、その時点を取り出したときだけ使える", async () => {
+    const { send } = setup();
+    await importSales(send);
+    const scripts = { functions: "", macros: [macro] };
+    expect(await send({ type: "setScripts", scripts })).toMatchObject({ ok: true });
+    const point = await send({ type: "addSnapshot", memo: "削除前", appVersion: "1.0.0" });
+    if (!point.ok) throw new Error(point.message);
+    const snapshotNumber = point.workbook.snapshots[0]!.number;
+    expect(await send({ type: "setScripts", scripts: empty })).toMatchObject({ ok: true });
+    const saved = await send({ type: "saveFile" });
+    if (!saved.ok) throw new Error(saved.message);
+    const opened = await send({ type: "openFile", file: saved.file, fileName: saved.fileName });
+    if (!opened.ok) throw new Error(opened.message);
+    expect(opened.workbook.scripts).toBeUndefined();
+    expect(opened.workbook.hasScripts).toBe(true);
+    expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: false });
+    for (const format of ["csv", "tsv", "xlsx"] as const) {
+      expect(await send({ type: "fileContent", format })).toMatchObject({ ok: false, message: expect.stringContaining("Frogel") });
+    }
+    const past = await send({ type: "snapshotFile", snapshotNumber });
+    if (!past.ok) throw new Error(past.message);
+    const copy = await send({ type: "copyWithoutHistory" });
+    if (!copy.ok) throw new Error(copy.message);
+    const current = await send({ type: "openFile", file: copy.file, fileName: copy.fileName });
+    if (!current.ok) throw new Error(current.message);
+    expect(current.workbook.hasScripts).toBeFalsy();
+    expect(await send({ type: "fileContent", format: "csv" })).toMatchObject({ ok: true });
+    expect(await send({ type: "openFile", file: past.file, fileName: past.fileName })).toMatchObject({
+      ok: true, workbook: { scripts, snapshots: [] },
+    });
+    expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
+  });
+
+  it("計算列が使う関数の削除を拒み、定義の変更を元に戻すとコードと計算結果が一緒に戻る", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "金額,税\n120,0\n");
+    const value = async () => (await send({ type: "getRows", tableId, start: 0, count: 1 })).columns[1]![0];
+    expect(await send({ type: "setScripts", scripts: tax })).toMatchObject({ ok: true });
+    expect(await send({ type: "setFormula", tableId, columnId: "c2", formula: "TAX([金額])" })).toMatchObject({ ok: true });
+    expect(await value()).toBe("12");
+    const changed = { functions: "export function TAX(n: number): number { return n / 20; }", macros: [] };
+    expect(await send({ type: "setScripts", scripts: changed })).toMatchObject({ ok: true });
+    expect(await value()).toBe("6");
+    expect(await send({ type: "setScripts", scripts: empty })).toMatchObject({ ok: false });
+    expect(await value()).toBe("6");
+    expect((await send({ type: "undo" })).workbook.scripts).toEqual(tax);
+    expect(await value()).toBe("12");
+    expect((await send({ type: "redo" })).workbook.scripts).toEqual(changed);
+    expect(await value()).toBe("6");
+  });
+});
+
 describe("検索と置換", () => {
   const text = "支店,金額,メモ\n東京,1200,Tokyo\n大阪,300,\n東京,1200.5,東京駅\n";
 

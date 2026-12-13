@@ -24,10 +24,12 @@ Only the latest version receives fixes. The public site (https://tomy5.github.io
 
 - **データを外へ送らない**：アプリは、置いた場所（オリジン）とだけ通信します。開いたファイルの中身は、どのサーバーにも送りません。Content-Security-Policy で、ブラウザにもこれを守らせています。
 - **ブラウザの中に業務データを残さない**：保存先は手元のファイルだけです（IndexedDB などには置きません）。
-- **実行時に入るライブラリを少なくする**：配るアプリに入るのは React（react・react-dom・scheduler）と、フォントの Noto Sans Mono だけです。
+- **ブック内のコード**　自作関数は許可した構文だけを式に変換します。マクロは利用者が実行を確認したときだけ、通信やファイル操作の機能を持たない QuickJS（WebAssembly 版）で動かします。信頼できるマクロだけを実行してください。
+- **同梱するもの**　React、TypeScript、QuickJS とその関連ライブラリ、フォントの Noto Sans Mono を同梱します。
 
 - **No data leaves the browser**: the app only talks to the origin it is served from, and never sends file contents to any server. A Content-Security-Policy makes the browser enforce this.
 - **No business data stored in the browser**: data is saved only to local files (not to IndexedDB or similar).
-- **Few runtime dependencies**: the shipped app contains only React (react, react-dom, scheduler) and the Noto Sans Mono font.
+- Frogel converts **custom functions** into formula expressions using only supported TypeScript syntax. Macros run only after user confirmation, in QuickJS (WebAssembly) without network or file APIs. Only run macros you trust.
+- The **bundled software** includes React, TypeScript, QuickJS, their dependencies and the Noto Sans Mono font.
 
 くわしくは「企業で使うとき」（https://tomy5.github.io/frogel/docs/enterprise.html ）をご覧ください。

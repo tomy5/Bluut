@@ -50,7 +50,7 @@ flowchart LR
 
 ## 計算エンジン
 
-[Workbook](../../app/src/engine/workbook.ts) がテーブルと定数を管理する。ブラウザからの要求は [handler.ts](../../app/src/engine/handler.ts) が受け付ける。計算エンジンは DOM や React に依存しないため、マクロや単体テストでも同じ処理を利用できる。
+[Workbook](../../app/src/engine/workbook.ts) がテーブル・定数・自作関数・マクロを管理する。ブラウザからの要求は [handler.ts](../../app/src/engine/handler.ts) が受け付ける。計算エンジンは DOM や React に依存しないため、マクロや単体テストでも同じ処理を利用できる。
 
 ### 列単位のデータ管理
 
@@ -73,7 +73,9 @@ flowchart LR
 
 ### マクロからの利用
 
-マクロは Node.js で実行する。コマンドラインと VS Code 拡張から、マクロ API を通じて手元のブックを操作する。ブラウザで開いている編集中のブックとは別にファイルを読み書きするため、同じファイルを更新するときは外部変更の検出も関係する。[マクロの設計](macro.md)を参照。
+ブック内の[自作関数](formula.md#自作関数)は計算エンジンで式として評価する。ブック内のマクロは利用者の指示で Worker 内の QuickJS が実行し、マクロ API を通じてブックのコピーを操作する。TypeScript の解析器と QuickJS は必要なときに読み込む。
+
+VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実行する。ブラウザで開いている編集中のブックとは別にファイルを読み書きするため、同じファイルを更新するときは外部変更の検出も関係する。[マクロの設計](macro.md)を参照。
 
 ## 画面の構成
 
@@ -139,7 +141,7 @@ flowchart LR
 | `grid/` | Canvas 描画、レイアウト、セル入力、行キャッシュ |
 | `engine/` | ブックの管理、数式、検索、ファイルの解析と生成 |
 | `shared/` | 通信メッセージの型、データの定義、各言語の文言 |
-| `macro/`・`cli/`・`vscode/` | マクロ API、コマンドライン、VS Code 拡張 |
+| `macro/`・`cli/`・`vscode/` | マクロ API とアプリ内の実行環境、コマンドライン、VS Code 拡張 |
 | `pwa/` | Service Worker |
 
 リポジトリ全体の構成は [README](../../README.md)、テスト・計測・サンプル生成の手順は[開発用 README](../../app/README.md)を参照。
@@ -182,8 +184,8 @@ flowchart LR
 
 横に長い表を避けるため、日時・コミット・種類・ファイル数・行数の5列で、種類ごとに1行を出力する。該当するファイルがない種類は省く。**同じファイルを分類別と言語別に集計しているため、合計にはどちらか一方だけを使う。**
 
-- 分類は `app/src/` の engine、grid、app、shared、cli、vscode、macro と、単体テスト、E2E、ドキュメント。単体テストには `*.test.ts(x)` と `app/tests/unit/`、E2E には `app/tests/e2e/`、ドキュメントには `docs/`、`site/`、旧 `app/docs/` を含める。
-- 上記のファイルを拡張子で TypeScript、JavaScript、CSS、HTML、Markdown、その他に分類する。
+- 分類は `app/src/` の engine、grid、app、shared、cli、vscode、macro と、単体テスト、E2E、ドキュメント。単体テストには `*.test.ts(x)` と `app/tests/unit/`、E2E には `app/tests/e2e/`、ドキュメントには `docs/`、`site/`、旧 `app/docs/` を含める。配布用データとコード例を置く `site/samples/` は集計から除く。
+- 上記のファイルを拡張子で TypeScript、CSS、HTML、Markdown、その他に分類する。
 - SVG と先頭8,000バイトにゼロバイトを含むファイルは対象外。空行と空白だけの行も除く。
 
 [集計スクリプト](../../app/scripts/stats.ts)は `git ls-tree` と `git cat-file --batch` で履歴を読む。[集計の単体テスト](../../app/tests/unit/architecture/stats.test.ts)も参照。

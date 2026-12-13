@@ -15,6 +15,8 @@ export const TRANSPOSED_BLOCKED = new Set([
   "deleteRows",
   "removeDuplicates",
   "dataCheck",
+  "customFunctions",
+  "macros",
   "addColumns",
   "addColumnsLeft",
   "deleteColumns",

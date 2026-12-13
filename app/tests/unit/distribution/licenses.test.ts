@@ -6,8 +6,11 @@ import { DEV_LICENSES, RUNTIME_LICENSES, dependencies, toMarkdown } from "../../
 const deps = dependencies(JSON.parse(readFileSync("package-lock.json", "utf8")));
 
 describe("licenses", () => {
-  it("配るアプリに入るのは React の3つだけ（変わったら、docs/handbook/enterprise.html・NOTICE・.github/SECURITY.md も直す）", () => {
-    expect(deps.filter((d) => d.runtime).map((d) => d.name)).toEqual(["react", "react-dom", "scheduler"]);
+  it("React・TypeScript・QuickJS の依存関係を確認する（変わったら、docs/handbook/enterprise.html・NOTICE・.github/SECURITY.md も直す）", () => {
+    expect(deps.filter((d) => d.runtime).map((d) => d.name)).toEqual([
+      "@jitl/quickjs-ffi-types", "@jitl/quickjs-wasmfile-release-sync", "quickjs-emscripten-core",
+      "react", "react-dom", "scheduler", "typescript-browser",
+    ]);
   });
 
   it("ライセンスは決めた中のもの（実行時はコピーレフトなし）", () => {

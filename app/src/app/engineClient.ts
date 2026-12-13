@@ -58,7 +58,8 @@ export class EngineClient {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as Pending["resolve"], reject, onProgress, onPartial });
-      this.worker.postMessage({ ...body, id });
+      const transfer = body.type === "runMacro" && body.debug ? [body.debug.port] : [];
+      this.worker.postMessage({ ...body, id }, transfer);
     });
   }
 

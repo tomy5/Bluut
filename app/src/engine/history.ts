@@ -81,6 +81,12 @@ export class History {
     return this.droppedMark;
   }
 
+  /** マクロで表が入れ替わるため、旧表を参照する操作を捨てて新しい変更として扱う。 */
+  markIrreversible(): void {
+    this.clear();
+    this.droppedMark = this.nextId++;
+  }
+
   clear(): void {
     this.undoStack = [];
     this.redoStack = [];

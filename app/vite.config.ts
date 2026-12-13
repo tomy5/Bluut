@@ -79,7 +79,7 @@ function introSite(): Plugin {
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
@@ -117,7 +117,7 @@ function licensesText(): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([path, info]) => {
       const files = readdirSync(path)
-        .filter((file) => /^(licen[sc]e|notice|third-party-notices)/i.test(file))
+        .filter((file) => /^(licen[sc]e|notice|third-party-notices|thirdpartynoticetext)/i.test(file))
         .sort();
       const texts = files.map((file) => readFileSync(`${path}/${file}`, "utf-8").trim());
       return [`${path.slice("node_modules/".length)} ${info.version}（${info.license}）`, "=".repeat(60), ...texts].join("\n\n");

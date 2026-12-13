@@ -85,9 +85,9 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 
 app/ の中で `npm run docs:video` を流す。ffmpeg と、起動した VOICEVOX のアプリが要る。
 
-1. scripts/video.ts が、ナレーションの声を作る
-2. Playwright が tests/video/intro.spec.ts を流し、webm を録る。設定は playwright.video.config.ts。大きさは 1280×720 で、日本語と英語の2つを撮る
-3. scripts/video.ts が ffmpeg で頭を切り、日本語版には声を重ねて、mp4 と表紙の jpg にする。mp4 は H.264 の crf 24・25fps・faststart
+1. videos/build.ts が、ナレーションの声を作る
+2. Playwright が videos/intro.spec.ts を流し、webm を録る。設定は videos/playwright.config.ts。大きさは 1280×720 で、日本語と英語の2つを撮る
+3. videos/build.ts が ffmpeg で頭を切り、日本語版には声を重ねて、mp4 と表紙の jpg にする。mp4 は H.264 の crf 24・25fps・faststart
 
 画面が変わって古くなったら撮り直す。フォントと文字の配置をそろえるため、撮影には同じ Mac を使う。
 
@@ -155,7 +155,7 @@ jpg は小さいので git に入れる。
 
 #### 文
 
-- 日本語の字幕と音声は、どちらも tests/video/narration.ts の NARRATION をそのまま使う。各場面の表示時刻に合わせて同じ文を読み上げる。
+- 日本語の字幕と音声は、どちらも videos/narration.ts の NARRATION をそのまま使う。各場面の表示時刻に合わせて同じ文を読み上げる。
 - 撮影時に音声の順序と件数が原稿と一致することを確認する。英語版は intro.spec.ts に同じ場面の字幕を用意する。
 
 #### 読み違いを防ぐ
@@ -171,7 +171,7 @@ jpg は小さいので git に入れる。
 | 数値 | スウチ |
 | 重複 | チョウフク |
 
-- 優先度は 10。video.ts が撮る前に登録・更新し、撮影環境の VOICEVOX に残る
+- 優先度は 10。build.ts が撮る前に登録・更新し、撮影環境の VOICEVOX に残る
 - 撮る前に、すべての文の読みを確認表の READINGS で確かめる。読みは audio_query の kana で得る。合わない文があれば、読みを並べて止める
 - 確認表は長い言葉から確かめ、確かめた部分は外す。「改行」「集計行」の「行」を二重に数えないため
 - すべての文の読みは、test-results/voice/readings.txt に書く
@@ -183,9 +183,9 @@ jpg は小さいので git に入れる。
 
 #### 声を作って重ねる
 
-1. 撮る前に、scripts/video.ts が、手元で起動している VOICEVOX のエンジンで、文ごとの wav と長さを作る。エンジンは http://127.0.0.1:50021。起動していなければ、理由を出して止める
+1. 撮る前に、videos/build.ts が、手元で起動している VOICEVOX のエンジンで、文ごとの wav と長さを作る。エンジンは http://127.0.0.1:50021。起動していなければ、理由を出して止める
 2. 台本は、字幕を出すたびに声の長さだけ待つ。前の声が終わるまで、次の字幕を出さない
 3. 台本は、字幕を出した時刻を intro-ja.json の cues に書く
-4. video.ts が、ffmpeg の adelay と amix でその時刻に声を重ね、AAC 96kbps にする
+4. build.ts が、ffmpeg の adelay と amix でその時刻に声を重ね、AAC 96kbps にする
 
 声は test-results/voice/ に置く。test-results/video/ は、Playwright が撮る前に空にするので使わない。

@@ -28,10 +28,12 @@
 
 | 決まり | 値 |
 | --- | --- |
-| default-src・script-src・style-src・font-src・connect-src・worker-src・manifest-src・base-uri | 'self' |
+| script-src | 'self' 'wasm-unsafe-eval' |
+| default-src・style-src・font-src・connect-src・worker-src・manifest-src・base-uri | 'self' |
 | img-src | 'self' data: blob: |
 | object-src・form-action | 'none' |
 
+- [ブック内のマクロ](macro.md#ブック内のマクロ)で QuickJS を使うため、WebAssembly のコンパイルを許可する。JavaScript の文字列を実行する `unsafe-eval` は許可しない
 - GitHub Pages ではレスポンスのヘッダーを付けられないので、meta にした。frame-ancestors・report-uri は効かないが、要るのは connect-src などなので足りる
 - ページの中のスクリプトを許さないので、描く前にテーマを決めるスクリプトは public/theme.js に分けた。ハッシュを書く案は、書き換えるたびに直す手間があるので採らない
 - スタイルは React の style だけで、ページの中の `<style>` や style 属性の文字は使わない。'unsafe-inline' は要らない
@@ -60,7 +62,7 @@ tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探�
 
 ## 社内のサーバーに置く
 
-置き方の手順は、企業向け資料の[社内のサーバーに置く](../handbook/enterprise.html#intranet)にある。
+置き方の手順は、企業向け資料の[社内のサーバーに置く](../handbook/enterprise.html#intranet)にある。QuickJS の `.wasm` は `Content-Type: application/wasm` で配信する。
 
 ### 相対パスでビルドする
 
@@ -113,10 +115,10 @@ Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json �
 
 ### 配るアプリに入るもの
 
-react・react-dom・scheduler の MIT と、Noto Sans Mono の OFL 1.1 だけ。
+画面に React（MIT）、フォントに Noto Sans Mono（OFL 1.1）を使う。コードの解析と型検査には TypeScript 6（Apache-2.0）、マクロの実行には QuickJS とその WebAssembly 用ライブラリ（MIT）を使う。開発用の TypeScript 7 と区別するため、ブラウザ版は `typescript-browser` の名前で導入する。
 
 - ビルドのとき、vite.config.ts の licenses プラグインが package-lock.json から集めて、licenses.txt にする。「Frogel について」の「ライセンス」から、オフラインでも開ける
-- NOTICE には、React と Noto Sans Mono の著作権の表示を書く
+- NOTICE に同梱するソフトウェアとフォントの著作権表示をまとめる
 
 ### 開発にだけ使うもの
 
@@ -128,7 +130,7 @@ MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightning
 
 tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
-- 配るアプリに入るのが、React の3つだけであること。落ちたら、docs/handbook/enterprise.html・NOTICE・SECURITY.md も直す
+- 実行時の依存パッケージが React・TypeScript・QuickJS 関連の一覧に一致すること。構成が変わったら、[企業向け資料](../handbook/enterprise.html)・[NOTICE](../../NOTICE)・[セキュリティ方針](../../.github/SECURITY.md)を見直す
 - どのライブラリも、決めた中のライセンスであること。配るアプリに入るものは MIT・Apache-2.0・BSD・ISC・0BSD だけで、コピーレフトなし
 
 ## バージョンと変更の履歴
@@ -139,8 +141,7 @@ tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 エンジン・UI・数式は同じビルドとして配布する。利用者が組み合わせを選ぶ必要がなく、不具合報告でもアプリのバージョンだけで構成を特定できる。
 
-- 拡張（自作関数・操作の自動化）を作るときは、拡張の API の番号だけを足す。どの API に合わせて書いたかを確かめるため
-- .frogel のファイル形式のバージョン（FILE_VERSION）は「バージョン」の画面に出さない。開けないときは、開くときのエラーに理由を出す
+[.frogel の形式番号](files.md#互換性)は保存する内容によって決まるため、アプリの「バージョン」画面には表示しない。対応していない形式のファイルを開くときはエラーで知らせる。
 
 ### アプリに埋める情報
 
@@ -183,7 +184,7 @@ GitHub Releases への配布物の登録は、明示的な公開指示がある�
 
 - **.github/SECURITY.md**：日本語と英語で書く。脆弱性は公開の Issue に書かず、GitHub の Private vulnerability reporting で知らせてもらう。直すのは、最新のバージョンだけ
 - **GitHub の設定**：Private vulnerability reporting と Dependabot alerts を入れてある
-- **更新のプルリクエスト**：Dependabot version updates は入れない。実行時のライブラリが React だけで、手間のわりに得るものが少ないため
+- **更新のプルリクエスト**：Dependabot version updates は使用していない
 
 ## 企業で使うときの説明
 

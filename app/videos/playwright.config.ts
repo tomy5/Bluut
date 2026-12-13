@@ -1,15 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
-import base from "./playwright.config";
+import base from "../playwright.config";
 
 // 紹介ページに載せる紹介動画を撮る（npm run docs:video）。日本語の画面と英語の画面で1本ずつ。
-// 録画は Playwright の動画（webm）で撮り、scripts/video.ts が mp4 にする。フォントがマシンで変わるので、開発者の Mac で撮る
+// 録画は Playwright の動画（webm）で撮り、videos/build.ts が mp4 にする。フォントがマシンで変わるので、開発者の Mac で撮る
 const VIEWPORT = { width: 1280, height: 720 };
 const video = { mode: "on" as const, size: VIEWPORT };
 
 export default defineConfig({
   ...base,
-  testDir: "tests/video",
-  outputDir: "test-results/video",
+  testDir: ".",
+  outputDir: "../test-results/video",
   fullyParallel: false,
   workers: 1,
   retries: 0,

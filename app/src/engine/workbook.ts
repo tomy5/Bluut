@@ -1,3 +1,6 @@
+import type { BookScripts } from "../shared/protocol";
+import type { CustomFunctions } from "./formula/custom";
+import { scriptMessages } from "../shared/i18n/bookScripts";
 // ワークブック：テーブルの集まりと、編集の操作。
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
 
@@ -190,6 +193,66 @@ export class Workbook {
   /** ブックの定数（税率など、ブックに1つだけある値。どのテーブルの数式からも {名前} で使う） */
   constants: BookConstant[] = [];
   nextConstantId = 1;
+  scripts: BookScripts | undefined;
+  private functions: CustomFunctions | undefined;
+
+  /** 読み込み・取り消し時も、コンパイル済みの関数とソースを対で扱う。 */
+  installScripts(scripts: BookScripts | undefined, functions: CustomFunctions | undefined): void {
+    this.scripts = scripts;
+    this.functions = functions;
+    for (const table of this.tables) table.customFunctions = functions;
+  }
+
+  setScripts(scripts: BookScripts | undefined, functions: CustomFunctions | undefined): void {
+    const before = this.scripts;
+    const previous = this.functions;
+    const undo = () => this.installScripts(before, previous);
+    const redo = () => this.installScripts(scripts, functions);
+    redo();
+    try {
+      // 使用中の関数の削除や、既存の呼び出しと合わない型変更を防ぐ。
+      if (previous || functions) {
+        const today = todayDays();
+        for (const table of this.tables) for (const c of table.columns) {
+          if (c.meta.formula) checkFormula(table, c, c.meta.formula, today, this.constants, this.tables);
+          if (c.meta.summaryFormula) checkSummaryFormula(table, c.meta.summaryFormula, today, this.constants, this.tables);
+        }
+      }
+    } catch (error) {
+      undo();
+      throw error;
+    }
+    this.commit({ label: scriptMessages().edit, undo, redo });
+  }
+
+  /** 実行前の表には触れず、全操作に成功した場合にだけ作業用の表へ切り替える。 */
+  macroCopy(): Workbook {
+    const copy = new Workbook(this.context);
+    copy.tables = this.tables.map((source) => {
+      const table = this.copyTableData(source, source.id, source.name);
+      table.readOnly = source.readOnly;
+      table.markSorted(source.sorted());
+      if (source.filtered) {
+        const shown = Uint8Array.from({ length: source.rowCount }, (_, i) => Number(source.isShown(source.slot(i))));
+        table.setFilter(structuredClone(source.filters), shown);
+        for (let i = 0; i < source.rowCount; i++) if (source.touched.has(source.slot(i))) table.touch(i);
+        table.filterOutdated = source.filterOutdated;
+      }
+      return table;
+    });
+    copy.nextTableId = this.nextTableId;
+    copy.constants = this.constants;
+    copy.installScripts(this.scripts, this.functions);
+    copy.recalc();
+    return copy;
+  }
+
+  applyMacro(copy: Workbook): void {
+    this.tables = copy.tables;
+    this.nextTableId = copy.nextTableId;
+    this.history.markIrreversible();
+    this.changed();
+  }
   /** 履歴の時点（古い順。ディスカッション #107） */
   snapshots: FileSnapshot[] = [];
   /** 次に残す時点の番号。時点を消しても、元に戻しても下げない（番号を使い回さない。ディスカッション #116） */
@@ -214,10 +277,16 @@ export class Workbook {
   /** 絞り込んだあとに直した・足した行のうち、条件に合わない行の数え方 */
   private readonly staleCounter = (table: Table) => countStale(table, this.context());
 
+  get hasScripts(): boolean {
+    return !!this.scripts || this.snapshots.some((s) => s.scripts);
+  }
+
   info(): WorkbookInfo {
     return {
       tables: this.tables.map((t) => t.info(this.staleCounter, this.summaryContext())),
       constants: this.constants.map((c) => this.constantInfo(c)),
+      ...(this.scripts && { scripts: this.scripts }),
+      ...(this.hasScripts && { hasScripts: true }),
       snapshots: this.snapshots.map(snapshotInfo),
       snapshotBytes: this.snapshotBytes(),
       undoLabel: this.history.undoLabel,
@@ -300,7 +369,7 @@ export class Workbook {
 
   /** ブックのすべてが空（保存するものがない）。数式に関わる空の列は .frogel に残すので、それがあれば空ではない */
   isBlank(): boolean {
-    if (this.snapshots.length > 0 || this.constants.length > 0 || !this.tables.every((t) => this.isBlankTable(t))) return false;
+    if (this.scripts || this.snapshots.length > 0 || this.constants.length > 0 || !this.tables.every((t) => this.isBlankTable(t))) return false;
     const kept = this.formulaColumns();
     return !this.tables.some((t) => t.columns.some((c) => kept.has(c)));
   }
@@ -386,6 +455,7 @@ export class Workbook {
   /** 計算列をすべて計算し直す（値を変える操作のあと・開いたあと）。計算列がなければ何もしない */
   recalc(): void {
     const today = todayDays();
+    for (const table of this.tables) table.customFunctions = this.functions;
     recalcBook(this.tables, today, this.constants);
   }
 
@@ -530,13 +600,9 @@ export class Workbook {
     return table.id;
   }
 
-  /**
-   * テーブルをコピーして、元のすぐ下に置く。行は今の表示順のまま詰めて写す（消した行は写さない）。
-   * 名前は「元の名前のコピー」。コピーしたテーブルの id を返す
-   */
-  duplicateTable(tableId: string): string {
-    const source = this.table(tableId);
-    const copy = new Table(this.newTableId(), this.uniqueTableName(copiedTableName(source.name)));
+  /** 消した行は除き、現在の表示順で詰めて写す。 */
+  private copyTableData(source: Table, id: string, name: string): Table {
+    const copy = new Table(id, name);
     for (const { meta, data } of source.columns) {
       const values = createColumn(meta.type);
       for (let r = 0; r < source.rowCount; r++) values.push(data.value(source.slot(r)));
@@ -547,6 +613,12 @@ export class Workbook {
     copy.rowStripes = source.rowStripes;
     copy.columnStripes = source.columnStripes;
     copy.resetOrder(source.rowCount);
+    return copy;
+  }
+
+  duplicateTable(tableId: string): string {
+    const source = this.table(tableId);
+    const copy = this.copyTableData(source, this.newTableId(), this.uniqueTableName(copiedTableName(source.name)));
     const add = () => {
       this.tables.splice(this.tables.indexOf(source) + 1, 0, copy);
     };
@@ -1644,6 +1716,7 @@ export class Workbook {
       createdAt,
       appVersion,
       tables: book.tables,
+      ...(book.scripts && { scripts: book.scripts }),
       ...(book.constants.length > 0 && { constants: book.constants }),
     };
     // 保存したあとのファイル：今の状態は残した時点と同じ中身なので、時点の中身と manifest で見積もる

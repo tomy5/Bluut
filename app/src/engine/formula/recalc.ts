@@ -60,6 +60,7 @@ export function envFor(table: Table, today: number, constants: FormulaConstants,
   let rows: AggregateRows | null = null;
   return {
     today,
+    customFunctions: table.customFunctions,
     // 集める行は、集計の関数を使うときに初めて数える
     get rows() {
       return (rows ??= aggregateRows(table, summary));

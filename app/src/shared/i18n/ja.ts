@@ -7,6 +7,37 @@ export const ja = {
     title: "表示言語を切り替える。表の値・並び順・日付の表示形式は変わらない",
   },
 
+  scripts: {
+    group: "コード",
+    functions: "自作関数",
+    macros: "マクロ",
+    functionKeywords: "TypeScript function 関数 数式 計算列 定義 編集",
+    macroKeywords: "TypeScript macro 自動化 編集 実行",
+    functionTitle: "計算列で使う関数を TypeScript で定義する",
+    macroTitle: "TypeScript でマクロを作成し、開いているブックで実行する",
+    functionHint: "引数と戻り値の型を指定します。計算列の式から TAX([金額]) のように呼び出せます。",
+    macroHint: "名前とコードをブックに反映してから実行します。ブックを開いても自動では実行されません。",
+    saveFormat: "コードを残すには .frogel 形式で保存してください。開くには自作関数とマクロに対応した Frogel が必要です。",
+    choose: "マクロを選択",
+    create: "新しいマクロ",
+    name: "マクロ名",
+    source: "TypeScript コード",
+    apply: "ブックに反映",
+    run: "実行",
+    confirmRun: "実行する",
+    remove: "削除",
+    confirmRemove: "削除する",
+    removeFunctions: "このブックの自作関数をすべて削除しますか？",
+    removeMacro: (name: string) => `マクロ「${name}」を削除しますか？`,
+    runWarning: (name: string) => `「${name}」がブックを変更すると、その変更やそれまでの操作を元に戻せなくなります。信頼できるコードだけを実行してください。`,
+    discard: "破棄して閉じる",
+    discardWarning: "ブックに反映していない変更を破棄しますか？",
+    pending: "処理中…",
+    applied: "ブックに反映しました。",
+    removed: "削除しました。",
+    done: "実行が完了しました。",
+  },
+
   /** 共通 */
   common: {
     /** ボタンの説明にショートカットキーを添える形：「保存（⌘S）」 */

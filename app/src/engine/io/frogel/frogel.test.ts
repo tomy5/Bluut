@@ -229,7 +229,11 @@ describe("専用ファイル（.frogel）", () => {
       "Frogel のファイルとして読めません",
     );
     expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Frogel のファイルではありません");
-    expect(await open([manifest({ format: "frogel", version: 5 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
+    expect(await open([manifest({ format: "frogel", version: 6 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
+    // コードの有無と形式番号が食い違うファイルを、コードを落として開かない。
+    const scripts = { functions: "function TAX(n: number): number { return n / 10; }", macros: [] };
+    expect(await open([manifest({ ...table([numberColumn]), scripts })])).toContain("コードの形式");
+    expect(await open([manifest({ ...table([numberColumn]), version: 5 })])).toContain("コードの形式");
     // 前の形（日時が秒）のファイルは開かない（正式リリースまでは互換性を考えない）
     expect(await open([manifest({ format: "frogel", version: 1 })])).not.toBe("開けた");
     expect(await open([manifest(table([{ ...numberColumn, type: "money" }]))])).toBe("テーブル「表」の列「金額」の型が正しくありません");
