@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { cellText, chooseFileToOpen, clickCell, openApp, openSaved, ribbonButton, saveBook } from "./helpers";
 
-// 履歴の時点（ディスカッション #107）：名前を付けて残し、保存して開き直しても一覧に出る。
+// 履歴の時点（ディスカッション #107・#116）：1からの番号とメモを付けて残し、保存して開き直しても一覧に出る。
 // 時点は「別のブックとして保存」で取り出して開く。「履歴を含めずにコピーを保存」には、過去の値が入らない
 
 async function typeCell(page: Page, text: string) {
@@ -11,26 +11,27 @@ async function typeCell(page: Page, text: string) {
   await page.keyboard.press("ArrowUp");
 }
 
-async function keepSnapshot(page: Page, name: string) {
+/** メモを添えて履歴に残す。メモの欄は初め空で、空のままでも残せる */
+async function keepSnapshot(page: Page, memo: string, number: number) {
   await (await ribbonButton(page, "履歴に残す")).click();
   const dialog = page.getByRole("dialog", { name: "履歴に残す" });
-  const input = dialog.getByRole("textbox", { name: "名前" });
-  // 初めの名前は、残す日時（ISO の書き方）
-  await expect(input).toHaveValue(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
-  await input.fill(name);
+  const input = dialog.getByRole("textbox", { name: "メモ" });
+  await expect(input).toHaveValue("");
+  if (memo !== "") await input.fill(memo);
   await input.press("Enter");
   await expect(dialog).toBeHidden();
+  await expect(page.getByText(`履歴 ${number} を残しました`, { exact: false })).toBeVisible();
   // 窓を閉じると、フォーカスは押したリボンのボタンに戻る。続けて入力するために、左上のセルを押して表へ戻る
   await expect(page.getByRole("button", { name: "履歴に残す", exact: true })).toBeFocused();
   await clickCell(page, 0, 0, [120]);
   await expect(page.getByTestId("cell-editor")).toBeFocused();
 }
 
-test("履歴に残すと未保存になり、保存して開き直すと一覧に出る。時点は別のブックとして取り出せる", async ({ page }) => {
+test("履歴に残すと未保存になり、保存して開き直すと番号とメモと日時が一覧に出る。時点は別のブックとして取り出せる", async ({ page }) => {
   const errors = await openApp(page);
   await typeCell(page, "100");
   await saveBook(page, "売上");
-  await keepSnapshot(page, "締め前");
+  await keepSnapshot(page, "締め前", 1);
   await expect(page.getByTestId("save-status")).not.toHaveAttribute("data-status", "saved");
   await typeCell(page, "200");
   const file = await saveBook(page, "売上");
@@ -39,52 +40,97 @@ test("履歴に残すと未保存になり、保存して開き直すと一覧�
   await expect.poll(() => cellText(page, 0, 0)).toBe("200");
   await (await ribbonButton(page, "履歴")).click();
   const list = page.getByRole("dialog", { name: "履歴" });
-  const row = list.getByRole("row", { name: /締め前/ });
-  await expect(row).toContainText("テーブル 1・行 1");
+  const row = list.getByTestId("snapshot-1");
+  await expect(row).toContainText("締め前");
+  await expect(row).toContainText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+  await expect(row).toContainText(/Frogel \d+\.\d+\.\d+/);
+  // 「中身」の列は出さない
+  await expect(list.getByRole("columnheader")).toHaveText(["番号", "残した日時", "メモ"]);
 
   const downloading = page.waitForEvent("download");
-  await row.getByRole("button", { name: "別のブックとして保存" }).click();
+  await row.getByRole("button", { name: "履歴 1 を別のブックとして保存" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("売上 - 締め前.frogel");
+  expect(download.suggestedFilename()).toBe("売上_履歴1.frogel");
   await list.getByRole("button", { name: "閉じる" }).click();
   // 取り出しても、今のブックは保存済みのまま
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved");
 
   await chooseFileToOpen(page, { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: readFileSync(await download.path()) });
-  await expect(page.getByTestId("book-name")).toHaveText("売上 - 締め前");
+  await expect(page.getByTestId("book-name")).toHaveText("売上_履歴1");
   await expect.poll(() => cellText(page, 0, 0)).toBe("100");
   expect(errors).toEqual([]);
 });
 
-test("名前の変更と削除は ⌘Z で戻せる。同じ名前では残せない", async ({ page }) => {
+test("一覧は新しい順。メモの変更と削除は ⌘Z で戻せ、消した番号は使い回さない", async ({ page }) => {
   const errors = await openApp(page);
   await typeCell(page, "1");
-  await keepSnapshot(page, "一つ目");
-
-  await (await ribbonButton(page, "履歴に残す")).click();
-  const dialog = page.getByRole("dialog", { name: "履歴に残す" });
-  await dialog.getByRole("textbox", { name: "名前" }).fill("一つ目");
-  await dialog.getByRole("textbox", { name: "名前" }).press("Enter");
-  await expect(dialog.getByRole("alert")).toContainText("一つ目");
-  await dialog.getByRole("button", { name: "キャンセル" }).click();
+  await keepSnapshot(page, "一つ目", 1);
+  await keepSnapshot(page, "", 2);
 
   await (await ribbonButton(page, "履歴")).click();
   const list = page.getByRole("dialog", { name: "履歴" });
-  await list.getByRole("row", { name: /一つ目/ }).getByRole("button", { name: "名前を変える" }).click();
-  await list.getByRole("textbox", { name: "名前を変える" }).fill("締め前");
-  await list.getByRole("textbox", { name: "名前を変える" }).press("Enter");
-  await expect(list.getByRole("row", { name: /締め前/ })).toBeVisible();
-  await list.getByRole("row", { name: /締め前/ }).getByRole("button", { name: "削除" }).click();
-  await expect(list.getByText("まだ履歴はありません", { exact: false })).toBeVisible();
+  await expect(list.locator("tbody tr")).toHaveText([/^2/, /^1.*一つ目/]);
+
+  await list.getByRole("button", { name: "履歴 1 のメモを変える" }).click();
+  const input = list.getByRole("textbox", { name: "履歴 1 のメモを変える" });
+  await expect(input).toHaveValue("一つ目");
+  await input.fill("締め前");
+  await input.press("Enter");
+  await expect(list.getByTestId("snapshot-1")).toContainText("締め前");
+
+  await list.getByRole("button", { name: "履歴 2 を削除" }).click();
+  await expect(list.getByTestId("snapshot-2")).toHaveCount(0);
+  await expect(page.getByText(/履歴 2 を削除しました。(⌘Z|Ctrl\+Z) で元に戻せます/)).toBeVisible();
   await list.getByRole("button", { name: "閉じる" }).click();
 
+  // 削除を戻すと、同じ番号で戻る
   await page.keyboard.press("ControlOrMeta+z");
   await (await ribbonButton(page, "履歴")).click();
-  await expect(list.getByRole("row", { name: /締め前/ })).toBeVisible();
+  await expect(list.getByTestId("snapshot-2")).toBeVisible();
   await list.getByRole("button", { name: "閉じる" }).click();
+  // メモの変更を戻す
   await page.keyboard.press("ControlOrMeta+z");
   await (await ribbonButton(page, "履歴")).click();
-  await expect(list.getByRole("row", { name: /一つ目/ })).toBeVisible();
+  await expect(list.getByTestId("snapshot-1")).toContainText("一つ目");
+  await list.getByRole("button", { name: "履歴 2 を削除" }).click();
+  await list.getByRole("button", { name: "閉じる" }).click();
+  await clickCell(page, 0, 0, [120]);
+
+  // 2 を消しても、次は 3
+  await keepSnapshot(page, "", 3);
+  expect(errors).toEqual([]);
+});
+
+test("窓が狭く、メモが長く、言葉がフランス語でも、横に動かさずに3つの操作に届く", async ({ page }) => {
+  await page.setViewportSize({ width: 560, height: 800 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/?debug&lang=fr");
+  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+  // 空のブックは残せないので、値を1つ入れる
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
+  await typeCell(page, "1");
+  await page.getByRole("tab", { name: "Fichier" }).click();
+  await page.getByRole("button", { name: "Garder dans l’historique", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Garder dans l’historique" });
+  await dialog.getByRole("textbox", { name: "Note" }).fill("Clôture du mois de mars, avant de corriger les retours ".repeat(2).slice(0, 100));
+  await dialog.getByRole("textbox", { name: "Note" }).press("Enter");
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("tab", { name: "Fichier" }).click();
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  const list = page.getByRole("dialog", { name: "Historique" });
+  const scroll = list.locator(".data-check-scroll");
+  await expect(list.getByTestId("snapshot-1")).toBeVisible();
+  // 一覧の箱は横に動かない
+  expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  // 3つの操作は、どれも箱の中に見えている
+  const box = (await scroll.boundingBox())!;
+  for (const name of ["Modifier la note du point 1 de l’historique", "Enregistrer le point 1 de l’historique comme classeur séparé", "Supprimer le point 1 de l’historique"]) {
+    const button = (await list.getByRole("button", { name }).boundingBox())!;
+    expect(button.x).toBeGreaterThanOrEqual(box.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -92,7 +138,7 @@ test("履歴を含めずにコピーを保存すると、過去の時点にし�
   const errors = await openApp(page);
   await typeCell(page, "旧住所");
   await saveBook(page, "名簿");
-  await keepSnapshot(page, "引っ越し前");
+  await keepSnapshot(page, "引っ越し前", 1);
   await typeCell(page, "新住所");
   const before = await page.getByTestId("save-status").getAttribute("data-status");
 

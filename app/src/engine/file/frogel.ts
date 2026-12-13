@@ -32,7 +32,7 @@ import {
 import { TextColumn, TypedColumn, createColumn, storageFor, type Column, type Storage } from "../store/column";
 import { Table } from "../store/table";
 import type { Workbook } from "../workbook";
-import { CONSTANT_TYPES, MAX_SNAPSHOT_NAME, type ConstantType } from "../../shared/protocol";
+import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, type ConstantType } from "../../shared/protocol";
 import { makeConstant, MAX_CONSTANT_MEMO, type BookConstant } from "../store/constant";
 import { ZipError, ZipReader, packBytes, packBytesSync, writeZip, writeZipSync, type PackedBlob, type ZipProgress } from "./zip";
 import { msg } from "../../shared/i18n";
@@ -42,7 +42,7 @@ export const FILE_FORMAT = "frogel";
  * ファイルの形の番号。2：日時の値を秒からミリ秒にした（2026-12-10）。3：列の中身を中身の SHA-256 の名前で置き、
  * 履歴の時点を入れられるようにした（2026-12-13。ディスカッション #107）。正式リリースまでは前の形のファイルは開かない
  */
-export const FILE_VERSION = 3;
+export const FILE_VERSION = 4;
 export const FILE_EXTENSION = ".frogel";
 export const MANIFEST_NAME = "manifest.json";
 
@@ -78,7 +78,8 @@ export type FileConstant = { id: string; name: string; type: ConstantType; forma
  * 履歴の時点（ディスカッション #107）。名前を確定したときのテーブル・列・定数の定義で、列の中身はファイル名（SHA-256）で指す。
  * 時点の一覧は入れない。createdAt は残した日時（ISO 8601）、appVersion は残した Frogel のバージョン
  */
-export type FileSnapshot = { id: string; name: string; createdAt: string; appVersion: string; tables: FileTable[]; constants?: FileConstant[] };
+/** 履歴の時点。number は 1 からの通し番号（消しても使い回さない）。memo は空なら書かない */
+export type FileSnapshot = { number: number; memo?: string; createdAt: string; appVersion: string; tables: FileTable[]; constants?: FileConstant[] };
 
 export type FileManifest = {
   format: typeof FILE_FORMAT;
@@ -89,6 +90,8 @@ export type FileManifest = {
   constants?: FileConstant[];
   /** 履歴の時点（ないときは書かない） */
   snapshots?: FileSnapshot[];
+  /** 次に残す時点の番号。時点をすべて消しても番号を使い回さないために持つ（まだ残したことがなければ書かない） */
+  nextSnapshotNumber?: number;
 };
 
 /** ファイルが読めない理由（そのまま画面に出す） */
@@ -159,6 +162,8 @@ function encodeColumn(table: Table, meta: ColumnMeta, data: Column, out: Part[])
 export type FrogelSource = Pick<Workbook, "tables"> & {
   constants?: readonly BookConstant[];
   snapshots?: readonly FileSnapshot[];
+  /** 次に残す時点の番号 */
+  nextSnapshotNumber?: number;
   blobs?: ReadonlyMap<string, PackedBlob>;
 };
 
@@ -257,7 +262,7 @@ export function snapshotBlobNames(snapshots: readonly Pick<FileSnapshot, "tables
 }
 
 /** 定義と中身を ZIP の項目にする（manifest を先頭に、中身が続く）。時点の中身も入れる */
-function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>) {
+function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>, nextNumber = 1) {
   const blobs = new Map(book.blobs);
   for (const name of snapshotBlobNames(snapshots)) {
     if (blobs.has(name)) continue;
@@ -274,6 +279,8 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
     ...(book.constants.length > 0 && { constants: book.constants }),
     ...(snapshots.length > 0 && { snapshots: [...snapshots] }),
   };
+  const next = Math.max(nextNumber, ...snapshots.map((s) => s.number + 1));
+  if (next > 1) manifest.nextSnapshotNumber = next;
   // manifest を先頭に置く（ZIP を開いたときに最初に見える）
   return [{ name: MANIFEST_NAME, data: encoder.encode(JSON.stringify(manifest, null, 2)) }, ...[...blobs].map(([name, packed]) => ({ name: blobPath(name), packed }))];
 }
@@ -282,7 +289,7 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
 export async function writeFrogel(source: FrogelSource, options: { now?: Date; onProgress?: ZipProgress } = {}): Promise<Blob> {
   const known = source.blobs ?? new Map<string, PackedBlob>();
   const book = await packBook(source, known, options.onProgress);
-  return writeZip(entriesOf(book, source.snapshots ?? [], known), { ...(options.now && { now: options.now }) });
+  return writeZip(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
 }
 
 /**
@@ -295,7 +302,7 @@ export function writeFrogelSync(
 ): Uint8Array<ArrayBuffer> {
   const known = source.blobs ?? new Map<string, PackedBlob>();
   const book = packBookSync(source, known, options.hash, options.deflate);
-  return writeZipSync(entriesOf(book, source.snapshots ?? [], known), { ...(options.now && { now: options.now }) });
+  return writeZipSync(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
 }
 
 /** 履歴の1つの時点だけを、履歴を含まない .frogel にする（「別のブックとして保存」）。中身は圧縮し直さずに入れる */
@@ -450,6 +457,8 @@ function checkManifest(raw: unknown): FileManifest {
   const tables = checkTables(raw.tables);
   const constants = raw.constants === undefined ? [] : checkConstants(raw.constants);
   const snapshots = raw.snapshots === undefined ? [] : checkSnapshots(raw.snapshots);
+  const next = raw.nextSnapshotNumber;
+  if (next !== undefined && (typeof next !== "number" || !Number.isInteger(next) || next < 1)) throw new FileFormatError(msg.frogel.invalid(msg.frogel.snapshots, msg.frogel.field_number));
   return {
     format: FILE_FORMAT,
     version: FILE_VERSION,
@@ -457,29 +466,28 @@ function checkManifest(raw: unknown): FileManifest {
     tables,
     ...(constants.length > 0 && { constants }),
     ...(snapshots.length > 0 && { snapshots }),
+    ...(typeof next === "number" && { nextSnapshotNumber: next }),
   };
 }
 
-/** 履歴の時点。名前と id は重ならない */
+/** 履歴の時点。番号は重ならない */
 function checkSnapshots(raw: unknown): FileSnapshot[] {
   if (!Array.isArray(raw)) throw new FileFormatError(msg.frogel.badSnapshotList);
-  const ids = new Set<string>();
-  const names = new Set<string>();
+  const numbers = new Set<number>();
   return raw.map((s, i): FileSnapshot => {
     const where = msg.frogel.snapshotAt(i + 1);
     if (!isObject(s)) throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_definition));
-    if (typeof s.id !== "string" || !ID_PATTERN.test(s.id) || ids.has(s.id)) throw new FileFormatError(msg.frogel.invalidOrDuplicate(where, msg.frogel.field_id));
-    if (typeof s.name !== "string" || s.name.trim() === "" || s.name.length > MAX_SNAPSHOT_NAME || names.has(s.name)) {
-      throw new FileFormatError(msg.frogel.nameEmptyOrDuplicate(where));
+    if (typeof s.number !== "number" || !Number.isInteger(s.number) || s.number < 1 || numbers.has(s.number)) {
+      throw new FileFormatError(msg.frogel.invalidOrDuplicate(where, msg.frogel.field_number));
     }
+    if (s.memo !== undefined && (typeof s.memo !== "string" || s.memo.length > MAX_SNAPSHOT_MEMO)) throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_memo));
     if (typeof s.createdAt !== "string" || Number.isNaN(Date.parse(s.createdAt))) throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_createdAt));
     if (typeof s.appVersion !== "string") throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_appVersion));
-    ids.add(s.id);
-    names.add(s.name);
+    numbers.add(s.number);
     const constants = s.constants === undefined ? [] : checkConstants(s.constants);
     return {
-      id: s.id,
-      name: s.name,
+      number: s.number,
+      ...(typeof s.memo === "string" && s.memo !== "" && { memo: s.memo }),
       createdAt: s.createdAt,
       appVersion: s.appVersion,
       tables: checkTables(s.tables),
@@ -696,7 +704,7 @@ export async function readFrogelInto(wb: Workbook, file: Blob, onProgress?: ZipP
     wb.nextConstantId = wb.constants.reduce((n, c) => Math.max(n, Number(/^k(\d+)$/.exec(c.meta.id)?.[1] ?? 0) + 1), 1);
     wb.snapshots = snapshots;
     wb.blobs = blobs;
-    wb.nextSnapshotId = snapshots.reduce((n, s) => Math.max(n, Number(/^s(\d+)$/.exec(s.id)?.[1] ?? 0) + 1), 1);
+    wb.nextSnapshotNumber = Math.max(manifest.nextSnapshotNumber ?? 1, ...snapshots.map((s) => s.number + 1));
     wb.history.clear();
   } catch (e) {
     if (e instanceof ZipError) throw new FileFormatError(msg.frogel.broken(e.message));

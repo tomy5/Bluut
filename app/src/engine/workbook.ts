@@ -5,7 +5,7 @@ import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shar
 import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SnapshotInfo, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
 import type { FileSnapshot, PackedBook } from "./file/frogel";
 import { MAX_ZIP_ENTRIES, type PackedBlob } from "./file/zip";
-import { CONSTANT_TYPES, MAX_SNAPSHOT_NAME, nowFor } from "../shared/protocol";
+import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, nowFor } from "../shared/protocol";
 import {
   CHOICE_COLOR_ORDER,
   COLUMN_TYPES,
@@ -177,7 +177,7 @@ const ZIP_ENTRY_OVERHEAD = 30 + 46 + 2 * 70;
 const ZIP_MAX_BYTES = 0xffffffff - 64 * 1024 * 1024;
 
 function snapshotInfo(s: FileSnapshot): SnapshotInfo {
-  return { id: s.id, name: s.name, createdAt: s.createdAt, appVersion: s.appVersion, tables: s.tables.length, rows: s.tables.reduce((n, t) => n + t.rowCount, 0) };
+  return { number: s.number, memo: s.memo ?? "", createdAt: s.createdAt, appVersion: s.appVersion };
 }
 
 function range(start: number, end: number): number[] {
@@ -192,7 +192,8 @@ export class Workbook {
   nextConstantId = 1;
   /** 履歴の時点（古い順。ディスカッション #107） */
   snapshots: FileSnapshot[] = [];
-  nextSnapshotId = 1;
+  /** 次に残す時点の番号。時点を消しても、元に戻しても下げない（番号を使い回さない。ディスカッション #116） */
+  nextSnapshotNumber = 1;
   /**
    * 時点が使う列の中身（名前 → 圧縮した中身）。保存するときに、圧縮し直さずにそのまま入れる。
    * 時点を消しても、元に戻すで使うので捨てない（ブックを開き直すと空になる）
@@ -1601,19 +1602,17 @@ export class Workbook {
     return c;
   }
 
-  // ---- 履歴の時点（ディスカッション #107） ----
+  // ---- 履歴の時点（ディスカッション #107・#116） ----
 
-  /** 時点の名前を確かめて、前後の空白を除いた名前を返す。except は名前を変える時点（自分とは重ならない） */
-  checkSnapshotName(name: string, except: FileSnapshot | null = null): string {
-    const trimmed = name.trim();
-    if (trimmed === "") throw new EditError(msg.workbook.snapshotNameEmpty);
-    if (trimmed.length > MAX_SNAPSHOT_NAME) throw new EditError(msg.workbook.snapshotNameTooLong(MAX_SNAPSHOT_NAME));
-    if (this.snapshots.some((s) => s !== except && s.name === trimmed)) throw new EditError(msg.workbook.snapshotNameTaken(trimmed));
+  /** 時点のメモを確かめて、前後の空白を除いたメモを返す。空でもよい */
+  checkSnapshotMemo(memo: string): string {
+    const trimmed = memo.trim();
+    if (trimmed.length > MAX_SNAPSHOT_MEMO) throw new EditError(msg.workbook.snapshotMemoTooLong(MAX_SNAPSHOT_MEMO));
     return trimmed;
   }
 
-  private snapshot(id: string): FileSnapshot {
-    const s = this.snapshots.find((x) => x.id === id);
+  private snapshot(number: number): FileSnapshot {
+    const s = this.snapshots.find((x) => x.number === number);
     if (!s) throw new EditError(msg.workbook.snapshotNotFound);
     return s;
   }
@@ -1633,16 +1632,15 @@ export class Workbook {
   }
 
   /**
-   * 今の状態を、名前を付けて履歴に残す。book は今の状態を packBook で圧縮したもの（名前を確定した時点の中身で固める）。
+   * 今の状態を、メモを添えて履歴に残し、付けた番号を返す。book は今の状態を packBook で圧縮したもの（残すと決めた時点の中身で固める）。
    * 残したあとのファイルが ZIP の項目の数か大きさの上限を超えるなら、何も変えずに EditError（古い時点は消さない）
    */
-  addSnapshot(name: string, book: PackedBook, appVersion: string, createdAt: string = new Date().toISOString()): string {
-    const trimmed = this.checkSnapshotName(name);
-    let id = `s${this.nextSnapshotId++}`;
-    while (this.snapshots.some((s) => s.id === id)) id = `s${this.nextSnapshotId++}`;
+  addSnapshot(memo: string, book: PackedBook, appVersion: string, createdAt: string = new Date().toISOString()): number {
+    const trimmed = this.checkSnapshotMemo(memo);
+    const number = Math.max(this.nextSnapshotNumber, ...this.snapshots.map((s) => s.number + 1));
     const snapshot: FileSnapshot = {
-      id,
-      name: trimmed,
+      number,
+      ...(trimmed !== "" && { memo: trimmed }),
       createdAt,
       appVersion,
       tables: book.tables,
@@ -1655,24 +1653,30 @@ export class Workbook {
     for (const n of names) bytes += (this.blobs.get(n) ?? book.blobs.get(n))!.body.length + ZIP_ENTRY_OVERHEAD;
     if (bytes > ZIP_MAX_BYTES) throw new EditError(msg.workbook.snapshotTooLarge);
     for (const [n, blob] of book.blobs) if (!this.blobs.has(n)) this.blobs.set(n, blob);
-    const add = () => this.snapshots.push(snapshot);
+    // 番号の順に並べておく。元に戻して足し直しても、同じ場所に戻る
+    const add = () => this.snapshots.splice(this.snapshots.filter((s) => s.number < number).length, 0, snapshot);
     const remove = () => (this.snapshots = this.snapshots.filter((s) => s !== snapshot));
     add();
+    this.nextSnapshotNumber = number + 1;
     this.commitSnapshot({ label: msg.history.addSnapshot, undo: remove, redo: add });
-    return id;
+    return number;
   }
 
-  renameSnapshot(id: string, name: string): void {
-    const snapshot = this.snapshot(id);
-    const next = this.checkSnapshotName(name, snapshot);
-    const before = snapshot.name;
+  setSnapshotMemo(number: number, memo: string): void {
+    const snapshot = this.snapshot(number);
+    const next = this.checkSnapshotMemo(memo);
+    const before = snapshot.memo ?? "";
     if (next === before) return;
-    snapshot.name = next;
-    this.commitSnapshot({ label: msg.history.renameSnapshot, undo: () => (snapshot.name = before), redo: () => (snapshot.name = next) });
+    const set = (value: string) => {
+      if (value === "") delete snapshot.memo;
+      else snapshot.memo = value;
+    };
+    set(next);
+    this.commitSnapshot({ label: msg.history.editSnapshotMemo, undo: () => set(before), redo: () => set(next) });
   }
 
-  deleteSnapshot(id: string): void {
-    const snapshot = this.snapshot(id);
+  deleteSnapshot(number: number): void {
+    const snapshot = this.snapshot(number);
     const at = this.snapshots.indexOf(snapshot);
     const remove = () => (this.snapshots = this.snapshots.filter((s) => s !== snapshot));
     const restore = () => this.snapshots.splice(at, 0, snapshot);
@@ -1681,8 +1685,8 @@ export class Workbook {
   }
 
   /** 時点を取り出すときに使う（中身はそのまま） */
-  snapshotOf(id: string): FileSnapshot {
-    return this.snapshot(id);
+  snapshotOf(number: number): FileSnapshot {
+    return this.snapshot(number);
   }
 
   /** 履歴の操作を記録する。表の値は変えないので、計算し直さない */

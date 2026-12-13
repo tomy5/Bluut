@@ -539,8 +539,8 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
 
   await (await ribbonButton(page, "履歴に残す")).click();
   const dialog = page.getByRole("dialog", { name: "履歴に残す" });
-  await dialog.getByRole("textbox", { name: "名前" }).fill("締め前");
-  await dialog.getByRole("textbox", { name: "名前" }).press("Enter");
+  await dialog.getByRole("textbox", { name: "メモ" }).fill("締め前");
+  await dialog.getByRole("textbox", { name: "メモ" }).press("Enter");
   await expect(dialog).toBeHidden();
   await typeFirstCell(page, "200");
 
@@ -552,7 +552,7 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   expect((await fs(page)).files["履歴.frogel"]).toEqual(before);
   await (await ribbonButton(page, "履歴")).click();
   const list = page.getByRole("dialog", { name: "履歴" });
-  await expect(list.getByRole("row", { name: /締め前/ })).toBeVisible();
+  await expect(list.getByTestId("snapshot-1")).toContainText("締め前");
   await list.getByRole("button", { name: "閉じる" }).click();
 
   // 直してから保存すると、時点も入る。開き直すと一覧に出る
@@ -564,6 +564,6 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   const bytes = Buffer.from((await fs(page)).files["履歴.frogel"]!.bytes);
   const back = new Workbook(defaultContext);
   await readFrogelInto(back, new Blob([bytes]));
-  expect(back.snapshots.map((s) => s.name)).toEqual(["締め前"]);
+  expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "締め前"]]);
   expect(back.table(back.tables[0]!.id).readRows(0, 1)).toEqual([["200"]]);
 });

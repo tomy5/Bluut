@@ -352,11 +352,11 @@ export function createEngine(options: EngineOptions = {}) {
    * 今の状態を、名前を付けて履歴に残す。名前を先に確かめてから、列を書き出して圧縮する（重いので、名前の誤りで待たせない）。
    * 中身は、この頼みを受けた時点のもの（ほかの編集は、この頼みが終わるまで順番を待つ）
    */
-  async function addSnapshot(name: string, appVersion: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
+  async function addSnapshot(memo: string, appVersion: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
-      wb.checkSnapshotName(name);
+      wb.checkSnapshotMemo(memo);
       const book = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs, onProgress);
-      wb.addSnapshot(name, book, appVersion);
+      wb.addSnapshot(memo, book, appVersion);
       return { ok: true, workbook: wb.info() };
     } catch (e) {
       if (!(e instanceof EditError || e instanceof FileFormatError)) throw e;
@@ -364,12 +364,12 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 履歴の1つの時点だけを、履歴を含まない .frogel にする。ファイル名は「ブックの名前 - 時点の名前」 */
-  async function snapshotFile(snapshotId: string): Promise<EngineResult> {
+  /** 履歴の1つの時点だけを、履歴を含まない .frogel にする。ファイル名は「ブックの名前_履歴3」 */
+  async function snapshotFile(snapshotNumber: number): Promise<EngineResult> {
     try {
-      const snapshot = wb.snapshotOf(snapshotId);
+      const snapshot = wb.snapshotOf(snapshotNumber);
       const file = await writeSnapshotFile(snapshot, wb.blobs);
-      return { ok: true, file, fileName: `${safeFileName(`${bookName} - ${snapshot.name}`)}${FILE_EXTENSION}` };
+      return { ok: true, file, fileName: `${safeFileName(msg.snapshotDialog.fileName(bookName, snapshot.number))}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof EditError || e instanceof FileFormatError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };
@@ -393,7 +393,7 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, blobs: wb.blobs }, { onProgress });
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -427,7 +427,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
         return { ok: true, file, fileName, revision: at, renamed };
       }
-      return { ok: true, file: await writeFrogel({ tables, constants: wb.constants, snapshots: wb.snapshots, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
+      return { ok: true, file: await writeFrogel({ tables, constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };
@@ -622,13 +622,13 @@ export function createEngine(options: EngineOptions = {}) {
       case "saveFile":
         return saveFile(onProgress);
       case "addSnapshot":
-        return addSnapshot(request.name, request.appVersion, onProgress);
-      case "renameSnapshot":
-        return tryEdit(() => wb.renameSnapshot(request.snapshotId, request.name));
+        return addSnapshot(request.memo, request.appVersion, onProgress);
+      case "setSnapshotMemo":
+        return tryEdit(() => wb.setSnapshotMemo(request.snapshotNumber, request.memo));
       case "deleteSnapshot":
-        return tryEdit(() => wb.deleteSnapshot(request.snapshotId));
+        return tryEdit(() => wb.deleteSnapshot(request.snapshotNumber));
       case "snapshotFile":
-        return snapshotFile(request.snapshotId);
+        return snapshotFile(request.snapshotNumber);
       case "copyWithoutHistory":
         return copyWithoutHistory(onProgress);
       case "fileContent":

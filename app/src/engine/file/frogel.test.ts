@@ -196,7 +196,7 @@ describe("専用ファイル（.frogel）", () => {
     const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
     const dict = JSON.parse(new TextDecoder().decode(await zip.read(`blobs/${manifest.tables[0].columns[0].files.dict}`))) as string[];
     expect(dict).toEqual(["名古屋", "大阪", "東京"]);
-    expect(manifest).toMatchObject({ format: "frogel", version: 3, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
+    expect(manifest).toMatchObject({ format: "frogel", version: 4, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
     const back = new Workbook(defaultContext);
     await readFrogelInto(back, await writeFrogel(wb));
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
@@ -222,14 +222,14 @@ describe("専用ファイル（.frogel）", () => {
         (e: unknown) => (e instanceof FileFormatError ? e.message : `想定外：${String(e)}`),
       );
     const manifest = (m: unknown) => ({ name: "manifest.json", data: text(JSON.stringify(m)) });
-    const table = (columns: unknown[], rowCount = 1) => ({ format: "frogel", version: 3, byteOrder: "little", tables: [{ id: "t1", name: "表", rowCount, frozenColumns: 0, nextColumnId: 2, columns }] });
+    const table = (columns: unknown[], rowCount = 1) => ({ format: "frogel", version: 4, byteOrder: "little", tables: [{ id: "t1", name: "表", rowCount, frozenColumns: 0, nextColumnId: 2, columns }] });
     const numberColumn = { id: "c1", name: "金額", type: "number", format: {}, options: [], width: 120, encoding: "f64", files: { null: NULL_HASH, bin: BIN_HASH } };
 
     expect(await readFrogelInto(new Workbook(defaultContext), new Blob(["a,b\n1,2\n"])).catch((e: Error) => e.message)).toContain(
       "Frogel のファイルとして読めません",
     );
     expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Frogel のファイルではありません");
-    expect(await open([manifest({ format: "frogel", version: 4 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
+    expect(await open([manifest({ format: "frogel", version: 5 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
     // 前の形（日時が秒）のファイルは開かない（正式リリースまでは互換性を考えない）
     expect(await open([manifest({ format: "frogel", version: 1 })])).not.toBe("開けた");
     expect(await open([manifest(table([{ ...numberColumn, type: "money" }]))])).toBe("テーブル「表」の列「金額」の型が正しくありません");

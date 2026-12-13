@@ -153,11 +153,14 @@ export type ConstantInfo = {
 /** 定数の変更（渡したものだけ変える）。value は入力した文字（"" で空にする） */
 export type ConstantChanges = { name?: string; type?: ConstantType; currency?: CurrencyCode; percent?: boolean; value?: string; memo?: string };
 
-/** 履歴の時点の名前の長さの上限 */
-export const MAX_SNAPSHOT_NAME = 100;
+/** 履歴の時点のメモの長さの上限 */
+export const MAX_SNAPSHOT_MEMO = 100;
 
-/** 履歴の時点（ディスカッション #107）。createdAt は残した日時（ISO 8601）、appVersion は残した Frogel のバージョン */
-export type SnapshotInfo = { id: string; name: string; createdAt: string; appVersion: string; tables: number; rows: number };
+/**
+ * 履歴の時点（ディスカッション #107・#116）。number は 1 からの通し番号で、時点を消しても変えず、使い回さない。
+ * memo は空でもよい。createdAt は残した日時（ISO 8601）、appVersion は残した Frogel のバージョン
+ */
+export type SnapshotInfo = { number: number; memo: string; createdAt: string; appVersion: string };
 
 export type WorkbookInfo = {
   tables: TableInfo[];
@@ -390,12 +393,12 @@ export type EngineRequestBody =
   | { type: "newBook" }
   /** 今のブックを専用ファイル（.frogel）の中身にする */
   | { type: "saveFile" }
-  /** 今の状態を、名前を付けて履歴に残す（ディスカッション #107）。appVersion は残した Frogel のバージョン */
-  | { type: "addSnapshot"; name: string; appVersion: string }
-  | { type: "renameSnapshot"; snapshotId: string; name: string }
-  | { type: "deleteSnapshot"; snapshotId: string }
+  /** 今の状態を、メモを添えて履歴に残す（ディスカッション #107・#116）。appVersion は残した Frogel のバージョン */
+  | { type: "addSnapshot"; memo: string; appVersion: string }
+  | { type: "setSnapshotMemo"; snapshotNumber: number; memo: string }
+  | { type: "deleteSnapshot"; snapshotNumber: number }
   /** 履歴の1つの時点だけを、履歴を含まない .frogel の中身にする（別のブックとして保存） */
-  | { type: "snapshotFile"; snapshotId: string }
+  | { type: "snapshotFile"; snapshotNumber: number }
   /** 今の状態だけを、履歴を含まない .frogel の中身にする（履歴を含めずにコピーを保存） */
   | { type: "copyWithoutHistory" }
   /**
@@ -527,7 +530,7 @@ export type EngineResultMap = {
   newBook: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo };
   saveFile: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
   addSnapshot: EditResult;
-  renameSnapshot: EditResult;
+  setSnapshotMemo: EditResult;
   deleteSnapshot: EditResult;
   snapshotFile: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
   copyWithoutHistory: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };

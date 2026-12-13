@@ -1,9 +1,10 @@
-// 履歴の時点の窓（ディスカッション #107）：「履歴に残す」と「履歴」の一覧
+// 履歴の時点の窓（ディスカッション #107・#116）：「履歴に残す」と「履歴」の一覧。時点は番号・残した日時・メモで見分ける
 
 import { useState } from "react";
 import { Modal } from "./Modal";
 import { msg } from "../shared/i18n";
-import { MAX_SNAPSHOT_NAME, type SnapshotInfo } from "../shared/protocol";
+import { IS_MAC } from "./shortcuts";
+import { MAX_SNAPSHOT_MEMO, type SnapshotInfo } from "../shared/protocol";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -25,19 +26,15 @@ export function byteSize(bytes: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
 
-/** 名前を聞いて、今の中身を履歴に残す。add は、うまくいけば null、断られたら理由を返す */
-export function AddSnapshotDialog({ add, onClose }: { add: (name: string) => Promise<string | null>; onClose: () => void }) {
-  const [name, setName] = useState(() => localDateTime(new Date()));
+/** メモを添えて、今の中身を履歴に残す。メモは空でもよい。add は、うまくいけば null、断られたら理由を返す */
+export function AddSnapshotDialog({ add, onClose }: { add: (memo: string) => Promise<string | null>; onClose: () => void }) {
+  const [memo, setMemo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const submit = async () => {
     if (running) return;
-    if (name.trim() === "") {
-      setError(msg.workbook.snapshotNameEmpty);
-      return;
-    }
     setRunning(true);
-    const reason = await add(name);
+    const reason = await add(memo);
     setRunning(false);
     if (reason === null) onClose();
     else setError(reason);
@@ -66,23 +63,25 @@ export function AddSnapshotDialog({ add, onClose }: { add: (name: string) => Pro
         }}
       >
         <label className="field">
-          <span>{msg.snapshotDialog.nameLabel}</span>
+          <span>{msg.snapshotDialog.memoLabel}</span>
           <input
             data-autofocus
-            data-testid="snapshot-name"
+            data-testid="snapshot-memo"
             aria-invalid={error !== null}
-            aria-describedby={error ? "snapshot-name-error" : undefined}
-            maxLength={MAX_SNAPSHOT_NAME}
-            value={name}
-            onFocus={(e) => e.currentTarget.select()}
+            aria-describedby={error ? "snapshot-memo-error" : "snapshot-memo-hint"}
+            maxLength={MAX_SNAPSHOT_MEMO}
+            value={memo}
             onChange={(e) => {
-              setName(e.target.value);
+              setMemo(e.target.value);
               setError(null);
             }}
           />
         </label>
+        <p id="snapshot-memo-hint" className="snapshot-hint">
+          {msg.snapshotDialog.memoHint}
+        </p>
         {error && (
-          <p id="snapshot-name-error" className="field-error" role="alert">
+          <p id="snapshot-memo-error" className="field-error" role="alert">
             {error}
           </p>
         )}
@@ -92,14 +91,17 @@ export function AddSnapshotDialog({ add, onClose }: { add: (name: string) => Pro
 }
 
 export type SnapshotOps = {
-  /** 名前を変える。うまくいけば null、断られたら理由 */
-  rename: (id: string, name: string) => Promise<string | null>;
+  /** メモを変える。うまくいけば null、断られたら理由 */
+  setMemo: (number: number, memo: string) => Promise<string | null>;
   /** 別のブックとして保存する */
-  saveAs: (id: string) => void;
-  remove: (id: string) => void;
+  saveAs: (number: number) => void;
+  remove: (number: number) => void;
 };
 
-/** 残した時点の一覧。1行ごとに、名前の変更・別のブックとして保存・削除ができる */
+/** 消したあとの知らせ（元に戻すキーを添える） */
+export const snapshotRemoved = (number: number): string => msg.snapshotDialog.removed(number, IS_MAC ? "⌘Z" : "Ctrl+Z");
+
+/** 残した時点の一覧。新しい順に並べ、1行ごとに、メモの変更・別のブックとして保存・削除ができる */
 export function SnapshotsDialog({
   snapshots,
   bytes,
@@ -112,14 +114,15 @@ export function SnapshotsDialog({
   ops: SnapshotOps;
   onClose: () => void;
 }) {
-  const [editing, setEditing] = useState<{ id: string; name: string; error: string | null } | null>(null);
-  const finishRename = async () => {
+  const [editing, setEditing] = useState<{ number: number; memo: string; error: string | null } | null>(null);
+  const finishEdit = async () => {
     if (!editing) return;
-    const reason = await ops.rename(editing.id, editing.name);
+    const reason = await ops.setMemo(editing.number, editing.memo);
     if (reason === null) setEditing(null);
     else setEditing({ ...editing, error: reason });
   };
   const t = msg.snapshotDialog;
+  const newestFirst = [...snapshots].sort((a, b) => b.number - a.number);
   return (
     <Modal
       title={t.listTitle}
@@ -140,31 +143,37 @@ export function SnapshotsDialog({
             <table className="data-check-table snapshot-table" data-testid="snapshot-list">
               <thead>
                 <tr>
-                  <th scope="col">{t.nameColumn}</th>
+                  <th scope="col">{t.numberColumn}</th>
                   <th scope="col">{t.dateColumn}</th>
-                  <th scope="col">{t.sizeColumn}</th>
-                  <th scope="col">{t.versionColumn}</th>
+                  <th scope="col">{t.memoColumn}</th>
                   <th scope="col" aria-hidden="true" />
                 </tr>
               </thead>
               <tbody>
-                {snapshots.map((s) => (
-                  <tr key={s.id}>
-                    <th scope="row">
-                      {editing?.id === s.id ? (
+                {newestFirst.map((s) => (
+                  <tr key={s.number} data-testid={`snapshot-${s.number}`}>
+                    <th scope="row" className="snapshot-number">
+                      {s.number}
+                    </th>
+                    <td className="snapshot-date">
+                      <span>{localDateTime(new Date(s.createdAt))}</span>
+                      <span className="snapshot-version">{t.appVersion(s.appVersion)}</span>
+                    </td>
+                    <td className="snapshot-memo">
+                      {editing?.number === s.number ? (
                         <form
                           onSubmit={(e) => {
                             e.preventDefault();
-                            void finishRename();
+                            void finishEdit();
                           }}
                         >
                           <input
                             autoFocus
-                            aria-label={t.rename}
+                            aria-label={t.editMemoOf(s.number)}
                             aria-invalid={editing.error !== null}
-                            maxLength={MAX_SNAPSHOT_NAME}
-                            value={editing.name}
-                            onChange={(e) => setEditing({ ...editing, name: e.target.value, error: null })}
+                            maxLength={MAX_SNAPSHOT_MEMO}
+                            value={editing.memo}
+                            onChange={(e) => setEditing({ ...editing, memo: e.target.value, error: null })}
                             onKeyDown={(e) => {
                               if (e.key === "Escape") {
                                 e.stopPropagation();
@@ -173,7 +182,7 @@ export function SnapshotsDialog({
                             }}
                           />
                           <button type="submit" className="btn">
-                            {t.renameDone}
+                            {t.editMemoDone}
                           </button>
                           {editing.error && (
                             <span className="field-error" role="alert">
@@ -182,22 +191,21 @@ export function SnapshotsDialog({
                           )}
                         </form>
                       ) : (
-                        s.name
+                        <div className="snapshot-memo-text">{s.memo}</div>
                       )}
-                    </th>
-                    <td>{localDateTime(new Date(s.createdAt))}</td>
-                    <td>{t.counts(s.tables, s.rows)}</td>
-                    <td>{s.appVersion}</td>
+                    </td>
                     <td className="snapshot-actions">
-                      <button type="button" className="btn" onClick={() => setEditing({ id: s.id, name: s.name, error: null })}>
-                        {t.rename}
-                      </button>
-                      <button type="button" className="btn" onClick={() => ops.saveAs(s.id)}>
-                        {t.saveAs}
-                      </button>
-                      <button type="button" className="btn danger-outline" onClick={() => ops.remove(s.id)}>
-                        {t.remove}
-                      </button>
+                      <div className="snapshot-buttons">
+                        <button type="button" className="btn" aria-label={t.editMemoOf(s.number)} onClick={() => setEditing({ number: s.number, memo: s.memo, error: null })}>
+                          {t.editMemo}
+                        </button>
+                        <button type="button" className="btn" aria-label={t.saveAsOf(s.number)} onClick={() => ops.saveAs(s.number)}>
+                          {t.saveAs}
+                        </button>
+                        <button type="button" className="btn danger-outline" aria-label={t.removeOf(s.number)} onClick={() => ops.remove(s.number)}>
+                          {t.remove}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

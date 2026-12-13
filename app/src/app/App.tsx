@@ -28,7 +28,7 @@ import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type H
 import { SortDialog } from "./SortDialog";
 import { DuplicateDialog } from "./DuplicateDialog";
 import { DataCheckDialog } from "./DataCheckDialog";
-import { AddSnapshotDialog, SnapshotsDialog } from "./SnapshotDialogs";
+import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
 import { applyLocaleToPage, saveLocale } from "./localeChoice";
 import { FindBar, type FindBarHandle } from "./FindBar";
@@ -1429,13 +1429,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
       {snapshotDialog === "add" && engine && (
         <AddSnapshotDialog
-          add={async (name) => {
+          add={async (memo) => {
             if (grid.current && !(await grid.current.commitEdit())) return msg.app.invalidEditSave;
             try {
-              const r = await engine.request({ type: "addSnapshot", name, appVersion: __APP_BUILD__.version });
+              const r = await engine.request({ type: "addSnapshot", memo, appVersion: __APP_BUILD__.version });
               if (!r.ok) return r.message;
               apply(r.workbook);
-              setNotice(msg.snapshotDialog.added(name.trim()));
+              const added = r.workbook.snapshots.reduce((n, s) => Math.max(n, s.number), 0);
+              setNotice(msg.snapshotDialog.added(added));
               return null;
             } catch (e) {
               return message(e);
@@ -1449,9 +1450,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           snapshots={workbook.snapshots}
           bytes={workbook.snapshotBytes}
           ops={{
-            rename: async (id, name) => {
+            setMemo: async (number, memo) => {
               try {
-                const r = await engine.request({ type: "renameSnapshot", snapshotId: id, name });
+                const r = await engine.request({ type: "setSnapshotMemo", snapshotNumber: number, memo });
                 if (!r.ok) return r.message;
                 apply(r.workbook);
                 return null;
@@ -1459,9 +1460,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 return message(e);
               }
             },
-            saveAs: (id) => void files.saveSnapshotAs(id, workbook.snapshots.find((s) => s.id === id)?.name ?? ""),
-            remove: (id) =>
-              void engine.request({ type: "deleteSnapshot", snapshotId: id }).then((r) => (r.ok ? apply(r.workbook) : setError(r.message)), fail),
+            saveAs: (number) => void files.saveSnapshotAs(number),
+            remove: (number) =>
+              void engine.request({ type: "deleteSnapshot", snapshotNumber: number }).then((r) => {
+                if (!r.ok) return setError(r.message);
+                apply(r.workbook);
+                setNotice(snapshotRemoved(number));
+              }, fail),
           }}
           onClose={() => setSnapshotDialog(null)}
         />

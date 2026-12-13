@@ -1,4 +1,4 @@
-// 履歴の時点（ディスカッション #107）：.frogel の形の番号 3 に、名前を付けた時点を残す
+// 履歴の時点（ディスカッション #107・#116）：.frogel（ファイル形式のバージョン 4）に、番号とメモの付いた時点を残す
 import { describe, expect, it } from "vitest";
 import { msg } from "../../shared/i18n";
 import { defaultContext } from "../types/values";
@@ -29,14 +29,17 @@ function book(values: string[]): { wb: Workbook; tableId: string; columnId: stri
   return { wb, tableId, columnId };
 }
 
-/** 今の状態を、名前を付けて履歴に残す（handler の addSnapshot と同じ道） */
-async function keep(wb: Workbook, name: string): Promise<string> {
+/** 今の状態を、メモを添えて履歴に残し、付いた番号を返す（handler の addSnapshot と同じ道） */
+async function keep(wb: Workbook, memo = ""): Promise<number> {
   const packed = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs);
-  return wb.addSnapshot(name, packed, "0.5.0", AT);
+  return wb.addSnapshot(memo, packed, "0.5.0", AT);
 }
 
 /** 保存するときと同じものを書く */
-const save = (wb: Workbook) => writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, blobs: wb.blobs });
+const save = (wb: Workbook) =>
+  writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs });
+
+const manifestOf = async (file: Blob) => JSON.parse(new TextDecoder().decode(await (await ZipReader.open(file)).read("manifest.json")));
 
 async function reopen(file: Blob): Promise<Workbook> {
   const back = new Workbook(defaultContext);
@@ -60,7 +63,7 @@ async function allText(file: Blob): Promise<string> {
 
 const blobNames = async (file: Blob) => (await ZipReader.open(file)).names().filter((n) => n.startsWith("blobs/"));
 
-describe("履歴の時点（.frogel の形の番号 3）", () => {
+describe("履歴の時点（ファイル形式のバージョン 4）", () => {
   it("1. 履歴のないブックを保存して開き直すと、値・型・数式・定数・見た目の設定が同じ", async () => {
     const { wb, tableId, columnId } = book(["100", "200"]);
     const [formula] = wb.addColumns(tableId, 1, 1);
@@ -78,15 +81,19 @@ describe("履歴の時点（.frogel の形の番号 3）", () => {
     expect(back.table(tableId).rowStripes).toBe(true);
     expect(back.constants.map((c) => c.meta.name)).toEqual(wb.constants.map((c) => c.meta.name));
     expect(back.snapshots).toEqual([]);
-    const manifest = JSON.parse(new TextDecoder().decode(await (await ZipReader.open(file)).read("manifest.json")));
-    expect(manifest.version).toBe(3);
+    const manifest = await manifestOf(file);
+    expect(manifest.version).toBe(4);
     expect("snapshots" in manifest).toBe(false);
+    expect("nextSnapshotNumber" in manifest).toBe(false);
   });
 
-  it("2. 形の番号 2 のファイルは、前のバージョンで保存したファイルとして断る", async () => {
-    const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 2, byteOrder: "little", tables: [] })) }]);
-    await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
-    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 4 })) }]);
+  it("2. ファイル形式のバージョン 2・3 のファイルは、前のバージョンで保存したファイルとして断る。0.5.x の名前の付いた時点も読まない", async () => {
+    for (const version of [2, 3]) {
+      const old = { format: "frogel", version, byteOrder: "little", tables: [], snapshots: [{ id: "s1", name: "締め前", createdAt: AT, appVersion: "0.5.1", tables: [] }] };
+      const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
+      await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
+    }
+    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 5 })) }]);
     await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Frogel で保存されたファイルです");
   });
 
@@ -94,12 +101,12 @@ describe("履歴の時点（.frogel の形の番号 3）", () => {
     const { wb, tableId, columnId } = book(["100"]);
     const first = await keep(wb, "締め前");
     wb.setCell(tableId, 0, columnId, "200", false);
-    await keep(wb, "締め後");
+    await keep(wb);
     wb.setCell(tableId, 0, columnId, "300", false);
     const back = await reopen(await save(wb));
-    expect(back.info().snapshots.map(({ name, createdAt, appVersion, tables, rows }) => ({ name, createdAt, appVersion, tables, rows }))).toEqual([
-      { name: "締め前", createdAt: AT, appVersion: "0.5.0", tables: 1, rows: 1 },
-      { name: "締め後", createdAt: AT, appVersion: "0.5.0", tables: 1, rows: 1 },
+    expect(back.info().snapshots).toEqual([
+      { number: 1, memo: "締め前", createdAt: AT, appVersion: "0.5.0" },
+      { number: 2, memo: "", createdAt: AT, appVersion: "0.5.0" },
     ]);
     expect(rowsOf(back, tableId)).toEqual([["300"]]);
     const taken = await reopen(await writeSnapshotFile(back.snapshotOf(first), back.blobs));
@@ -114,8 +121,8 @@ describe("履歴の時点（.frogel の形の番号 3）", () => {
     const { wb, tableId } = book(["東京", "大阪"]);
     wb.pasteCells(tableId, 0, 1, [["1"], ["2"]]);
     const plain = await blobNames(await save(wb));
-    await keep(wb, "時点1");
-    await keep(wb, "時点2");
+    await keep(wb);
+    await keep(wb);
     expect(await blobNames(await save(wb))).toEqual(plain);
     // 1列だけ変えると、増えるのはその列の中身だけ
     wb.setCell(tableId, 0, wb.table(tableId).columns[1]!.meta.id, "9", false);
@@ -126,18 +133,20 @@ describe("履歴の時点（.frogel の形の番号 3）", () => {
 
   it("5. 途中の時点を消して保存すると、消した時点にしかない中身だけがなくなる", async () => {
     const { wb, tableId, columnId } = book(["残す値"]);
-    const first = await keep(wb, "一つ目");
+    const first = await keep(wb);
     wb.setCell(tableId, 0, columnId, "消す値", false);
-    const second = await keep(wb, "二つ目");
+    const second = await keep(wb, "消すメモ");
     wb.setCell(tableId, 0, columnId, "今の値", false);
-    const third = await keep(wb, "三つ目");
+    const third = await keep(wb);
     wb.deleteSnapshot(second);
     const file = await save(wb);
     const all = await allText(file);
     expect(all).not.toContain("消す値");
+    expect(all).not.toContain("消すメモ");
     expect(all).toContain("残す値");
     const back = await reopen(file);
-    expect(back.snapshots.map((s) => s.id)).toEqual([first, third]);
+    expect([first, second, third]).toEqual([1, 2, 3]);
+    expect(back.snapshots.map((s) => s.number)).toEqual([1, 3]);
     expect(rowsOf(await reopen(await writeSnapshotFile(back.snapshotOf(first), back.blobs)), tableId)).toEqual([["残す値"]]);
     expect(rowsOf(back, tableId)).toEqual([["今の値"]]);
   });
@@ -181,50 +190,96 @@ describe("履歴の時点（.frogel の形の番号 3）", () => {
 
   it("8. マクロが待たずに書き戻しても（writeFrogelSync）、時点が残る", async () => {
     const { wb, tableId, columnId } = book(["100"]);
-    const id = await keep(wb, "マクロの前");
+    const number = await keep(wb, "マクロの前");
     wb.setCell(tableId, 0, columnId, "200", false);
     const bytes = writeFrogelSync(wb, { hash: contentNames() });
     const back = await reopen(new Blob([bytes]));
-    expect(back.snapshots.map((s) => s.name)).toEqual(["マクロの前"]);
+    expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "マクロの前"]]);
     expect(rowsOf(back, tableId)).toEqual([["200"]]);
-    expect(rowsOf(await reopen(await writeSnapshotFile(back.snapshotOf(id), back.blobs)), tableId)).toEqual([["100"]]);
+    expect(rowsOf(await reopen(await writeSnapshotFile(back.snapshotOf(number), back.blobs)), tableId)).toEqual([["100"]]);
   });
 
-  it("9. 履歴に残す・名前の変更・削除は、⌘Z で戻せて、保存していない変更になる", async () => {
+  it("9. 履歴に残す・メモの変更・削除は、⌘Z で戻せて、保存していない変更になる", async () => {
     const { wb } = book(["1"]);
     wb.markSaved();
-    const id = await keep(wb, "時点");
+    const number = await keep(wb, "時点");
     expect(wb.contentChanged()).toBe(true);
     expect(wb.undo()).toBe(msg.history.addSnapshot);
     expect(wb.snapshots).toEqual([]);
     expect(wb.contentChanged()).toBe(false);
     wb.redo();
-    expect(wb.snapshots.map((s) => s.name)).toEqual(["時点"]);
+    expect(wb.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "時点"]]);
 
-    wb.renameSnapshot(id, "  新しい名前  ");
-    expect(wb.snapshotOf(id).name).toBe("新しい名前");
-    expect(wb.undo()).toBe(msg.history.renameSnapshot);
-    expect(wb.snapshotOf(id).name).toBe("時点");
+    wb.setSnapshotMemo(number, "  新しいメモ  ");
+    expect(wb.snapshotOf(number).memo).toBe("新しいメモ");
+    expect(wb.undo()).toBe(msg.history.editSnapshotMemo);
+    expect(wb.snapshotOf(number).memo).toBe("時点");
     wb.redo();
 
-    wb.deleteSnapshot(id);
+    wb.deleteSnapshot(number);
     expect(wb.snapshots).toEqual([]);
     expect(wb.undo()).toBe(msg.history.deleteSnapshot);
-    expect(wb.snapshotOf(id).name).toBe("新しい名前");
+    expect([wb.snapshotOf(number).number, wb.snapshotOf(number).memo]).toEqual([1, "新しいメモ"]);
     // 消してから元に戻した時点も、保存すれば中身ごと残る
     const back = await reopen(await save(wb));
-    expect(back.snapshots.map((s) => s.name)).toEqual(["新しい名前"]);
+    expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "新しいメモ"]]);
   });
 
-  it("名前は空・長すぎる・重なるときに断り、何も変えない", async () => {
+  it("メモは空でも残せて、同じメモも残せる。空にするとファイルに書かない。長すぎると断り、何も変えない", async () => {
     const { wb } = book(["1"]);
     await keep(wb, "時点");
+    expect(await keep(wb, "   ")).toBe(2);
+    expect(await keep(wb, " 時点 ")).toBe(3);
+    expect(wb.info().snapshots.map((s) => s.memo)).toEqual(["時点", "", "時点"]);
+    wb.setSnapshotMemo(1, "");
+    expect("memo" in wb.snapshotOf(1)).toBe(false);
+    expect((await manifestOf(await save(wb))).snapshots.map((s: { memo?: string }) => s.memo ?? null)).toEqual([null, null, "時点"]);
     const undoLabel = wb.history.undoLabel;
-    await expect(keep(wb, "   ")).rejects.toThrow(msg.workbook.snapshotNameEmpty);
-    await expect(keep(wb, "あ".repeat(101))).rejects.toThrow(msg.workbook.snapshotNameTooLong(100));
-    await expect(keep(wb, " 時点 ")).rejects.toThrow(msg.workbook.snapshotNameTaken("時点"));
-    expect(wb.snapshots.map((s) => s.name)).toEqual(["時点"]);
+    await expect(keep(wb, "あ".repeat(101))).rejects.toThrow(msg.workbook.snapshotMemoTooLong(100));
+    expect(() => wb.setSnapshotMemo(3, "あ".repeat(101))).toThrow(msg.workbook.snapshotMemoTooLong(100));
+    expect(wb.snapshots.map((s) => s.number)).toEqual([1, 2, 3]);
+    expect(wb.snapshotOf(3).memo).toBe("時点");
     expect(wb.history.undoLabel).toBe(undoLabel);
+  });
+
+  it("番号は使い回さない：最後の時点やすべての時点を消しても、保存して開き直しても、元に戻しても続きから振る", async () => {
+    const { wb } = book(["1"]);
+    expect([await keep(wb), await keep(wb), await keep(wb)]).toEqual([1, 2, 3]);
+    wb.deleteSnapshot(3);
+    let back = await reopen(await save(wb));
+    expect(back.snapshots.map((s) => s.number)).toEqual([1, 2]);
+    expect(await keep(back)).toBe(4);
+    back.deleteSnapshot(1);
+    back.deleteSnapshot(2);
+    back.deleteSnapshot(4);
+    const empty = await save(back);
+    expect((await manifestOf(empty)).nextSnapshotNumber).toBe(5);
+    back = await reopen(empty);
+    expect(back.snapshots).toEqual([]);
+    expect(await keep(back, "次")).toBe(5);
+    // 残したのを元に戻して、やり直すと同じ番号で戻る。元に戻したまま次を残しても、番号は下げない
+    back.undo();
+    expect(back.snapshots).toEqual([]);
+    back.redo();
+    expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[5, "次"]]);
+    back.undo();
+    expect(await keep(back)).toBe(6);
+  });
+
+  it("番号が重なる・1より小さい時点のファイルは、理由を返して開かない", async () => {
+    const { wb } = book(["1"]);
+    await keep(wb);
+    await keep(wb);
+    const zip = await ZipReader.open(await save(wb));
+    const rewrite = async (change: (manifest: { snapshots: { number: unknown }[] }) => void) => {
+      const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
+      change(manifest);
+      const entries: { name: string; data: Uint8Array }[] = [{ name: "manifest.json", data: text(JSON.stringify(manifest)) }];
+      for (const name of zip.names()) if (name !== "manifest.json") entries.push({ name, data: await zip.read(name) });
+      return writeZip(entries);
+    };
+    await expect(reopen(await rewrite((m) => (m.snapshots[1]!.number = 1)))).rejects.toThrow(FileFormatError);
+    await expect(reopen(await rewrite((m) => (m.snapshots[0]!.number = 0)))).rejects.toThrow(FileFormatError);
   });
 
   it("時点の中身が足りないファイルは、理由を返して開かず、今のブックはそのまま", async () => {
