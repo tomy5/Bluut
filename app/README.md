@@ -1,12 +1,22 @@
 # app（開発用）
 
-Frogel のコード・テスト・設定。方針と開発の約束は一番上の [CLAUDE.md](../CLAUDE.md)、設計は [docs/DESIGN.md](../docs/DESIGN.md) を入口に、`docs/design/` に章ごと（どう作ってあるか・なぜそうしたか・性能の数字。使い方は、一番上の [docs/](../docs/index.html)）。
+[開発ガイドライン](../CLAUDE.md)には作業の進め方、[設計書](../docs/DESIGN.md)には仕組みと判断の理由、[ハンドブック](../docs/index.html)には使い方をまとめている。
+
+## 準備と起動
+
+[GitHub Actions](../.github/workflows/ci.yml) と同じ環境で試す場合は Node.js 26 を使う。
+
+1. リポジトリの一番上から `cd app` で移動する。
+2. 新しい作業ディレクトリでは `npm ci` でロックファイルどおりに依存ライブラリを入れる。
+3. `npm run dev` を実行し、表示された URL を開く。
+
+## コマンド
 
 コマンドはこのフォルダの中で打つ。
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm install` | 必要なライブラリを入れる |
+| `npm ci` | ロックファイルの内容で依存ライブラリを入れ直す。既存の `node_modules/` は置き換わる |
 | `npm run dev` | 開発サーバーを起動 |
 | `npm run typecheck` | 型チェック（画面側・Worker側・設定ファイル） |
 | `npm test` | 型チェックと単体テスト |
@@ -28,7 +38,15 @@ Frogel のコード・テスト・設定。方針と開発の約束は一番上�
 | `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/frogel.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.frogel>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.frogel>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.frogel>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Frogel：マクロをデバッグ」で F5）。Node 25 以上が要る |
 | `npm run vscode:package` | Frogel の VS Code 拡張を作る（`src/vscode/` と `dist-cli/frogel.js` を `dist-vscode/` に並べ、`release/frogel-macro-<バージョン>.vsix` にする）。入れ方は `code --install-extension release/frogel-macro-<バージョン>.vsix`。入れると、マクロの .ts を開いて F5 で動かせる |
 
-初回は `npx playwright install chromium` で E2E 用のブラウザを入れる。
+### 変更に合わせた確認
+
+- 文書のリンクと見出しを確かめるには `npx vitest run tests/unit/docs-links.test.ts` を使う。外部 URL の到達確認は含まない。
+- 紹介ページの日英の対応は `npx vitest run tests/unit/about-parity.test.ts` で確認する。
+- E2E の初回は `npx playwright install chromium` でブラウザを入れる。ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/pwa.spec.ts` を使う。
+
+テストの範囲と全件を実行する条件は[開発ガイドライン](../CLAUDE.md#テストの範囲)に従う。
+
+### 計測用のデータ
 
 計測に使う100万行の CSV は `../samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
 
@@ -36,7 +54,7 @@ Frogel のコード・テスト・設定。方針と開発の約束は一番上�
 
 | 場所 | 内容 |
 | --- | --- |
-| `docs/` | 設計書。[DESIGN.md](../docs/DESIGN.md) が入口で、本文は `design/` に章ごとに置く |
+| `../docs/` | [設計書](../docs/DESIGN.md)と各章、ハンドブック、紹介ページ |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
 | `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`video/` 紹介動画の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |

@@ -25,8 +25,8 @@
 
 | 場所 | 中身 |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md) | 開発の決まりと進め方。Claude Code もこれを読んで作業する |
-| [AGENTS.md](AGENTS.md) | Codex など、ほかの AI の道具に CLAUDE.md を読むよう案内する |
+| [CLAUDE.md](CLAUDE.md) | 開発の決まりと、[Codex による開発と Claude Code によるレビュー](CLAUDE.md#役割分担とレビュー)の進め方 |
+| [AGENTS.md](AGENTS.md) | AI が共通の開発ガイドラインを読むための入口 |
 | [app/](app/README.md) | アプリのコード・テスト・設定 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | `Frogel.code-workspace` | VS Code でこのフォルダを開くためのファイル |
@@ -47,13 +47,13 @@ HTML の文書は、GitHub の上ではコードとして表示される。手�
 
 ## コマンド
 
-コマンドは `app/` の中で打つ。初めに `cd app` で移り、`npm install` を一度だけ打って、必要なライブラリを入れる。そのあと `npm run dev` で、開発サーバーが起動する。
+[開発環境の準備](app/README.md#準備と起動)を済ませ、`app/` で `npm run dev` を実行すると、開発サーバーが起動する。
 
 よく使うコマンドは次のとおり。
 
 | すること | コマンド |
 | --- | --- |
-| 準備と起動 | `npm install`・`npm run dev` |
+| 準備と起動 | `npm ci`・`npm run dev` |
 | 確かめる | `npm run typecheck`・`npm test`・`npm run test:watch`・`npm run test:e2e` |
 | 性能を測る | `npm run bench`・`npm run bench:browser` |
 | ビルドする | `npm run build`・`npm run preview` |

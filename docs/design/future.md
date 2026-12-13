@@ -2,7 +2,7 @@
 
 [設計書の目次へ](../DESIGN.md)
 
-作ると決めていて、まだ作っていない機能の作りの考え。今の作りが、これらの妨げにならないようにする。機能ごとの議論と順番は [GitHub Discussions](https://github.com/tomy5/frogel/discussions) にある。
+採用を決めた機能について、今の設計で考慮しておく条件をまとめる。実装の順番と各議論へのリンクは[機能の索引](https://github.com/tomy5/frogel/discussions/100)にある。
 
 ## 帳票とグラフ
 
@@ -39,7 +39,7 @@ export function TAX(amount: number): number {
 
 ## アプリからマクロを動かす
 
-開いているブックに対して、アプリの中からマクロを動かす。ターミナルから動かすマクロと同じ API と型定義を使う。API は src/macro/api.ts にある。
+現在は [VS Code 拡張やターミナルから手元のファイルを更新する](macro.md)。アプリ内から開いているブックを操作する場合も、[同じ API](../../app/src/macro/api.ts) と型定義を使う。
 
 ### 動かす環境
 
