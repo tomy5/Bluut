@@ -598,7 +598,7 @@ section.tint {
   margin-top: 32px;
 }
 
-.downloads a {
+.download {
   display: inline-flex;
   flex-direction: column;
   padding: 12px 20px;
@@ -606,18 +606,25 @@ section.tint {
   border-radius: 12px;
   background: #ffffff;
   color: var(--ink);
-  text-decoration: none;
-  font-weight: 700;
 }
 
-.downloads a span {
+.download span {
   color: var(--muted);
   font-size: 13px;
-  font-weight: 400;
 }
 
-.downloads a:hover {
-  border-color: var(--purple);
+/* 「アプリで開く」と「ダウンロード」 */
+.download p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.download a {
+  color: var(--purple);
+  font-weight: 700;
 }
 
 /* ---- 最後の呼びかけ ---- */
@@ -755,8 +762,12 @@ section.tint {
     margin-top: 16px;
   }
 
-  .downloads a {
+  .download {
     padding: 12px 14px;
+  }
+
+  .download p {
+    flex-direction: column;
   }
 
   .cta {

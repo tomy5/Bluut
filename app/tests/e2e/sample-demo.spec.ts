@@ -31,6 +31,21 @@ test("?sample= に一覧の名前があれば、アプリと同じ場所のサ�
   expect(new URL(page.url()).search).toBe("?debug");
 });
 
+test(".frogel のサンプルも開ける。表がいくつあっても、そのまま開く", async ({ page }) => {
+  await withoutFilePickers(page);
+  const requested: string[] = [];
+  // ビルドの中の本物の 15_数式.frogel をそのまま使う
+  page.on("request", (r) => {
+    if (r.url().includes("/samples/")) requested.push(decodeURIComponent(new URL(r.url()).pathname));
+  });
+  await page.goto("/?debug&sample=formulas");
+  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+  await expect(page.getByTestId("notice")).toHaveText("「15_数式.frogel」を開きました");
+  await expect(page.getByRole("navigation", { name: "テーブル" }).getByRole("button")).toHaveCount(4);
+  expect(requested).toEqual(["/samples/15_数式.frogel"]);
+  expect(new URL(page.url()).search).toBe("?debug");
+});
+
 test("一覧にない名前なら何も取ってこず、空のブックで始める。?sample= はアドレスから消す", async ({ page }) => {
   const requested = await openWithSample(page, "sample=../../secret.csv");
   await waitForGridDrawn(page);

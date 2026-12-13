@@ -5,6 +5,9 @@
 
 /** ?sample= に書ける名前 → 公開の場所の samples/ からの場所（vite.config.ts の INTRO_SAMPLES で写したもの） */
 export const SAMPLES: Readonly<Record<string, string>> = {
+  sales: "01_売上_基本.csv",
+  "long-text": "14_長い文章.csv",
+  formulas: "15_数式.frogel",
   "sales-100k": "large/売上_10万行.csv",
 };
 
