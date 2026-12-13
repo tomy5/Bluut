@@ -101,6 +101,18 @@ function dosDateTime(date: Date): { time: number; day: number } {
   };
 }
 
+/**
+ * 1つの ZIP に入れられる項目の数の上限。ZIP64 を扱わないので、目次の件数は 16 ビットに収める。
+ * 0xffff（65,535）は ZIP64 の目印と重なり、読むとき（ZipReader.open）に ZIP64 として断るので、書くときもそこで止める。
+ * 書けたのに開けないファイルを作らないため（Issue #108）
+ */
+export const MAX_ZIP_ENTRIES = 0xfffe;
+
+/** 項目の数が上限を超えていたら、圧縮を始める前に断る（元のファイルに書き始める前に止めるため） */
+function checkEntryCount(count: number): void {
+  if (count > MAX_ZIP_ENTRIES) throw new ZipError(msg.io.zipTooManyEntries);
+}
+
 /** 進み具合（処理した元の大きさと、全体の大きさ。バイト） */
 export type ZipProgress = (done: number, total: number) => void;
 
@@ -160,7 +172,7 @@ function assembleZip(entries: readonly PackedEntry[], now: Date): Uint8Array[] {
     offset += 30 + name.length + bodyLength;
   }
 
-  if (entries.length > 0xffff) throw new ZipError(msg.io.zipTooManyEntries);
+  checkEntryCount(entries.length);
   const centralSize = central.reduce((n, h) => n + h.length, 0);
   if (offset + centralSize > MAX_UINT32) {
     throw new ZipError(msg.io.zipTooLarge);
@@ -181,6 +193,7 @@ export async function writeZip(
   entries: readonly ZipEntryInput[],
   options: { now?: Date; onProgress?: ZipProgress } = {},
 ): Promise<Blob> {
+  checkEntryCount(entries.length);
   // 少しずつ作る項目は大きさが先に分からないので、進み具合には数えない
   const total = entries.reduce((n, e) => n + ("data" in e ? e.data.length : 0), 0);
   let done = 0;
@@ -210,6 +223,7 @@ export function writeZipSync(
   entries: readonly { name: string; data: Uint8Array }[],
   options: { now?: Date; deflate?: (data: Uint8Array) => Uint8Array } = {},
 ): Uint8Array<ArrayBuffer> {
+  checkEntryCount(entries.length);
   const encoder = new TextEncoder();
   const deflate = options.deflate;
   const packed = entries.map((entry) =>

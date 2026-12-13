@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ZipError, ZipReader, crc32, writeZip, writeZipSync } from "./zip";
+import { MAX_ZIP_ENTRIES, ZipError, ZipReader, crc32, writeZip, writeZipSync } from "./zip";
 
 const text = (s: string) => new TextEncoder().encode(s);
 
@@ -77,6 +77,54 @@ describe("writeZip / ZipReader", () => {
     zip[40] = zip[40]! ^ 0xff;
     const reader = await ZipReader.open(new Blob([zip]));
     await expect(reader.read("a")).rejects.toThrow("項目が壊れています：a");
+  });
+});
+
+describe("項目の数の上限（Issue #108）", () => {
+  /** 空の項目を count 個 */
+  const many = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `e${i}`, data: new Uint8Array(0) }));
+  const tooMany = "ファイルに入れる項目が多すぎます。列やテーブルを減らしてください";
+
+  it("上限は 65,534 件。65,534 件の ZIP は書けて、読み直すと同じ項目がそろう", async () => {
+    expect(MAX_ZIP_ENTRIES).toBe(65_534);
+    const entries = many(65_534);
+    const reader = await ZipReader.open(await writeZip(entries));
+    const names = reader.names();
+    expect(names.length).toBe(65_534);
+    expect([names[0], names[65_533]]).toEqual(["e0", "e65533"]);
+    expect(await reader.read("e65533")).toEqual(new Uint8Array(0));
+    // 待たずに作るほうも同じ
+    expect((await ZipReader.open(new Blob([writeZipSync(entries)]))).names().length).toBe(65_534);
+  });
+
+  it("65,535 件と 65,536 件は、圧縮を始める前に理由つきで断り、途中のデータを返さない", async () => {
+    for (const count of [65_535, 65_536]) {
+      let pulled = false;
+      const entries = [
+        ...many(count - 1),
+        {
+          name: "last",
+          chunks: async function* () {
+            pulled = true;
+            yield new Uint8Array(1);
+          },
+        },
+      ];
+      await expect(writeZip(entries)).rejects.toThrow(new ZipError(tooMany));
+      // 少しずつ作る項目の中身を、作り始めていない
+      expect(pulled).toBe(false);
+      expect(() => writeZipSync(many(count))).toThrow(tooMany);
+    }
+  });
+
+  it("ちょうど 65,535 件の ZIP は、読むときに ZIP64 として断る。書く側の上限はこれに合わせてある", async () => {
+    // 読む側の決まりを確かめるため、件数を書き換えた目次を作る
+    const bytes = writeZipSync(many(2));
+    const end = bytes.length - 22;
+    const view = new DataView(bytes.buffer);
+    view.setUint16(end + 8, 0xffff, true);
+    view.setUint16(end + 10, 0xffff, true);
+    await expect(ZipReader.open(new Blob([bytes]))).rejects.toThrow("ZIP64 形式の大きな ZIP には対応していません");
   });
 });
 
