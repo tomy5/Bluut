@@ -88,8 +88,6 @@ export default {
   },
   textPanel: {
     panel: "Texte intégral",
-    width: "Largeur du panneau",
-    close: "Fermer le panneau du texte intégral",
     text: "Texte intégral de la cellule",
     editHint: (key: string) => `${key} ou un clic hors du panneau pour valider, Échap pour annuler`,
     textOnly: "Seules les colonnes de texte peuvent être modifiées ici",
@@ -231,7 +229,7 @@ export default {
   constant: {
     hints: { number: "ex. : 0.1", currency: "ex. : 1000", date: "ex. : 2026-12-09", datetime: "ex. : 2026-12-09 09:30", text: "ex. : Siège social" },
     panel: "Paramètres de la constante",
-    close: "Fermer les paramètres de la constante",
+    tab: "Constante",
     name: "Nom",
     /** 「数式では {名前} と書きます。…」の、名前の前と後ろ */
     nameNoteBefore: "Dans les formules, écrivez ",
@@ -290,7 +288,6 @@ export default {
   },
   columnPanel: {
     title: "Paramètres de colonne",
-    close: "Fermer les paramètres de colonne",
     blankColumn: "C’est la colonne vide à droite. Saisissez une valeur pour créer une colonne ; son type est déterminé par la valeur.",
     repeats: "Valeurs répétées",
     hideRepeats: "Grouper : ne pas afficher les valeurs identiques à la ligne du dessus",
@@ -673,6 +670,10 @@ export default {
     panelCollapse: "Réduire le panneau droit",
     panelExpand: "Ouvrir le panneau droit",
     panelStrip: "Panneau droit réduit",
+    rightPanel: "Panneau droit",
+    panelTabs: "Contenu du panneau droit",
+    panelWidth: "Largeur du panneau",
+    panelExpandHint: "Ouvrir le panneau droit : paramètres de colonne, texte intégral",
     tables: "Tableaux",
     noTables: "Aucun pour l’instant",
     readOnlyLock: "Lecture seule\nClic droit sur le tableau pour la retirer",

@@ -74,7 +74,8 @@ test("⌥⌘E で列の設定へ移り、Esc で表に戻る", async ({ page }) 
   await expect(panel).toBeVisible();
   await expect(panel.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
+  // Esc ではパネルを閉じない（閉じるのは右パネルの矢印だけ。ディスカッション #109）
+  await expect(panel).toBeVisible();
 
   // 表にフォーカスが戻り、矢印で選択が動く
   const before = (await selection(page)).anchor.row;

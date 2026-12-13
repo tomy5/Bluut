@@ -12,6 +12,10 @@ const scrollX = (page: Page) => page.evaluate(() => window.__frogel!.grid!.scrol
 const select = (page: Page, col: number) =>
   page.evaluate((c) => window.__frogel!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
 
+/** 右パネルを開く・畳む（テキストの列に移っても自動では開かない。ディスカッション #109） */
+const openPanel = (page: Page) => page.keyboard.press("ControlOrMeta+Alt+p");
+const collapsePanel = (page: Page) => page.getByRole("button", { name: "右パネルを畳む" }).click();
+
 /** パネルの開け閉めで表の広さが変わり終わるのを待つ */
 const frames = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
@@ -21,18 +25,18 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("右端までスクロールしてから全文のパネルを閉じても、表は左右に動かない。左へスクロールすれば右の空きは詰まる", async ({ page }) => {
-  // 右端の数値の列を選び、その左のテキストの列へ移ってパネルを開く
-  await select(page, 19);
+test("右端までスクロールしてから右パネルを畳んでも、表は左右に動かない。左へスクロールすれば右の空きは詰まる", async ({ page }) => {
+  // 右端から2番目のテキストの列を選んで、パネルを開く
+  await select(page, 18);
   await expect(panel(page)).toBeHidden();
-  await page.keyboard.press("ArrowLeft");
+  await openPanel(page);
   await expect(panel(page)).toBeVisible();
   await expect.poll(() => scrollX(page)).toBeGreaterThan(0);
   await frames(page);
-  // 右端までスクロールしてから、数値の列へ移ってパネルを閉じる
+  // 右端までスクロールしてから、パネルを畳む
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(1e9, 0));
   const before = await scrollX(page);
-  await page.keyboard.press("ArrowRight");
+  await collapsePanel(page);
   await expect(panel(page)).toBeHidden();
   await frames(page);
   expect(await scrollX(page)).toBe(before);
@@ -45,9 +49,7 @@ test("右端までスクロールしてから全文のパネルを閉じても�
 });
 
 test("パネルを開いて選んだセルが右に隠れたら、見えるところまでスクロールする", async ({ page }) => {
-  // 読み込んだ直後はテキストの列を選んでいてパネルが開いている。数値の列へ移ってパネルを閉じ、
-  // 表が広くなってから右端の数値の列を選んで右端までスクロールする。すぐ左（右から2番目）はテキストの列
-  await select(page, 1);
+  // 右パネルは初め畳んでいる。表が広いまま右端の列を選んで、右端までスクロールする
   await expect(panel(page)).toBeHidden();
   await frames(page);
   await select(page, 19);
@@ -60,8 +62,9 @@ test("パネルを開いて選んだセルが右に隠れたら、見えると�
       return r !== null && r.right <= canvas.right;
     }, c);
   expect(await shown(18)).toBe(true);
-  // テキストの列へ移るとパネルが開いて表が狭くなる。その列が隠れないよう右へスクロールする
+  // 右から2番目の列へ移ってパネルを開くと、表が狭くなる。その列が隠れないよう右へスクロールする
   await page.keyboard.press("ArrowLeft");
+  await openPanel(page);
   await expect(panel(page)).toBeVisible();
   await expect.poll(() => scrollX(page)).toBeGreaterThan(before);
   await expect.poll(() => shown(18)).toBe(true);

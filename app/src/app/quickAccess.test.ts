@@ -15,6 +15,9 @@ import {
   SIDEBAR_COLLAPSED_KEY,
   loadPanelCollapsed,
   savePanelCollapsed,
+  loadPanelTab,
+  savePanelTab,
+  PANEL_TAB_KEY,
   PANEL_COLLAPSED_KEY,
 } from "./quickAccess";
 
@@ -105,12 +108,29 @@ describe("左パネルを閉じるか", () => {
 });
 
 describe("右パネルを畳むか", () => {
-  it("初めは畳んでいない。畳んだことを左パネルとは別のキーに覚える", () => {
+  it("初めは畳んでおく。開いたことを左パネルとは別のキーに覚える。読めなければ畳んでおく", () => {
     const s = memory();
-    expect(loadPanelCollapsed(s)).toBe(false);
-    savePanelCollapsed(true, s);
-    expect(s.data.get(PANEL_COLLAPSED_KEY)).toBe("true");
     expect(loadPanelCollapsed(s)).toBe(true);
+    savePanelCollapsed(false, s);
+    expect(s.data.get(PANEL_COLLAPSED_KEY)).toBe("false");
+    expect(loadPanelCollapsed(s)).toBe(false);
     expect(loadSidebarCollapsed(s)).toBe(false);
+    savePanelCollapsed(true, s);
+    expect(loadPanelCollapsed(s)).toBe(true);
+    const broken = { getItem: () => { throw new Error("読めない"); }, setItem: () => { throw new Error("書けない"); } };
+    expect(loadPanelCollapsed(broken)).toBe(true);
+  });
+
+  it("選んでいたタブは「列の設定」か「全文」だけを覚える。初めと、知らない値のときは「列の設定」", () => {
+    const s = memory();
+    expect(loadPanelTab(s)).toBe("column");
+    savePanelTab("text", s);
+    expect(s.data.get(PANEL_TAB_KEY)).toBe("text");
+    expect(loadPanelTab(s)).toBe("text");
+    s.data.set(PANEL_TAB_KEY, "constant");
+    expect(loadPanelTab(s)).toBe("column");
+    const broken = { getItem: () => { throw new Error("読めない"); }, setItem: () => { throw new Error("書けない"); } };
+    expect(loadPanelTab(broken)).toBe("column");
+    expect(() => savePanelTab("text", broken)).not.toThrow();
   });
 });

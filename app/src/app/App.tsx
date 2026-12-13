@@ -12,7 +12,8 @@ import { ColumnPanel } from "./ColumnPanel";
 import { formulaCellMessage } from "../shared/formulaMessages";
 import { readOnlyMessage } from "../shared/readOnly";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "./colorScheme";
-import { TEXT_PANEL_DEFAULT_WIDTH, TextPanel, type TextPanelHandle } from "./TextPanel";
+import { TextPanel, type TextPanelHandle } from "./TextPanel";
+import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth, type RightPanelTab } from "./RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
 import { ConfirmDialog, type ConfirmRequest } from "./Modal";
@@ -20,7 +21,7 @@ import { ContextMenu } from "./ContextMenu";
 import { CommandPalette, type Command } from "./CommandPalette";
 import { SHORTCUTS, matchesShortcut, noteWithShortcut } from "./shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./RibbonButtons";
-import { loadPanelCollapsed, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./quickAccess";
+import { loadPanelCollapsed, loadPanelTab, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, savePanelTab, saveRibbonCollapsed, saveSidebarCollapsed, type PanelTab } from "./quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./BookDialogs";
 import { DownloadMenu } from "./DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./HelpDialogs";
@@ -81,29 +82,58 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [workbook, setWorkbook] = useState<WorkbookInfo>(EMPTY_WORKBOOK);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(single(0, 0));
-  /** 右に出すパネル（一度に1つ）：列の設定か、選んだセルの全文か、定数の設定 */
-  const [sidePanel, setSidePanel] = useState<SidePanel>(null);
+  /**
+   * 右パネルで選んでいるタブ（ディスカッション #109）：列の設定か、選んだセルの全文か、定数の設定。
+   * 「列の設定」「全文」はブラウザに覚える。定数のタブは定数を開いているあいだだけ出し、ほかのタブを選ぶと消える
+   */
+  const [sidePanel, setSidePanelState] = useState<RightPanelTab>(() => loadPanelTab());
+  /** 定数のタブを出す前に選んでいた「列の設定」か「全文」（定数を消したときや、別のブックを開いたときに戻す先） */
+  const baseTab = useRef<PanelTab>(sidePanel === "text" ? "text" : "column");
+  const setSidePanel = useCallback((tab: RightPanelTab) => {
+    if (tab !== "constant") {
+      baseTab.current = tab;
+      savePanelTab(tab);
+    }
+    setSidePanelState(tab);
+  }, []);
+  /** 定数のタブを消して、前の「列の設定」か「全文」に戻す */
+  const leaveConstant = useCallback(() => setSidePanelState((s) => (s === "constant" ? baseTab.current : s)), []);
   /** 定数の設定で開いている定数の id */
   const [constantId, setConstantId] = useState<string | null>(null);
   const [constantFocus, setConstantFocus] = useState(0);
   const panelOpen = sidePanel === "column";
   const textPanelOpen = sidePanel === "text";
   /**
-   * 右パネルを畳んでいるか（ディスカッション #109）。畳むと、右は開く矢印だけの細い欄になり、全文のパネルはテキストの列に移っても
-   * 自動では開かない。列の見出し・リボン・⌥⌘P などで使う人が開いたときは広げる。ブックには入れず、ブラウザに覚える
+   * 右パネルを畳んでいるか（ディスカッション #109）。畳むと、右は開く矢印だけの細い欄になる。初めは畳んでおく。
+   * 列の見出し・リボン・⌥⌘P などで使う人が開いたときは広げる。ブックには入れず、ブラウザに覚える
    */
   const [panelCollapsed, setPanelCollapsed] = useState(() => loadPanelCollapsed());
   useEffect(() => savePanelCollapsed(panelCollapsed), [panelCollapsed]);
-  /** 列の設定を開け閉めする（全文のパネルが開いていれば、開くときに入れ替える）。開くときは、畳んだ右パネルを広げる */
-  const setPanelOpen = useCallback((open: boolean) => {
-    if (open) setPanelCollapsed(false);
-    setSidePanel((s) => (open ? "column" : s === "column" ? null : s));
-  }, []);
-  /** 定数の設定を開くとき（値を渡したとき）は、畳んだ右パネルを広げる */
-  const openSidePanel: typeof setSidePanel = useCallback((v) => {
-    if (typeof v !== "function" && v !== null) setPanelCollapsed(false);
-    setSidePanel(v);
-  }, []);
+  /**
+   * true：右パネルを「列の設定」のタブで開く（畳んでいれば広げる）。
+   * false：別のブックを開いたときなど。定数のタブを出していれば消して前のタブに戻す。開閉は変えない
+   */
+  const setPanelOpen = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setPanelCollapsed(false);
+        setSidePanel("column");
+      } else leaveConstant();
+    },
+    [setSidePanel, leaveConstant],
+  );
+  /** 定数の操作から：「constant」なら定数のタブで開き（畳んでいれば広げる）、null なら定数のタブを消す */
+  const openSidePanel = useCallback(
+    (v: SidePanel | ((s: SidePanel) => SidePanel)) => {
+      const next = typeof v === "function" ? v("constant") : v;
+      if (next === null) leaveConstant();
+      else {
+        setPanelCollapsed(false);
+        setSidePanel(next);
+      }
+    },
+    [setSidePanel, leaveConstant],
+  );
   const textPanel = useRef<TextPanelHandle>(null);
   /** 入力中の Alt+Enter で、全文のパネルで書き続ける文字 */
   const [textDraft, setTextDraft] = useState<{ text: string; caret: number; n: number } | null>(null);
@@ -113,12 +143,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const suppressTableClick = useRef(false);
   /** 左の一覧で複数選んだテーブル（Shift・⌘＋クリック、Shift+↑↓）。null なら開いているテーブルだけ。anchor は Shift で広げる起点 */
   const [pickedTables, setPickedTables] = useState<PickedTables | null>(null);
-  /** 全文のパネルの幅。左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
-  const [textPanelWidth, setTextPanelWidth] = useState(TEXT_PANEL_DEFAULT_WIDTH);
+  /** 右パネルの幅。タブで共通にし、左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
+  const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(PANEL_DEFAULT_WIDTH));
   /** 列の見出しを押して列ごと選んだところか（そのときは選んだセルが変わっても、開いた列の設定を全文のパネルに入れ替えない） */
   const headerPicked = useRef(false);
-  /** ブックを開いた回数（開き直すとテーブルの id が前と同じでも、選んだセルに合わせて全文のパネルを開け閉めし直すため） */
-  const [bookOpened, setBookOpened] = useState(0);
   const [save, setSave] = useState<SaveStatus>("saved");
   /** 開いているのが、起動したときの新しいブックのままか（ファイルを開いたら false） */
   const [startBook, setStartBook] = useState(true);
@@ -615,7 +643,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       apply(next.workbook, activate);
       setBook(next.book);
       setTransposed(keptView.current?.transposed ?? false);
-      setBookOpened((n) => n + 1);
       // ブックを開いたら、すぐ1つ目のセルに打てるようにする（ダイアログが閉じてフォーカスを戻したあとに）。
       // そのあいだに別のダイアログ（操作を探すなど）や入力欄（検索の欄など）を開いていたら、そちらの入力を奪わない
       requestAnimationFrame(() => {
@@ -815,7 +842,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         else setTextPanelFocus((n) => n + 1);
       },
     };
-  }, [engine, apply, fail, undo, redo, setPanelOpen]);
+  }, [engine, apply, fail, undo, redo, setPanelOpen, setSidePanel]);
 
   // ---- 表の操作（ツールバー・列の設定） ----
 
@@ -837,9 +864,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const ctx = actionContext({ engine, grid, switching, busy, tables, activeTable, lockMessage, selection, apply, fail, setError, setNotice, setConfirm, setPanelOpen });
   const { range, activeCol } = ctx;
 
-  /** 値を変えるパネル（列の設定・全文）とメニュー（型・列名の入力）を閉じる */
+  /**
+   * 値を変えるメニュー（型・列名の入力）を閉じる。右パネルの「列の設定」「全文」は閉じず、タブの中に変えられない理由を出す
+   * （ディスカッション #109 で「×」をなくし、閉じるのは矢印だけにしたため）
+   */
   const closeEditingPanels = () => {
-    setSidePanel((s) => (s === "column" || s === "text" ? null : s));
     setMenu(null);
     setTypeMenu(null);
     setRenamingColumn(null);
@@ -892,10 +921,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const menuItems = gridMenu(ctx, { sorting, rowColumns, filtering, columnOps, fitting, startColumnRename: (col) => startColumnRename.current(col) });
 
   const openedConstant = sidePanel === "constant" ? workbook.constants.find((c) => c.id === constantId) : undefined;
-  // 元に戻すなどで開いている定数がなくなったら、定数の設定を閉じる
+  // 元に戻すなどで開いている定数がなくなったら、定数のタブを消して前のタブに戻す
   useEffect(() => {
-    if (sidePanel === "constant" && !openedConstant) setSidePanel(null);
-  }, [sidePanel, openedConstant]);
+    if (sidePanel === "constant" && !openedConstant) leaveConstant();
+  }, [sidePanel, openedConstant, leaveConstant]);
 
   const loadFilterValues = useCallback(
     (tableId: string, columnId: string) => () => engine!.request({ type: "filterValues", tableId, columnId }),
@@ -962,26 +991,37 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setSelection(single(0, 0));
     grid.current?.focus();
   };
-  /** 列の設定を開け閉めする。開くときはパネルへ、閉じるときは表へフォーカスを移す */
+  /** 全文の書きかけを確定する。確定できなければ false（理由はパネルに出る）。全文のタブを出していなければ何もしない */
+  const commitTextPanel = async () => !(textPanelOpen && !panelCollapsed && textPanel.current && !(await textPanel.current.commit()));
+  /**
+   * リボンなどの「列の設定」：列の設定のタブで見えていれば右パネルを畳み、そうでなければ列の設定のタブで開く。
+   * 開くときはパネルへ、畳むときは表へフォーカスを移す
+   */
   const toggleColumnSettings = (focusPanel: boolean) => {
     if (panelOpen && !panelCollapsed) {
-      setPanelOpen(false);
+      setPanelCollapsed(true);
       grid.current?.focus();
     } else {
-      setPanelOpen(true);
-      if (focusPanel) setPanelFocus((n) => n + 1);
+      void selectPanelTab("column").then((ok) => ok && focusPanel && setPanelFocus((n) => n + 1));
     }
   };
-  /** 全文のパネルを開け閉めする。閉じるときは、書きかけの文章を先に確定する（確定できなければ閉じない） */
+  /** リボン・⌥⌘P の「全文」：全文のタブで見えていれば書きかけを確定して畳み、そうでなければ全文のタブで開く */
   const toggleTextPanel = async () => {
     if (textPanelOpen && !panelCollapsed) {
-      if (!(await textPanel.current?.commit()) && textPanel.current) return;
-      setSidePanel(null);
+      if (!(await commitTextPanel())) return;
+      setPanelCollapsed(true);
       grid.current?.focus();
-    } else {
-      setPanelCollapsed(false);
-      setSidePanel("text");
-    }
+    } else await selectPanelTab("text");
+  };
+  /**
+   * タブを選ぶ（畳んでいれば広げる）。全文から離れるときは、書きかけを先に確定する（確定できなければ切り替えない）。
+   * 「列の設定」「全文」を選ぶと、定数のタブは消える
+   */
+  const selectPanelTab = async (tab: RightPanelTab): Promise<boolean> => {
+    if (tab !== sidePanel && !(await commitTextPanel())) return false;
+    setPanelCollapsed(false);
+    setSidePanel(tab);
+    return true;
   };
   /** 右パネルを畳む・広げる。畳むときは、全文の書きかけを先に確定する（確定できなければ畳まない） */
   const togglePanelCollapsed = async () => {
@@ -989,37 +1029,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setPanelCollapsed(false);
       return;
     }
-    if (textPanelOpen && !(await textPanel.current?.commit()) && textPanel.current) return;
+    if (!(await commitTextPanel())) return;
     setPanelCollapsed(true);
     grid.current?.focus();
   };
-  /**
-   * 選んだセル（起点）が移ったら、テキストの列なら全文のパネルを開き、それ以外の列なら閉じる（押す・Tab・矢印・検索など
-   * 移り方によらない。2026-12-09 に開発者が決めた）。列の設定を開いていてもテキストの列なら入れ替える（テキスト以外では列の設定のまま）。
-   * ×などで閉じても、次に移ったらまた開く。計算列・型がまだ決まっていない列・右端の空の列は、テキスト以外と同じに閉じる。
-   * 行と列を入れ替えた表示・読み取り専用のテーブルでは開かない。列の見出しを押して列ごと選んだときは何もしない（列の設定を開くため）。
-   * 表のフォーカスは動かさない（そのまま打てばセルに入る）。セルが移ったときだけ動かすので、閉じたパネルが勝手に開き直すことはない
-   */
   // パネルを閉じたら、セルから渡した書きかけの文章を捨てる（次に開いたとき、前の書きかけが出ないように）
   useEffect(() => {
     if (!textPanelOpen) setTextDraft(null);
   }, [textPanelOpen]);
-  const anchorRow = selection.anchor.row;
-  const anchorCol = selection.anchor.col;
-  useEffect(() => {
-    if (headerPicked.current) return;
-    const meta = activeTable?.columns[anchorCol];
-    const text = !!activeTable && !!meta && meta.type === "text" && meta.formula === undefined && !activeTable.undecided.includes(meta.id) && lockMessage === null;
-    if (text) {
-      // パネルの欄にフォーカスを移さない（前に「全文で書く」を頼んだ回数が残っていると、開いたときに欄へ移るため 0 に戻す）
-      setTextPanelFocus(0);
-      // 定数の設定はセルを移っても開いたままにする（表を見ながら値を直せるように）。
-      // 右パネルを畳んでいるあいだは、自動では開かない（表を広く使い続けられるように。ディスカッション #109）
-      if (!panelCollapsed) setSidePanel((s) => (s === "constant" ? s : "text"));
-    } else setSidePanel((s) => (s === "text" ? null : s));
-    // 選んだセル・開いているテーブル・ブックが変わったときだけ動かす（パネルを閉じたあとや型を変えたときには動かさない）
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anchorRow, anchorCol, activeTable?.id, bookOpened]);
+  // テキストの列に移っても、タブも開閉も変えない（2026-12-13 に開発者が決めた。ディスカッション #109）。
+  // 前は全文のパネルを自動で開いていたが、列の設定を触っている途中に全文へ飛ばされないようにした。全文はタブ・⌥⌘P・Alt+Enter で開く
   /** 検索の欄を開く（開いていれば、その欄にフォーカスする） */
   /** 検索の欄を開く。replace（置換のショートカット）なら、開いている欄の置換の段を開け閉めする */
   const openFind = (replace: boolean) => {
@@ -1036,7 +1055,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const toggleTranspose = () => {
     const next = !transposed;
     if (next) {
-      setSidePanel(null);
       setMenu(null);
       setFilterOpen(null);
       closeEditingPanels();
@@ -1278,7 +1296,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 </div>
               )}
             </div>
-            {panelCollapsed && (
+            {panelCollapsed ? (
               <aside className="side-strip" aria-label={msg.app.panelStrip}>
                 <button
                   type="button"
@@ -1286,61 +1304,63 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                   data-testid="panel-expand"
                   aria-expanded={false}
                   aria-label={msg.app.panelExpand}
-                  title={msg.app.panelExpand}
+                  title={msg.app.panelExpandHint}
                   onClick={() => void togglePanelCollapsed()}
                 >
                   <SidebarToggleIcon open size={16} />
                 </button>
               </aside>
-            )}
-            {!panelCollapsed && textPanelOpen && activeTable && engine && (
-              <TextPanel
-                ref={textPanel}
-                table={activeTable}
-                row={Math.min(selection.anchor.row, activeTable.rowCount)}
-                col={activeCol}
-                loadText={loadCellText}
-                save={saveCellText}
-                draft={textDraft}
-                focusRequest={textPanelFocus}
-                onDone={() => grid.current?.focus()}
-                onClose={() => void toggleTextPanel()}
+            ) : (
+              <RightPanel
+                tabs={[
+                  { id: "column", label: msg.columnPanel.title },
+                  { id: "text", label: msg.textPanel.panel },
+                  ...(openedConstant ? [{ id: "constant" as const, label: msg.constant.tab }] : []),
+                ]}
+                selected={sidePanel}
+                onSelect={(tab) => void selectPanelTab(tab)}
                 onCollapse={() => void togglePanelCollapsed()}
-                width={textPanelWidth}
-                onResize={setTextPanelWidth}
-              />
-            )}
-            {!panelCollapsed && openedConstant && constantOps && (
-              <ConstantPanel
-                constant={openedConstant}
-                ops={constantOps}
-                onCollapse={() => void togglePanelCollapsed()}
-                focusRequest={constantFocus}
-                onClose={() => {
-                  setSidePanel(null);
-                  grid.current?.focus();
-                }}
-              />
-            )}
-            {!panelCollapsed && panelOpen && activeTable && panelOps && (
-              <ColumnPanel
-                table={activeTable}
-                onCollapse={() => void togglePanelCollapsed()}
-                colIndex={activeCol}
-                unfitFrozen={unfitFrozen}
-                ops={panelOps}
-                focusRequest={panelFocus}
-                formulaRequest={formulaRequest}
-                summaryFormulaRequest={summaryFormulaRequest}
-                onFormulaGuide={() => setHelp("formula")}
-                onColumnPicker={setColumnPicker}
-                constants={workbook.constants}
-                tables={formulaTables}
-                onClose={() => {
-                  setPanelOpen(false);
-                  grid.current?.focus();
-                }}
-              />
+                width={panelWidth}
+                onResize={setPanelWidth}
+              >
+                {(textPanelOpen || panelOpen) && lockMessage !== null && (
+                  <p className="panel-note right-panel-locked" data-testid="panel-locked">
+                    {lockMessage}
+                  </p>
+                )}
+                {textPanelOpen && lockMessage === null && activeTable && engine && (
+                  <TextPanel
+                    ref={textPanel}
+                    table={activeTable}
+                    row={Math.min(selection.anchor.row, activeTable.rowCount)}
+                    col={activeCol}
+                    loadText={loadCellText}
+                    save={saveCellText}
+                    draft={textDraft}
+                    focusRequest={textPanelFocus}
+                    onDone={() => grid.current?.focus()}
+                  />
+                )}
+                {openedConstant && constantOps && (
+                  <ConstantPanel constant={openedConstant} ops={constantOps} focusRequest={constantFocus} onLeave={() => grid.current?.focus()} />
+                )}
+                {panelOpen && lockMessage === null && activeTable && panelOps && (
+                  <ColumnPanel
+                    table={activeTable}
+                    colIndex={activeCol}
+                    unfitFrozen={unfitFrozen}
+                    ops={panelOps}
+                    focusRequest={panelFocus}
+                    formulaRequest={formulaRequest}
+                    summaryFormulaRequest={summaryFormulaRequest}
+                    onFormulaGuide={() => setHelp("formula")}
+                    onColumnPicker={setColumnPicker}
+                    constants={workbook.constants}
+                    tables={formulaTables}
+                    onLeave={() => grid.current?.focus()}
+                  />
+                )}
+              </RightPanel>
             )}
           </div>
         </main>

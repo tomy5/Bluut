@@ -98,8 +98,6 @@ export const ja = {
   /** 全文のパネル（app/TextPanel.tsx） */
   textPanel: {
     panel: "全文",
-    width: "パネルの幅",
-    close: "全文のパネルを閉じる",
     text: "セルの全文",
     editHint: (key: string) => `${key} かパネルの外を押すと確定、Esc で取り消し`,
     textOnly: "テキストの列だけ、ここで書けます",
@@ -249,7 +247,7 @@ export const ja = {
   constant: {
     hints: { number: "例：0.1", currency: "例：1000", date: "例：2026-12-09", datetime: "例：2026-12-09 09:30", text: "例：東京本社" },
     panel: "定数の設定",
-    close: "定数の設定を閉じる",
+    tab: "定数",
     name: "名前",
     /** 「数式では {名前} と書きます。…」の、名前の前と後ろ */
     nameNoteBefore: "数式では ",
@@ -310,7 +308,6 @@ export const ja = {
   /** 列の設定（app/ColumnPanel.tsx） */
   columnPanel: {
     title: "列の設定",
-    close: "列の設定を閉じる",
     blankColumn: "右端の空の列です。値を入力すると新しい列になり、入力した値から型が決まります。",
     repeats: "同じ値の表示",
     hideRepeats: "グループ化：上の行と同じ値を表示しない",
@@ -695,6 +692,10 @@ export const ja = {
     panelCollapse: "右パネルを畳む",
     panelExpand: "右パネルを開く",
     panelStrip: "畳んだ右パネル",
+    rightPanel: "右パネル",
+    panelTabs: "右パネルの表示",
+    panelWidth: "パネルの幅",
+    panelExpandHint: "右パネルを開く：列の設定・全文",
     tables: "テーブル",
     noTables: "まだありません",
     readOnlyLock: "読み取り専用\nテーブルを右クリックして解除できます",

@@ -31,7 +31,8 @@ test("見出しを押すと列の設定が開き、列名を変えられる", as
   await name.fill("拠点");
   await name.press("Enter");
   await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("title", /列の設定の変更/);
-  await panel.getByRole("button", { name: "列の設定を閉じる" }).click();
+  // 「×」はなくした。右パネルの矢印で畳む（ディスカッション #109）
+  await page.getByRole("button", { name: "右パネルを畳む" }).click();
   await expect(panel).toBeHidden();
 });
 

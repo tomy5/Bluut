@@ -8,6 +8,7 @@ const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短い�
 const drawn = (page: Page, row: number, col: number) =>
   page.evaluate(([r, c]) => window.__frogel!.grid!.cellDrawnText(r!, c!), [row, col]);
 const panel = (page: Page) => page.getByRole("complementary", { name: "全文" });
+const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
 const panelInput = (page: Page) => page.getByTestId("text-panel-input");
 
 test.beforeEach(async ({ page }) => {
@@ -21,9 +22,11 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await expect.poll(() => drawn(page, 2, 1)).toBe("上↵中↵下");
 
   // 「全文」で開くと、選んでいるセルの全文が出る。上下に移ると中身も変わる
-  // テキストの列のセルを押すと開く（「全文」のボタンも押した見た目になる）
+  // テキストの列のセルを押しても自動では開かない。「全文」で開く（ボタンも押した見た目になる。ディスカッション #109）
   await clickCell(page, 0, 1, W);
+  await expect(panel(page)).toHaveCount(0);
   const button = await ribbonButton(page, "全文");
+  await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(panelInput(page)).toHaveValue("1行目\n2行目");
   await clickCell(page, 1, 1, W);
@@ -59,15 +62,13 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await expect.poll(() => cellText(page, 2, 1)).toBe("上\n中\n下！");
   await expect(panelInput(page)).toHaveValue("見積");
 
-  // 数値の列に移ると閉じる。「全文」で開くと読むだけ
+  // 数値の列に移っても閉じない。読むだけ
   await clickCell(page, 0, 2, W);
-  await expect(panel(page)).toBeHidden();
-  await button.click();
   await expect(panelInput(page)).toHaveValue("3");
   await expect(panelInput(page)).toHaveAttribute("readonly", "");
   await expect(panel(page)).toContainText("テキストの列だけ、ここで書けます");
 
-  // ショートカットで閉じる
+  // ショートカットで畳む
   await page.keyboard.press("ControlOrMeta+Alt+p");
   await expect(panel(page)).toBeHidden();
   await expect(button).toHaveAttribute("aria-pressed", "false");
@@ -117,163 +118,55 @@ test("入力中の Alt+Enter は右のパネルに移って続きを書く。改
   await expect.poll(() => cellText(page, 0, 1)).toBe("上書き");
 });
 
-test("右のパネルは一度に1つ。列の設定を開くと全文のパネルと入れ替わる", async ({ page }) => {
+test("左の境界線を引っ張ると、右パネルの幅が変わる。上限は窓の幅の半分", async ({ page }) => {
   await clickCell(page, 0, 1, W);
-  await expect(panel(page)).toBeVisible();
-  await (await ribbonButton(page, "列の設定")).click();
-  await expect(page.getByRole("complementary", { name: "列の設定" })).toBeVisible();
-  await expect(panel(page)).toBeHidden();
-  await (await ribbonButton(page, "全文")).click();
-  await expect(panel(page)).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "列の設定" })).toBeHidden();
-});
-
-test("左の境界線を引っ張ると、全文のパネルの幅が変わる", async ({ page }) => {
-  await clickCell(page, 0, 1, W);
-  // 見出しに「全文」や「1行目・メモ」の文字は出さない（閉じるボタンだけ）
+  await page.keyboard.press("ControlOrMeta+Alt+p");
+  // 見出しに「全文」や「1行目・メモ」の文字は出さない（「全文」はタブの名前だけ）
   await expect(panel(page).getByRole("heading")).toHaveCount(0);
-  const before = (await panel(page).boundingBox())!;
-  expect(Math.round(before.width)).toBe(360);
-  const handle = (await page.getByTestId("text-panel-resizer").boundingBox())!;
+  const width = async () => Math.round((await rightPanel(page).boundingBox())!.width);
+  expect(await width()).toBe(320);
+  const handle = (await page.getByTestId("panel-resizer").boundingBox())!;
   const y = handle.y + handle.height / 2;
   // 左へ200px引くと、200px広がる
   await page.mouse.move(handle.x + handle.width / 2, y);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2 - 200, y, { steps: 5 });
   await page.mouse.up();
-  await expect.poll(async () => Math.round((await panel(page).boundingBox())!.width)).toBe(560);
+  await expect.poll(width).toBe(520);
+  // 左へ大きく引いても、窓の幅の半分より広くはならない
+  const viewport = page.viewportSize()!;
+  const h1 = (await page.getByTestId("panel-resizer").boundingBox())!;
+  await page.mouse.move(h1.x + h1.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(h1.x - 1000, y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(width).toBe(Math.floor(viewport.width / 2));
   // 右へ大きく引いても、240px より狭くはならない
-  const h2 = (await page.getByTestId("text-panel-resizer").boundingBox())!;
+  const h2 = (await page.getByTestId("panel-resizer").boundingBox())!;
   await page.mouse.move(h2.x + h2.width / 2, y);
   await page.mouse.down();
   await page.mouse.move(h2.x + 1000, y, { steps: 5 });
   await page.mouse.up();
-  await expect.poll(async () => Math.round((await panel(page).boundingBox())!.width)).toBe(240);
+  await expect.poll(width).toBe(240);
   // ← → でも変えられる
-  await page.getByTestId("text-panel-resizer").focus();
+  await page.getByTestId("panel-resizer").focus();
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(async () => Math.round((await panel(page).boundingBox())!.width)).toBe(256);
-  // 閉じて開き直しても、幅は覚えている
+  await expect.poll(width).toBe(256);
+  // 畳んで開き直しても、幅は覚えている。タブを切り替えても同じ幅
   await page.keyboard.press("ControlOrMeta+Alt+p");
   await expect(panel(page)).toBeHidden();
   await (await ribbonButton(page, "全文")).click();
-  await expect.poll(async () => Math.round((await panel(page).boundingBox())!.width)).toBe(256);
-});
-
-test("選んだセルがテキストの列なら、改行や長さにかかわらず全文のパネルを開き、ほかの型の列に移ると閉じる。押しても Tab・矢印でも同じ", async ({ page }) => {
-  // 開いたときは1つ目のセル（テキスト）を選んでいるので開いている
-  await expect(panelInput(page)).toHaveValue("見積");
-  // 数値の列を押すと閉じる
-  await clickCell(page, 1, 2, W);
-  await expect(panel(page)).toBeHidden();
-  // 改行のない短い値でも、押すと開く。表のフォーカスはそのままで、打てばセルに入る
-  await clickCell(page, 1, 0, W);
-  await expect(panelInput(page)).toHaveValue("請求");
-  await expect(page.getByTestId("cell-editor")).toBeFocused();
-  // Tab・矢印で動いても開け閉めする
-  await page.keyboard.press("Tab");
-  await expect(panelInput(page)).toHaveValue("短いメモ");
-  await page.keyboard.press("Tab");
-  await expect(panel(page)).toBeHidden();
-  await page.keyboard.press("ArrowLeft");
-  await expect(panelInput(page)).toHaveValue("短いメモ");
-  await page.keyboard.press("ArrowDown");
-  await expect(panelInput(page)).toHaveValue("上\n中\n下");
-});
-
-test("×や「全文」で閉じても、次にテキストのセルへ移ると、また開く", async ({ page }) => {
-  await expect(panel(page)).toBeVisible();
-  await panel(page).getByRole("button", { name: /閉じる/ }).click();
-  await expect(panel(page)).toBeHidden();
-  await page.keyboard.press("ArrowDown");
-  await expect(panelInput(page)).toHaveValue("請求");
-  await (await ribbonButton(page, "全文")).click();
-  await expect(panel(page)).toBeHidden();
-  await clickCell(page, 0, 0, W);
-  await expect(panelInput(page)).toHaveValue("見積");
-});
-
-test("列の設定を開いていても、テキストの列に移ると全文のパネルに入れ替わる。ほかの型の列では列の設定のまま。列の見出しを押すと列の設定を開く", async ({ page }) => {
-  const settings = page.getByRole("complementary", { name: "列の設定" });
-  await clickCell(page, 0, 2, W);
-  await (await ribbonButton(page, "列の設定")).click();
-  await expect(settings).toBeVisible();
-  await clickCell(page, 1, 2, W);
-  await expect(settings).toBeVisible();
-  await clickCell(page, 1, 1, W);
-  await expect(panelInput(page)).toHaveValue("短いメモ");
-  await expect(settings).toBeHidden();
-  // テキストの列の見出しを押したときは、列の設定を開く
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click(box.x + 48 + W[0]! / 2, box.y + 34);
-  await expect(settings).toBeVisible();
-  await expect(panel(page)).toBeHidden();
-});
-
-test("右端の空の列・型がまだ決まっていない列では閉じる", async ({ page }) => {
-  await expect(panel(page)).toBeVisible();
-  await clickCell(page, 0, 3, [...W, 120]);
-  await expect(panel(page)).toBeHidden();
-});
-
-// 右パネルを畳む（ディスカッション #109）。畳んでいるあいだは、テキストの列に移っても全文のパネルを自動では開かない。
-// 列の見出し・リボンなど、使う人が開いたときは広げる。畳んだ状態はブラウザに覚える
-test("右パネルを畳むと矢印だけの細い欄になり、テキストの列に移っても全文は自動で開かない。矢印で広げると元のパネルに戻る", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
-  await clickCell(page, 0, 1, W);
-  await expect(panelInput(page)).toHaveValue("1行目\n2行目");
-  const narrow = (await grid.boundingBox())!.width;
-
-  await panel(page).getByTestId("panel-collapse").click();
-  await expect(panel(page)).toHaveCount(0);
-  const strip = page.getByRole("complementary", { name: "畳んだ右パネル" });
-  await expect(strip).toBeVisible();
-  expect(Math.round((await strip.boundingBox())!.width)).toBeLessThanOrEqual(24);
-  await expect.poll(async () => (await grid.boundingBox())!.width).toBeGreaterThan(narrow + 200);
-  // 「全文」のボタンは押していない見た目になる
-  await expect(await ribbonButton(page, "全文")).toHaveAttribute("aria-pressed", "false");
-
-  // テキストの列のほかのセルへ移っても開かない
-  await clickCell(page, 1, 1, W);
-  await clickCell(page, 2, 0, W);
-  await expect(panel(page)).toHaveCount(0);
-
-  // 矢印で広げると、全文のパネルが戻る
-  await strip.getByRole("button", { name: "右パネルを開く" }).click();
-  await expect(panel(page)).toBeVisible();
-  await expect(panelInput(page)).toHaveValue("納品");
-  await expect(strip).toHaveCount(0);
-});
-
-test("畳んでいても、列の見出し・リボンの「全文」で開くと広げる。畳んだ状態は読み込み直しても残る", async ({ page }) => {
-  await clickCell(page, 0, 1, W);
-  await panel(page).getByTestId("panel-collapse").click();
-  await expect(panel(page)).toHaveCount(0);
-
-  // 列の見出しを押すと、列の設定を開いて広げる
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click(box.x + 48 + W[0]! / 2, box.y + 34);
-  const columnPanel = page.getByRole("complementary", { name: "列の設定" });
-  await expect(columnPanel).toBeVisible();
-
-  // 列の設定から畳み、リボンの「全文」で開くと、全文のパネルで広げる
-  await columnPanel.getByTestId("panel-collapse").click();
-  await expect(columnPanel).toHaveCount(0);
-  await (await ribbonButton(page, "全文")).click();
-  await expect(panel(page)).toBeVisible();
-
-  // 畳んだまま読み込み直すと、畳んだ状態で始まる
-  await panel(page).getByTestId("panel-collapse").click();
-  await page.reload();
-  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
-  await expect(page.getByRole("complementary", { name: "畳んだ右パネル" })).toBeVisible();
+  await expect.poll(width).toBe(256);
+  await rightPanel(page).getByRole("tab", { name: "列の設定" }).click();
+  await expect.poll(width).toBe(256);
 });
 
 test("書きかけの全文は、畳む前に確定する", async ({ page }) => {
   await clickCell(page, 1, 1, W);
+  await page.keyboard.press("ControlOrMeta+Alt+p");
   await panelInput(page).click();
   await panelInput(page).fill("書きかけ");
-  await panel(page).getByTestId("panel-collapse").click();
+  await rightPanel(page).getByTestId("panel-collapse").click();
   await expect(panel(page)).toHaveCount(0);
   await expect.poll(() => cellText(page, 1, 1)).toBe("書きかけ");
 });

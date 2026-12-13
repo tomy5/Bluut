@@ -88,8 +88,6 @@ export default {
   },
   textPanel: {
     panel: "全文",
-    width: "面板宽度",
-    close: "关闭全文面板",
     text: "单元格全文",
     editHint: (key: string) => `按 ${key} 或单击面板外部确认，按 Esc 取消`,
     textOnly: "只有文本列可以在这里编辑",
@@ -231,7 +229,7 @@ export default {
   constant: {
     hints: { number: "例如：0.1", currency: "例如：1000", date: "例如：2026-12-09", datetime: "例如：2026-12-09 09:30", text: "例如：北京总部" },
     panel: "常量设置",
-    close: "关闭常量设置",
+    tab: "常量",
     name: "名称",
     /** 「数式では {名前} と書きます。…」の、名前の前と後ろ */
     nameNoteBefore: "在公式中写作 ",
@@ -290,7 +288,6 @@ export default {
   },
   columnPanel: {
     title: "列设置",
-    close: "关闭列设置",
     blankColumn: "这是最右侧的空列。输入值后会成为新列，并根据输入的值决定类型。",
     repeats: "重复值的显示",
     hideRepeats: "分组：不显示与上一行相同的值",
@@ -673,6 +670,10 @@ export default {
     panelCollapse: "收起右侧面板",
     panelExpand: "打开右侧面板",
     panelStrip: "已收起的右侧面板",
+    rightPanel: "右侧面板",
+    panelTabs: "右侧面板的内容",
+    panelWidth: "面板宽度",
+    panelExpandHint: "打开右侧面板：列设置、全文",
     tables: "表",
     noTables: "还没有表",
     readOnlyLock: "只读\n右键单击该表可解除",

@@ -255,12 +255,10 @@ test("紹介動画", async ({ page }, info) => {
     await pause(200);
     await click(page);
   };
-  /** 右に開いている列の設定・定数の設定のパネルを閉じる */
+  /** 右パネルが開いていれば、矢印で畳む（「×」はなくした。ディスカッション #109） */
   const closeSidePanels = async () => {
-    for (const name of [t.columnPanel.close, t.constant.close]) {
-      const button = page.getByRole("button", { name, exact: true });
-      if (await button.isVisible()) await clickLocator(button);
-    }
+    const button = page.getByRole("button", { name: t.app.panelCollapse, exact: true });
+    if (await button.isVisible()) await clickLocator(button);
   };
   // ナレーション（日本語版だけ）：scripts/video.ts が VOICEVOX で作った音声の長さ。字幕を出した時刻を cues に残し、video.ts が声を重ねる
   const voicePath = "test-results/voice/durations.json";

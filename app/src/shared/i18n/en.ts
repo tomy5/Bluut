@@ -88,8 +88,6 @@ export default {
   },
   textPanel: {
     panel: "Full text",
-    width: "Panel width",
-    close: "Close the full-text panel",
     text: "Full text of the cell",
     editHint: (key: string) => `Press ${key} or click outside the panel to confirm, Esc to cancel`,
     textOnly: "Only text columns can be edited here",
@@ -231,7 +229,7 @@ export default {
   constant: {
     hints: { number: "e.g. 0.1", currency: "e.g. 1000", date: "e.g. 2026-12-09", datetime: "e.g. 2026-12-09 09:30", text: "e.g. Head office" },
     panel: "Constant settings",
-    close: "Close constant settings",
+    tab: "Constant",
     name: "Name",
     /** 「数式では {名前} と書きます。…」の、名前の前と後ろ */
     nameNoteBefore: "In formulas, write ",
@@ -290,7 +288,6 @@ export default {
   },
   columnPanel: {
     title: "Column settings",
-    close: "Close column settings",
     blankColumn: "This is the empty column at the right end. Enter a value to make a new column; its type is set from the value.",
     repeats: "Repeated values",
     hideRepeats: "Group: don’t show values that repeat the row above",
@@ -673,6 +670,10 @@ export default {
     panelCollapse: "Collapse right panel",
     panelExpand: "Open right panel",
     panelStrip: "Collapsed right panel",
+    rightPanel: "Right panel",
+    panelTabs: "Right panel views",
+    panelWidth: "Panel width",
+    panelExpandHint: "Open the right panel: column settings, full text",
     tables: "Tables",
     noTables: "None yet",
     readOnlyLock: "Read-only\nRight-click the table to turn it off",
