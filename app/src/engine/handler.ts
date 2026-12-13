@@ -20,6 +20,7 @@ import {
   type FindResult,
   type ImportColumnSpec,
   type ReplaceResult,
+  type SaveStatus,
 } from "../shared/protocol";
 import { readXlsx, SpreadsheetError, type ReadSheets } from "./file/xlsxReader";
 import { isCompoundFile, readXls } from "./file/xlsReader";
@@ -88,8 +89,17 @@ export function createEngine(options: EngineOptions = {}) {
   let bookName = NEW_BOOK_NAME;
   /** ブックに名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。付いていなければ上の帯に名前を出さない */
   let bookNamed = false;
-  /** 保存していない変更がある */
-  let unsaved = false;
+  /** 保存の状態（最後に知らせたもの） */
+  let status: SaveStatus = "saved";
+  /** 今の保存の状態。中身の変更があれば unsaved、見た目の設定だけなら viewUnsaved */
+  const currentStatus = (): SaveStatus => (wb.contentChanged() ? "unsaved" : wb.viewChanged() ? "viewUnsaved" : "saved");
+  /** 保存の状態が変わったら知らせる */
+  const reportStatus = () => {
+    const now = currentStatus();
+    if (now === status) return;
+    status = now;
+    notify({ type: "saveStatus", status: now });
+  };
   /** 中身が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
   let revision = 0;
   /** いちばん新しく作った、手元のファイルに書く中身（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの中身とする */
@@ -122,14 +132,13 @@ export function createEngine(options: EngineOptions = {}) {
     // 開いたときの状態を「保存したとき」とする。ここから中身が変われば「未保存」にする
     // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
     wb.markSaved();
-    unsaved = false;
+    status = "saved";
     wb.onChange = () => {
       revision++;
-      const now = wb.contentChanged();
-      if (now === unsaved) return;
-      unsaved = now;
-      notify({ type: "saveStatus", status: now ? "unsaved" : "saved" });
+      reportStatus();
     };
+    // 見た目の設定は、ファイルに書いているあいだに変わったかの見分け（revision）には数えない
+    wb.onViewChange = reportStatus;
     notify({ type: "saveStatus", status: "saved" });
     return activeTableId;
   }
@@ -391,9 +400,9 @@ export function createEngine(options: EngineOptions = {}) {
     bookNamed = true;
     if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
     wb.markSaved(lastContent.stamp);
-    unsaved = wb.contentChanged();
-    notify({ type: "saveStatus", status: unsaved ? "unsaved" : "saved" });
-    return { ok: true, book: bookInfo(), saved: !unsaved };
+    status = currentStatus();
+    notify({ type: "saveStatus", status });
+    return { ok: true, book: bookInfo(), saved: !wb.contentChanged() };
   }
 
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける（空なら今の名前のまま） */

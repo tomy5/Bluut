@@ -124,7 +124,7 @@ test("スクロールすると、まとまりの値は上の端に貼り付き�
   expect(await cellHidden(page, 150, 0)).toBe(false);
 });
 
-test("「グループ化」は見た目だけの設定なので、保存していない変更にしない。次に保存するときにいっしょに保存する", async ({ page }) => {
+test("「グループ化」は見た目だけの設定なので、閉じるときの確認は出さないが、「未保存」と出す。次に保存するときにいっしょに保存する", async ({ page }) => {
   await importCsv(page, csv("支店別.csv", BRANCHES));
   await waitForGridDrawn(page);
   await saveBook(page);
@@ -134,7 +134,7 @@ test("「グループ化」は見た目だけの設定なので、保存して�
   await clickCell(page, 0, 0, W);
   await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
-  await expect(status).toHaveAttribute("data-status", "saved");
+  await expect(status).toHaveAttribute("data-status", "unsaved");
 
   // 保存すれば、開き直しても残る
   const saved = await saveBook(page);

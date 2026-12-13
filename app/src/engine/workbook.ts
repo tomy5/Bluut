@@ -164,9 +164,10 @@ export type Blanks = {
 
 /**
  * 中身が同じかを見分ける印。mark は中身を変えた操作の番号（History.contentMark）、
- * readOnly は読み取り専用のテーブル（切り替えは元に戻すに入らないが、保存していない変更には数える）
+ * readOnly は読み取り専用のテーブル（切り替えは元に戻すに入らないが、保存していない変更には数える）、
+ * view は見た目の設定（列幅・グループ化・列の固定・縞）を変えた回数
  */
-export type ContentStamp = { readonly mark: number; readonly readOnly: string };
+export type ContentStamp = { readonly mark: number; readonly readOnly: string; readonly view: number };
 
 function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
@@ -181,8 +182,12 @@ export class Workbook {
   readonly history = new History();
   /** 変更があったときに呼ぶ（保存していない変更があるかを知らせるのに使う） */
   onChange: (() => void) | null = null;
+  /** 見た目の設定を変えたときに呼ぶ（中身の変更とは分けて知らせる） */
+  onViewChange: (() => void) | null = null;
   /** 保存したときの中身の印 */
-  private saved: ContentStamp = { mark: 0, readOnly: "" };
+  private saved: ContentStamp = { mark: 0, readOnly: "", view: 0 };
+  /** 見た目の設定を変えた回数。元の設定に戻しても減らさない（数え直すと、テーブルや列を足し消しするたびに比べ直すことになるため） */
+  private viewMark = 0;
 
   constructor(private readonly context: () => ParseContext) {}
 
@@ -226,7 +231,7 @@ export class Workbook {
 
   /** 今の中身の印。ファイルに書く中身を作ったときに取っておき、書けたら markSaved に渡す */
   contentStamp(): ContentStamp {
-    return { mark: this.history.contentMark(), readOnly: this.readOnlyKey() };
+    return { mark: this.history.contentMark(), readOnly: this.readOnlyKey(), view: this.viewMark };
   }
 
   /** stamp を取ったときの中身を「保存したとき」とする（省けば今の中身） */
@@ -241,6 +246,17 @@ export class Workbook {
   contentChanged(): boolean {
     const now = this.contentStamp();
     return now.mark !== this.saved.mark || now.readOnly !== this.saved.readOnly;
+  }
+
+  /** 保存したときから、見た目の設定だけを変えたか（中身の変更とは別に見る） */
+  viewChanged(): boolean {
+    return this.viewMark !== this.saved.view;
+  }
+
+  /** 見た目の設定を変えた */
+  private changedView(): void {
+    this.viewMark++;
+    this.onViewChange?.();
   }
 
   // ---- 空のテーブル・行・列 ----
@@ -1328,7 +1344,10 @@ export class Workbook {
     for (const r of rewritten) r.column.meta = r.after;
     // 幅と「グループ化」は見た目だけの設定なので、元に戻す記録に残さない（列の固定と同じ）
     const onlyView = Object.keys(changes).every((k) => k === "width" || k === "hideRepeats");
-    if (onlyView) return;
+    if (onlyView) {
+      if (after.width !== before.width || after.hideRepeats !== before.hideRepeats) this.changedView();
+      return;
+    }
     this.commit({
       label: Object.keys(changes).every((k) => k === "summary") ? msg.history.changeSummary : msg.history.changeColumnSettings,
       undo: () => {
@@ -1371,11 +1390,15 @@ export class Workbook {
   /** 列の幅をまとめて変える。見た目だけの設定なので、読み取り専用のテーブルでも変えられ、元に戻す記録にも残さない */
   setColumnWidths(tableId: string, widths: readonly ColumnWidth[]): void {
     const table = this.table(tableId);
+    let changed = false;
     for (const { columnId, width } of widths) {
       const column = table.columns.find((c) => c.meta.id === columnId);
       // 測っているあいだに消えた列は飛ばす
-      if (column) column.meta = { ...column.meta, width: clampWidth(width) };
+      if (!column || column.meta.width === clampWidth(width)) continue;
+      column.meta = { ...column.meta, width: clampWidth(width) };
+      changed = true;
     }
+    if (changed) this.changedView();
   }
 
   previewTypeChange(tableId: string, columnId: string, type: ColumnType): TypeChangePreview {
@@ -1745,14 +1768,19 @@ export class Workbook {
   /** 左から count 列を固定する（元に戻す記録には残さない） */
   setFrozen(tableId: string, count: number): void {
     const table = this.table(tableId);
-    table.frozenColumns = Math.max(0, Math.min(Math.floor(count), table.columns.length));
+    const next = Math.max(0, Math.min(Math.floor(count), table.columns.length));
+    if (next === table.frozenColumns) return;
+    table.frozenColumns = next;
+    this.changedView();
   }
 
-  /** 行・列の縞模様を切り替える（列の固定と同じく、元に戻す記録にも保存していない変更にもしない） */
+  /** 行・列の縞模様を切り替える（列の固定と同じく、元に戻す記録にも、中身の変更にもしない） */
   setStripes(tableId: string, stripes: { rows?: boolean; columns?: boolean }): void {
     const table = this.table(tableId);
+    const before = [table.rowStripes, table.columnStripes];
     if (stripes.rows !== undefined) table.rowStripes = stripes.rows;
     if (stripes.columns !== undefined) table.columnStripes = stripes.columns;
+    if (table.rowStripes !== before[0] || table.columnStripes !== before[1]) this.changedView();
   }
 
   // ---- マクロから使う操作 ----

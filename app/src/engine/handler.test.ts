@@ -532,6 +532,34 @@ describe("空のテーブル・行・列と保存", () => {
     expect(await send({ type: "fileContent", format: "frogel" })).toEqual({ ok: false, message: nothingToSave() });
   });
 
+  it("見た目の設定だけを変えたら viewUnsaved。同じ値に変えても知らせない。中身を変えれば unsaved、保存すれば saved", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    events.length = 0;
+    await send({ type: "setStripes", tableId, rows: false });
+    await send({ type: "setFrozen", tableId, count: 0 });
+    expect(events).toEqual([]);
+    await send({ type: "setStripes", tableId, rows: true });
+    await send({ type: "setColumnWidths", tableId, widths: [{ columnId: "c1", width: 200 }] });
+    await send({ type: "updateColumn", tableId, columnId: "c2", changes: { hideRepeats: true } });
+    await send({ type: "setFrozen", tableId, count: 1 });
+    expect(events).toEqual([{ type: "saveStatus", status: "viewUnsaved" }]);
+    // 元の設定に戻しても、変えたことは残る（行を足して消したときと同じ割り切り）
+    await send({ type: "setStripes", tableId, rows: false });
+    await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "5" });
+    await send({ type: "undo" });
+    expect(events.slice(1)).toEqual([
+      { type: "saveStatus", status: "unsaved" },
+      { type: "saveStatus", status: "viewUnsaved" },
+    ]);
+    const file = await send({ type: "fileContent", format: "frogel" });
+    if (!file.ok) throw new Error(file.message);
+    expect(await send({ type: "fileSaved", revision: file.revision, name: "売上" })).toMatchObject({ saved: true });
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
+  });
+
   it("ダウンロードするファイルには空のテーブル・行・列を入れない。ブックの中身は変えない", async () => {
     const { send } = setup();
     await send({ type: "open" });

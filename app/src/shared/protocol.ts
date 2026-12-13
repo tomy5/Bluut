@@ -243,8 +243,11 @@ export type FileFormat = "frogel" | "xlsx" | "csv" | "tsv";
 /** Excel 形式に書き出すとき、Excel の決まりに合わせて変えた名前 */
 export type RenamedName = { kind: "sheet" | "table"; from: string; to: string };
 
-/** saved：保存したときのまま、unsaved：保存していない変更がある */
-export type SaveStatus = "saved" | "unsaved";
+/**
+ * saved：保存したときのまま、unsaved：保存していない変更がある、
+ * viewUnsaved：見た目の設定（列幅・グループ化・列の固定・縞）だけを変えた。閉じるときの確認は出さない
+ */
+export type SaveStatus = "saved" | "unsaved" | "viewUnsaved";
 
 // ---- 検索と置換 ----
 

@@ -507,7 +507,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     return () => window.removeEventListener("keydown", onKey, true);
   }, [saveNow]);
 
+  // 閉じる前の確認は、中身の変更だけで出す。見た目の設定だけの変更（viewUnsaved）では出さない
   const hasUnsaved = save === "unsaved";
+  // 見た目の設定は、次の保存で .frogel に入るときだけ「未保存」と見せる。
+  // Chrome・Edge では開いた・保存したファイルが .frogel のとき、Safari・Firefox では保存がいつも .frogel のダウンロードなので、保存したことがあるとき
+  const viewKept = FILE_SAVE ? fileTarget?.format === "frogel" : fileTarget !== null || downloaded;
+  const shownSave: SaveStatus = save === "viewUnsaved" ? (viewKept ? "unsaved" : "saved") : save;
   const hasUnsavedRef = useRef(hasUnsaved);
   hasUnsavedRef.current = hasUnsaved;
   /** 「保存しない」を選んで画面を読み込み直すときは、ブラウザの確認を出さない */
@@ -1013,7 +1018,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     tableListOps,
     fillDown: (tableId, cells) => fillDown.current(tableId, cells),
     startColumnRename: (col) => startColumnRename.current(col),
-    book: { files, workbook, ready, save, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
+    book: { files, workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
     view: {
       activeId,
       showTable,
@@ -1054,7 +1059,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         <TopBar
           book={book}
           ready={status.kind === "ready"}
-          save={save}
+          save={shownSave}
           canWriteInPlace={FILE_SAVE}
           fileTarget={fileTarget}
           downloaded={downloaded}

@@ -15,6 +15,26 @@ async function typeValue(page: Page, value: string) {
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
 }
 
+test("保存したあとに縞だけを変えると「未保存」と出すが、閉じるときの確認は出さない。保存すれば「保存済み」に戻る", async ({ page }) => {
+  await typeValue(page, "100");
+  await saveBook(page, "縞");
+  await (await ribbonButton(page, "行の縞")).click();
+  await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
+  await saveBook(page, "縞");
+  await expect(page.getByTestId("save-status")).toHaveText("保存済み");
+
+  await (await ribbonButton(page, "行の縞")).click();
+  await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
+  let asked = false;
+  page.on("dialog", (dialog) => {
+    asked = true;
+    void dialog.dismiss();
+  });
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => page.isClosed()).toBe(true);
+  expect(asked).toBe(false);
+});
+
 const unsavedDialog = (page: Page) => page.getByRole("dialog", { name: "保存していない変更があります" });
 
 test("開くといつも名前のない新しいブック。上の帯に名前を出さず、保存する前に名前を聞いて、その名前でダウンロードする", async ({ page }) => {
