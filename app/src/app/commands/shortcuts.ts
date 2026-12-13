@@ -87,7 +87,11 @@ export const SHORTCUTS = {
   nextTable: { keys: ["ArrowDown"], mod: true, alt: true },
   moveTableUp: { keys: ["ArrowUp"], mod: true, alt: true, shift: true },
   moveTableDown: { keys: ["ArrowDown"], mod: true, alt: true, shift: true },
-  zoomIn: { keys: ["Equal", "NumpadAdd"], mod: true, also: [{ keys: ["Semicolon"], mod: true, macOnly: true }] },
+  zoomIn: {
+    keys: ["Equal", "NumpadAdd"],
+    mod: true,
+    also: [{ keys: ["Equal"], mod: true, shift: true }, { keys: ["Semicolon"], mod: true, macOnly: true }],
+  },
   zoomOut: { keys: ["Minus", "NumpadSubtract"], mod: true },
   zoomReset: { keys: ["Digit0", "Numpad0"], mod: true },
   toggleTheme: { keys: ["KeyD"], mod: true, alt: true, shift: true },

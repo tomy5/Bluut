@@ -48,6 +48,19 @@ test("リボンのボタンを右クリックして足す・外す。押せな�
   expect(await names(page)).toEqual(["保存", "やり直す", "コピー", "桁区切り"]);
 });
 
+test("絞り込み・健康診断・履歴の3操作・左パネルも、開き直して同じ順に使える", async ({ page }) => {
+  await openApp(page);
+  const added = ["絞り込み", "健康診断", "履歴に残す", "履歴", "履歴なしで保存", "左パネル"];
+  for (const name of added) {
+    await (await ribbonButton(page, name)).click({ button: "right", force: true });
+    await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
+  }
+  const expected = ["保存", "元に戻す", "やり直す", ...added];
+  expect(await names(page)).toEqual(expected);
+  await openApp(page);
+  expect(await names(page)).toEqual(expected);
+});
+
 test("ツールバーのボタンを右クリックして、左右へ移す・外す（端では移せない）。Shift+F10 でもメニューが出る", async ({ page }) => {
   await openApp(page);
   // 初めは保存も押せないが、右クリックのメニューは出る

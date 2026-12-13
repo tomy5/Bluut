@@ -112,12 +112,11 @@ export const RemoveDuplicatesIcon = (p: Props) => (
   </Icon>
 );
 
-/** 健康診断：表の上に虫眼鏡。数えて調べる */
+/** 健康診断：表とチェックマーク */
 export const DataCheckIcon = (p: Props) => (
   <Icon {...p}>
-    <path d="M3 5h12M3 10h7M3 15h5" />
-    <circle cx="15.5" cy="14.5" r="4" />
-    <path d="M18.5 17.5l3 3" />
+    <path d="M9 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5M3 9h16M8 9v11M3 14h8" />
+    <path d="m13 17 3 3 6-7" />
   </Icon>
 );
 
@@ -137,13 +136,11 @@ export const HistoryIcon = (p: Props) => (
   </Icon>
 );
 
-/** 履歴なしで保存：書類と、しおりに斜線 */
+/** 履歴なしで保存：元の書類と、新しく作る白紙の写し */
 export const CopyWithoutHistoryIcon = (p: Props) => (
   <Icon {...p}>
-    <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
-    <path d="M14 3v5h5" />
-    <path d="M9 12h6v6l-3-2-3 2z" />
-    <path d="M8 19l8-8" />
+    <path d="M5 16H3V3h11v2" />
+    <path d="M9 8h8l4 4v9H9zM16 8v5h5" />
   </Icon>
 );
 
@@ -193,7 +190,15 @@ export const TrashIcon = (p: Props) => (
   </Icon>
 );
 
-/** 操作を探す：虫めがね */
+/** 操作を探す：コマンドの入力欄 */
+export const CommandPaletteIcon = (p: Props) => (
+  <Icon {...p}>
+    <rect x="2" y="4" width="20" height="16" rx="3" />
+    <path d="m6 9 3 3-3 3M12 15h5" />
+  </Icon>
+);
+
+/** 検索：虫めがね */
 export const SearchIcon = (p: Props) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="6" />
@@ -274,21 +279,21 @@ export const ZoomResetIcon = (p: Props) => (
   </Icon>
 );
 
-/** グループ化：縦に3つ並んだセルの、一番上にだけ文字があり、下の2つは「〃」 */
+/** グループ化：先頭の値だけを残し、下のセルは空ける */
 export const HideRepeatsIcon = (p: Props) => (
   <Icon {...p}>
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M5 9h14M5 15h14M9 6h6" />
-    <path d="M11 11v1.5M13 11v1.5M11 17v1.5M13 17v1.5" strokeWidth={1.5} />
+    <rect x="6" y="3" width="12" height="18" rx="2" />
+    <path d="M9.5 6.5h5" />
+    <path d="M6 10h12M6 15.5h12" strokeWidth={1.5} />
   </Icon>
 );
 
-/** すべての列をグループ化：横に並んだ2列の、どちらも一番上にだけ文字があり、下は「〃」 */
+/** すべての列をグループ化：同じ表示を2列に並べる */
 export const HideRepeatsAllIcon = (p: Props) => (
   <Icon {...p}>
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M3 9h18M3 15h18M12 3v18M5.5 6h4M14.5 6h4" />
-    <path d="M7 11v1.5M8.5 11v1.5M7 17v1.5M8.5 17v1.5M16 11v1.5M17.5 11v1.5M16 17v1.5M17.5 17v1.5" strokeWidth={1.5} />
+    <rect x="2" y="3" width="20" height="18" rx="2" />
+    <path d="M5.5 6.5h3M15.5 6.5h3M12 3v18" />
+    <path d="M2 10h20M2 15.5h20" strokeWidth={1.5} />
   </Icon>
 );
 
@@ -514,10 +519,10 @@ export const TextPanelIcon = (p: Props) => (
   </Icon>
 );
 
-/** ソースコード：山かっこと斜線（</>） */
-export const CodeIcon = (p: Props) => (
+/** 外部のページを開く */
+export const ExternalLinkIcon = (p: Props) => (
   <Icon {...p}>
-    <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
+    <path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M14 3h7v7M21 3 10 14" />
   </Icon>
 );
 

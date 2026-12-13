@@ -19,7 +19,7 @@ import { GridHost } from "./GridHost";
 import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
-import { SHORTCUTS, matchesShortcut, noteWithShortcut } from "./commands/shortcuts";
+import { SHORTCUTS, formatShortcut, matchesShortcut } from "./commands/shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./ribbon/RibbonButtons";
 import { loadPanelCollapsed, loadPanelTab, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, savePanelTab, saveRibbonCollapsed, saveSidebarCollapsed, type PanelTab } from "./ribbon/quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
@@ -54,7 +54,7 @@ import { summaryActions, type SummaryPreview } from "./actions/summary";
 import { tableActions, type PickedTables } from "./actions/tables";
 import { FIND_COMMANDS } from "./commands/commandRules";
 import { ColumnNameEditor, NEW_COLUMN } from "./components/NameEditors";
-import { RIBBON_ITEM_IDS, Ribbon, type RibbonTab } from "./ribbon/Ribbon";
+import { Ribbon, type RibbonTab } from "./ribbon/Ribbon";
 import { RibbonContent } from "./ribbon/RibbonContent";
 import { ConstantList, TableList } from "./layout/Sidebar";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
@@ -236,8 +236,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
   useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
   const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
-  /** クイックアクセスツールバーに並べる操作（リボンのボタンの id）。ブラウザに覚えさせる */
-  const [quickAccess, setQuickAccess] = useState<string[]>(() => loadQuickAccess((id) => RIBBON_ITEM_IDS.has(id)));
   /** クイックアクセスツールバーに足す・外すメニュー */
   const [quickMenu, setQuickMenu] = useState<{ id: string; x: number; y: number; from: "ribbon" | "quick" } | null>(null);
   /** ヘルプの画面（「Frogel について」「ショートカットキー」） */
@@ -360,29 +358,22 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   // ---- 元に戻す／やり直し ----
 
-  const undo = useCallback(async () => {
+  // リボン以外からも呼ばれるため、フォーカスの位置によらずここで止める
+  const changeHistory = useCallback(async (type: "undo" | "redo") => {
     if (!engine) return;
+    if (transposed) return setNotice(transposedMessage());
     if (switching.current) return setError(switchingMessage());
     try {
-      const r = await engine.request({ type: "undo" });
+      const r = await engine.request({ type });
       apply(r.workbook);
-      setNotice(r.label ? msg.app.undone(r.label) : null);
+      const describe = type === "undo" ? msg.app.undone : msg.app.redone;
+      setNotice(r.label ? describe(r.label) : null);
     } catch (e) {
       fail(e);
     }
-  }, [engine, apply, fail]);
-
-  const redo = useCallback(async () => {
-    if (!engine) return;
-    if (switching.current) return setError(switchingMessage());
-    try {
-      const r = await engine.request({ type: "redo" });
-      apply(r.workbook);
-      setNotice(r.label ? msg.app.redone(r.label) : null);
-    } catch (e) {
-      fail(e);
-    }
-  }, [engine, apply, fail]);
+  }, [engine, transposed, apply, fail]);
+  const undo = useCallback(() => changeHistory("undo"), [changeHistory]);
+  const redo = useCallback(() => changeHistory("redo"), [changeHistory]);
 
   // ---- 保存（自動では保存しない） ----
 
@@ -688,9 +679,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   // 入力欄の外（ボタンなど）にフォーカスがあるときの Ctrl/⌘+Z
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.isComposing || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (target?.closest("input, textarea, select, [contenteditable]") || document.querySelector("[role=dialog]")) return;
       const k = e.key.toLowerCase();
       if (k === "z") {
         e.preventDefault();
@@ -1120,6 +1111,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const cmd = (id: string): Command => commandById.get(id)!;
 
   const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen: panelOpen && !panelCollapsed, textPanelOpen: textPanelOpen && !panelCollapsed, sidebarCollapsed, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
+  // 登録できるボタンと、開き直したときに復元できるボタンの定義を共通にする
+  const [quickAccess, setQuickAccess] = useState(() => loadQuickAccess((id) => Object.hasOwn(ribbonItems, id)));
   const { moveQuick, quickMenuItems } = quickAccessMenu({ quickAccess, setQuickAccess, setError });
   const openQuickMenu: QuickAccessMenuOpener = (id, x, y, from) => setQuickMenu({ id, x, y, from });
   const commandsRef = useRef(commands);
@@ -1150,6 +1143,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           tab={ribbonTab}
           onTab={setRibbonTab}
           collapsed={ribbonCollapsed}
+          peekRequested={downloadOpen}
           onToggleCollapsed={toggleRibbon}
           onContextMenu={(e) => ribbonContextMenu(e, openQuickMenu, "ribbon")}
         >
@@ -1162,7 +1156,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               !FILE_SAVE && (
                 <DownloadMenu
                   icon={<DownloadIcon size={22} />}
-                  title={noteWithShortcut(msg.ribbon.downloadNote, "download")}
+                  title={`${msg.ribbon.downloadNote}\n${formatShortcut(SHORTCUTS.download)} / ${formatShortcut(SHORTCUTS.saveAs)}`}
                   disabledReason={cmd("download").disabledReason ?? null}
                   bookName={book.named ? book.name : null}
                   tableName={activeTable?.name ?? null}

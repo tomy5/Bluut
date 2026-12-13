@@ -23,6 +23,34 @@ test("ボタンにマウスを当てると、名前で分かるボタンはシ�
   await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", "元に戻す操作はありません");
 });
 
+test("直接保存できないときはショートカット一覧にもダウンロードの形式とキーを表示する", async ({ page }) => {
+  const isMac = await page.evaluate(() => /Mac/.test(navigator.platform));
+  const download = await ribbonButton(page, "ダウンロード");
+  await expect(download).toHaveAttribute("title", isMac ? /⌥⌘S \/ ⇧⌘S/ : /Ctrl\+Alt\+S \/ Ctrl\+Shift\+S/);
+  await (await ribbonButton(page, "ショートカットキー")).click();
+  const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
+  await expect(dialog.getByRole("row", { name: /^名前を付けて保存/ })).toHaveCount(0);
+  await expect(dialog.getByRole("row", { name: /^Frogel 形式のファイルをダウンロード/ })).toContainText(isMac ? "⌘S" : "Ctrl+S");
+  const formats = dialog.getByRole("row", { name: /^ダウンロード/ });
+  await expect(formats).toContainText(isMac ? "⌥⌘S" : "Ctrl+Alt+S");
+  await expect(formats).toContainText(isMac ? "⇧⌘S" : "Ctrl+Shift+S");
+});
+
+test("ヘルプのボタンにフォーカスがあるときは背後の表の編集を取り消さない", async ({ page }) => {
+  await page.keyboard.type("2026-12-15");
+  await page.keyboard.press("Enter");
+  const undo = await ribbonButton(page, "元に戻す");
+  await expect(undo).toBeEnabled();
+  await (await ribbonButton(page, "ショートカットキー")).click();
+  const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
+  await dialog.getByRole("button", { name: "閉じる" }).focus();
+  await page.keyboard.press("ControlOrMeta+KeyZ");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(await ribbonButton(page, "元に戻す")).toBeEnabled();
+  await expect(await ribbonButton(page, "やり直す")).toBeDisabled();
+});
+
 test("「操作を探す」で名前を打って Enter で実行する。Esc で閉じる", async ({ page }) => {
   await expect(rowsOf(page)).toHaveText("5行 × 4列");
   await page.keyboard.press("ControlOrMeta+KeyK");

@@ -1,5 +1,5 @@
 // リボンのボタンの定義（どの操作に、どのアイコン・短い名前・押された見た目を付けるか）。
-// リボンとクイックアクセスツールバーの両方がここから作る。入れられる id は Ribbon.tsx の RIBBON_ITEM_IDS と揃える
+// リボンとクイックアクセスツールバーの両方がここから作る
 
 import { msg } from "../../shared/i18n";
 import type { WorkbookInfo } from "../../shared/protocol";
@@ -12,7 +12,8 @@ import {
   AddRowAboveIcon,
   AddRowIcon,
   BugIcon,
-  CodeIcon,
+  CommandPaletteIcon,
+  ExternalLinkIcon,
   ColumnSettingsIcon,
   ColumnStripesIcon,
   CopyIcon,
@@ -101,7 +102,7 @@ export function createRibbonItems(
     paste: { command: cmd("paste"), icon: PasteIcon },
     cut: { command: cmd("cut"), icon: CutIcon },
     copy: { command: cmd("copy"), icon: CopyIcon },
-    find: { command: cmd("find"), icon: SearchIcon },
+    find: { command: cmd("find"), icon: SearchIcon, title: msg.ribbon.findTitle },
     deleteRows: { command: cmd("deleteRows"), icon: DeleteRowIcon },
     removeDuplicates: {
       command: cmd("removeDuplicates"),
@@ -203,8 +204,8 @@ export function createRibbonItems(
     version: { command: cmd("version"), icon: VersionIcon },
     shortcutList: { command: cmd("shortcutList"), icon: KeyboardIcon, label: msg.ribbon.shortcutList },
     formulaGuide: { command: cmd("formulaGuide"), icon: FormulaGuideIcon },
-    commandPalette: { command: cmd("commandPalette"), icon: SearchIcon },
-    github: { command: cmd("github"), icon: CodeIcon, label: "GitHub", iconName: cmd("github").label },
+    commandPalette: { command: cmd("commandPalette"), icon: CommandPaletteIcon, title: msg.ribbon.commandPaletteTitle },
+    github: { command: cmd("github"), icon: ExternalLinkIcon, title: msg.ribbon.githubTitle, label: "GitHub", iconName: cmd("github").label },
     reportBug: { command: cmd("reportBug"), icon: BugIcon, title: msg.ribbon.reportBugTitle },
   };
 }

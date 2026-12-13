@@ -118,6 +118,29 @@ test("「ダウンロード」にフォーカスを移すとメニューが出�
   await expect(menu).toBeHidden();
 });
 
+for (const key of ["ControlOrMeta+Shift+KeyS", "ControlOrMeta+Alt+KeyS"]) {
+  test(`直接保存できない環境でリボンを隠しても、${key} で形式を選んでダウンロードできる`, async ({ page }) => {
+    await importCsv(page, SMALL_CSV);
+    await page.getByRole("tab", { name: "ホーム" }).click();
+    await page.getByRole("button", { name: "リボンを隠す" }).click();
+    await expect(page.getByRole("tabpanel", { name: "ホーム" })).toBeHidden();
+
+    await page.keyboard.press(key);
+    const menu = page.getByRole("menu", { name: "ダウンロードする形式" });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: /^Frogel 形式/ })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: /^CSV 形式/ })).toBeFocused();
+    const downloading = page.waitForEvent("download");
+    await page.keyboard.press("Enter");
+    expect((await downloading).suggestedFilename()).toBe("sales-small.csv");
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole("tabpanel", { name: "ファイル" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "リボンを表示" })).toHaveAttribute("aria-expanded", "false");
+  });
+}
+
 test("Excel 形式でダウンロードすると、テーブルごとのシートに Excel のテーブルを作る。使えない名前は変えて知らせる", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   const download = await downloadAs(page, "Excel");

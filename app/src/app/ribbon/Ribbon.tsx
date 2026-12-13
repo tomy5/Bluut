@@ -7,14 +7,6 @@ import { withShortcut } from "../commands/shortcuts";
 
 export type RibbonTab = "file" | "home" | "actions" | "view" | "help";
 
-/** クイックアクセスツールバーに入れられる操作（リボンのボタンの id。ダウンロードとテーマのスイッチは作りが違うので入れない） */
-export const RIBBON_ITEM_IDS = new Set([
-  "newBook", "open", "save", "saveAs", "undo", "redo", "paste", "cut", "copy", "find",
-  "deleteRows", "removeDuplicates", "deleteColumns", "sortMulti", "columnSettings", "addRowsAbove", "addRows",
-  "addColumnsLeft", "addColumns", "zoomIn", "zoomOut", "zoomReset", "hideRepeats", "hideRepeatsAll", "thousands", "percent", "fitColumns", "freezeColumns", "transpose",
-  "textPanel", "rowStripes", "columnStripes", "about", "version", "formulaGuide", "shortcutList", "commandPalette", "github", "reportBug",
-]);
-
 const RIBBON_TAB_IDS: readonly RibbonTab[] = ["file", "home", "actions", "view", "help"];
 
 /** リボンのタブ（名前は今の言語で） */
@@ -42,6 +34,7 @@ export function Ribbon({
   tab,
   onTab,
   collapsed,
+  peekRequested,
   onToggleCollapsed,
   onContextMenu,
   children,
@@ -49,6 +42,7 @@ export function Ribbon({
   tab: RibbonTab;
   onTab: (tab: RibbonTab) => void;
   collapsed: boolean;
+  peekRequested: boolean;
   onToggleCollapsed: () => void;
   onContextMenu: (e: React.MouseEvent<HTMLElement>) => void;
   children: ReactNode;
@@ -58,10 +52,12 @@ export function Ribbon({
   const tabRow = useRef<HTMLDivElement>(null);
   /** 隠しているときに、重ねて出しているか */
   const [peek, setPeek] = useState(false);
-  const shown = !collapsed || peek;
+  // メニューが最初の項目にフォーカスを移す前に、リボンを表示しておく
+  const shown = !collapsed || peek || peekRequested;
   useEffect(() => {
     if (!collapsed) setPeek(false);
-  }, [collapsed]);
+    else if (peekRequested) setPeek(true);
+  }, [collapsed, peekRequested]);
   // 重ねて出しているあいだ：外を押すか Esc で隠す
   useEffect(() => {
     if (!peek) return;

@@ -6,7 +6,7 @@ import { saveLabel } from "../appText";
 import type { ColorScheme } from "../preferences/colorScheme";
 import type { Busy } from "../actions/context";
 import type { BookFilesState } from "../files/bookFiles";
-import { MoonIcon, SearchIcon, SunIcon } from "../components/icons";
+import { MoonIcon, CommandPaletteIcon, SunIcon } from "../components/icons";
 import { LocaleMenu } from "../menus/LocaleMenu";
 import { SHORTCUTS, formatShortcut, withShortcut } from "../commands/shortcuts";
 
@@ -78,7 +78,7 @@ export function TopBar({
       )}
       <span className="spacer" />
       <button type="button" className="palette-button" onClick={onPalette}>
-        <SearchIcon />
+        <CommandPaletteIcon />
         <span>{msg.palette.title}</span>
         <kbd>{formatShortcut(SHORTCUTS.commandPalette)}</kbd>
       </button>

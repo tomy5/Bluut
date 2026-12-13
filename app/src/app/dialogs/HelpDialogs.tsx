@@ -159,6 +159,7 @@ function KeyTable({ caption, rows }: { caption: string; rows: readonly (readonly
 /** ショートカットキーの一覧 */
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const h = msg.help;
+  const directSave = canSaveToFiles();
   return (
     <Modal title={msg.ribbon.shortcutList} wide closeOnOutside onClose={onClose} footer={<CloseFooter onClose={onClose} />}>
       <div className="help">
@@ -169,12 +170,13 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           <table className="help-table">
             <caption>{h.shortcutsOperations}</caption>
             <tbody>
-              {/* 手元のファイルに保存できるブラウザでは、ダウンロードはない */}
-              {SHORTCUT_ORDER.filter((id) => !(id === "download" && canSaveToFiles())).map((id) => (
+              {/* 直接保存できないときは、名前を付けて保存のキーも形式選択を開く */}
+              {SHORTCUT_ORDER.filter((id) => id !== (directSave ? "download" : "saveAs")).map((id) => (
                 <tr key={id}>
-                  <td>{h.shortcutLabels[id]}</td>
+                  <td>{!directSave && id === "save" ? msg.ribbon.downloadFrogelTitle : h.shortcutLabels[id]}</td>
                   <td>
                     <kbd>{formatShortcut(SHORTCUTS[id])}</kbd>
+                    {id === "download" && <><br /><kbd>{formatShortcut(SHORTCUTS.saveAs)}</kbd></>}
                   </td>
                 </tr>
               ))}

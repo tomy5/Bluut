@@ -37,6 +37,14 @@ describe("matchesShortcut", () => {
     expect(matchesShortcut(key("NumpadAdd", { ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
   });
 
+  it("英語配列の ＋ は Shift と Equal で拡大する。⌘ または Ctrl が必要", () => {
+    const plus = { key: "+", shift: true };
+    expect(matchesShortcut(key("Equal", { ...plus, meta: true }), SHORTCUTS.zoomIn, true)).toBe(true);
+    expect(matchesShortcut(key("Equal", { ...plus, ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
+    expect(matchesShortcut(key("Equal", plus), SHORTCUTS.zoomIn, false)).toBe(false);
+    expect(matchesShortcut(key("Equal", { ...plus, ctrl: true, alt: true }), SHORTCUTS.zoomIn, false)).toBe(false);
+  });
+
   it("今日の日付は Mac が ⌥⌘;、Windows が Ctrl+;。今の日時は Mac が ⌥⌘:、Windows が Ctrl+:（日本語・英語キーボードのどちらでも）", () => {
     // Mac：今日の日付（⌥ で文字が変わってもキーの位置で合う）
     expect(matchesShortcut(key("Semicolon", { meta: true, alt: true, key: "…" }), SHORTCUTS.insertToday, true)).toBe(true);

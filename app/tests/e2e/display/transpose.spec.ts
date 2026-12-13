@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cellText, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
 
 // 行と列を入れ替えた表示：見せ方だけを変え、データは変えない。入れ替えたあいだは読み取りのみ
 const DATA = "支店,担当者,金額\n東京,佐藤,500\n大阪,鈴木,300\n名古屋,田中,200\n";
@@ -113,6 +113,33 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   // 変更していないので、元に戻す操作もない
   await (await ribbonButton(page, "行と列を入れ替え")).click();
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+});
+
+test("行と列を入れ替えた間はリボンにいても元に戻す・やり直すを止め、元の表示に戻ると履歴を使える", async ({ page }) => {
+  await clickCell(page, 0, 0, [120, 120, 120]);
+  await page.keyboard.type("仙台");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("仙台");
+
+  for (const [name, key, before, after] of [
+    ["元に戻す", "ControlOrMeta+KeyZ", "仙台", "東京"],
+    ["やり直す", "ControlOrMeta+Shift+KeyZ", "東京", "仙台"],
+  ] as const) {
+    const toggle = await ribbonButton(page, "行と列を入れ替え");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // 表の中と、リボンなどの入力欄の外ではキーの受け取り方が違う
+    await toggle.focus();
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.getByTestId("notice")).toContainText(MESSAGE);
+    await expect.poll(() => cellText(page, 0, 0)).toBe(before);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => cellText(page, 0, 0)).toBe(before);
+    await (await ribbonButton(page, name)).click();
+    await expect.poll(() => cellText(page, 0, 0)).toBe(after);
+  }
 });
 
 test("入れ替えた表示でのコピーは、見えているとおりの並びになる", async ({ page, context }) => {

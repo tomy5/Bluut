@@ -565,7 +565,7 @@ function FormulaField({
                 e.preventDefault();
                 indentLines(e.currentTarget, e.shiftKey);
               } else if (e.key === "Escape" && changed) {
-                // 書きかけを捨てる（もう一度 Esc でパネルを閉じる）
+                // 書きかけを捨てる（もう一度 Esc で表に戻る）
                 e.preventDefault();
                 setText(saved);
               }
