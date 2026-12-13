@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -75,6 +75,9 @@ const DESIGN_INDEX = "docs/design/README.md";
 const DESIGN = readdirSync(join(ROOT, "docs/design"))
   .filter((name) => name.endsWith(".md"))
   .map((name) => `docs/design/${name}`);
+const KIT = readdirSync(join(ROOT, "docs/kit"), { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+  .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)));
 const AGENT_INSTRUCTIONS = readdirSync(join(ROOT, ".agents"), { withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
   .map((entry) => `.agents/${entry.name}`);
@@ -102,12 +105,7 @@ describe("文書のリンクと画像の行き先がある", () => {
     "samples/README.md",
     "samples/macros/README.md",
     "docs/CHANGELOG.md",
-    "docs/kit/vibe-coding-knowledge.md",
-    "docs/kit/vibe-coding-checklist.md",
-    "docs/kit/REQUIREMENTS-template.md",
-    "docs/kit/CLAUDE-template.md",
-    "docs/kit/REVIEW-template.md",
-    "docs/kit/RELEASE-checklist.md",
+    ...KIT,
     ...HANDBOOK,
     "docs/about/index.html",
     "docs/about/en/index.html",

@@ -265,10 +265,11 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](../AGE
 - 機能を足しても、紹介ページには原則として足さない。足すときは、今ある項目と入れ替えられないかを先に見る
 - 作り・写真・数字が揃っているかは、app/tests/unit/docs/about-parity.test.ts が確かめる
 
-### 教訓集
+### 次の開発に使う文書
 
-- docs/kit/vibe-coding-knowledge.md には実際に経験した教訓と理由を一般化して書く。具体例は理解に役立つものを1つまで。既存項目にまとめられないか先に見る。
-- docs/kit/ の vibe-coding-checklist.md、RELEASE-checklist.md、REQUIREMENTS-template.md、CLAUDE-template.md、REVIEW-template.md は次の開発に使う。未経験のことは確認する質問や記入欄に限る。同じ説明はリンクで共有し、プロジェクト終了後に外へ移す。
+- [開発キット](../docs/kit/README.md)に開始時のチェックリストと雛形への案内をまとめる。docs/kit/templates/ の雛形はコピー先だけで使えるようにし、未経験のことは確認する質問や記入欄に限る。
+- [教訓集](../docs/kit/lessons.md)には実際に経験した教訓と理由を一般化して書く。具体例は理解に役立つものを1つまで。既存項目にまとめられないか先に見る。
+- 同じ説明はリンクで共有し、プロジェクト終了後に開発キットを外へ移す。
 
 ### 写真と動画
 

@@ -40,8 +40,7 @@
 | 社内で配る人 | [企業で使うとき](docs/handbook/enterprise.html) |
 | 初めて見る人 | [紹介ページ](docs/about/index.html)と、その[英語版](docs/about/en/index.html) |
 | 開発する人 | [設計書](docs/design/README.md) |
-| ほかの開発を始める人 | [教訓集](docs/kit/vibe-coding-knowledge.md)・[始めるときのチェックリスト](docs/kit/vibe-coding-checklist.md)・[公開の前後のチェックリスト](docs/kit/RELEASE-checklist.md) |
-| 同じく、雛形がほしい人 | [要件](docs/kit/REQUIREMENTS-template.md)・[CLAUDE.md](docs/kit/CLAUDE-template.md)・[レビューの依頼文](docs/kit/REVIEW-template.md) |
+| 次の開発を始める人 | [開発キットと開始時のチェックリスト](docs/kit/README.md)・[バイブコーディングの教訓集](docs/kit/lessons.md) |
 
 HTML の文書は、GitHub の上ではコードとして表示される。手元に取り込み、ダブルクリックしてブラウザで開く。
 
