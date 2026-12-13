@@ -10,7 +10,7 @@ import type { fitColumnActions } from "../actions/fitColumns";
 import type { rowColumnActions } from "../actions/rowsColumns";
 import type { sortDuplicateActions } from "../actions/sortDuplicates";
 import type { tableActions } from "../actions/tables";
-import { MOD, many } from "../appText";
+import { many } from "../appText";
 import type { MenuItem } from "./ContextMenu";
 import { addQuickAccess, moveQuickAccess, quickAccessFull, removeQuickAccess, saveQuickAccess } from "../ribbon/quickAccess";
 import { SHORTCUTS, formatShortcut } from "../commands/shortcuts";
@@ -49,18 +49,18 @@ export function gridMenu(
   };
   const allMenuItems = (kind: ContextMenuKind): MenuItem[] => {
     const clipboard: MenuItem[] = [
-      { kind: "item", label: msg.commands.cut, shortcut: `${MOD}X`, onSelect: () => grid.current?.copySelection(true) },
-      { kind: "item", label: msg.commands.copy, shortcut: `${MOD}C`, onSelect: () => grid.current?.copySelection(false) },
-      { kind: "item", label: msg.commands.paste, shortcut: `${MOD}V`, onSelect: pasteFromClipboard },
+      { kind: "item", label: msg.commands.cut, shortcut: formatShortcut(SHORTCUTS.cut), onSelect: () => grid.current?.copySelection(true) },
+      { kind: "item", label: msg.commands.copy, shortcut: formatShortcut(SHORTCUTS.copy), onSelect: () => grid.current?.copySelection(false) },
+      { kind: "item", label: msg.commands.paste, shortcut: formatShortcut(SHORTCUTS.paste), onSelect: pasteFromClipboard },
       { kind: "separator" },
     ];
     const rowItems: MenuItem[] = [
       { kind: "item", label: msg.app.insertRowAbove, onSelect: () => void insertRows(true) },
-      { kind: "item", label: msg.app.insertRowBelow, onSelect: () => void insertRows(false) },
+      { kind: "item", label: msg.app.insertRowBelow, shortcut: formatShortcut(SHORTCUTS.addRows), onSelect: () => void insertRows(false) },
     ];
     const columnItems: MenuItem[] = [
       { kind: "item", label: msg.app.insertColumnLeft, onSelect: () => void insertColumns(true) },
-      { kind: "item", label: msg.app.insertColumnRight, onSelect: () => void insertColumns(false) },
+      { kind: "item", label: msg.app.insertColumnRight, shortcut: formatShortcut(SHORTCUTS.addColumns), onSelect: () => void insertColumns(false) },
     ];
     const WHY = msg.commands.reasons;
     /** 今の列が、右端のいつも空いている列か */
@@ -68,6 +68,7 @@ export function gridMenu(
     const deleteRowItem: MenuItem = {
       kind: "item",
       label: msg.commands.deleteRows(many(selectedRows)),
+      shortcut: formatShortcut(SHORTCUTS.deleteRows),
       danger: true,
       reason: canDeleteRows ? null : WHY.deleteRowsSelect,
       onSelect: deleteRows,
@@ -75,6 +76,7 @@ export function gridMenu(
     const deleteColumnItem: MenuItem = {
       kind: "item",
       label: msg.commands.deleteColumns(many(selectedCols)),
+      shortcut: formatShortcut(SHORTCUTS.deleteColumns),
       danger: true,
       reason: canDeleteColumns ? null : WHY.deleteColumnsSelect,
       onSelect: () => deleteColumns(selectedColumnIds()),
@@ -98,7 +100,7 @@ export function gridMenu(
             onSelect: () => void toggleHideRepeats(),
           },
           { kind: "item", label: msg.commands.fitColumns, reason: selectedCols === 0 ? WHY.fitSelect : null, onSelect: fitting.fitSelectedColumns },
-          { kind: "item", label: msg.commands.columnSettings, reason: selectedCols === 0 ? WHY.settingsSelect : null, onSelect: () => setPanelOpen(true) },
+          { kind: "item", label: msg.commands.columnSettings, shortcut: formatShortcut(SHORTCUTS.columnSettings), reason: selectedCols === 0 ? WHY.settingsSelect : null, onSelect: () => setPanelOpen(true) },
           decodeItem,
           { kind: "separator" },
           { kind: "item", label: msg.app.moveColumnLeft, shortcut: formatShortcut(SHORTCUTS.moveColumnsLeft), reason: moveLeftReason, onSelect: () => moveSelectedColumns(-1) },
@@ -189,8 +191,8 @@ export function tableMenuItems(tableId: string, { tables, tableListOps }: { tabl
     ...(() => {
       const index = tables.findIndex((t) => t.id === tableId);
       return [
-        { kind: "item" as const, label: msg.app.moveUp, reason: index <= 0 ? msg.commands.reasons.topTable : null, onSelect: () => void moveTable(tableId, index - 1) },
-        { kind: "item" as const, label: msg.app.moveDown, reason: index >= tables.length - 1 ? msg.commands.reasons.bottomTable : null, onSelect: () => void moveTable(tableId, index + 1) },
+        { kind: "item" as const, label: msg.app.moveUp, shortcut: formatShortcut(SHORTCUTS.moveTableUp), reason: index <= 0 ? msg.commands.reasons.topTable : null, onSelect: () => void moveTable(tableId, index - 1) },
+        { kind: "item" as const, label: msg.app.moveDown, shortcut: formatShortcut(SHORTCUTS.moveTableDown), reason: index >= tables.length - 1 ? msg.commands.reasons.bottomTable : null, onSelect: () => void moveTable(tableId, index + 1) },
       ];
     })(),
     { kind: "separator" },

@@ -326,7 +326,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 ### サンプルと確かめ方
 
-samples/frogel/15_数式.frogel は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
+site/samples/frogel/15_数式.frogel は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
 - 中身は app/scripts/formulaSample.ts に書き、`npm run samples` で作る。.frogel の形が変わると開けなくなるので、手では作らない
 - tests/unit/samples/formulaSample.test.ts が、今のバージョンで開けて、作るときの中身と同じことを確かめる。差異があれば原因を調べ、サンプルの更新が必要な場合に再生成する

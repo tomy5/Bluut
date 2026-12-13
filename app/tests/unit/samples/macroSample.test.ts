@@ -8,11 +8,11 @@ import { Workbook } from "../../../src/engine/workbook";
 import { bookDts, frogelDts, packageJson, tsconfigJson } from "../../../src/macro/frogelTypes";
 import { buildMacroSampleBook, MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
 
-// マクロのサンプル（samples/macros/）の例のブックと型定義が、今の版で開けて、今の API と合っているかを確かめる。
+// マクロのサンプル（site/samples/macros/）の例のブックと型定義が、今の版で開けて、今の API と合っているかを確かめる。
 // WRITE_SAMPLES=1 のとき（npm run samples）は、scripts/macroSample.ts から作り直して書き出す。
 // マクロが思ったとおりに動くかは tests/unit/macro/macro-cli.test.ts で確かめる
 
-const dir = fileURLToPath(new URL(`../../../../samples/${MACRO_SAMPLE_DIR}/`, import.meta.url));
+const dir = fileURLToPath(new URL(`../../../../site/samples/${MACRO_SAMPLE_DIR}/`, import.meta.url));
 
 /** 例のブックから作るファイル（ブック・型定義・設定） */
 const generated = (wb: Workbook): Record<string, string> => ({

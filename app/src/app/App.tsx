@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import type { TableHint } from "../shared/formula/formulaComplete";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
-import { DownloadIcon, SidebarToggleIcon } from "./components/icons";
+import { PanelToggle } from "./components/PanelToggle";
+import { DownloadIcon } from "./components/icons";
 import type { BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { ContextMenuKind, FrameInfo, GridActions } from "../grid/gridTypes";
@@ -105,13 +106,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const panelOpen = sidePanel === "column";
   const textPanelOpen = sidePanel === "text";
   /**
-   * 右パネルを畳んでいるか（ディスカッション #109）。畳むと、右は開く矢印だけの細い欄になる。初めは畳んでおく。
+   * 右パネルを閉じているか（ディスカッション #109）。閉じると、右は開く矢印だけの細い欄になる。初めは閉じておく。
    * 列の見出し・リボン・⌥⌘P などで使う人が開いたときは広げる。ブックには入れず、ブラウザに覚える
    */
   const [panelCollapsed, setPanelCollapsed] = useState(() => loadPanelCollapsed());
   useEffect(() => savePanelCollapsed(panelCollapsed), [panelCollapsed]);
   /**
-   * true：右パネルを「列の設定」のタブで開く（畳んでいれば広げる）。
+   * true：右パネルを「列の設定」のタブで開く。
    * false：別のブックを開いたときなど。定数のタブを出していれば消して前のタブに戻す。開閉は変えない
    */
   const setPanelOpen = useCallback(
@@ -123,7 +124,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     },
     [setSidePanel, leaveConstant],
   );
-  /** 定数の操作から：「constant」なら定数のタブで開き（畳んでいれば広げる）、null なら定数のタブを消す */
+  /** 定数の操作から：「constant」なら定数のタブで開き、null なら定数のタブを消す */
   const openSidePanel = useCallback(
     (v: SidePanel | ((s: SidePanel) => SidePanel)) => {
       const next = typeof v === "function" ? v("constant") : v;
@@ -719,7 +720,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!FIND_COMMANDS.has(command.id)) return;
       } else if (target?.closest(".text-panel")) {
         // 全文のパネルの中では、パネルを閉じるショートカットだけを行う
-        if (command.id !== "textPanel") return;
+        if (command.id !== "textPanel" && command.id !== "togglePanelCollapsed") return;
       } else if (target?.closest("input, select, textarea:not(.cell-editor), [contenteditable]")) return;
       if (command.disabledReason) {
         showReason(command.label, command.disabledReason);
@@ -863,7 +864,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   /**
    * 値を変えるメニュー（型・列名の入力）を閉じる。右パネルの「列の設定」「全文」は閉じず、タブの中に変えられない理由を出す
-   * （ディスカッション #109 で「×」をなくし、閉じるのは矢印だけにしたため）
    */
   const closeEditingPanels = () => {
     setMenu(null);
@@ -991,8 +991,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 全文の書きかけを確定する。確定できなければ false（理由はパネルに出る）。全文のタブを出していなければ何もしない */
   const commitTextPanel = async () => !(textPanelOpen && !panelCollapsed && textPanel.current && !(await textPanel.current.commit()));
   /**
-   * リボンなどの「列の設定」：列の設定のタブで見えていれば右パネルを畳み、そうでなければ列の設定のタブで開く。
-   * 開くときはパネルへ、畳むときは表へフォーカスを移す
+   * リボンなどの「列の設定」：列の設定のタブで見えていれば右パネルを閉じ、そうでなければ列の設定のタブで開く。
+   * 開くときはパネルへ、閉じるときは表へフォーカスを移す
    */
   const toggleColumnSettings = (focusPanel: boolean) => {
     if (panelOpen && !panelCollapsed) {
@@ -1002,7 +1002,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       void selectPanelTab("column").then((ok) => ok && focusPanel && setPanelFocus((n) => n + 1));
     }
   };
-  /** リボン・⌥⌘P の「全文」：全文のタブで見えていれば書きかけを確定して畳み、そうでなければ全文のタブで開く */
+  /** リボン・⌥⌘P の「全文」：全文のタブで見えていれば書きかけを確定して閉じ、そうでなければ全文のタブで開く */
   const toggleTextPanel = async () => {
     if (textPanelOpen && !panelCollapsed) {
       if (!(await commitTextPanel())) return;
@@ -1011,7 +1011,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     } else await selectPanelTab("text");
   };
   /**
-   * タブを選ぶ（畳んでいれば広げる）。全文から離れるときは、書きかけを先に確定する（確定できなければ切り替えない）。
+   * タブを選ぶ。全文から離れるときは、書きかけを先に確定する（確定できなければ切り替えない）。
    * 「列の設定」「全文」を選ぶと、定数のタブは消える
    */
   const selectPanelTab = async (tab: RightPanelTab): Promise<boolean> => {
@@ -1020,7 +1020,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setSidePanel(tab);
     return true;
   };
-  /** 右パネルを畳む・広げる。畳むときは、全文の書きかけを先に確定する（確定できなければ畳まない） */
+  /** 右パネルを開閉する。閉じるときは、全文の書きかけを先に確定する（確定できなければ閉じない） */
   const togglePanelCollapsed = async () => {
     if (panelCollapsed) {
       setPanelCollapsed(false);
@@ -1032,8 +1032,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   // パネルを閉じたら、セルから渡した書きかけの文章を捨てる（次に開いたとき、前の書きかけが出ないように）
   useEffect(() => {
-    if (!textPanelOpen) setTextDraft(null);
-  }, [textPanelOpen]);
+    if (!textPanelOpen || panelCollapsed) setTextDraft(null);
+  }, [textPanelOpen, panelCollapsed]);
   // テキストの列に移っても、タブも開閉も変えない（2026-12-13 に開発者が決めた。ディスカッション #109）。
   // 前は全文のパネルを自動で開いていたが、列の設定を触っている途中に全文へ飛ばされないようにした。全文はタブ・⌥⌘P・Alt+Enter で開く
   /** 検索の欄を開く（開いていれば、その欄にフォーカスする） */
@@ -1084,7 +1084,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       toggleTranspose,
       colorScheme,
       toggleColorScheme,
-      // 畳んでいるあいだは、見えていないので「開いていない」として、ボタンの押した印と名前を決める
+      // 閉じているあいだは、見えていないので「開いていない」として、ボタンの押した印と名前を決める
       panelOpen: panelOpen && !panelCollapsed,
       toggleColumnSettings,
       textPanelOpen: textPanelOpen && !panelCollapsed,
@@ -1156,7 +1156,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               !FILE_SAVE && (
                 <DownloadMenu
                   icon={<DownloadIcon size={22} />}
-                  title={`${msg.ribbon.downloadNote}\n${formatShortcut(SHORTCUTS.download)} / ${formatShortcut(SHORTCUTS.saveAs)}`}
+                  title={`${cmd("download").disabledReason ?? msg.ribbon.downloadNote}\n${formatShortcut(SHORTCUTS.download)} / ${formatShortcut(SHORTCUTS.saveAs)}`}
                   disabledReason={cmd("download").disabledReason ?? null}
                   bookName={book.named ? book.name : null}
                   tableName={activeTable?.name ?? null}
@@ -1172,17 +1172,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       </header>
       <div className="workspace">
         <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}>
-          <button
-            type="button"
-            className="sidebar-toggle"
-            data-testid="sidebar-toggle"
-            aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? msg.app.sidebarOpen : msg.app.sidebarClose}
-            title={sidebarCollapsed ? msg.app.sidebarOpen : msg.app.sidebarClose}
-            onClick={toggleSidebar}
-          >
-            <SidebarToggleIcon open={!sidebarCollapsed} size={16} />
-          </button>
+          <PanelToggle side="left" open={!sidebarCollapsed} onToggle={toggleSidebar} />
           <input
             ref={openFileInput}
             type="file"
@@ -1299,17 +1289,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             </div>
             {panelCollapsed ? (
               <aside className="side-strip" aria-label={msg.app.panelStrip}>
-                <button
-                  type="button"
-                  className="sidebar-toggle"
-                  data-testid="panel-expand"
-                  aria-expanded={false}
-                  aria-label={msg.app.panelExpand}
-                  title={msg.app.panelExpandHint}
-                  onClick={() => void togglePanelCollapsed()}
-                >
-                  <SidebarToggleIcon open size={16} />
-                </button>
+                <PanelToggle side="right" open={false} onToggle={togglePanelCollapsed} />
               </aside>
             ) : (
               <RightPanel

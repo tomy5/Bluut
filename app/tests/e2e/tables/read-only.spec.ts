@@ -4,7 +4,7 @@ import { activeTable, cellText, clickCell, csv, importCsv, openApp, openSaved, r
 // テーブルを読み取り専用にすると、値・行・列を変える操作を止める（意図しない変更や削除を防ぐ）。いつでも解除できる
 const DATA = "支店,金額\n東京,1200\n大阪,300\n東京,800\n";
 const W = [120, 120];
-const MESSAGE = "「売上」は読み取り専用なので変更できません。サイドバーでテーブルを右クリックし、「読み取り専用を解除」を押すと解除できます";
+const MESSAGE = "「売上」は読み取り専用なので変更できません。左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください";
 
 const column = (page: Page, col: number, rows: number) => Promise.all(Array.from({ length: rows }, (_, r) => cellText(page, r, col)));
 const notice = (page: Page) => page.getByTestId("notice");

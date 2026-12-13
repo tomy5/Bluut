@@ -10,7 +10,7 @@
 // - stats.csv の日時は、数えたコミットの実際の時刻。ファイルが1つもない種類の行は作らない
 // - 行数は空行（空白だけの行も）を数えない
 // - *.test.ts(x) は置き場所によらず「単体テスト」に数え、engine などには入れない
-// - docs は docs/ と、前の置き場の app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
+// - docs は docs/・site/ と、前の置き場の app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
 // - どの分類にも入らないファイル（app/src/main.tsx、app/src/pwa/、app/tests/perf など）は数えない
 // - 日付と時間はコミットした時刻（committer date）を、この PC の時刻で区切る。stats.csv では、コミットのない日の行は作らない
 // - 1コミットを1行にすると行が多すぎるので、日ごとと、今日の1時間ごとに分ける
@@ -68,7 +68,7 @@ export function classify(path: string): Category | null {
   for (const dir of ["engine", "grid", "app", "shared", "cli", "vscode", "macro"] as const) {
     if (path.startsWith(`app/src/${dir}/`)) return dir;
   }
-  if (path.startsWith("docs/") || path.startsWith("app/docs/")) return "docs";
+  if (path.startsWith("docs/") || path.startsWith("site/") || path.startsWith("app/docs/")) return "docs";
   return null;
 }
 

@@ -7,15 +7,15 @@ test-results/
 playwright-report/
 .DS_Store
 *.local
-# 大きいサンプル（10万行・100万行の CSV）は git に入れない。作り方は samples/README.md にある
-samples/large/*
+# 大きいサンプル（10万行・100万行の CSV）は git に入れない。作り方は site/samples/README.md にある
+site/samples/large/*
 *.tsbuildinfo
 
 # npm run stats などが書く出力。git に入れない
 out/
 
 # 紹介動画は大きく、撮り直すたびにリポジトリが重くなるので git に入れない。GitHub の Releases の media に置く（npm run docs:video:upload）
-docs/videos/*.mp4
+site/videos/*.mp4
 
 # マクロを1手ずつ動かしたときの、動かす前のブックの写し（途中で止まったときに残る）
 *.before.frogel

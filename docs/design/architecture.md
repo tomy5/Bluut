@@ -159,9 +159,9 @@ flowchart LR
 
 ### サンプルデータ
 
-`samples/csv/` の UTF-8 ファイルには、Excel での文字化けを防ぐため原則として BOM を付ける。例外は Shift_JIS の 05、BOM なしの読み込みを試す 06、空ファイルの 11。[単体テスト](../../app/tests/unit/samples/samples.test.ts)で確認する。
+`site/samples/csv/` の UTF-8 ファイルには、Excel での文字化けを防ぐため原則として BOM を付ける。例外は Shift_JIS の 05、BOM なしの読み込みを試す 06。[単体テスト](../../app/tests/unit/samples/samples.test.ts)で確認する。
 
-`samples/frogel/` の計算列のブックと `samples/macros/` のマクロ用ブックは `npm run samples` で生成する。計測用の大容量 CSV は `samples/large/` に置き、Git の管理対象から除外する。
+`site/samples/frogel/` の計算列のブックと `site/samples/macros/` のマクロ用ブックは `npm run samples` で生成する。計測用の大容量 CSV は `site/samples/large/` に置き、Git の管理対象から除外する。
 
 ## 今後の検討事項
 
@@ -182,7 +182,7 @@ flowchart LR
 
 横に長い表を避けるため、日時・コミット・種類・ファイル数・行数の5列で、種類ごとに1行を出力する。該当するファイルがない種類は省く。**同じファイルを分類別と言語別に集計しているため、合計にはどちらか一方だけを使う。**
 
-- 分類は `app/src/` の engine、grid、app、shared、cli、vscode、macro と、単体テスト、E2E、ドキュメント。単体テストには `*.test.ts(x)` と `app/tests/unit/`、E2E には `app/tests/e2e/`、ドキュメントには `docs/` と旧 `app/docs/` を含める。
+- 分類は `app/src/` の engine、grid、app、shared、cli、vscode、macro と、単体テスト、E2E、ドキュメント。単体テストには `*.test.ts(x)` と `app/tests/unit/`、E2E には `app/tests/e2e/`、ドキュメントには `docs/`、`site/`、旧 `app/docs/` を含める。
 - 上記のファイルを拡張子で TypeScript、JavaScript、CSS、HTML、Markdown、その他に分類する。
 - SVG と先頭8,000バイトにゼロバイトを含むファイルは対象外。空行と空白だけの行も除く。
 

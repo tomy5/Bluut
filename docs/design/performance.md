@@ -59,7 +59,7 @@ DOM のセルを並べず、見えている範囲だけを Canvas に描く。�
 ヘッドレスの Chromium で大きな CSV を実際に開き、スクロールし、セルを直して測る。
 
 - 測るもの：読み込み・スクロール・起動・保存と開く・CSV と Excel 形式の書き出しと読み込み
-- 使うデータ：100万行×20列・184MB の samples/large/売上_100万行.csv。scripts/gen-csv.ts が作る
+- 使うデータ：100万行×20列・184MB の site/samples/large/売上_100万行.csv。scripts/gen-csv.ts が作る
 - 設定は playwright.perf.config.ts、テストは tests/perf/
 
 ### エンジンだけを測る：`npm run bench`

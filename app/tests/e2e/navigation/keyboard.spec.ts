@@ -16,11 +16,36 @@ test("ボタンにマウスを当てると、名前で分かるボタンはシ�
   await expect(await ribbonButton(page, "新規")).toHaveAttribute("title", isMac ? "⌥⌘N" : "Ctrl+Alt+N");
   await expect(await ribbonButton(page, "下に行を追加")).toHaveAttribute("title", isMac ? "⌥⌘G" : "Ctrl+Alt+G");
   // ショートカットキーのないボタンには何も出さない
-  await expect(await ribbonButton(page, "行の縞")).not.toHaveAttribute("title");
+  await expect(await ribbonButton(page, "ショートカットキー")).not.toHaveAttribute("title");
   // 名前から分からないこと（保存のしかた）は説明する
   await expect(await ribbonButton(page, "保存")).toHaveAttribute("title", isMac ? "Frogel 形式のファイルをダウンロード\n⌘S" : "Frogel 形式のファイルをダウンロード\nCtrl+S");
-  // 使えないときは理由だけを出す（押しても使えないキーは出さない）
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", "元に戻す操作はありません");
+  // 使えないときも理由と一緒にキーを出す
+  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", isMac ? "元に戻す操作はありません\n⌘Z" : "元に戻す操作はありません\nCtrl+Z");
+});
+
+test("左右のパネルを個別に開閉でき、ボタンの説明とヘルプに同じキーが出る", async ({ page }) => {
+  const isMac = await page.evaluate(() => /Mac/.test(navigator.platform));
+  const leftKey = isMac ? "⌥⌘1" : "Ctrl+Alt+1";
+  const rightKey = isMac ? "⌥⌘2" : "Ctrl+Alt+2";
+  const left = page.getByTestId("sidebar-toggle");
+  const right = page.getByTestId("panel-expand");
+  await expect(left).toHaveAttribute("title", `左パネルを閉じる（${leftKey}）`);
+  await expect(right).toHaveAttribute("title", `右パネルを開く（${rightKey}）`);
+
+  await page.keyboard.press("ControlOrMeta+Alt+Digit1");
+  await expect(left).toHaveAttribute("title", `左パネルを開く（${leftKey}）`);
+  await expect(right).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(page.getByTestId("panel-collapse")).toHaveAttribute("title", `右パネルを閉じる（${rightKey}）`);
+  await expect(left).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit1");
+  await expect(left).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("panel-collapse")).toBeVisible();
+
+  await (await ribbonButton(page, "ショートカットキー")).click();
+  const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
+  await expect(dialog.getByRole("row", { name: /左パネルを開く・閉じる/ })).toContainText(leftKey);
+  await expect(dialog.getByRole("row", { name: /右パネルを開く・閉じる/ })).toContainText(rightKey);
 });
 
 test("直接保存できないときはショートカット一覧にもダウンロードの形式とキーを表示する", async ({ page }) => {
@@ -102,7 +127,7 @@ test("⌥⌘E で列の設定へ移り、Esc で表に戻る", async ({ page }) 
   await expect(panel).toBeVisible();
   await expect(panel.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  // Esc ではパネルを閉じない（閉じるのは右パネルの矢印だけ。ディスカッション #109）
+  // Esc ではパネルを閉じない
   await expect(panel).toBeVisible();
 
   // 表にフォーカスが戻り、矢印で選択が動く

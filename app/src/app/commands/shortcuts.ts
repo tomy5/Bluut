@@ -96,6 +96,10 @@ export const SHORTCUTS = {
   zoomReset: { keys: ["Digit0", "Numpad0"], mod: true },
   toggleTheme: { keys: ["KeyD"], mod: true, alt: true, shift: true },
   transpose: { keys: ["KeyX"], mod: true, alt: true, shift: true },
+  toggleSidebar: { keys: ["Digit1"], mod: true, alt: true },
+  togglePanelCollapsed: { keys: ["Digit2"], mod: true, alt: true },
+  rowStripes: { keys: ["Digit3"], mod: true, alt: true },
+  columnStripes: { keys: ["Digit4"], mod: true, alt: true },
   toggleRibbon: { keys: ["F1"], mod: true },
 } as const satisfies Record<string, Shortcut>;
 
@@ -153,16 +157,16 @@ export function noteWithShortcut(note: string, id?: ShortcutId): string {
   return id ? `${note}\n${formatShortcut(SHORTCUTS[id])}` : note;
 }
 
-/** 名前の見えるボタンの説明：押せない理由だけ、説明とキー、キーだけ、のどれか。どれもなければ出さない */
+/** 名前の見えるボタンの説明：説明よりも使えない理由を優先し、キーがあれば添える */
 export function labeledButtonTip({ reason, note, shortcut }: { reason?: string | null | undefined; note?: string | undefined; shortcut?: ShortcutId | undefined }): string | undefined {
-  if (reason) return reason;
+  if (reason) return noteWithShortcut(reason, shortcut);
   if (note !== undefined) return noteWithShortcut(note, shortcut);
   return shortcut ? formatShortcut(SHORTCUTS[shortcut]) : undefined;
 }
 
-/** アイコンだけのボタンの説明：1行目に名前とキー、2行目に説明。押せないときは、キーを出さずに理由を出す */
+/** アイコンだけのボタンの説明：1行目に名前とキー、2行目に説明。押せないときは説明を理由に置き換える */
 export function iconButtonTip({ name, reason, note, shortcut }: { name: string; reason?: string | null | undefined; note?: string | undefined; shortcut?: ShortcutId | undefined }): string {
-  if (reason) return `${name}\n${reason}`;
   const first = shortcut ? withShortcut(name, shortcut) : name;
+  if (reason) return `${first}\n${reason}`;
   return note !== undefined && note !== name ? `${first}\n${note}` : first;
 }

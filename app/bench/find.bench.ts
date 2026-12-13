@@ -7,7 +7,7 @@ import { defaultContext } from "../src/engine/types/values";
 
 // 100万行×20列の表全体の検索（エンジン側だけ。正規表現も同じスレッドで照らし合わせた時間で、
 // ブラウザでは検索用の Worker との受け渡しの分が加わる）。目標は「最初の1件を選ぶまで 200ms」（全部を数え終えるまでは測って報告するだけ）
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 const control: JobControl = { shouldStop: () => false, pause: () => Promise.resolve() };
 

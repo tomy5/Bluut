@@ -151,19 +151,13 @@ export function pickableColumn(hit: Hit): number | null {
   }
 }
 
-/** 見出しの並べ替えのボタンの大きさと、列の端からの余白 */
-export const SORT_BUTTON = 16;
-export const SORT_MARGIN = 4;
-
-/** 見出しのボタンの種類（filter は列番号の帯の左端、sort は右端に置き、列名の幅を減らさない） */
+/** 並べ替えは列番号の右、絞り込みは列名の右、型は列名の左に置く */
 export type HeaderButton = "sort" | "filter" | "type";
 /** 型のアイコンの枠の大きさと、列名をアイコンの右へずらす幅 */
 export const TYPE_ICON = 22;
 export const TYPE_ICON_SPACE = 24;
-/** 絞り込みのボタンの大きさ */
-export const FILTER_BUTTON = 16;
 /** これより狭い列にはボタンを置かない（列名がほとんど読めなくなるため） */
-export const SORT_MIN_WIDTH = 72;
+export const HEADER_BUTTON_MIN_WIDTH = 72;
 /** 列の右端のダブルクリックで中身に合わせるときの、幅の上限（長い文章の列が広がりすぎないように。入りきらない値は「…」） */
 export const AUTO_FIT_MAX_WIDTH = 400;
 

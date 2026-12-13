@@ -178,7 +178,7 @@ export function DownloadMenu({
         name={msg.download.button}
         reason={disabledReason}
         className={`ribbon-button${open ? " pressed" : ""}`}
-        title={disabledReason ?? title}
+        title={title}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

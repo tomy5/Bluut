@@ -5,7 +5,7 @@ import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
 
 // 100万行×20列での並べ替え（1列と、複数の列）。目標は 500ms 以内。型ごとに測る（エンジン側だけの時間）
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 
 test.skipIf(!existsSync(FILE))("並べ替え（100万行×20列）", async ({ bench }) => {

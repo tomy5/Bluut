@@ -10,7 +10,7 @@ import { DEFAULT_FORMAT } from "../src/shared/schema";
 // 100万行×20列での計算列の再計算。目標は 200ms 以内（エンジン側だけの時間）。
 // 値を1つ変えると、テーブルの計算列をすべて計算し直す（今は全行。変わった行だけにする工夫はまだ）。
 // 1回に「値を変える」と「元に戻す」の2回の再計算が入るので、再計算1回はおよそ半分
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 
 test.skipIf(!existsSync(FILE))("計算列の再計算（100万行×20列）", async ({ bench }) => {

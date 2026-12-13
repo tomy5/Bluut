@@ -51,11 +51,13 @@ test("一覧にない名前なら何も取ってこず、空のブックで始�
   await waitForGridDrawn(page);
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(requested).toEqual([]);
+  await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   expect(new URL(page.url()).search).toBe("?debug");
 });
 
 test("サンプルを取ってこられなければ、理由とダウンロードの道を知らせ、空のブックで始める", async ({ page }) => {
   await openWithSample(page, "sample=sales-100k", 404);
+  await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   await expect(page.getByRole("alert")).toContainText(
     "試し用のデータを取ってこられませんでした。紹介ページからダウンロードして、表の上にドロップしてください",
   );

@@ -68,7 +68,7 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await expect(panelInput(page)).toHaveAttribute("readonly", "");
   await expect(panel(page)).toContainText("テキストの列だけ、ここで書けます");
 
-  // ショートカットで畳む
+  // ショートカットで閉じる
   await page.keyboard.press("ControlOrMeta+Alt+p");
   await expect(panel(page)).toBeHidden();
   await expect(button).toHaveAttribute("aria-pressed", "false");
@@ -152,7 +152,7 @@ test("左の境界線を引っ張ると、右パネルの幅が変わる。上�
   await page.getByTestId("panel-resizer").focus();
   await page.keyboard.press("ArrowLeft");
   await expect.poll(width).toBe(256);
-  // 畳んで開き直しても、幅は覚えている。タブを切り替えても同じ幅
+  // 閉じて開き直しても、幅は覚えている。タブを切り替えても同じ幅
   await page.keyboard.press("ControlOrMeta+Alt+p");
   await expect(panel(page)).toBeHidden();
   await (await ribbonButton(page, "全文")).click();
@@ -161,7 +161,7 @@ test("左の境界線を引っ張ると、右パネルの幅が変わる。上�
   await expect.poll(width).toBe(256);
 });
 
-test("書きかけの全文は、畳む前に確定する", async ({ page }) => {
+test("書きかけの全文は、閉じる前に確定する", async ({ page }) => {
   await clickCell(page, 1, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+p");
   await panelInput(page).click();
@@ -169,4 +169,37 @@ test("書きかけの全文は、畳む前に確定する", async ({ page }) => 
   await rightPanel(page).getByTestId("panel-collapse").click();
   await expect(panel(page)).toHaveCount(0);
   await expect.poll(() => cellText(page, 1, 1)).toBe("書きかけ");
+});
+
+test("全文の入力中に右パネルをキーで閉じると、そのセルに確定して表に戻り、開き直すと編集結果を読める", async ({ page }) => {
+  await clickCell(page, 1, 1, W);
+  await page.keyboard.press("ControlOrMeta+Alt+p");
+  await panelInput(page).fill("追記前\n追記後");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(rightPanel(page)).toBeHidden();
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
+  await expect.poll(() => cellText(page, 1, 1)).toBe("追記前\n追記後");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(panelInput(page)).toHaveValue("追記前\n追記後");
+});
+
+test("全文が上限を超えるとキーで閉じず、直した内容だけを確定し、開き直しても下書きに戻らない", async ({ page }) => {
+  await clickCell(page, 1, 1, W);
+  await page.keyboard.type("下書き");
+  await page.keyboard.press("Alt+Enter");
+  const input = panelInput(page);
+  await expect(input).toHaveValue("下書き\n");
+  await input.fill("a".repeat(100_001));
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(panel(page).getByRole("alert")).toContainText("1セルに入るのは100,000字までです");
+  await expect(input).toBeFocused();
+  expect(await input.evaluate((el: HTMLTextAreaElement) => el.value.length)).toBe(100_001);
+  expect(await cellText(page, 1, 1)).toBe("短いメモ");
+
+  await input.fill("修正済み");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(rightPanel(page)).toBeHidden();
+  await expect.poll(() => cellText(page, 1, 1)).toBe("修正済み");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(input).toHaveValue("修正済み");
 });

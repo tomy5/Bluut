@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 const SCRIPT = '<script data-goatcounter="https://frogel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>';
 
 describe("訪問数の計測", () => {
-  it.each(["../../../../docs/about/index.html", "../../../../docs/about/en/index.html"])("紹介ページ %s に入っている", (path) => {
+  it.each(["../../../../site/about/index.html", "../../../../site/about/en/index.html"])("紹介ページ %s に入っている", (path) => {
     expect(read(path)).toContain(SCRIPT);
   });
 

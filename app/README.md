@@ -27,9 +27,9 @@
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
-| `npm run docs:video` | 紹介ページの動画を撮る（`tests/video/` と `scripts/video.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
+| `npm run docs:video` | 紹介動画と表紙を `../site/videos/` に生成する（`tests/video/` と `scripts/video.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
-| `npm run samples` | サンプルのブック（`../samples/frogel/`・`../samples/macros/`）を作り直す |
+| `npm run samples` | サンプルのブック（`../site/samples/frogel/`・`../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |
 | `npm run icons` | アイコンの PNG を `public/icon.svg`・`public/file-icon.svg` から作る |
@@ -67,13 +67,14 @@
 
 ### 計測用のデータ
 
-計測に使う100万行の CSV は `../samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
+計測に使う100万行の CSV は `../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
 
 ## 中身
 
 | 場所 | 内容 |
 | --- | --- |
-| `../docs/` | [設計書](../docs/design/README.md)と各章、ハンドブック、紹介ページ |
+| `../docs/` | [設計書](../docs/design/README.md)、ハンドブック、共有画像 |
+| `../site/` | [紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/site.md#紹介動画)、[サンプル](../site/samples/README.md) |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
 | `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`video/` 紹介動画の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |

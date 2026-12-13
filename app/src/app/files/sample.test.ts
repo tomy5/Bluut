@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest";
 import { fetchSample, readSampleParam } from "./sample";
 
 describe("readSampleParam", () => {
-  it("一覧にある名前なら、サンプルの場所を返し、?sample= だけを消したアドレスを返す", () => {
+  it("?sample= の前後の言語指定、値のない ?debug、フラグメントをそのまま残す", () => {
     expect(readSampleParam("https://example.com/frogel/?lang=en&sample=sales-100k#a")).toEqual({
       path: "samples/large/売上_10万行.csv",
       cleaned: "/frogel/?lang=en#a",
     });
-  });
-
-  it("ほかの部分は書いてあったとおりに残す。値のない ?debug も ?debug= にしない", () => {
     expect(readSampleParam("https://example.com/frogel/?debug&sample=sales-100k&lang=en").cleaned).toBe("/frogel/?debug&lang=en");
     // 読めない % があっても止まらない
     expect(readSampleParam("https://example.com/frogel/?x=%ZZ&sample=a").cleaned).toBe("/frogel/?x=%ZZ");

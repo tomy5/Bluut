@@ -5,7 +5,7 @@ import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
 
 // 100万行×20列での編集（エンジン側だけの時間）。ファイルへの保存と開く時間は file.bench.ts で測る
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 
 test.skipIf(!existsSync(FILE))("編集（100万行×20列）", async ({ bench }) => {

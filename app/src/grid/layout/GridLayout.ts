@@ -4,6 +4,7 @@
 //
 // 長さの単位は、表示倍率 1 のときの px（描くときに GridView が倍率の分だけ拡大する）。
 
+import { HEADER_BUTTON_MARGIN, HEADER_BUTTON_SIZE } from "../../shared/schema";
 import type { TableInfo } from "../../shared/protocol";
 import {
   clamp,
@@ -19,11 +20,8 @@ import {
   type Thumb,
 } from "./geometry";
 import {
-  FILTER_BUTTON,
   GHOST_WIDTH,
-  SORT_BUTTON,
-  SORT_MARGIN,
-  SORT_MIN_WIDTH,
+  HEADER_BUTTON_MIN_WIDTH,
   TRANSPOSED_CELL_WIDTH,
   TRANSPOSED_NAME_MIN,
   TYPE_ICON,
@@ -363,21 +361,15 @@ export class GridLayout {
     return x >= this.frozenRight() && x + w <= this.width - theme.scrollbarSize;
   }
 
-  /**
-   * 見出しのボタンの位置。値のある列で、幅が足りるときだけ。どちらも列番号の帯に置き、
-   * 絞り込みは左端、並べ替えは右端（列番号は真ん中のまま動かさない）。見せるかどうかは GridView の headerButtonShown で決める
-   */
-  headerButtonRect(col: number, button: HeaderButton): ButtonRect | null {
-    const table = this.table;
+  /** 同じ右端にそろえ、並べ替えは列番号の段、絞り込みは列名の段に置く。 */
+  headerButtonRect(col: number, button: "filter" | "sort"): ButtonRect | null {
     const w = this.widths[col];
-    if (!table || col >= table.columns.length || w === undefined || w < SORT_MIN_WIDTH) return null;
-    if (button === "filter") {
-      return { x: this.columnX(col) + SORT_MARGIN, y: (theme.columnNumberHeight - FILTER_BUTTON) / 2, size: FILTER_BUTTON };
-    }
+    if (!this.table || col >= this.table.columns.length || w === undefined || w < HEADER_BUTTON_MIN_WIDTH) return null;
+    const centerY = (theme.columnNumberHeight + (button === "filter" ? theme.headerHeight : 0)) / 2;
     return {
-      x: this.columnX(col) + w - (SORT_MARGIN + SORT_BUTTON),
-      y: (theme.columnNumberHeight - SORT_BUTTON) / 2,
-      size: SORT_BUTTON,
+      x: this.columnX(col) + w - HEADER_BUTTON_MARGIN - HEADER_BUTTON_SIZE,
+      y: centerY - HEADER_BUTTON_SIZE / 2,
+      size: HEADER_BUTTON_SIZE,
     };
   }
 

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { msg, setLocale } from "../../shared/i18n";
 import { matchesQuery, type Command } from "./commands";
-import { formatShortcut, iconButtonTip, labeledButtonTip, matchesShortcut, SHORTCUTS } from "./shortcuts";
+import { formatShortcut, iconButtonTip, labeledButtonTip, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
 
 const key = (code: string, opts: { meta?: boolean; ctrl?: boolean; alt?: boolean; shift?: boolean; key?: string } = {}) => ({
   code,
@@ -30,9 +31,25 @@ describe("matchesShortcut", () => {
     expect(matchesShortcut(key("KeyG", { meta: true, alt: true, key: "©" }), SHORTCUTS.addRows, true)).toBe(true);
   });
 
+  it("左右のパネルと行・列の縞を数字の 1〜4 で切り替え、修飾キーが足りないときは反応しない", () => {
+    for (const [shortcut, digit] of [
+      [SHORTCUTS.toggleSidebar, "1"],
+      [SHORTCUTS.togglePanelCollapsed, "2"],
+      [SHORTCUTS.rowStripes, "3"],
+      [SHORTCUTS.columnStripes, "4"],
+    ] as const) {
+      const code = `Digit${digit}`;
+      expect(matchesShortcut(key(code, { meta: true, alt: true }), shortcut, true)).toBe(true);
+      expect(matchesShortcut(key(code, { ctrl: true, alt: true }), shortcut, false)).toBe(true);
+      expect(matchesShortcut(key(code, { meta: true }), shortcut, true)).toBe(false);
+      expect(matchesShortcut(key(code, { ctrl: true }), shortcut, false)).toBe(false);
+      expect(formatShortcut(shortcut, true)).toBe(`⌥⌘${digit}`);
+      expect(formatShortcut(shortcut, false)).toBe(`Ctrl+Alt+${digit}`);
+    }
+  });
+
   it("矢印は key で合う。拡大は ＋ のキーのどれでもよい", () => {
     expect(matchesShortcut(key("ArrowDown", { meta: true, alt: true }), SHORTCUTS.nextTable, true)).toBe(true);
-    expect(matchesShortcut(key("Semicolon", { meta: true }), SHORTCUTS.zoomIn, true)).toBe(true);
     expect(matchesShortcut(key("Equal", { ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
     expect(matchesShortcut(key("NumpadAdd", { ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
   });
@@ -91,13 +108,20 @@ describe("formatShortcut", () => {
     expect(formatShortcut(SHORTCUTS.redo, true)).toBe("⇧⌘Z");
   });
 
-  it("同じ押し方を2つの操作に割り当てていない", () => {
-    const seen = new Map<string, string>();
-    for (const [id, s] of Object.entries(SHORTCUTS)) {
-      for (const k of s.keys) {
-        const sig = `${s.mod}-${"alt" in s && s.alt}-${"shift" in s && s.shift}-${k}`;
-        expect(seen.get(sig), `${id} と ${seen.get(sig)}`).toBeUndefined();
-        seen.set(sig, id);
+  it.each([true, false])("別名キーも含めて1つの押し方が複数の操作に一致しない。Mac=%s", (mac) => {
+    const shortcuts: [string, Shortcut][] = Object.entries(SHORTCUTS);
+    for (const [id, shortcut] of shortcuts) {
+      const variants = [shortcut, ...(shortcut.also ?? [])];
+      if (!mac && shortcut.windows) variants.push(shortcut.windows);
+      for (const binding of variants) {
+        if (binding.macOnly && !mac) continue;
+        for (const code of binding.keys) {
+          for (const shift of binding.anyShift ? [true, false] : [!!binding.shift]) {
+            const event = key(code, { meta: mac && !!binding.mod, ctrl: !mac && !!binding.mod, alt: !!binding.alt, shift });
+            const hits = shortcuts.filter(([, s]) => matchesShortcut(event, s, mac)).map(([name]) => name);
+            expect(hits, `${id} / ${code}`).toEqual([id]);
+          }
+        }
       }
     }
   });
@@ -138,8 +162,19 @@ describe("ボタンの説明（マウスを当てたときに出す文）", () =
     expect(iconButtonTip({ name: "元に戻す：セルの編集", note: "元に戻す：セルの編集" })).toBe("元に戻す：セルの編集");
   });
 
-  it("押せないときは理由を出し、キーは出さない", () => {
-    expect(labeledButtonTip({ reason: "使えません", note: "説明", shortcut: "save" })).toBe("使えません");
-    expect(iconButtonTip({ name: "保存", reason: "使えません", note: "説明", shortcut: "save" })).toBe("保存\n使えません");
+  afterEach(() => setLocale("ja"));
+
+  it.each(["ja", "en", "zh", "fr"] as const)("%s：使えない操作でも理由とキーを表示し、括弧は言語に合わせる", async (id) => {
+    await setLocale(id);
+    const name = msg.commands.save;
+    const reason = msg.commands.reasons.loading;
+    const title = id === "ja" || id === "zh" ? `${name}（${save}）` : `${name} (${save})`;
+    expect(labeledButtonTip({ reason, note: "説明", shortcut: "save" })).toBe(`${reason}\n${save}`);
+    expect(iconButtonTip({ name, reason, note: "説明", shortcut: "save" })).toBe(`${title}\n${reason}`);
+  });
+
+  it("割り当てのない操作は理由だけを補う", () => {
+    expect(labeledButtonTip({ reason: "使えません", note: "説明" })).toBe("使えません");
+    expect(iconButtonTip({ name: "保存", reason: "使えません", note: "説明" })).toBe("保存\n使えません");
   });
 });

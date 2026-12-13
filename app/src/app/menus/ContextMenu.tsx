@@ -103,7 +103,7 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
             aria-checked={item.checked}
             className={`menu-item${item.danger ? " danger" : ""}`}
             aria-disabled={item.reason ? true : undefined}
-            title={item.reason ?? item.title}
+            title={[item.reason ?? item.title, item.shortcut].filter(Boolean).join("\n") || undefined}
             onClick={() => {
               onClose();
               if (item.reason) showReason(item.label, item.reason);

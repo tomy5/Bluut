@@ -60,7 +60,8 @@ test("右クリックのメニューは使える項目から始まり、↑↓ �
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   const down = menu.getByRole("menuitem", { name: "下へ移動" });
   await expect(down).toBeDisabled();
-  await expect(down).toHaveAttribute("title", "一番下のテーブルです");
+  const key = await page.evaluate(() => /Mac/.test(navigator.platform) ? "⇧⌥⌘↓" : "Ctrl+Alt+Shift+↓");
+  await expect(down).toHaveAttribute("title", `一番下のテーブルです\n${key}`);
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
   await expect(down).toBeFocused();
   await page.keyboard.press("Enter");
@@ -94,7 +95,7 @@ test("「操作を探す」の使えない操作も、押すか Enter で選ぶ�
 test("右下の拡大は、一番大きくすると理由を出す", async ({ page }) => {
   const zoomIn = page.getByRole("group", { name: "表示倍率" }).getByRole("button", { name: "拡大" });
   for (let i = 0; i < 10; i++) await zoomIn.click();
-  await expect(zoomIn).toHaveAttribute("title", "拡大\nこれ以上は拡大できません");
+  await expect(zoomIn).toHaveAttribute("title", /^拡大（(⌘\+|Ctrl\+\+)）\nこれ以上は拡大できません$/);
   await zoomIn.click({ force: true });
   await expect(notice(page)).toHaveText("拡大：これ以上は拡大できません");
   await expect(page.getByTestId("zoom-value")).toHaveText("200%");

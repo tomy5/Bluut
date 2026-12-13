@@ -1,14 +1,14 @@
 # 紹介ページと動画
 
-[設計書の目次へ](README.md#目次)
+広報担当が[日本語版](../../site/about/index.html)・[英語版](../../site/about/en/index.html)の紹介ページと動画を制作し、公開前に確認するための手順をまとめる。
 
-## 打ち出し方
+## 想定読者と伝える内容
 
 紹介ページは、手元のデータを一人で確認・整理する人を対象にする。最初に大きな CSV、横に長い表、長文が混在する表の読み方を示し、編集や集計へ進む。
 
 | 見出しの訴求点 | 紹介する操作と根拠 |
 | --- | --- |
-| 速く | 100万行の CSV を開く。所要時間には[データ量と測定条件](performance.md#性能の記録)を添える |
+| 速く | 100万行の CSV を開く。所要時間には[データ量と測定条件](../design/performance.md#性能の記録)を添える |
 | 見やすく | 行と列の入れ替えや全文パネルを実際の画面で示す |
 | 壊さずに | 先頭の 0、日付に似た「1-2」「3/4」、15桁を超える番号の扱いを実装とテストで確認する |
 
@@ -20,21 +20,22 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 「ヘルプ」の「Frogel について」と README からリンクする。日本語版を基準に、[紹介ページの方針](../../.claude/CLAUDE.md#紹介ページ)に沿って英語版も更新する。
 
-- 見た目は、日本語版と英語版で共通の docs/about/site.css。色はアイコンに合わせて、墨・紫 #763491・白
-- アイコンは app/public/icon.svg の写しを、docs/about/icon.svg と docs/images/icon.svg に置く。変えたら写し直す
+- 見た目は、日本語版と英語版で共通の site/about/site.css。色はアイコンに合わせて、墨・紫 #763491・白
+- アイコンは app/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。変えたら写し直す
 
 ### 公開の場所
 
-https://tomy5.github.io/frogel/about/ 。英語版は about/en/。ビルドのとき、vite.config.ts の introSite が写す。
+[日本語版](https://tomy5.github.io/frogel/about/)と[英語版](https://tomy5.github.io/frogel/about/en/)の公開パスは、[vite.config.ts](../../app/vite.config.ts) の `introSite` で設定する。
 
-| 元 | 写す先 |
+| リポジトリ内の配置 | ビルド先（`app/` 基準） |
 | --- | --- |
-| docs/about/ | dist/about/ |
+| site/about/ | dist/about/ |
 | docs/handbook/ | dist/docs/ |
 | docs/images/ | dist/images/ |
-| docs/videos/ | dist/videos/ |
-| INTRO_SAMPLES に書いたサンプル | dist/samples/ |
+| site/videos/ | dist/videos/ |
+| site/samples/ のうち `INTRO_SAMPLES` に指定したファイル | dist/samples/ |
 
+- ハンドブックと共有する画像は `docs/images/` に置く。HTML を直接開けるように、日本語版からは `../../docs/images/`、英語版からは `../../../docs/images/` を参照する。ビルド時にそれぞれ `../images/`、`../../images/` に変換し、公開先の画像 URL を維持する
 - サンプルは、large/ のほかはフォルダを付けずに置く。前からのリンクが切れないようにするため
 - 10万行のサンプルは 18MB あり、git に入れない。なければ scripts/gen-csv.ts が作る。乱数の種を固定しているので、いつも同じ中身になる
 - サンプルを同じ場所から配るのは、押すだけでダウンロードにするため。GitHub の raw のリンクだと、ブラウザが CSV を文字として開いてしまう
@@ -60,7 +61,7 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 | 確認すること | テストと確認範囲 |
 | --- | --- |
 | 文書から参照先にたどれるか | [文書のリンク](../../app/tests/unit/docs/docs-links.test.ts)で、ファイル、見出し、画像、npm スクリプト名を確認する。コマンドの実行、外部 URL、Git 管理外の動画は対象外 |
-| 日英の紹介ページがそろっているか | [日英の比較](../../app/tests/unit/docs/about-parity.test.ts)で構成・写真・動画・数字を比較する。訳の意味と[測定条件](performance.md#性能の記録)は人が照合する |
+| 日英の紹介ページがそろっているか | [日英の比較](../../app/tests/unit/docs/about-parity.test.ts)で構成・写真・動画・数字を比較する。訳の意味と[測定条件](../design/performance.md#性能の記録)は人が照合する |
 | 公開用ビルドから読めるか | [PWA の操作テスト](../../app/tests/e2e/distribution/pwa.spec.ts)で紹介ページとハンドブックを開き、オフライン用のアプリ画面が置き換わらないことも確認する |
 
 [実行手順](../../app/README.md#変更に合わせた確認)を参照。対応する形式や関数の一覧は、別途実装と照合する。
@@ -71,8 +72,8 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 
 | | 日本語版 | 英語版 |
 | --- | --- | --- |
-| 動画 | docs/videos/intro-ja.mp4 | docs/videos/intro-en.mp4 |
-| 表紙の絵 | docs/videos/intro-ja.jpg | docs/videos/intro-en.jpg |
+| 動画 | site/videos/intro-ja.mp4 | site/videos/intro-en.mp4 |
+| 表紙の絵 | site/videos/intro-ja.jpg | site/videos/intro-en.jpg |
 | 長さ | 約2分半 | 約2分20秒 |
 | 音 | ナレーションあり | なし |
 
@@ -96,7 +97,7 @@ app/ の中で `npm run docs:video` を流す。ffmpeg と、起動した VOICEV
 
 - mp4 は git に入れない。再撮影のたびに動画の履歴がリポジトリに蓄積するため
 - GitHub の Releases の media に置く。media はアプリのバージョンではないので、プレリリースにして、最新のバージョンとして出ないようにする
-- 公開版のビルドの .github/workflows/pages.yml が、`gh release download media` で docs/videos/ に取ってくる。そのあと introSite が写す
+- 公開版のビルドの .github/workflows/pages.yml が、`gh release download media` で site/videos/ に取ってくる。そのあと introSite が写す
 - 公開動画の差し替えには `npm run docs:video:upload` を使う。`gh release upload --clobber` で既存の動画を上書きするため、[公開前の許可と手順](../../.claude/CLAUDE.md#写真と動画)に従う
 - 手元や CI の E2E のビルドで mp4 がなければ、動画のないまま写す
 
@@ -124,7 +125,7 @@ jpg は小さいので git に入れる。
 
 #### 例のデータ
 
-- 日付・担当・種類・時間（分）・URL・本文の6列で、9行。台本の中で CSV を作る
+- 日付・担当・種類・時間（分）・URL・本文の6列で、9行。撮影には[日本語のサンプル](../../site/samples/csv/22_問い合わせ対応.csv)と[英語のサンプル](../../site/samples/csv/23_English_inquiries.csv)を使う
 - 話題は、カエルの柄・ニホンアマガエルなど
 - 英語版は、表の中身も英語にする。ただし URL の中身は、デコードの効き目が分かるよう日本語のまま
 

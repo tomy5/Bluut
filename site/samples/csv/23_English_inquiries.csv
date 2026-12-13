@@ -1,0 +1,18 @@
+﻿Date,Owner,Category,Minutes,URL,Message
+2026-12-01,Alice,Question,15,https://example.com/%E3%83%98%E3%83%AB%E3%83%97/%E8%BF%94%E5%93%81,"Where should I send a return?
+The box is open, but the item is unused."
+2026-12-01,Alice,Bug,40,https://example.com/%E6%B3%A8%E6%96%87/12345,"No order confirmation email.
+It isn't in the spam folder either.
+Please resend it."
+2026-12-01,Alice,Request,10,https://ja.wikipedia.org/wiki/%E3%83%8B%E3%83%9B%E3%83%B3%E3%82%A2%E3%83%9E%E3%82%AC%E3%82%A8%E3%83%AB,"More patterns with tree frogs, please."
+2026-12-02,Ben,Question,20,https://example.com/%E3%83%98%E3%83%AB%E3%83%97/%E6%94%AF%E6%89%95%E3%81%84,"Can I pay by invoice?
+Our accounts team needs one."
+2026-12-02,Ben,Question,5,https://example.com/%E6%A4%9C%E7%B4%A2?q=%E3%82%AB%E3%82%A8%E3%83%AB%20%E6%9F%84,When will the frog design be back?
+2026-12-03,Ben,Bug,35,https://example.com/%E4%BC%9A%E5%93%A1/%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3,"I changed my password and now can't sign in.
+This is on my phone."
+2026-12-03,Chloe,Request,15,https://example.com/%E3%81%8A%E7%9F%A5%E3%82%89%E3%81%9B/%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B,Please announce the holiday hours early.
+2026-12-03,Chloe,Question,25,https://ja.wikipedia.org/wiki/%E3%82%AB%E3%82%A8%E3%83%AB,"Does the frog figurine come with display instructions?
+An English version would help."
+2026-12-04,Chloe,Bug,30,https://example.com/%E6%B3%A8%E6%96%87/12399,"The box arrived dented.
+The contents are fine.
+I'll send a photo."

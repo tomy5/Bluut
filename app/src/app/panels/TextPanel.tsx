@@ -132,7 +132,8 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
           return false;
         }
         // 確定を待つあいだに書き足した分があれば、書きかけのまま残す
-        if (textareaRef.current?.value === text) setDirty(false);
+        if (textareaRef.current?.value !== text) return false;
+        setDirty(false);
         setError(null);
         return true;
       } catch (e) {
@@ -164,7 +165,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   const over = count > MAX_TEXT_LENGTH;
 
   return (
-    // 外枠・幅・タブ・畳む矢印は右パネル（RightPanel）が持つ（ディスカッション #109）
+    // 外枠・幅・タブ・開閉ボタンは右パネル（RightPanel）が持つ（ディスカッション #109）
     <aside className="text-panel" aria-label={msg.textPanel.panel} data-dirty={dirty || undefined}>
       <textarea
         ref={textareaRef}
@@ -175,6 +176,8 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
         readOnly={!editable && !dirty}
         value={value}
         onChange={(e) => {
+          // 開いた直後の入力を、遅れて届いたセルの値で上書きしない。
+          loadSeq.current++;
           setValue(e.target.value);
           setDirty(true);
           setError(null);

@@ -11,7 +11,7 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 /** 動画は git に入れず、公開版のビルドが Releases から取ってくるので、手元や CI にはないことがある */
-const NOT_IN_GIT = /^docs\/videos\//;
+const NOT_IN_GIT = new Set(["intro-ja.mp4", "intro-en.mp4"].map((file) => join("site/videos", file)));
 
 /** 文書に書いた npm run のコマンドのうち、package.json にないもの */
 function missingScripts(file: string, text: string, scripts: readonly string[]): string[] {
@@ -60,7 +60,7 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
       if (target === "#") return false;
       if (target.startsWith("#")) return !ids.has(decodeURIComponent(target.slice(1)));
       const path = join(dirname(file), decodeURIComponent(target.replace(/[?#].*$/, "")));
-      if (NOT_IN_GIT.test(path)) return false;
+      if (NOT_IN_GIT.has(path)) return false;
       const to = open(path);
       if (to === null) return true;
       const hash = target.split("#")[1];
@@ -70,11 +70,15 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
 }
 
 const scriptsOf = (path: string) => Object.keys((JSON.parse(read(path)) as { scripts: Record<string, string> }).scripts);
+const SAMPLE_DOCS = ["site/samples/README.md", "site/samples/macros/README.md"];
 const HANDBOOK = ["docs/handbook/index.html", "docs/handbook/philosophy.html", "docs/handbook/enterprise.html"];
 const DESIGN_INDEX = "docs/design/README.md";
 const DESIGN = readdirSync(join(ROOT, "docs/design"))
   .filter((name) => name.endsWith(".md"))
   .map((name) => `docs/design/${name}`);
+const MARKETING = readdirSync(join(ROOT, "docs/marketing"))
+  .filter((name) => name.endsWith(".md"))
+  .map((name) => `docs/marketing/${name}`);
 const KIT = readdirSync(join(ROOT, "docs/kit"), { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
   .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)));
@@ -85,7 +89,7 @@ const APP = scriptsOf("app/package.json");
 
 describe("文書に書いたコマンドがある", () => {
   // どの文書も、app/ の中で打つコマンドを書く
-  it.each(["README.md", "app/README.md", "samples/README.md", "samples/macros/README.md", ".claude/CLAUDE.md", ...HANDBOOK, ...DESIGN])("%s のコマンドは、app/ の中で打てる", (file) => {
+  it.each(["README.md", "app/README.md", ...SAMPLE_DOCS, ".claude/CLAUDE.md", ...HANDBOOK, ...DESIGN, ...MARKETING])("%s のコマンドは、app/ の中で打てる", (file) => {
     expect(missingScripts(file, read(file), APP)).toEqual([]);
   });
 
@@ -102,20 +106,20 @@ describe("文書のリンクと画像の行き先がある", () => {
     ...AGENT_INSTRUCTIONS,
     "app/README.md",
     ...DESIGN,
-    "samples/README.md",
-    "samples/macros/README.md",
+    ...MARKETING,
+    ...SAMPLE_DOCS,
     "docs/CHANGELOG.md",
     ...KIT,
     ...HANDBOOK,
-    "docs/about/index.html",
-    "docs/about/en/index.html",
+    "site/about/index.html",
+    "site/about/en/index.html",
   ])("%s", (file) => {
     expect(brokenLinks(file, read(file), open)).toEqual([]);
   });
 
-  it("行き先のないリンクと、ない画像を見つける。外のページ・動画・コードの中のものは見ない", () => {
-    const html = '<h2 id="a">A</h2><a href="#a">1</a><a href="#b">2</a><img src="images/no.png"><video src="videos/intro.mp4"></video><a href="https://example.com/x">3</a>';
-    expect(brokenLinks("docs/x.html", html, () => null)).toEqual(["docs/x.html：#b", "docs/x.html：images/no.png"]);
+  it("行き先のないリンクと、ない画像を見つける。外のページ・公開時に取得する動画・コードの中のものは見ない", () => {
+    const html = '<h2 id="a">A</h2><a href="#a">1</a><a href="#b">2</a><img src="images/no.png"><video src="../videos/intro-ja.mp4" poster="../videos/missing.jpg"></video><a href="https://example.com/x">3</a>';
+    expect(brokenLinks("site/about/x.html", html, () => null)).toEqual(["site/about/x.html：#b", "site/about/x.html：images/no.png", "site/about/x.html：../videos/missing.jpg"]);
     const md = "## 作り（v0.1 のあと）\n[1](#作りv01-のあと) [2](#ない) [3](no.md) [4](yes.md#x) [5](yes.md#y) `[6](code.md)`\n";
     expect(brokenLinks("docs/x.md", md, (path) => (path === "docs/yes.md" ? "# x\n" : null))).toEqual(["docs/x.md：#ない", "docs/x.md：no.md", "docs/x.md：yes.md#y"]);
   });

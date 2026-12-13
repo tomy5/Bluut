@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { HEADER_HEIGHT } from "../helpers";
 import { readSampleParam } from "../../../src/app/files/sample";
@@ -57,28 +58,54 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   await page.route("https://gc.zgo.at/**", (route) => route.abort());
   await page.goto("/about/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("どんなデータも");
-  // 写真とアイコンが届く
-  for (const img of await page.locator("img").all()) {
-    const src = await img.evaluate((el: HTMLImageElement) => el.src);
-    expect((await request.get(src)).ok(), src).toBe(true);
-  }
+  // 日英どちらのページも、サブパスに配置できる相対パスで素材を参照する。
+  const checkMedia = async (lang: "ja" | "en") => {
+    const root = lang === "ja" ? "../" : "../../";
+    for (const img of await page.locator("img").all()) {
+      const src = (await img.getAttribute("src"))!;
+      if (src.endsWith(".png")) expect(src.startsWith(`${root}images/`), src).toBe(true);
+      const response = await request.get(new URL(src, page.url()).href);
+      expect(response.ok(), src).toBe(true);
+      expect(response.headers()["content-type"], src).toMatch(/^image\//);
+    }
+    const video = page.locator("video");
+    await expect(video).toHaveAttribute("poster", `${root}videos/intro-${lang}.jpg`);
+    const poster = await request.get(await video.evaluate((el: HTMLVideoElement) => el.poster));
+    expect(poster.headers()["content-type"]).toMatch(/^image\/jpeg/);
+    // MP4 は公開時に Releases から取得するため、CI では参照先だけを確認する。
+    await expect(video.locator("source")).toHaveAttribute("src", `${root}videos/intro-${lang}.mp4`);
+  };
+  await checkMedia("ja");
   // アプリとサンプルへのリンクは公開した場所の URL（ファイルのまま開いても、手元のパスに飛ばない）。
   // 同じ中身がこのビルドの中にもあることを確かめる
   const PUBLIC = "https://tomy5.github.io/frogel/";
   await expect(page.getByRole("link", { name: "アプリを開く" }).first()).toHaveAttribute("href", PUBLIC);
-  for (const link of await page.locator(".downloads a").all()) {
-    const href = (await link.getAttribute("href"))!;
-    // 「アプリで開く」は、アプリを ?sample=名前 で開く。名前はアプリの一覧にあり、その先のファイルがビルドの中にある
-    if ((await link.getAttribute("download")) === null) {
-      expect(href.startsWith(`${PUBLIC}?sample=`), href).toBe(true);
-      const path = readSampleParam(href).path;
-      expect(path, href).not.toBeNull();
-      expect((await request.get(encodeURI(`/${path!}`))).ok(), path!).toBe(true);
-      continue;
+  // 2種類のリンクが同じデータを指し、従来の公開 URL で元ファイルを取得できることを確認する。
+  // 取得先が誤っていても、開発サーバーが HTML を 200 で返すことがある。
+  const samples = [
+    ["sales", "csv/01_売上_基本.csv", "01_売上_基本.csv"],
+    ["long-text", "csv/14_長い文章.csv", "14_長い文章.csv"],
+    ["formulas", "frogel/15_数式.frogel", "15_数式.frogel"],
+    ["sales-100k", "large/売上_10万行.csv", "large/売上_10万行.csv"],
+  ] as const;
+  const checkLinks = async () => {
+    const cards = page.locator(".downloads .download");
+    await expect(cards).toHaveCount(samples.length);
+    for (const [id, , file] of samples) {
+      const open = page.locator(`a[href="${PUBLIC}?sample=${id}"]`);
+      const card = cards.filter({ has: open });
+      await expect(card.locator("a")).toHaveCount(2);
+      await expect(card.locator("a[download]")).toHaveAttribute("href", PUBLIC + encodeURI(`samples/${file}`));
     }
-    expect(href.startsWith(`${PUBLIC}samples/`), href).toBe(true);
-    const local = `/${href.slice(PUBLIC.length)}`;
-    expect((await request.get(local)).ok(), local).toBe(true);
+  };
+  await checkLinks();
+  for (const [id, source, file] of samples) {
+    const path = readSampleParam(`${PUBLIC}?sample=${id}`).path;
+    expect(path, id).toBe(`samples/${file}`);
+    const response = await request.get(encodeURI(`/${path}`));
+    expect(response.ok(), file).toBe(true);
+    const original = readFileSync(new URL(`../../../../site/samples/${source}`, import.meta.url));
+    expect((await response.body()).equals(original), file).toBe(true);
   }
   // ハンドブックも docs/ に載る
   // 左の目次の上のリンクで3つのページを行き来でき、どれも見た目（handbook.css）と写真が届く
@@ -106,6 +133,8 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   await page.getByRole("link", { name: "English" }).first().click();
   await expect(page).toHaveURL(/\/about\/en\/index\.html$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Any data");
+  await checkMedia("en");
+  await checkLinks();
 
   // 取り置いたアプリの画面は、アプリのまま（紹介ページで上書きしていない）
   const cached = await page.evaluate(async () => {

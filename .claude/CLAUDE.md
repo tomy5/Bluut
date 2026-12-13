@@ -69,7 +69,7 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](../AGE
 
 ### 帳票とグラフ
 
-将来は右のサイドパネルで作る。表と見た目を分け、セル結合やセルごとの書式を表に持ち込まない。[将来の設計](../docs/design/future.md) を参照する。
+帳票とグラフの作成機能は既存の右パネルに追加する。表と見た目を分け、セル結合やセルごとの書式を表に持ち込まない。[将来の設計](../docs/design/future.md) を参照する。
 
 ### 性能目標
 
@@ -163,10 +163,12 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](../AGE
 
 ## ファイルの置き場所
 
-- ルートには README.md、AGENTS.md、LICENSE、NOTICE と app/、docs/、samples/ を置く。開発用の指示や設定は .agents/、.claude/、.github/、.vscode/ にまとめる。新しい開発用ファイルをルートに増やさない。Git に入れない出力の置き場として、out/ だけは置く。
+- ルートには README.md、AGENTS.md、LICENSE、NOTICE と app/、docs/、site/ を置く。開発用の指示や設定は .agents/、.claude/、.github/、.vscode/ にまとめる。新しい開発用ファイルをルートに増やさない。Git に入れない出力の置き場として、out/ だけは置く。
 - `.agents/` にはサブエージェントの共通指示と担当別の手順を置く。[起動時に渡す指示](../AGENTS.md#起動時に渡す指示)に従い、個別の依頼内容は起動時に伝える。開発体制や製品固有の決まりは元の文書を参照し、重複して管理しない。
 - コード、テスト、設定、スクリプトは app/ に置き、コマンドも app/ で実行する。[開発用 README](../app/README.md) を参照する。app/ にはアプリを作り、確かめるためのものだけを置く。
 - 設計書は docs/design/、ハンドブックの公開用ファイルは docs/handbook/、次の開発に使う文書は docs/kit/ に置く。
+- 広報担当の文書は docs/marketing/ に置く。[紹介ページと動画の制作手順](../docs/marketing/site.md)を参照する。
+- 紹介ページは site/about/、動画と表紙は site/videos/、[サンプル](../site/samples/README.md)は site/samples/ に置く。ハンドブックと共有する画面の写真は docs/images/ で管理する。
 - 動画、10万行のサンプルなど大きいファイルは Git に入れない。out/ は `npm run stats` などが書く出力の置き場で、Git に入れない。
 
 ### フォルダを分けるとき
@@ -260,7 +262,7 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](../AGE
 
 - 製品名は日本語でも Frogel と表記し、必要に応じて読み方「フローゲル」を添える。名前の由来は公表しない。
 
-- 日本語版は docs/about/index.html、英語版は docs/about/en/index.html。ビルドで、公開の場所の about/ に載る
+- 日本語版は site/about/index.html、英語版は site/about/en/index.html。ビルドで、公開の場所の about/ に載る
 - 元は日本語版で、英語版はその訳
 - 機能・性能の数字・画面の写真が変わったら、両方を直す
 - 初めて見た人が、最後まで読める長さに保つ。1つの項目は1〜2文にし、機能の一覧や細かい例外は書かず、ハンドブックに任せる
@@ -326,7 +328,7 @@ Frogel（フローゲル）で作業する AI は、最初に [AGENTS.md](../AGE
 
 | 変えたもの | 番号 |
 |---|---|
-| README.md、AGENTS.md、.claude/CLAUDE.md、.agents/、.vscode/、docs/、samples/ | 上げない |
+| README.md、AGENTS.md、.claude/CLAUDE.md、.agents/、.vscode/、docs/、site/ | 上げない |
 | app/ の中。app/README.md・app/tests/・app/bench/・app/scripts/ も含む | 上げる |
 
 #### 「区切り」と指示されたとき

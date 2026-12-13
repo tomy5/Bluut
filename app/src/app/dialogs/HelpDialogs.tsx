@@ -11,7 +11,7 @@ import { RichText } from "../components/RichText";
 /** ヘルプの画面（どの窓を開いているか） */
 export type HelpPage = "about" | "version" | "shortcuts" | "formula";
 
-/** 人に紹介するためのページ（docs/about/。ビルドで about/ に載る。日本語の画面では日本語版、ほかの言語では英語版） */
+/** 人に紹介するためのページ（site/about/。ビルドで about/ に載る。日本語の画面では日本語版、ほかの言語では英語版） */
 const INTRO_URL = "https://tomy5.github.io/frogel/about/";
 const introUrl = () => (locale === "ja" ? INTRO_URL : `${INTRO_URL}en/`);
 /** 変更の履歴（docs/CHANGELOG.md。GitHub で読める形で開く） */
@@ -133,7 +133,8 @@ const SHORTCUT_ORDER: ShortcutId[] = [
   "commandPalette", "find", "replace", "findNext", "findPrevious", "newBook", "open", "save", "saveAs", "download",
   "undo", "redo", "cut", "copy", "paste", "addRows", "deleteRows", "addColumns", "deleteColumns", "columnSettings",
   "textPanel", "moveColumnsLeft", "moveColumnsRight", "sortAscending", "sortDescending", "sortMulti", "filter", "fillDown",
-  "insertToday", "insertNow", "toggleTheme", "transpose", "toggleRibbon", "newTable", "previousTable", "nextTable",
+  "insertToday", "insertNow", "toggleTheme", "transpose", "toggleRibbon",
+  "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "newTable", "previousTable", "nextTable",
   "moveTableUp", "moveTableDown", "zoomIn", "zoomOut", "zoomReset",
 ];
 

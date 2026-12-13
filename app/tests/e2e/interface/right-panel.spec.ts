@@ -2,16 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右パネルのタブ（ディスカッション #109）：「列の設定」「全文」と、定数を開いているあいだの「定数」を上のタブで切り替える。
-// 閉じるのは矢印だけで「×」はない。初めは畳んでおく。テキストの列に移っても、タブも開閉も変えない。
+// 初めは閉じておく。テキストの列に移っても、タブも開閉も変えない。
 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
 const W = [160, 160, 120];
 const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短いメモ,5\n納品,"上\n中\n下",7\n';
 
 const grid = (page: Page) => page.getByRole("grid", { name: "表" });
-// 「畳んだ右パネル」にも部分一致しないよう、名前は完全一致で探す
+// 「閉じた右パネル」にも部分一致しないよう、名前は完全一致で探す
 const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
-const strip = (page: Page) => page.getByRole("complementary", { name: "畳んだ右パネル" });
+const strip = (page: Page) => page.getByRole("complementary", { name: "閉じた右パネル" });
 const tab = (page: Page, name: string) => rightPanel(page).getByRole("tab", { name, exact: true });
 const textInput = (page: Page) => page.getByTestId("text-panel-input");
 const columnPanel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
@@ -30,11 +30,11 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("初めは畳んでいる。列の見出しを押すと「列の設定」のタブで開き、タブで「全文」に切り替わる。「×」はない", async ({ page }) => {
+test("初めは閉じている。列の見出しを押すと「列の設定」のタブで開き、タブで「全文」に切り替わる。「×」はない", async ({ page }) => {
   await expect(strip(page)).toBeVisible();
-  await expect(strip(page).getByRole("button", { name: "右パネルを開く" })).toHaveAttribute("title", "右パネルを開く：列の設定・全文");
+  await expect(strip(page).getByRole("button", { name: "右パネルを開く" })).toHaveAttribute("aria-expanded", "false");
   await expect(rightPanel(page)).toHaveCount(0);
-  // テキストの列のセルを押しても、畳んだまま
+  // テキストの列のセルを押しても、閉じたまま
   await clickCell(page, 0, 1, W);
   await expect(rightPanel(page)).toHaveCount(0);
 
@@ -45,9 +45,9 @@ test("初めは畳んでいる。列の見出しを押すと「列の設定」�
   await expect(columnPanel(page)).toBeVisible();
   // 定数を開いていなければ、定数のタブは出さない
   await expect(rightPanel(page).getByRole("tab")).toHaveCount(2);
-  // 閉じるボタンはない。あるのは畳む矢印だけ
-  await expect(rightPanel(page).getByRole("button", { name: /閉じる/ })).toHaveCount(0);
-  await expect(rightPanel(page).getByRole("button", { name: "右パネルを畳む" })).toBeVisible();
+  // タブごとに閉じるボタンは置かない
+  await expect(rightPanel(page).getByRole("button", { name: /閉じる/ })).toHaveCount(1);
+  await expect(rightPanel(page).getByRole("button", { name: "右パネルを閉じる" })).toHaveAttribute("aria-expanded", "true");
 
   await tab(page, "全文").click();
   await expect(tab(page, "全文")).toHaveAttribute("aria-selected", "true");
@@ -72,14 +72,14 @@ test("テキストの列に移っても、選んでいたタブは変わらな�
   await clickCell(page, 2, 1, W);
   await expect(textInput(page)).toHaveValue("上\n中\n下");
 
-  // 畳んでから ⌥⌘P を押すと、「全文」のタブで開く
-  await rightPanel(page).getByRole("button", { name: "右パネルを畳む" }).click();
+  // 閉じてから ⌥⌘P を押すと、「全文」のタブで開く
+  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(strip(page)).toBeVisible();
   await page.keyboard.press("Alt+ControlOrMeta+p");
   await expect(tab(page, "全文")).toHaveAttribute("aria-selected", "true");
 });
 
-test("矢印で畳むと 24px の欄になって表が広がり、開くと畳む前のタブに戻る。読み込み直しても残り、保存の状態は変わらない", async ({ page }) => {
+test("ボタンで閉じると 24px の欄になって表が広がり、開くと閉じる前のタブに戻る。読み込み直しても残り、保存の状態は変わらない", async ({ page }) => {
   const status = page.getByTestId("save-status");
   const before = await status.getAttribute("data-status");
   const undoDisabled = await (await ribbonButton(page, "元に戻す")).isDisabled();
@@ -87,7 +87,7 @@ test("矢印で畳むと 24px の欄になって表が広がり、開くと畳�
   await clickHeader(page, 1);
   await tab(page, "全文").click();
   const narrow = (await grid(page).boundingBox())!.width;
-  await rightPanel(page).getByRole("button", { name: "右パネルを畳む" }).click();
+  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(rightPanel(page)).toHaveCount(0);
   expect(Math.round((await strip(page).boundingBox())!.width)).toBeLessThanOrEqual(24);
   await expect.poll(async () => (await grid(page).boundingBox())!.width).toBeGreaterThan(narrow + 200);
@@ -99,8 +99,8 @@ test("矢印で畳むと 24px の欄になって表が広がり、開くと畳�
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(tab(page, "全文")).toHaveAttribute("aria-selected", "true");
-  // 畳んで読み込み直すと、畳んだまま始まる
-  await rightPanel(page).getByRole("button", { name: "右パネルを畳む" }).click();
+  // 閉じて読み込み直すと、閉じたまま始まる
+  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(strip(page)).toBeVisible();
@@ -112,7 +112,7 @@ test("矢印で畳むと 24px の欄になって表が広がり、開くと畳�
   await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
   await tab(page, "列の設定").click();
   await tab(page, "全文").click();
-  await rightPanel(page).getByRole("button", { name: "右パネルを畳む" }).click();
+  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(status).toHaveAttribute("data-status", after ?? "");
   expect(after).toBe(before);
   expect(await (await ribbonButton(page, "元に戻す")).isDisabled()).toBe(undoDisabled);

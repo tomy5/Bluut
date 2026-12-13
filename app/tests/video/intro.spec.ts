@@ -2,7 +2,7 @@
 // 問い合わせの一覧（小さな CSV）を開き、Frogel ならではの機能を順に見せる：
 // ① 列ごとの型 ② 数式 ③ 定数 ④ 集計 ⑤ グループ化 ⑥ 全文のパネル ⑦ URL のデコード ⑧ 列の移動 ⑨ 行と列の入れ替え。字幕を重ねる。
 // 録画は Playwright の動画で、マウスの指先は映らないので、ページの上に丸い印を重ねて動きを見せる。
-// 撮れた動画は test-results/video/ に置き、scripts/video.ts が頭の待ち時間を切って ../docs/videos/intro-ja.mp4・intro-en.mp4 にする
+// 撮れた動画は test-results/video/ に置き、scripts/video.ts が頭の待ち時間を切って ../site/videos/intro-ja.mp4・intro-en.mp4 にする
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { chooseFileToOpen, csv, openApp, waitForGridDrawn } from "../e2e/helpers";
@@ -12,41 +12,10 @@ import { CREDIT, NARRATION, type NarrationKey } from "./narration";
 
 const OUT = "test-results/video";
 
-/** URL の日本語などの部分を %xx にする（動画の中でデコードして戻す） */
-const enc = (url: string) => encodeURI(url);
-
-/** 動画で使う表。担当ごとにまとまるよう並べてある。本文は改行を含む */
+/** 動画と同じデータで操作を試せるよう、配布用のサンプルを直接使う。 */
 const DATA = {
-  ja: {
-    name: "問い合わせ",
-    header: ["日付", "担当", "種類", "時間（分）", "URL", "本文"],
-    rows: [
-      ["2026-12-01", "佐藤", "質問", "15", enc("https://example.com/ヘルプ/返品"), "返品の送り先を知りたい。\n箱は開けてしまったが、使ってはいない。"],
-      ["2026-12-01", "佐藤", "不具合", "40", enc("https://example.com/注文/12345"), "注文の確認メールが届かない。\n迷惑メールにも入っていなかった。\n再送をお願いしたい。"],
-      ["2026-12-01", "佐藤", "要望", "10", enc("https://ja.wikipedia.org/wiki/ニホンアマガエル"), "アマガエルの絵の柄を増やしてほしい。"],
-      ["2026-12-02", "鈴木", "質問", "20", enc("https://example.com/ヘルプ/支払い"), "請求書払いはできますか。\n会社の経理に回すため。"],
-      ["2026-12-02", "鈴木", "質問", "5", enc("https://example.com/検索?q=カエル 柄"), "カエルの柄はいつ入荷しますか。"],
-      ["2026-12-03", "鈴木", "不具合", "35", enc("https://example.com/会員/ログイン"), "パスワードを変えたらログインできなくなった。\nスマートフォンから。"],
-      ["2026-12-03", "田中", "要望", "15", enc("https://example.com/お知らせ/年末年始"), "年末年始の営業日を早めに知らせてほしい。"],
-      ["2026-12-03", "田中", "質問", "25", enc("https://ja.wikipedia.org/wiki/カエル"), "カエルの置物の飾り方の説明書は付いていますか。\n英語版もあると助かる。"],
-      ["2026-12-04", "田中", "不具合", "30", enc("https://example.com/注文/12399"), "届いた箱がへこんでいた。\n中身は無事。\n写真を送ります。"],
-    ],
-  },
-  en: {
-    name: "Inquiries",
-    header: ["Date", "Owner", "Category", "Minutes", "URL", "Message"],
-    rows: [
-      ["2026-12-01", "Alice", "Question", "15", enc("https://example.com/ヘルプ/返品"), "Where should I send a return?\nThe box is open, but the item is unused."],
-      ["2026-12-01", "Alice", "Bug", "40", enc("https://example.com/注文/12345"), "No order confirmation email.\nIt isn't in the spam folder either.\nPlease resend it."],
-      ["2026-12-01", "Alice", "Request", "10", enc("https://ja.wikipedia.org/wiki/ニホンアマガエル"), "More patterns with tree frogs, please."],
-      ["2026-12-02", "Ben", "Question", "20", enc("https://example.com/ヘルプ/支払い"), "Can I pay by invoice?\nOur accounts team needs one."],
-      ["2026-12-02", "Ben", "Question", "5", enc("https://example.com/検索?q=カエル 柄"), "When will the frog design be back?"],
-      ["2026-12-03", "Ben", "Bug", "35", enc("https://example.com/会員/ログイン"), "I changed my password and now can't sign in.\nThis is on my phone."],
-      ["2026-12-03", "Chloe", "Request", "15", enc("https://example.com/お知らせ/年末年始"), "Please announce the holiday hours early."],
-      ["2026-12-03", "Chloe", "Question", "25", enc("https://ja.wikipedia.org/wiki/カエル"), "Does the frog figurine come with display instructions?\nAn English version would help."],
-      ["2026-12-04", "Chloe", "Bug", "30", enc("https://example.com/注文/12399"), "The box arrived dented.\nThe contents are fine.\nI'll send a photo."],
-    ],
-  },
+  ja: { name: "問い合わせ", file: "22_問い合わせ対応.csv", exclude: ["鈴木", "田中"], kind: "質問" },
+  en: { name: "Inquiries", file: "23_English_inquiries.csv", exclude: ["Ben", "Chloe"], kind: "Question" },
 } as const;
 
 /** 数式・定数で使う名前 */
@@ -182,8 +151,7 @@ test("紹介動画", async ({ page }, info) => {
   await expect(grid).toBeVisible();
 
   // 先に表を開き、列の幅を整えておく（ここまでは動画から切る）
-  const quote = (s: string) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
-  const text = [d.header, ...d.rows].map((r) => r.map(quote).join(",")).join("\n") + "\n";
+  const text = readFileSync(`../site/samples/csv/${d.file}`, "utf8");
   await chooseFileToOpen(page, csv(`${d.name}.csv`, text));
   await expect(page.getByTestId("book-name")).toHaveText(d.name);
   await waitForGridDrawn(page);
@@ -389,8 +357,7 @@ test("紹介動画", async ({ page }, info) => {
   const popover = page.getByTestId("filter-popover");
   await expect(popover).toBeVisible();
   await pause(600);
-  const owners = [...new Set(d.rows.map((row) => row[1]))];
-  for (const owner of owners.slice(1)) {
+  for (const owner of d.exclude) {
     await clickLocator(popover.getByRole("checkbox", { name: new RegExp(owner) }));
     await pause(300);
   }
@@ -470,7 +437,8 @@ test("紹介動画", async ({ page }, info) => {
   await chapter("decode");
   await show("decodeBefore");
   const first = await center(0, 5);
-  const last = await center(d.rows.length - 1, 5);
+  const lastRow = 8; // サンプルの9件目
+  const last = await center(lastRow, 5);
   await moveTo(page, first.x, first.y);
   await pause(600);
   await page.mouse.down();
@@ -497,19 +465,18 @@ test("紹介動画", async ({ page }, info) => {
   }
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
   await waitForGridDrawn(page);
-  const kind = d.rows[0]![2];
   const kindHead = (await cellBox(0, 2))!;
   const grab = { x: box.x + kindHead.x + 36, y: box.y + 36 };
   await moveTo(page, grab.x, grab.y);
   await pause(300);
-  await page.evaluate((last) => window.__frogel!.grid!.select({ anchor: { row: 0, col: 2 }, focus: { row: last, col: 2 } }), d.rows.length - 1);
+  await page.evaluate((last) => window.__frogel!.grid!.select({ anchor: { row: 0, col: 2 }, focus: { row: last, col: 2 } }), lastRow);
   await pause(1000);
   const dateHead = (await cellBox(0, 0))!;
   await page.mouse.down();
   await moveTo(page, box.x + dateHead.x + 20, grab.y, 40);
   await pause(400);
   await page.mouse.up();
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 0))).toBe(kind);
+  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 0))).toBe(d.kind);
   await pause(3200);
   await hide();
   await pause(300);

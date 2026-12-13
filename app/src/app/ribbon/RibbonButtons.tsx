@@ -37,9 +37,7 @@ function menuKey(e: ReactKeyboardEvent<HTMLButtonElement>, open: (x: number, y: 
 
 /**
  * リボンのボタン。アイコンを上に、名前を下に出す。
- * マウスを当てたときは、押せないときはその理由、押せるときは名前から推測できない説明（title）だけを出す。
- * 名前で分かるボタンには説明を付けず、ショートカットキーがあればキーだけを出す（情報を増やしすぎないように。2026-12-08 に開発者が決めた）。
- * 押せないときは、押しても使えないキーは出さず、理由だけを出す。
+ * キーは操作の可否にかかわらず表示し、使えないときは説明を理由に置き換える。
  * 右クリックで、クイックアクセスツールバーに足す・外すメニューを出す（押せないボタンでも出す）
  */
 export function RibbonCommand({ id, item, onMenu }: { id: string; item: RibbonItem; onMenu: QuickAccessMenuOpener }) {

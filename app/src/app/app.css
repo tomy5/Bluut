@@ -518,6 +518,7 @@ body,
 /* 左パネルを閉じたとき（ディスカッション 109）。開閉の矢印だけを残し、表を広く使う。
    ファイルを開く入力欄も中にあるので、欄は消さずに中身を隠す */
 .sidebar-toggle {
+  flex-shrink: 0;
   align-self: flex-end;
   display: inline-flex;
   align-items: center;
@@ -1048,9 +1049,9 @@ input:focus-visible {
   outline-offset: -2px;
 }
 
-.right-panel-header .panel-collapse {
+.right-panel-header .sidebar-toggle {
   align-self: center;
-  margin-bottom: 2px;
+  margin: 0 0 2px;
 }
 
 .right-panel-body {

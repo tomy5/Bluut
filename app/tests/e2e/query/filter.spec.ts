@@ -42,6 +42,9 @@ test("見出しの絞り込みボタンから数値の範囲で絞り込み、�
   const box = (await grid.boundingBox())!;
   // 選んでいるセルの列（とマウスを乗せた列）の見出しに、絞り込みのボタンが出る
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("hidden");
+  const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
+  await page.mouse.move(box.x + cell.x + cell.width / 2, box.y + 34);
+  expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("off");
   await clickCell(page, 0, 1, W);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("off");
   const button = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;
@@ -54,6 +57,8 @@ test("見出しの絞り込みボタンから数値の範囲で絞り込み、�
   await page.getByTestId("filter-max").press("Enter");
   await expect(page.getByTestId("table-size")).toContainText("2 / 5行を表示");
   await expect.poll(() => column(page, 0, 2)).toEqual(["東京", "名古屋"]);
+  await clickCell(page, 0, 0, W);
+  expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("on");
   // 同じボタンで欄を開き直すと、今の条件が入っている。「条件を消す」で戻る
   await page.mouse.click(box.x + button.x + button.width / 2, box.y + button.y + button.height / 2);
   await expect(page.getByTestId("filter-min")).toHaveValue("500");

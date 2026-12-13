@@ -177,7 +177,7 @@ GitHub Releases への配布物の登録は、明示的な公開指示がある�
 1. `npm run package` で zip、`npm run vscode:package` で .vsix を作る
 2. `gh release create v0.3.0 release/frogel-0.3.0.zip` の形で載せる。説明は、CHANGELOG のそのバージョンの節から取る
 
-ハンドブックと、マクロの説明の samples/macros/README.md は releases/latest を指す。最新のバージョンにする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
+ハンドブックと、マクロの説明の site/samples/macros/README.md は releases/latest を指す。最新のバージョンにする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
 
 ## セキュリティの方針
 

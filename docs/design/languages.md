@@ -107,7 +107,7 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 | フランス語 | Tableau1 | Colonne1 | Constante1 |
 
 - 空のテーブルを判定するときは、英語で作成した Table1 を日本語で保存する場合も含め、4言語の既定名を認識する。全翻訳の読み込みを避けるため、既定名を [defaultNames.ts](../../app/src/shared/i18n/defaultNames.ts) にまとめる
-- 新しい列の幅は、列名が見出しに収まるように広げる。Worker では文字の幅を測れないので、schema.ts の headerFitWidth が、全角 13px・それ以外 8px と見積もる。「列1」は 120px
+- 新しい列の幅は、列名と型のアイコン、[絞り込みボタン](screen.md#列名)が収まるように決める。Worker では文字の幅を測れないため、`schema.ts` の `headerFitWidth` が全角 13px・それ以外 8px と見積もる。「列1」は 120px
 
 ### ヘルプの文
 

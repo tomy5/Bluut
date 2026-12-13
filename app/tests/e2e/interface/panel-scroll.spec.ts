@@ -12,9 +12,9 @@ const scrollX = (page: Page) => page.evaluate(() => window.__frogel!.grid!.scrol
 const select = (page: Page, col: number) =>
   page.evaluate((c) => window.__frogel!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
 
-/** 右パネルを開く・畳む（テキストの列に移っても自動では開かない。ディスカッション #109） */
+/** 右パネルを開く・閉じる（テキストの列に移っても自動では開かない。ディスカッション #109） */
 const openPanel = (page: Page) => page.keyboard.press("ControlOrMeta+Alt+p");
-const collapsePanel = (page: Page) => page.getByRole("button", { name: "右パネルを畳む" }).click();
+const collapsePanel = (page: Page) => page.getByRole("button", { name: "右パネルを閉じる" }).click();
 
 /** パネルの開け閉めで表の広さが変わり終わるのを待つ */
 const frames = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("右端までスクロールしてから右パネルを畳んでも、表は左右に動かない。左へスクロールすれば右の空きは詰まる", async ({ page }) => {
+test("右端までスクロールしてから右パネルを閉じても、表は左右に動かない。左へスクロールすれば右の空きは詰まる", async ({ page }) => {
   // 右端から2番目のテキストの列を選んで、パネルを開く
   await select(page, 18);
   await expect(panel(page)).toBeHidden();
@@ -33,7 +33,7 @@ test("右端までスクロールしてから右パネルを畳んでも、表�
   await expect(panel(page)).toBeVisible();
   await expect.poll(() => scrollX(page)).toBeGreaterThan(0);
   await frames(page);
-  // 右端までスクロールしてから、パネルを畳む
+  // 右端までスクロールしてから、パネルを閉じる
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(1e9, 0));
   const before = await scrollX(page);
   await collapsePanel(page);
@@ -49,7 +49,7 @@ test("右端までスクロールしてから右パネルを畳んでも、表�
 });
 
 test("パネルを開いて選んだセルが右に隠れたら、見えるところまでスクロールする", async ({ page }) => {
-  // 右パネルは初め畳んでいる。表が広いまま右端の列を選んで、右端までスクロールする
+  // 右パネルは初め閉じている。表が広いまま右端の列を選んで、右端までスクロールする
   await expect(panel(page)).toBeHidden();
   await frames(page);
   await select(page, 19);

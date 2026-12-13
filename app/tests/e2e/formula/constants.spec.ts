@@ -78,7 +78,7 @@ test("名前を変えると使っている数式も書き換わる。使って�
   // 列の設定を開くと、数式が新しい名前に書き換わっている
   const header = (await grid(page).boundingBox())!;
   const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
-  // 列番号を押す（段の左端は絞り込みのボタン、右端は並べ替えのボタン）
+  // 右端の並べ替えボタンを避け、列番号の中央を押す
   await page.mouse.click(header.x + cell.x + cell.width / 2, header.y + 10);
   await expect(formulaInput(page)).toHaveValue("[単価] + {配送料}");
   await formulaInput(page).fill("[単価] + 1");

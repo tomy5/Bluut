@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -33,7 +33,7 @@ function serviceWorker(): Plugin {
   };
 }
 
-/** 公開の場所の samples/ に写すサンプル（リポジトリの samples/ からの場所 → 公開の場所の samples/ からの場所）。
+/** 公開の場所の samples/ に写すサンプル（リポジトリの site/samples/ からの場所 → 公開の場所の samples/ からの場所）。
  * リポジトリではフォルダを分けているが、公開の場所では前からのリンクが切れないよう、置き場所を変えない */
 const INTRO_SAMPLES: readonly [string, string][] = [
   ["csv/01_売上_基本.csv", "01_売上_基本.csv"],
@@ -52,15 +52,20 @@ function introSite(): Plugin {
       outDir = config.build.outDir;
     },
     writeBundle() {
-      cpSync("../docs/about", join(outDir, "about"), { recursive: true });
+      cpSync("../site/about", join(outDir, "about"), { recursive: true });
+      // 手元ではハンドブックと共有する docs/images/ を参照し、公開先では従来の images/ を使う。
+      for (const file of ["index.html", "en/index.html"]) {
+        const html = join(outDir, "about", file);
+        writeFileSync(html, readFileSync(html, "utf8").replaceAll("../../docs/images/", "../images/"));
+      }
       cpSync("../docs/handbook", join(outDir, "docs"), { recursive: true });
       cpSync("../docs/images", join(outDir, "images"), { recursive: true });
       // 動画（mp4）は git に入れず、GitHub の Releases の media に置く。公開版のビルド（pages.yml）が先に取ってくる。手元になければ写さない
-      cpSync("../docs/videos", join(outDir, "videos"), { recursive: true });
+      cpSync("../site/videos", join(outDir, "videos"), { recursive: true });
       // 紹介ページからダウンロードして試せるサンプル（同じ場所から配ると、押しただけでダウンロードになる）。
       // 10万行のサンプル（18MB）は git に入れず、なければここで作る（乱数の種を固定しているので毎回同じ中身。2026-12-11）
-      execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
-      for (const [from, to] of INTRO_SAMPLES) cpSync(join("../samples", from), join(outDir, "samples", to));
+      execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../site/samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
+      for (const [from, to] of INTRO_SAMPLES) cpSync(join("../site/samples", from), join(outDir, "samples", to));
     },
   };
 }

@@ -8,7 +8,7 @@ import { Workbook } from "../src/engine/workbook";
 
 // 100万行×20列での集計行。値を1つ変えたあとに、集計を選んだ列を計算し直す時間（エンジン側だけ）。
 // 1回に「値を変える」と「元に戻す」の2回の集計が入るので、1回はおよそ半分
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 
 test.skipIf(!existsSync(FILE))("集計行（100万行×20列）", async ({ bench }) => {

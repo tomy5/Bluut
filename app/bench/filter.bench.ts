@@ -8,7 +8,7 @@ import { defaultContext } from "../src/engine/types/values";
 
 // 100万行×20列の絞り込み（エンジン側だけ）。目標は「フィルタ・検索 200ms」。
 // 時間は「すべての行を照らし合わせて見せる行を決める」と「見えている行の一覧を作る」の合計
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 const control: JobControl = { shouldStop: () => false, pause: () => Promise.resolve() };
 

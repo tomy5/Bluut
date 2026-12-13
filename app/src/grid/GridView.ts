@@ -1,5 +1,5 @@
 import type { CellRange, TableInfo } from "../shared/protocol";
-import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
+import { FILTER_SPACE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
 import { parseTsv } from "../shared/tsv";
 import { nextSortDirection, sortKeyOf } from "../shared/sort";
 import { CellEditor, type AfterCommit, type CommitResult } from "./editor/CellEditor";
@@ -377,7 +377,7 @@ export class GridView {
   }
 
   /** 見出しのボタンの位置（キャンバスの左上からの CSS px）。見えていなければ null。テスト用 */
-  headerButtonBox(col: number, button: HeaderButton): { x: number; y: number; width: number; height: number } | null {
+  headerButtonBox(col: number, button: "filter" | "sort"): { x: number; y: number; width: number; height: number } | null {
     const rect = this.layout.headerButtonRect(col, button);
     if (!rect || !headerButtonShown(this.view, col, button)) return null;
     const z = this.layout.zoom;
@@ -444,10 +444,11 @@ export class GridView {
     const z = this.layout.zoom;
     // 列名は列番号の帯の下の段の真ん中に、型のアイコンの右から描いている。入力欄もアイコンの右に重ねる
     const top = theme.columnNumberHeight + (theme.headerHeight - theme.columnNumberHeight - 22) / 2;
+    const textRight = this.layout.headerButtonRect(col, "filter")?.x ?? x + w;
     return {
       left: box.left + (x + TYPE_ICON_SPACE) * z,
       top: box.top + top * z,
-      width: (w - TYPE_ICON_SPACE) * z,
+      width: (textRight - x - TYPE_ICON_SPACE) * z,
       height: 22 * z,
       zoom: z,
     };
@@ -1247,8 +1248,8 @@ export class GridView {
   fitWidth(meta: ColumnMeta, texts: readonly string[]): number {
     const { ctx } = this;
     ctx.font = theme.headerFont;
-    // 列名：左の余白・型のアイコン・列名・右の余白 4px と線
-    let need = theme.cellPaddingX + TYPE_ICON_SPACE + ctx.measureText(meta.name).width + 4 + 1;
+    // 列名：左の余白・型のアイコン・列名・絞り込み・右の余白 4px と線
+    let need = theme.cellPaddingX + TYPE_ICON_SPACE + ctx.measureText(meta.name).width + FILTER_SPACE + 4 + 1;
     // 選択肢は札の中に描くので、札の左右の余白（16px）を足す
     const extra = meta.type === "choice" ? 16 : 0;
     ctx.font = meta.type === "choice" ? theme.chipFont : theme.font;

@@ -1,9 +1,9 @@
 // 性能計測用の大きな CSV を作る。乱数の種を固定しているので、毎回同じ内容になる。
 //
 //   node scripts/gen-csv.ts [行数] [出力先] [--columns=列数] [--if-missing]
-//   既定：1,000,000行、samples/large/売上_100万行.csv（20列、約184MB。どこで実行してもこの場所に作る）
+//   既定：1,000,000行、site/samples/large/売上_100万行.csv（20列、約184MB。どこで実行してもこの場所に作る）
 //   --columns=列数：列の数（既定 20）。20列の並びをくり返し、2回目からは列名に「_2」「_3」…を付ける。
-//     出力先を指定しなければ samples/large/売上_{行数}行_{列数}列.csv に作る（npm run gen:wide は 10万行×100列）
+//     出力先を指定しなければ site/samples/large/売上_{行数}行_{列数}列.csv に作る（npm run gen:wide は 10万行×100列）
 //   出力先を指定したときは、実行した場所から見たパス
 //   --if-missing：出力先がすでにあれば何もしない
 //   UTF-8 で、先頭に BOM を付ける（Excel で開いても文字化けしないように）
@@ -25,7 +25,7 @@ if (!Number.isInteger(columns) || columns < 1) {
 }
 // --columns を付けなければ、前と同じ場所（行数によらず 売上_100万行.csv）
 const defaultName = columnsArg ? `売上_${rows}行_${columns}列.csv` : "売上_100万行.csv";
-const out = positional[1] ?? fileURLToPath(new URL(`../../samples/large/${defaultName}`, import.meta.url));
+const out = positional[1] ?? fileURLToPath(new URL(`../../site/samples/large/${defaultName}`, import.meta.url));
 
 if (!Number.isInteger(rows) || rows < 1) {
   console.error(`行数が正しくありません：${positional[0]}`);

@@ -58,6 +58,31 @@ test("「行の縞」「列の縞」で1行おき・1列おきに色を付ける
   await expect(await ribbonButton(page, "行の縞")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("行と列の縞をキーで別々に切り替え、リボンとヘルプに同じキーが出る", async ({ page }) => {
+  const prefix = await page.evaluate(() => /Mac/.test(navigator.platform) ? "⌥⌘" : "Ctrl+Alt+");
+  const rows = await ribbonButton(page, "行の縞");
+  const columns = await ribbonButton(page, "列の縞");
+  await expect(rows).toHaveAttribute("title", prefix + "3");
+  await expect(columns).toHaveAttribute("title", prefix + "4");
+  await clickCell(page, 0, 0, W);
+  for (const [digit, row, column] of [
+    [3, true, false],
+    [4, true, true],
+    [3, false, true],
+    [4, false, false],
+  ] as const) {
+    await page.keyboard.press(`ControlOrMeta+Alt+Digit${digit}`);
+    await expect(rows).toHaveAttribute("aria-pressed", String(row));
+    await expect(columns).toHaveAttribute("aria-pressed", String(column));
+    await expect.poll(() => striped(page, "row", [1], 1)).toEqual([row]);
+    await expect.poll(() => striped(page, "column", [1], 1)).toEqual([column]);
+  }
+  await (await ribbonButton(page, "ショートカットキー")).click();
+  const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
+  await expect(dialog.getByRole("row", { name: /行の縞模様を切り替える/ })).toContainText(prefix + "3");
+  await expect(dialog.getByRole("row", { name: /列の縞模様を切り替える/ })).toContainText(prefix + "4");
+});
+
 test("「グループ化」の列には行の縞を付けない（まとまりの見た目を保つ）", async ({ page }) => {
   await clickCell(page, 0, 0, W);
   await (await ribbonButton(page, "グループ化")).click();

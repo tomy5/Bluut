@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { activeTable, cellText, dropFile, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 
-// ほかのテーブルから値を引く（LOOKUP・EXISTS）。サンプルの samples/frogel/15_数式.frogel の「受注」は、在庫と社員名簿から引く
+// ほかのテーブルから値を引く（LOOKUP・EXISTS）。サンプルの site/samples/frogel/15_数式.frogel の「受注」は、在庫と社員名簿から引く
 // 受注の列：受注番号・受注日・商品コード・数量・担当・商品名・在庫で足りるか・担当者・担当を確認
 
 const grid = (page: Page) => page.getByRole("grid", { name: "表" });
@@ -20,7 +20,7 @@ async function openTable(page: Page, name: string) {
 async function openColumn(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
   const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
-  // 列番号を押す（段の左端は絞り込みのボタン、右端は並べ替えのボタン）
+  // 右端の並べ替えボタンを避け、列番号の中央を押す
   await page.mouse.click(box.x + cell.x + cell.width / 2, box.y + 10);
   await expect(panel(page)).toBeVisible();
 }
@@ -32,7 +32,7 @@ async function tableMenu(page: Page, name: string, item: string) {
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
-  const buffer = readFileSync(new URL("../../../../samples/frogel/15_数式.frogel", import.meta.url));
+  const buffer = readFileSync(new URL("../../../../site/samples/frogel/15_数式.frogel", import.meta.url));
   await dropFile(page, { name: "15_数式.frogel", mimeType: "application/zip", buffer });
   await expect(page.getByTestId("book-name")).toHaveText("15_数式");
   await openTable(page, "受注");

@@ -3,6 +3,27 @@ import { waitForGridDrawn } from "../helpers";
 
 // 画面の言葉の切り替え（src/shared/i18n）。E2E のブラウザの言語は日本語（playwright.config.ts）
 
+for (const [lang, html, home, left, right, view] of [
+  ["ja", "ja", "ホーム", "左パネルを閉じる", "右パネルを閉じる", "表示"],
+  ["en", "en", "Home", "Close left panel", "Close right panel", "View"],
+  ["zh", "zh-Hans", "开始", "关闭左侧面板", "关闭右侧面板", "视图"],
+  ["fr", "fr", "Accueil", "Fermer le panneau gauche", "Fermer le panneau droit", "Affichage"],
+] as const) {
+  test(`${lang} で左右のパネルを閉じる文言が揃い、行と列の縞のキーは言語に依存しない`, async ({ page }) => {
+    await page.goto(`/?debug&lang=${lang}`);
+    await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("lang", html);
+    await expect(page.getByRole("tab", { name: home, exact: true })).toBeVisible();
+    await expect(page.getByTestId("sidebar-toggle")).toHaveAccessibleName(left);
+    await page.getByTestId("panel-expand").click();
+    await expect(page.getByTestId("panel-collapse")).toHaveAccessibleName(right);
+    await page.getByRole("tab", { name: view, exact: true }).click();
+    const prefix = await page.evaluate(() => /Mac/.test(navigator.platform) ? "⌥⌘" : "Ctrl+Alt+");
+    await expect(page.locator('#ribbon-panel [data-command-id="rowStripes"]')).toHaveAttribute("title", prefix + "3");
+    await expect(page.locator('#ribbon-panel [data-command-id="columnStripes"]')).toHaveAttribute("title", prefix + "4");
+  });
+}
+
 test("ブラウザの言語（日本語）で開き、上の帯の右端に4つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
   await page.goto("/?debug");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
@@ -71,14 +92,6 @@ test("?lang=fr で開くとフランス語。上の帯の右端の言語の一�
 
   await page.goto("/?debug");
   await expect(page.getByRole("tab", { name: "ホーム" })).toBeVisible();
-});
-
-test("中国語（簡体字）と英語でも開ける", async ({ page }) => {
-  await page.goto("/?debug&lang=zh");
-  await expect(page.getByRole("tab", { name: "开始" })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
-  await page.goto("/?debug&lang=en");
-  await expect(page.getByRole("tab", { name: "Home" })).toBeVisible();
 });
 
 test("英語の画面では、リボン・操作を探す・表の読み上げの名前も英語。日本語に切り替えると表の名前も戻る", async ({ page }) => {

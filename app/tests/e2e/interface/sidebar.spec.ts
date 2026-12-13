@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("矢印で閉じると表が広がり、下の帯にテーブルの名前が出る。もう一度押すと元の幅に戻る", async ({ page }) => {
+test("ボタンで閉じると表が広がり、下の帯にテーブルの名前が出る。もう一度押すと元の幅に戻る", async ({ page }) => {
   const sidebarOpen = await width(page, "sidebar");
   const gridOpen = await width(page, "grid");
   expect(sidebarOpen).toBe(240);
@@ -62,7 +62,7 @@ test("選んだセルは開閉で変わらず、閉じたあとに押したセ�
   await toggle(page).click();
   expect((await selection(page)).anchor).toEqual({ row: 1, col: 9 });
 
-  // 入力の途中で矢印を押すと、ほかのボタンと同じく先に確定する。打った文字は消えない
+  // 入力の途中でボタンを押すと、ほかのボタンと同じく先に確定する。打った文字は消えない
   await page.keyboard.type("途中");
   await toggle(page).click();
   await expect.poll(() => cellText(page, 1, 9)).toBe("途中");

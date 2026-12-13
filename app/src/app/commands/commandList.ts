@@ -540,16 +540,18 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
     {
       id: "toggleSidebar",
       group: G.view,
-      label: sidebarCollapsed ? C.sidebarOpen : C.sidebarClose,
+      label: sidebarCollapsed ? msg.app.sidebarOpen : msg.app.sidebarClose,
       keywords: C.sidebarKeywords,
+      shortcut: "toggleSidebar",
       disabledReason: null,
       run: toggleSidebar,
     },
     {
       id: "togglePanelCollapsed",
       group: G.view,
-      label: panelCollapsed ? C.panelExpand : C.panelCollapse,
+      label: panelCollapsed ? msg.app.panelExpand : msg.app.panelCollapse,
       keywords: C.panelCollapseKeywords,
+      shortcut: "togglePanelCollapsed",
       disabledReason: null,
       run: togglePanelCollapsed,
     },
@@ -571,10 +573,12 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       disabledReason: noTable,
       run: toggleTranspose,
     },
-    ...(["rows", "columns"] as const).map((kind) => {
+    ...(["rows", "columns"] as const).map((kind): Command => {
       const on = kind === "rows" ? !!activeTable?.rowStripes : !!activeTable?.columnStripes;
+      const id = kind === "rows" ? "rowStripes" : "columnStripes";
       return {
-        id: kind === "rows" ? "rowStripes" : "columnStripes",
+        id,
+        shortcut: id,
         group: G.view,
         label: kind === "rows" ? (on ? C.rowStripesOff : C.rowStripesOn) : on ? C.columnStripesOff : C.columnStripesOn,
         keywords: kind === "rows" ? C.rowStripesKeywords : C.columnStripesKeywords,

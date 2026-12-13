@@ -440,12 +440,12 @@ describe("VS Code の拡張から使うもの（setup・FROGEL_TSC）", () => {
   }, 30_000);
 });
 
-// samples/macros/ のマクロを、フォルダごと一時フォルダに写して動かす（サンプルのブックは変えない）
+// site/samples/macros/ のマクロを、フォルダごと一時フォルダに写して動かす（サンプルのブックは変えない）
 describe("サンプルのマクロ", () => {
   const sample = () => join(dir, "sample");
   const book = () => join(sample(), MACRO_SAMPLE_BOOK);
   beforeEach(() => {
-    cpSync(join(APP, "..", "samples", MACRO_SAMPLE_DIR), sample(), { recursive: true });
+    cpSync(join(APP, "..", "site", "samples", MACRO_SAMPLE_DIR), sample(), { recursive: true });
   });
 
   const runSample = (name: string) => {

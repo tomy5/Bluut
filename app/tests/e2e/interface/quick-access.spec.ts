@@ -12,9 +12,9 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   expect(await names(page)).toEqual(["保存", "元に戻す", "やり直す"]);
   const undo = bar(page).getByRole("button", { name: "元に戻す" });
   await expect(undo).toBeDisabled();
-  // アイコンだけなので、マウスを当てると名前が出る
-  await expect(bar(page).getByRole("button", { name: "保存" })).toHaveAttribute("title", /^保存\n/);
-  await expect(undo).toHaveAttribute("title", "元に戻す\n元に戻す操作はありません");
+  // 押せないアイコンでも、名前とキーの次の行に理由が出る
+  await expect(bar(page).getByRole("button", { name: "保存" })).toHaveAttribute("title", /^保存（(⌘S|Ctrl\+S)）\n/);
+  await expect(undo).toHaveAttribute("title", /^元に戻す（(⌘Z|Ctrl\+Z)）\n元に戻す操作はありません$/);
 
   await page.keyboard.type("abc");
   await page.keyboard.press("Enter");

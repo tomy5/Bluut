@@ -54,7 +54,6 @@ export function paintHeaders(
     if (filterButton && headerButtonShown(v, col, "filter")) drawFilterButton(ctx, filterButton, isHovered(v, col, "filter"), isFiltered(v, col));
     const sortButton = v.layout.headerButtonRect(col, "sort");
     if (sortButton && headerButtonShown(v, col, "sort")) drawSortButton(ctx, sortButton, isHovered(v, col, "sort"), table.sorted, meta.id);
-    // ボタンはどちらも列番号の帯にあるので、列名は右端まで使える（ボタンが出ても列名の見え方は変わらない。2026-12-12）
     // 列名と型は、値の揃え方によらずすべて左揃え（読み始めの位置をそろえ、右端のボタンとぶつからないように）
     // 列名の左に型のアイコン（Power Query と同じ。言葉を使わず型を見せる）
     ctx.textAlign = "left";
@@ -67,8 +66,9 @@ export function paintHeaders(
     ctx.font = theme.headerFont;
     ctx.fillStyle = c.text;
     ctx.textBaseline = "middle";
-    // 入りきらない列名は「…」で省略する（右端の余白 4px を除いた幅）
-    ctx.fillText(v.fitter.fit(ctx, meta.name, x + w - 1 - 4 - textX), textX, bandH + (headerH - bandH) / 2);
+    // ホバーで列名の省略位置が変わらないよう、非表示のときもボタンの手前までに収める。
+    const textRight = (filterButton?.x ?? x + w) - 4 - 1;
+    ctx.fillText(v.fitter.fit(ctx, meta.name, textRight - textX), textX, bandH + (headerH - bandH) / 2);
     ctx.restore();
   }
   ctx.strokeStyle = c.headerLine;

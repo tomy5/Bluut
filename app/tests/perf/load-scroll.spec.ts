@@ -5,7 +5,7 @@ import { downloadAs, ribbonButton, withoutFilePickers } from "../e2e/helpers";
 // フェーズ1の完了条件：100万行を3秒で表示、スクロール60fps（CSV の読み込みは 2026-12-11 に目標から外し、測って記録するだけにした。
 // .claude/CLAUDE.md の性能目標でファイルの読み書きの対象は .frogel だけ）
 // フェーズ2の完了条件：1セルの編集から再描画まで50ms
-const FILE = "../samples/large/売上_100万行.csv";
+const FILE = "../site/samples/large/売上_100万行.csv";
 const FPS_TARGET = 60;
 const EDIT_TARGET_MS = 50;
 /** 起動して表が出るまで・.frogel を開いて表が描けるまで（秒） */

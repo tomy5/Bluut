@@ -1,10 +1,10 @@
 // 右パネル：上のタブで「列の設定」「全文」と、開いているあいだの「定数」を切り替える（ディスカッション #109）。
-// 閉じるのは右上の矢印だけ（各パネルの「×」はなくした）。幅はタブで共通にし、左の境界線を引っ張って変える。
+// 右上に共通の開閉ボタンを置く。幅はタブで共通にし、左の境界線を引っ張って変える。
 // 開閉・選んだタブは App がブラウザに覚える。ここは見た目とキーボードの操作だけを持つ。
 
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { msg } from "../../shared/i18n";
-import { SidebarToggleIcon } from "../components/icons";
+import { PanelToggle } from "../components/PanelToggle";
 
 export type RightPanelTab = "column" | "text" | "constant";
 
@@ -126,9 +126,7 @@ export function RightPanel({ tabs, selected, onSelect, onCollapse, width, onResi
             </button>
           ))}
         </div>
-        <button type="button" className="btn icon panel-collapse" data-testid="panel-collapse" aria-label={msg.app.panelCollapse} title={msg.app.panelCollapse} onClick={onCollapse}>
-          <SidebarToggleIcon open={false} size={16} />
-        </button>
+        <PanelToggle side="right" open onToggle={onCollapse} />
       </div>
       <div className="right-panel-body" role="tabpanel" id="right-panel-body" aria-labelledby={`right-panel-tab-${selected}`}>
         {children}

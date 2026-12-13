@@ -4,7 +4,7 @@
 
 ## マクロ：VS Code で書き、ターミナルから動かす
 
-TypeScript のマクロを VS Code 拡張またはターミナルから実行し、手元の .frogel ファイルを直接更新する。実行手順は[サンプル](../../samples/macros/README.md)、未実装のブラウザ連携は[アプリからマクロを動かす](future.md#アプリからマクロを動かす)を参照。
+TypeScript のマクロを VS Code 拡張またはターミナルから実行し、手元の .frogel ファイルを直接更新する。実行手順は[サンプル](../../site/samples/macros/README.md)、未実装のブラウザ連携は[アプリからマクロを動かす](future.md#アプリからマクロを動かす)を参照。
 
 ### 決めたこと
 
@@ -172,7 +172,7 @@ VS Code の言語から選び、コマンドにも FROGEL_LANG で渡す。文�
 | --- | --- |
 | src/macro/api.test.ts・frogelTypes.test.ts | 読み書き・型の止め方・行・テーブル・型定義 |
 | tests/unit/macro/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・FROGEL_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
-| tests/unit/samples/macroSample.test.ts | samples/macros/ のブックと型定義 |
+| tests/unit/samples/macroSample.test.ts | site/samples/macros/ のブックと型定義 |
 | src/cli/backup.test.ts | 写しで戻す・写しを消す |
 | src/vscode の bookPicker・commands・manifest・vsix のテスト | 一覧の順・止め方・宣言が4言語あること・.vsix の中身 |
 | bench/macro.bench.ts | 100万行×20列の、列の読み書きの速さ |

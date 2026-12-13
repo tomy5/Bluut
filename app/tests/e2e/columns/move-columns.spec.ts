@@ -85,6 +85,10 @@ test("ショートカットキーと右クリックのメニューで、列を�
   // 見出しを右クリックして、左へ
   const p = await headerPoint(page, 2);
   await page.mouse.click(p.x, p.y, { button: "right" });
-  await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "列を左へ移動" }).click();
+  const menu = page.getByRole("menu", { name: "列のメニュー" });
+  const settings = menu.getByRole("menuitem", { name: "列の設定" });
+  await settings.hover();
+  await expect(settings).toHaveAttribute("title", await page.evaluate(() => /Mac/.test(navigator.platform) ? "⌥⌘E" : "Ctrl+Alt+E"));
+  await menu.getByRole("menuitem", { name: "列を左へ移動" }).click();
   await expect.poll(() => firstRow(page)).toEqual(["100", "りんご", "2026-01-15"]);
 });

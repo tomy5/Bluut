@@ -1,4 +1,4 @@
-// ハンドブックと紹介ページ（../docs/）に載せる画面の写真を撮る。画面を変えたら npm run docs:screenshots で撮り直す。
+// ハンドブックと紹介ページに載せる画面の写真を撮る。画面を変えたら npm run docs:screenshots で撮り直す。
 // 写真は ../docs/images/ に置く。どちらかのページで使う場面だけを撮る。
 import { expect, test, type Page } from "@playwright/test";
 import { chooseFileToOpen, openApp, ribbonButton, waitForGridDrawn } from "../e2e/helpers";
@@ -7,7 +7,7 @@ const OUT = "../docs/images";
 
 async function open(page: Page, sample: string) {
   await openApp(page);
-  await chooseFileToOpen(page, `../samples/csv/${sample}`);
+  await chooseFileToOpen(page, `../site/samples/csv/${sample}`);
   await expect(page.getByTestId("book-name")).toHaveText(sample.replace(/\.csv$/, ""));
   await waitForGridDrawn(page);
 }

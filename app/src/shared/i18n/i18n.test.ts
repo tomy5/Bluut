@@ -15,8 +15,8 @@ afterEach(() => setLocale("ja"));
 describe("画面の言葉", () => {
   it("どの言語の表も、日本語の表と同じキーを持つ（型でも確かめているが、関数の引数の数も見る）", async () => {
     for (const id of ["en", "zh", "fr"] as const) {
-      const table = (await import(`./${id}.ts`)) as { default: unknown };
-      expect(shape(table.default), id).toEqual(shape(ja));
+      await setLocale(id);
+      expect(shape(msg), id).toEqual(shape(ja));
     }
   });
 
@@ -26,6 +26,17 @@ describe("画面の言葉", () => {
       const empty = shape(msg).filter((key) => !key.endsWith(")") && key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], msg) === "");
       expect(empty.filter((key) => !/^guide\.sample\.\d+\.value$/.test(key)), id).toEqual([]);
     }
+  });
+
+  it("長文の貼り付けは切り取りと区別し、置換件数は単数と複数を区別する", async () => {
+    await setLocale("en");
+    expect(msg.app.truncatePaste).toBe("Truncate and paste");
+    expect(msg.app.replaced("1")).toBe("Replaced 1 cell");
+    expect(msg.app.replaced("2")).toBe("Replaced 2 cells");
+    await setLocale("fr");
+    expect(msg.app.truncatePaste).toBe("Tronquer et coller");
+    expect(msg.app.replaced("1")).toBe("1 cellule remplacée");
+    expect(msg.app.replaced("2")).toBe("2 cellules remplacées");
   });
 
   it("言語を変えると msg と locale が入れ替わる", async () => {
@@ -169,9 +180,9 @@ describe("新しく作る列の幅", () => {
       const tableId = wb.createTable();
       const column = wb.table(tableId).columns[0]!.meta;
       expect(column.name).toBe(name);
-      // 見出し：左の余白と型のアイコン 34px ＋ 列名 ＋ 右の余白と線 5px（並べ替えのボタンは列番号の帯にあるので足さない）
+      // 左の余白と型のアイコン 34px ＋ 列名 ＋ 絞り込み用の領域 20px ＋ 余白と線 5px
       if (id === "zh") expect(column.width).toBe(120);
-      else expect(column.width).toBeGreaterThanOrEqual(34 + name.length * 8 + 5);
+      else expect(column.width).toBeGreaterThanOrEqual(34 + name.length * 8 + 20 + 5);
     }
   });
 });

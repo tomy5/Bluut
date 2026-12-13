@@ -65,7 +65,7 @@ test("初めて開いたときだけ OS の色に合わせ、あとは OS が変
   expect(await theme(page)).toBe("dark");
   // 開いているあいだに OS が変わっても、そのまま
   await page.emulateMedia({ colorScheme: "light" });
-  await page.waitForTimeout(100);
+  await expect.poll(() => page.evaluate(() => matchMedia("(prefers-color-scheme: light)").matches)).toBe(true);
   expect(await theme(page)).toBe("dark");
   // 初めに合わせた色を覚えているので、開き直しても OS（ライト）には合わせない
   await page.reload();

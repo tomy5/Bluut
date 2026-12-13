@@ -58,7 +58,12 @@ test("キーボード（⇧⌥⌘↑↓）と右クリックのメニューで�
   // 右クリックのメニュー。一番上のテーブルの「上へ移動」は押せない
   await item(page, b!).click({ button: "right" });
   const menu = page.getByRole("menu", { name: "テーブルのメニュー" });
-  await expect(menu.getByRole("menuitem", { name: "上へ移動" })).toBeDisabled();
-  await menu.getByRole("menuitem", { name: "下へ移動" }).click();
+  const up = menu.getByRole("menuitem", { name: "上へ移動" });
+  const down = menu.getByRole("menuitem", { name: "下へ移動" });
+  const prefix = await page.evaluate(() => /Mac/.test(navigator.platform) ? "⇧⌥⌘" : "Ctrl+Alt+Shift+");
+  await expect(up).toBeDisabled();
+  await expect(up).toHaveAttribute("title", `一番上のテーブルです\n${prefix}↑`);
+  await expect(down).toHaveAttribute("title", prefix + "↓");
+  await down.click();
   await expect.poll(() => names(page)).toEqual([c, b, a]);
 });

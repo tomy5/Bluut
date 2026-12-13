@@ -4,7 +4,7 @@
 //    VOICEVOX のアプリを起動しておく。手元のエンジン http://127.0.0.1:50021 を使う）。起動していなければ止める
 // 2. playwright.video.config.ts で、日本語の画面と英語の画面の動画（webm）を撮る（tests/video/intro.spec.ts）。
 //    日本語版は、字幕を出すたびにナレーションの長さだけ待ち、字幕を出した時刻を intro-ja.json の cues に書く
-// 3. ffmpeg で頭の読み込みの時間を切り、H.264 の mp4（Web 向けに先頭に目次）にして ../docs/videos/intro-ja.mp4・intro-en.mp4 に置く。
+// 3. ffmpeg で頭の読み込みの時間を切り、H.264 の mp4（Web 向けに先頭に目次）にして ../site/videos/intro-ja.mp4・intro-en.mp4 に置く。
 //    日本語版は cues の時刻に声を重ねる（AAC）。英語版は音なし（VOICEVOX は日本語だけのため）。
 //    あわせて、再生前に出す1枚（ポスター）を intro-ja.jpg・intro-en.jpg に書き出す
 // ffmpeg が要る（Mac なら brew install ffmpeg）
@@ -19,7 +19,7 @@ const { NARRATION, SPEAKER, SPEED, INTONATION, DICTIONARY, READINGS } = (await i
 const OUT = "test-results/video";
 // 撮影の出力先（test-results/video）は Playwright が撮る前に空にするので、声は別のフォルダに置く
 const VOICE = "test-results/voice";
-const DOCS = "../docs/videos";
+const VIDEOS = "../site/videos";
 const ENGINE = "http://127.0.0.1:50021";
 
 /** wav の長さ（秒）。VOICEVOX の wav は 44 バイトの見出しのあとに音のデータが続く */
@@ -105,7 +105,7 @@ execFileSync("npx", ["playwright", "test", "-c", "playwright.video.config.ts"], 
 
 for (const lang of ["ja", "en"]) {
   const { begin, end, cues } = JSON.parse(readFileSync(`${OUT}/intro-${lang}.json`, "utf8")) as { begin: number; end: number; cues: { key: NarrationKey; t: number }[] };
-  const mp4 = `${DOCS}/intro-${lang}.mp4`;
+  const mp4 = `${VIDEOS}/intro-${lang}.mp4`;
   const input = ["-ss", begin.toFixed(2), "-to", end.toFixed(2), "-i", `${OUT}/intro-${lang}.webm`];
   const video = ["-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", "-r", "25", "-movflags", "+faststart"];
   if (cues.length === 0) {
@@ -127,6 +127,6 @@ for (const lang of ["ja", "en"]) {
     ], { stdio: "inherit" });
   }
   // ポスター：題名の字幕が出ているところ
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", "1.5", "-i", mp4, "-frames:v", "1", "-q:v", "3", `${DOCS}/intro-${lang}.jpg`], { stdio: "inherit" });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", "1.5", "-i", mp4, "-frames:v", "1", "-q:v", "3", `${VIDEOS}/intro-${lang}.jpg`], { stdio: "inherit" });
   console.log(`${mp4}：${(end - begin).toFixed(1)}秒、${(statSync(mp4).size / 1024 / 1024).toFixed(1)}MB${cues.length > 0 ? `、ナレーション ${cues.length}文` : "、音なし"}`);
 }

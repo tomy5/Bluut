@@ -18,7 +18,8 @@
 | --- | --- |
 | [README.md](README.md) | この案内 |
 | [docs/](docs/) | 使う人・開発する人に向けた文書と、技術の[設計書](docs/design/README.md)。中身は下の表にある |
-| [samples/](samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .frogel・マクロの例と、その開き方 |
+| [site/](site/) | 紹介ページの[日本語版](site/about/index.html)・[英語版](site/about/en/index.html)と[動画・表紙](site/videos/)。動画本体は [GitHub Releases](https://github.com/tomy5/frogel/releases/tag/media) で配布 |
+| [site/samples/](site/samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .frogel・マクロの例と、その開き方 |
 | [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンスの全文と、著作権の表示 |
 
 ### 開発に使うもの
@@ -38,8 +39,8 @@
 | 使う人 | [ハンドブック](docs/handbook/index.html)・[変更の履歴](docs/CHANGELOG.md) |
 | 考え方を知りたい人 | [設計思想](docs/handbook/philosophy.html) |
 | 社内で配る人 | [企業で使うとき](docs/handbook/enterprise.html) |
-| 初めて見る人 | [紹介ページ](docs/about/index.html)と、その[英語版](docs/about/en/index.html) |
 | 開発する人 | [設計書](docs/design/README.md) |
+| 広報を担当する人 | [紹介ページと動画の制作・公開手順](docs/marketing/site.md) |
 | 次の開発を始める人 | [開発キットと開始時のチェックリスト](docs/kit/README.md)・[バイブコーディングの教訓集](docs/kit/lessons.md) |
 
 HTML の文書は、GitHub の上ではコードとして表示される。手元に取り込み、ダブルクリックしてブラウザで開く。

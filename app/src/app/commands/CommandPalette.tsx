@@ -1,7 +1,7 @@
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ShowReason } from "../components/ActionButton";
 import { searchCommands, type Command } from "./commands";
-import { formatShortcut, SHORTCUTS } from "./shortcuts";
+import { formatShortcut, labeledButtonTip, SHORTCUTS } from "./shortcuts";
 import { msg } from "../../shared/i18n";
 
 export type { Command };
@@ -84,7 +84,7 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
                 role="option"
                 aria-selected={c === current}
                 aria-disabled={disabled || undefined}
-                title={c.disabledReason ?? c.description}
+                title={labeledButtonTip({ reason: c.disabledReason, note: c.description, shortcut: c.shortcut })}
                 className={`palette-item${c === current ? " active" : ""}${disabled ? " disabled" : ""}`}
                 onMouseMove={() => setActive(i)}
                 onClick={() => run(c)}
