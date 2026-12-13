@@ -11,10 +11,8 @@ playwright-report/
 samples/large/*
 *.tsbuildinfo
 
-# 開発者が次の指示などを書いておくメモ。git に入れるのは TODO.md と NOT-TODO.md だけ
-memo/*
-!memo/TODO.md
-!memo/NOT-TODO.md
+# 開発者が次の指示などを書いておくメモ。git に入れない
+memo/
 
 # 紹介動画は大きく、撮り直すたびにリポジトリが重くなるので git に入れない。GitHub の Releases の media に置く（npm run docs:video:upload）
 docs/videos/*.mp4

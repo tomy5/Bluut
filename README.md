@@ -28,7 +28,6 @@
 | [CLAUDE.md](CLAUDE.md) | 開発の決まりと進め方。Claude Code もこれを読んで作業する |
 | [AGENTS.md](AGENTS.md) | Codex など、ほかの AI の道具に CLAUDE.md を読むよう案内する |
 | [app/](app/README.md) | アプリのコード・テスト・設定と、技術の[設計書](app/docs/DESIGN.md) |
-| [memo/](memo/TODO.md) | まだやることの一覧と、[作らない・保留と決めたもの](memo/NOT-TODO.md)の一覧 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | [package.json](package.json) | 一番上で打ったコマンドを `app/` へ中継する |
 | `Frogel.code-workspace` | VS Code でこのフォルダを開くためのファイル |
