@@ -89,7 +89,7 @@ flowchart LR
 
 ### グリッドの描画と位置計算
 
-選択やドラッグでは、選択範囲と入力欄の位置を同時に更新する。これらの操作を GridView にまとめ、座標の計算と描画を分離する。開発者の決定。
+選択やドラッグでは、選択範囲と入力欄の位置を同時に更新する。これらの操作を GridView にまとめ、座標の計算と描画を分離する。
 
 | 担当 | 役割 |
 | --- | --- |
@@ -106,7 +106,7 @@ flowchart LR
 
 ### セルの入力と確定
 
-[CellEditor](../../app/src/grid/editor/CellEditor.ts) は編集中のセルに入力欄を重ねる。日本語入力の変換、キー処理の優先順位、確定を待つ間の入力の保持と再適用、入力欄の位置調整は処理順序に依存するため、一か所で管理する。開発者の決定。
+[CellEditor](../../app/src/grid/editor/CellEditor.ts) は編集中のセルに入力欄を重ねる。日本語入力の変換、キー処理の優先順位、確定を待つ間の入力の保持と再適用、入力欄の位置調整は処理順序に依存するため、一か所で管理する。
 
 数式の入力支援は `FormulaAssist`、選択肢の一覧は `ChoiceList`、文字数の表示は `TextCounter` が担当する。各コンポーネントは自分の表示状態だけを管理する。数式の候補を選ぶと FormulaAssist が入力欄を書き換え、CellEditor が通常の入力と同じ手順で処理する。候補の選択だけでセルの値は確定しない。
 
@@ -144,7 +144,7 @@ flowchart LR
 
 ### 変更する場所の探し方
 
-| 変更したいこと | 最初に見る場所 |
+| 変更内容 | 主な変更箇所 |
 | --- | --- |
 | 操作を追加する | [commands](../../app/src/app/commands) で名前・キー・実行条件を定義し、[actions](../../app/src/app/actions) に処理を置く。表示先は [ribbon](../../app/src/app/ribbon) と [menus](../../app/src/app/menus) |
 | 画面の配置や部品を変える | [layout](../../app/src/app/layout) は上下の帯と左の一覧、[panels](../../app/src/app/panels) は右のパネル、[dialogs](../../app/src/app/dialogs) は個別の窓。[components](../../app/src/app/components) に共通の部品を置く |
@@ -169,7 +169,7 @@ flowchart LR
 
 ## コードの量の推移
 
-開発者の決定により、定期的な集計は行わない。必要なときに `app/` で `npm run stats` を実行し、Git の履歴からファイル数と行数を集計する。作業中の変更は含まれない。
+定期集計は行わず、必要なときに `app/` で `npm run stats` を実行し、Git の履歴からファイル数と行数を集計する。作業中の変更は含まれない。
 
 | 出力 | 集計時点（PC の現地時間） |
 | --- | --- |
