@@ -7,7 +7,7 @@ test-results/
 playwright-report/
 .DS_Store
 *.local
-# 大きいサンプルは 100万行（184MB）を外す。10万行（18MB）はデモでダウンロードして使えるよう git に入れる
+# 大きいサンプル（10万行・100万行の CSV）は git に入れない。作り方は samples/README.md にある
 samples/large/*
 *.tsbuildinfo
 
