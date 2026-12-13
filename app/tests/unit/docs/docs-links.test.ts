@@ -72,6 +72,9 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
 const scriptsOf = (path: string) => Object.keys((JSON.parse(read(path)) as { scripts: Record<string, string> }).scripts);
 /** 設計書の本文。章ごとに分けてある */
 const DESIGN = readdirSync(join(ROOT, "docs/design")).map((name) => `docs/design/${name}`);
+const AGENT_INSTRUCTIONS = readdirSync(join(ROOT, ".agents"), { withFileTypes: true })
+  .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+  .map((entry) => `.agents/${entry.name}`);
 const APP = scriptsOf("app/package.json");
 
 describe("文書に書いたコマンドがある", () => {
@@ -90,6 +93,7 @@ describe("文書のリンクと画像の行き先がある", () => {
     "README.md",
     "CLAUDE.md",
     "AGENTS.md",
+    ...AGENT_INSTRUCTIONS,
     "app/README.md",
     "docs/DESIGN.md",
     ...DESIGN,
