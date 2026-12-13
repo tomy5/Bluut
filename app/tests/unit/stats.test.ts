@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, countLines, languageOf, lastPerDay, lastPerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../scripts/stats";
+import { classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../scripts/stats";
 
 // コードの量の推移（npm run stats）の数え方
 describe("stats", () => {
@@ -70,13 +70,26 @@ describe("stats", () => {
     ]);
   });
 
-  it("今日の1時間ごとに、その時間の最後のコミットを選ぶ。ほかの日と、コミットのない時間は作らない", () => {
-    expect(lastPerHour(commits, "2026-12-12")).toEqual([
-      { time: "2026-12-12 00:00:00", commit: "bbb" },
-      { time: "2026-12-12 13:59:59", commit: "eee" },
-      { time: "2026-12-12 14:00:00", commit: "fff" },
+  it("今日の0時から今の時間まで、どの時間も、その時間の終わりの時点のコミットを選ぶ。コミットのない時間は前の状態を引き継ぐ", () => {
+    const hours = statePerHour(commits, "2026-12-12", 15);
+    expect(hours).toHaveLength(16);
+    expect(hours[0]).toEqual({ time: "2026-12-12 00:00", commit: "bbb" });
+    // 1時から12時はコミットがないので、0時の終わりの状態のまま
+    expect(hours.slice(1, 13).every((h) => h.commit === "bbb")).toBe(true);
+    expect(hours[12]).toEqual({ time: "2026-12-12 12:00", commit: "bbb" });
+    // 同じ秒のコミットは、git の順で後のもの
+    expect(hours[13]).toEqual({ time: "2026-12-12 13:00", commit: "eee" });
+    expect(hours[14]).toEqual({ time: "2026-12-12 14:00", commit: "fff" });
+    expect(hours[15]).toEqual({ time: "2026-12-12 15:00", commit: "fff" });
+  });
+
+  it("今日の最初のコミットより前の時間は、前の日の最後の状態。まだ来ていない時間と、コミットが1つもない時間は作らない", () => {
+    expect(statePerHour(commits, "2026-12-11", 2)).toEqual([
+      { time: "2026-12-11 00:00", commit: "aaa" },
+      { time: "2026-12-11 01:00", commit: "aaa" },
+      { time: "2026-12-11 02:00", commit: "aaa" },
     ]);
-    expect(lastPerHour(commits, "2026-12-13")).toEqual([]);
+    expect(statePerHour(commits, "2026-12-09", 23)).toEqual([]);
   });
 
   it("今日の日付は、この PC の時刻で決める", () => {

@@ -1,19 +1,22 @@
 // コードの量の推移を数える。git の履歴から、その時点のファイル数と行数を分類ごとに数え、2つのファイル（git に入れない）に書く。
 //   memo/stats.csv       1日ごと（その日の最後のコミット）
-//   memo/stats-today.csv 今日の1時間ごと（その時間の最後のコミット）。打つたびに、その日の分で上書きする
+//   memo/stats-today.csv 今日の1時間ごと（0時から今の時間まで。それぞれの時間の終わりの時点）。打つたびに、その日の分で上書きする
 // 作業中のファイルには触れず、git から直接読む（取り出し・ブランチの切り替えはしない）。
 //
 //   npm run stats
 //
 // 決めたこと（開発者の決定）：
 // - 列は 日時・コミット・種類・ファイル数・行数 の5つだけにし、1つの種類を1行にして縦に並べる。種類ごとに列を分けると、横に長くて読めないため
-// - 日時は、数えたコミットの実際の時刻。ファイルが1つもない種類の行は作らない
+// - stats.csv の日時は、数えたコミットの実際の時刻。ファイルが1つもない種類の行は作らない
 // - 行数は空行（空白だけの行も）を数えない
 // - *.test.ts(x) は置き場所によらず「単体テスト」に数え、engine などには入れない
 // - docs は docs/ と app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
 // - どの分類にも入らないファイル（app/src/main.tsx、app/src/pwa/、app/tests/perf など）は数えない
-// - 日付と時間はコミットした時刻（committer date）を、この PC の時刻で区切る。コミットのない日・時間の行は作らない
+// - 日付と時間はコミットした時刻（committer date）を、この PC の時刻で区切る。stats.csv では、コミットのない日の行は作らない
 // - 1コミットを1行にすると行が多すぎるので、日ごとと、今日の1時間ごとに分ける
+// - stats-today.csv は、0時から今の時間まで、どの時間も行を作る（2026-12-13）。日時は「2026-12-13 09:00」の形で、
+//   その時間の終わりの時点を数える。コミットのない時間は、前の状態を引き継ぐ（今日の最初のコミットより前は、昨日の最後の状態）。
+//   まだ来ていない時間の行は作らない。来ていない時間に数を入れると、まだない数に見えるため
 // - 言語別の数も「言語：TypeScript」のような種類で入れる（拡張子で見分ける。.ts と .tsx はまとめて TypeScript）。数えるのは分類に入るファイルだけ。
 //   分類と言語は同じファイルを別の分け方で数えたもので、合計は同じになる。両方を足すと2倍になるので、合計するときは種類で絞り込む
 // - SVG は絵なので、分類でも言語でも数えない
@@ -107,9 +110,20 @@ export function lastPerDay(commits: Commit[]): Commit[] {
   return lastPer(commits, (time) => time.slice(0, 10));
 }
 
-/** today（「2026-12-12」）の1時間ごとの、最後のコミット */
-export function lastPerHour(commits: Commit[], today: string): Commit[] {
-  return lastPer(commits, (time) => (time.startsWith(today) ? time.slice(0, 13) : null));
+/**
+ * today（「2026-12-12」）の0時から lastHour 時までの1時間ごとに、その時間の終わりの時点のコミットを選ぶ。
+ * 時刻は「2026-12-12 09:00」。コミットのない時間は前の状態を引き継ぐ。まだコミットが1つもない時間は作らない
+ */
+export function statePerHour(commits: Commit[], today: string, lastHour: number): Commit[] {
+  const hours: Commit[] = [];
+  let at = -1;
+  for (let hour = 0; hour <= lastHour; hour++) {
+    const key = `${today} ${String(hour).padStart(2, "0")}`;
+    // commits は古い順なので、この時間の終わりまでのコミットを順に進める
+    while (at + 1 < commits.length && commits[at + 1]!.time.slice(0, 13) <= key) at++;
+    if (at >= 0) hours.push({ time: `${key}:00`, commit: commits[at]!.commit });
+  }
+  return hours;
 }
 
 /** この PC の時刻での日付（「2026-12-12」） */
@@ -170,7 +184,11 @@ async function main(): Promise<void> {
   const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 1 << 30 });
   const commits = parseCommits(git("log", "--format=%cd %h", "--date=format-local:%Y-%m-%d %H:%M:%S"));
   const lineCounts = new Map<string, number | null>();
+  // 同じコミットを、いくつもの時間で数えるので、数えた結果を覚えておく
+  const counted = new Map<string, Omit<CommitCounts, "time" | "commit">>();
   const count = async ({ time, commit }: Commit): Promise<CommitCounts> => {
+    const known = counted.get(commit);
+    if (known) return { time, commit, ...known };
     process.stdout.write(`\r${time} を数えています…`);
     const files: { blob: string; category: Category; language: Language }[] = [];
     for (const entry of git("ls-tree", "-r", "-z", commit).split("\0")) {
@@ -194,6 +212,7 @@ async function main(): Promise<void> {
         count.lines += lines;
       }
     }
+    counted.set(commit, { categories, languages });
     return { time, commit, categories, languages };
   };
   const countAll = async (targets: Commit[]): Promise<CommitCounts[]> => {
@@ -202,7 +221,8 @@ async function main(): Promise<void> {
     return rows;
   };
   const days = await countAll(lastPerDay(commits));
-  const hours = await countAll(lastPerHour(commits, localDate(new Date())));
+  const now = new Date();
+  const hours = await countAll(statePerHour(commits, localDate(now), now.getHours()));
   mkdirSync(`${root}/memo`, { recursive: true });
   writeFileSync(`${root}/memo/stats.csv`, toCsv(days));
   writeFileSync(`${root}/memo/stats-today.csv`, toCsv(hours));
