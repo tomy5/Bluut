@@ -1,9 +1,9 @@
 // 1つの列の設定（型・書式・数式・グループ化）と、列名の変更
 
-import type { PanelOps } from "../ColumnPanel";
+import type { PanelOps } from "../panels/ColumnPanel";
 import { msg } from "../../shared/i18n";
 import { message } from "../appText";
-import { NEW_COLUMN } from "../NameEditors";
+import { NEW_COLUMN } from "../components/NameEditors";
 import type { ActionContext, Setter } from "./context";
 import type { ColumnPopover, filterActions } from "./filter";
 import type { rowColumnActions } from "./rowsColumns";

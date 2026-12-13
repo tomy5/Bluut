@@ -7,7 +7,7 @@
 import { locale, msg } from "../../shared/i18n";
 import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type WorkbookInfo } from "../../shared/protocol";
 import type { EngineClient, Progress } from "../engineClient";
-import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "../localFile";
+import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "./localFile";
 import type { FileAccess, OpenedFile } from "./fileAccess";
 import { fetchSample, sampleFileName } from "./sample";
 
@@ -94,7 +94,7 @@ export type BookFilesUi = {
   snapshotCount?(): number;
 };
 
-/** 今の画面の言語で書き出す Excel 形式の本文のフォント（engine/file/xlsx.ts の recommendedFont と同じ） */
+/** 今の画面の言語で書き出す Excel 形式の本文のフォント（engine/io/excel/xlsx.ts の recommendedFont と同じ） */
 export const recommendedFontName = () => (locale === "ja" ? "BIZ UDゴシック" : "Noto Sans Mono");
 /** 元のファイルのフォントが、今の言語で書き出すフォントと同じか（同じなら「フォントを変えます」と知らせない） */
 const isRecommendedFont = (name: string) =>

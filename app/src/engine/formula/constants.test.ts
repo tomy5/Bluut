@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
-import { readFrogelInto, writeFrogel } from "../file/frogel";
-import { tableFromClipboardHtml, tableToClipboard } from "../file/tableClipboard";
+import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { tableFromClipboardHtml, tableToClipboard } from "../io/clipboard/tableClipboard";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import { EditError, Workbook } from "../workbook";

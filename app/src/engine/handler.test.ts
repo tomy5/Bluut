@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createEngine, type EngineOptions } from "./handler";
-import { importCsv, previewCsv } from "./io/csvLoader";
-import { writeXlsx } from "./file/xlsx";
-import { readXlsx } from "./file/xlsxReader";
-import { writeZip } from "./file/zip";
+import { importCsv, previewCsv } from "./io/csv/csvLoader";
+import { writeXlsx } from "./io/excel/xlsx";
+import { readXlsx } from "./io/excel/xlsxReader";
+import { writeZip } from "./io/zip";
 import { defaultContext } from "./types/values";
 import { LOCALES, msg, setLocale, type Locale } from "../shared/i18n";
 import {

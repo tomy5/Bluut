@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ZipReader } from "../engine/file/zip";
+import { ZipReader } from "../engine/io/zip";
 import { buildVsix } from "./vsix";
 
 const bytes = (text: string) => new TextEncoder().encode(text);

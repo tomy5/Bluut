@@ -1,6 +1,6 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { importCsv, previewCsv } from "../src/engine/io/csvLoader";
+import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { defaultContext } from "../src/engine/types/values";
 
 // 100万行×20列の CSV（scripts/gen-csv.ts で作る）を読み込んで列ストアを作る時間。

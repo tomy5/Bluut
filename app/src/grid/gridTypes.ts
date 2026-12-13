@@ -1,10 +1,10 @@
 // 表（GridView）の型と寸法の定数。表を描くファイル・位置を計算するファイル・画面（React）の側が、どれもここから使う
 
-import type { ConstantHint, TableHint } from "../shared/formulaComplete";
+import type { ConstantHint, TableHint } from "../shared/formula/formulaComplete";
 import type { CellRange, TableInfo } from "../shared/protocol";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../shared/schema";
 import type { RowBlock } from "./rowCache";
-import type { Selection } from "./selection";
+import type { Selection } from "./layout/selection";
 
 export type FrameInfo = {
   /** 描いた範囲のうち、まだ値が届いていないセルの数 */

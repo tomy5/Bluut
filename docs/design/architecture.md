@@ -85,7 +85,7 @@ flowchart LR
 - 操作関数は再描画時に作り直す。以前のテーブルや選択範囲を参照し続けるのを防ぐため、関数をメモ化しない。グリッドからは React の ref を介して最新の処理を呼び出す。
 - 表示位置の復元など、実行順序に依存する処理は App にまとめる。パネルやダイアログの配置も、分割によって引数の受け渡しだけが増える場合は App に残す。
 
-[commandList.ts](../../app/src/app/commandList.ts) に操作名、ショートカットキー、実行条件、処理を定義する。「操作を探す」とリボンで同じ操作を提供できるようにするためだ。リボンの表示は `ribbonItems.ts`、項目IDは `Ribbon.tsx`、配置は `RibbonContent.tsx` で管理する。
+[commandList.ts](../../app/src/app/commands/commandList.ts) に操作名、ショートカットキー、実行条件、処理を定義する。「操作を探す」とリボンで同じ操作を提供できるようにするためだ。リボンの表示は `ribbonItems.ts`、項目IDは `Ribbon.tsx`、配置は `RibbonContent.tsx` で管理する。
 
 ### グリッドの描画と位置計算
 
@@ -94,19 +94,19 @@ flowchart LR
 | 担当 | 役割 |
 | --- | --- |
 | [GridView](../../app/src/grid/GridView.ts) | マウス・キー入力、選択、ドラッグ、スクロールを処理し、表示状態を更新する |
-| [GridLayout](../../app/src/grid/GridLayout.ts) | 列幅、表示倍率、スクロール位置からセルの座標を求め、クリック位置から対象セルを特定する |
-| [PaintState](../../app/src/grid/paintState.ts) | 描画に必要な選択範囲、検索結果、レイアウト、行キャッシュなどをまとめる |
-| [paintGrid](../../app/src/grid/paintGrid.ts) と関連関数 | セルや見出し、集計行、スクロールバーを描く。行と列を入れ替えた表示は `paintTransposed.ts` が担当する |
+| [GridLayout](../../app/src/grid/layout/GridLayout.ts) | 列幅、表示倍率、スクロール位置からセルの座標を求め、クリック位置から対象セルを特定する |
+| [PaintState](../../app/src/grid/paint/paintState.ts) | 描画に必要な選択範囲、検索結果、レイアウト、行キャッシュなどをまとめる |
+| [paintGrid](../../app/src/grid/paint/paintGrid.ts) と関連関数 | セルや見出し、集計行、スクロールバーを描く。行と列を入れ替えた表示は `paintTransposed.ts` が担当する |
 
 **描画とクリック判定は同じ座標計算を使う。** 列幅やスクロール位置を複数の場所で管理すると、表示と操作対象がずれる。GridView は GridLayout のメソッドを通して位置を更新し、描画関数は読み取り専用の状態を受け取る。
 
-文字幅は GridView が測定して渡す。GridLayout は Canvas や DOM に依存しないので、列の固定、拡大・縮小、行と列の入れ替えを組み合わせても、描いたセルとクリックしたセルが一致するかを[単体テスト](../../app/src/grid/GridLayout.test.ts)で確認できる。
+文字幅は GridView が測定して渡す。GridLayout は Canvas や DOM に依存しないので、列の固定、拡大・縮小、行と列の入れ替えを組み合わせても、描いたセルとクリックしたセルが一致するかを[単体テスト](../../app/src/grid/layout/GridLayout.test.ts)で確認できる。
 
 画面が狭い場合は、固定する列数を一時的に減らしてスクロールできる領域を確保する。保存した設定は変更しない。[列の固定と表示幅](screen.md#列の固定と表示幅)を参照。
 
 ### セルの入力と確定
 
-[CellEditor](../../app/src/grid/CellEditor.ts) は編集中のセルに入力欄を重ねる。日本語入力の変換、キー処理の優先順位、確定を待つ間の入力の保持と再適用、入力欄の位置調整は処理順序に依存するため、一か所で管理する。開発者の決定。
+[CellEditor](../../app/src/grid/editor/CellEditor.ts) は編集中のセルに入力欄を重ねる。日本語入力の変換、キー処理の優先順位、確定を待つ間の入力の保持と再適用、入力欄の位置調整は処理順序に依存するため、一か所で管理する。開発者の決定。
 
 数式の入力支援は `FormulaAssist`、選択肢の一覧は `ChoiceList`、文字数の表示は `TextCounter` が担当する。各コンポーネントは自分の表示状態だけを管理する。数式の候補を選ぶと FormulaAssist が入力欄を書き換え、CellEditor が通常の入力と同じ手順で処理する。候補の選択だけでセルの値は確定しない。
 
@@ -142,9 +142,22 @@ flowchart LR
 
 リポジトリ全体の構成は [README](../../README.md)、テスト・計測・サンプル生成の手順は[開発用 README](../../app/README.md)を参照。
 
+### 変更する場所の探し方
+
+| 変更したいこと | 最初に見る場所 |
+| --- | --- |
+| 操作を追加する | [commands](../../app/src/app/commands) で名前・キー・実行条件を定義し、[actions](../../app/src/app/actions) に処理を置く。表示先は [ribbon](../../app/src/app/ribbon) と [menus](../../app/src/app/menus) |
+| 画面の配置や部品を変える | [layout](../../app/src/app/layout) は上下の帯と左の一覧、[panels](../../app/src/app/panels) は右のパネル、[dialogs](../../app/src/app/dialogs) は個別の窓。[components](../../app/src/app/components) に共通の部品を置く |
+| 検索や個人設定を変える | 検索画面は [app/search](../../app/src/app/search)、検索の実行は [engine/search](../../app/src/engine/search)。言語とテーマの保存は [preferences](../../app/src/app/preferences)、クイックアクセスの設定はリボンと一緒に管理する |
+| 表の操作を変える | [grid/layout](../../app/src/grid/layout) が位置と選択範囲を計算し、[paint](../../app/src/grid/paint) が描画する。入力欄と候補の表示は [editor](../../app/src/grid/editor) |
+| 数式を扱う | 入力支援や説明など画面とエンジンで共有する処理は [shared/formula](../../app/src/shared/formula)、式の解析と計算は [engine/formula](../../app/src/engine/formula) |
+| 開く・保存する手順を変える | ファイル選択、確認、書き込みは [app/files](../../app/src/app/files)。中身の解析と生成は [engine/io](../../app/src/engine/io) |
+
+ファイル形式ごとの処理は [frogel](../../app/src/engine/io/frogel)、[csv](../../app/src/engine/io/csv)、[excel](../../app/src/engine/io/excel) に分ける。テーブルのコピーと貼り付けで使う変換は [clipboard](../../app/src/engine/io/clipboard) に置く。複数の形式が使う ZIP 処理、数値の解析、読み込み時の通知、Excel からも使う `csvSinks.ts` は `engine/io/` 直下に置く。
+
 ### サンプルデータ
 
-`samples/csv/` の UTF-8 ファイルには、Excel での文字化けを防ぐため原則として BOM を付ける。例外は Shift_JIS の 05、BOM なしの読み込みを試す 06、空ファイルの 11。[単体テスト](../../app/tests/unit/samples.test.ts)で確認する。
+`samples/csv/` の UTF-8 ファイルには、Excel での文字化けを防ぐため原則として BOM を付ける。例外は Shift_JIS の 05、BOM なしの読み込みを試す 06、空ファイルの 11。[単体テスト](../../app/tests/unit/samples/samples.test.ts)で確認する。
 
 `samples/frogel/` の計算列のブックと `samples/macros/` のマクロ用ブックは `npm run samples` で生成する。計測用の大容量 CSV は `samples/large/` に置き、Git の管理対象から除外する。
 
@@ -171,4 +184,4 @@ flowchart LR
 - 上記のファイルを拡張子で TypeScript、JavaScript、CSS、HTML、Markdown、その他に分類する。
 - SVG と先頭8,000バイトにゼロバイトを含むファイルは対象外。空行と空白だけの行も除く。
 
-[集計スクリプト](../../app/scripts/stats.ts)は `git ls-tree` と `git cat-file --batch` で履歴を読む。[集計の単体テスト](../../app/tests/unit/stats.test.ts)も参照。
+[集計スクリプト](../../app/scripts/stats.ts)は `git ls-tree` と `git cat-file --batch` で履歴を読む。[集計の単体テスト](../../app/tests/unit/architecture/stats.test.ts)も参照。

@@ -6,10 +6,10 @@
 
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { GridView } from "../../grid/GridView";
-import type { Selection } from "../../grid/selection";
+import type { Selection } from "../../grid/layout/selection";
 import type { TableInfo, WorkbookInfo } from "../../shared/protocol";
 import type { EngineClient } from "../engineClient";
-import type { ConfirmRequest } from "../Modal";
+import type { ConfirmRequest } from "../components/Modal";
 import { selectionInfo, type SelectionInfo } from "./selectionInfo";
 
 export type Setter<T> = Dispatch<SetStateAction<T>>;

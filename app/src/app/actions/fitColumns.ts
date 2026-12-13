@@ -3,7 +3,7 @@
 import type { ColumnWidth } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
 import { nf, switchingMessage } from "../appText";
-import type { ConfirmRequest } from "../Modal";
+import type { ConfirmRequest } from "../components/Modal";
 import type { ActionContext, Busy, Setter } from "./context";
 
 /** この行数からは、時間がかかることを先に伝えて、続けるかを聞く（100万行×20列で1秒近くかかる） */

@@ -2,7 +2,7 @@
 // 拡張の説明（extension.vsixmanifest）と拡張子ごとの種類（[Content_Types].xml）が入る。
 // 公式の道具（@vscode/vsce）は、オープンソースでない署名の部品を連れてくるので使わない。scripts/vscodePackage.ts が使う
 
-import { writeZipSync } from "../engine/file/zip";
+import { writeZipSync } from "../engine/io/zip";
 import { EXTENSION_NAME, extensionManifest, extensionNls, extensionReadme } from "./manifest";
 
 export { EXTENSION_NAME };

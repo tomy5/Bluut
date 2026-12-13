@@ -40,11 +40,30 @@
 
 ### 変更に合わせた確認
 
-- 文書のリンクと見出しを確かめるには `npx vitest run tests/unit/docs-links.test.ts` を使う。外部 URL の到達確認は含まない。
-- 紹介ページの日英の対応は `npx vitest run tests/unit/about-parity.test.ts` で確認する。
-- E2E の初回は `npx playwright install chromium` でブラウザを入れる。ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/pwa.spec.ts` を使う。
+- 文書のリンクと見出しを確かめるには `npx vitest run tests/unit/docs/docs-links.test.ts` を使う。外部 URL の到達確認は含まない。
+- 紹介ページの日英の対応は `npx vitest run tests/unit/docs/about-parity.test.ts` で確認する。
+- E2E の初回は `npx playwright install chromium` でブラウザを入れる。ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/distribution/pwa.spec.ts` を使う。
 
 テストの範囲と全件を実行する条件は[開発ガイドライン](../CLAUDE.md#テストの範囲)に従う。
+
+### 対象を絞って実行する
+
+実装単位のテストは `src/` で対象ファイルの隣に置く。例えば、CSV の読み書きだけを確認するときは `npx vitest run src/engine/io/csv/` を使う。
+
+複数の機能にまたがるテストは `tests/unit/` から選ぶ。文書は `docs/`、構成・表示の共通ルール・集計は `architecture/`、配布物は `distribution/`、サンプルは `samples/`、マクロのコマンドは `macro/` にある。
+
+画面の操作は `npx playwright test tests/e2e/files/` のようにフォルダを指定できる。複数の操作に関わる変更では、関連するフォルダを合わせて確認する。
+
+| 操作 | `tests/e2e/` 内の場所 |
+| --- | --- |
+| 開く・保存・履歴 | `files/` |
+| セルの編集・行や列の操作 | `editing/`、`tables/`、`columns/` |
+| 数式・定数・集計 | `formula/` |
+| 検索・並べ替え・絞り込み・健康診断 | `query/` |
+| 表示・キーボード操作・リボンやパネル | `display/`、`navigation/`、`interface/` |
+| 配布・オフライン・通信 | `distribution/` |
+
+基本操作を通して確認する `smoke.spec.ts`、共通の操作をまとめた `helpers.ts`、型定義の `global.d.ts` は `tests/e2e/` 直下にある。
 
 ### 計測用のデータ
 
@@ -66,5 +85,5 @@
 
 ## 構成の要点
 
-- `src/engine` は Web Worker で動く。`tsconfig.worker.json` は DOM の型を含めないので、DOM を使うと型チェックで失敗する。React や画面側のコードを import すると `tests/unit/engine-boundary.test.ts` が失敗する
+- `src/engine` は Web Worker で動く。`tsconfig.worker.json` は DOM の型を含めないので、DOM を使うと型チェックで失敗する。React や画面側のコードを import すると `tests/unit/architecture/engine-boundary.test.ts` が失敗する
 - 画面側と Worker のメッセージの型は `src/shared/protocol.ts` に置く

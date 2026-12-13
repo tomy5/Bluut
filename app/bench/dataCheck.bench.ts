@@ -1,6 +1,6 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { importCsv, previewCsv } from "../src/engine/io/csvLoader";
+import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { TextColumn } from "../src/engine/store/column";
 import { checkColumn, checkTable, visibleSlots } from "../src/engine/query/dataCheck";
 import { defaultContext } from "../src/engine/types/values";

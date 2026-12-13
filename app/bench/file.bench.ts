@@ -1,9 +1,9 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { packBook, readFrogelInto, writeFrogel } from "../src/engine/file/frogel";
-import { writeXlsx } from "../src/engine/file/xlsx";
-import { importCsv, previewCsv } from "../src/engine/io/csvLoader";
-import { writeCsv } from "../src/engine/io/csvWriter";
+import { packBook, readFrogelInto, writeFrogel } from "../src/engine/io/frogel/frogel";
+import { writeXlsx } from "../src/engine/io/excel/xlsx";
+import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
+import { writeCsv } from "../src/engine/io/csv/csvWriter";
 import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
 

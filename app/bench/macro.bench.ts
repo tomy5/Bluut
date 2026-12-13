@@ -1,6 +1,6 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { importCsv, previewCsv } from "../src/engine/io/csvLoader";
+import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
 import { macroBook } from "../src/macro/api";

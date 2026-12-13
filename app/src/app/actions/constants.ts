@@ -1,6 +1,6 @@
 // 名前付きの定数
 
-import type { ConstantOps } from "../ConstantPanel";
+import type { ConstantOps } from "../panels/ConstantPanel";
 import { message } from "../appText";
 import type { ActionContext, Setter } from "./context";
 

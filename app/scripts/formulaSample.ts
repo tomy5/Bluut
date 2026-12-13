@@ -2,7 +2,7 @@
 //
 // .frogel は形式が変わると開けなくなるので、手で作らずここから作る。
 //   作り直す：npm run samples
-//   今の版で開けて、計算できない行がわざと入れた行だけであることは tests/unit/formulaSample.test.ts が確かめる
+//   今の版で開けて、計算できない行がわざと入れた行だけであることは tests/unit/samples/formulaSample.test.ts が確かめる
 // データはすべて架空（メールは example.com）
 
 import type { ColumnType } from "../src/shared/schema";

@@ -31,12 +31,12 @@ Frogel の表計算アプリはブラウザ内で動く。ブックの処理に�
 
 | 条件 | 確かめ方 | くわしい作り |
 | --- | --- | --- |
-| 1. 保存した .frogel は、同じバージョンで開け、値・型・数式・設定が変わらない | 書いて読み戻し、元と比べる：[frogel.test.ts](../app/src/engine/file/frogel.test.ts) | [専用ファイル形式](design/files.md#専用ファイル形式frogel) |
+| 1. 保存した .frogel は、同じバージョンで開け、値・型・数式・設定が変わらない | 書いて読み戻し、元と比べる：[frogel.test.ts](../app/src/engine/io/frogel/frogel.test.ts) | [専用ファイル形式](design/files.md#専用ファイル形式frogel) |
 | 2. 「保存済み」と出ているときは、画面の中身と最後に保存した中身が同じ | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存の状態を見る：[handler.test.ts](../app/src/engine/handler.test.ts) | [保存していない変更の数え方](design/files.md#保存していない変更の数え方) |
-| 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../app/src/app/localFile.test.ts)。読めないファイルを読ませる：[frogel.test.ts](../app/src/engine/file/frogel.test.ts) | [書き方と失敗](design/files.md#書き方と失敗) |
-| 4. 値を黙って変えたり、捨てたりしない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../app/src/engine/handler.test.ts)・[csvLoader.test.ts](../app/src/engine/io/csvLoader.test.ts)・[workbook.test.ts](../app/src/engine/workbook.test.ts) | [データモデル](design/data.md) |
+| 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../app/src/app/files/localFile.test.ts)。読めないファイルを読ませる：[frogel.test.ts](../app/src/engine/io/frogel/frogel.test.ts) | [書き方と失敗](design/files.md#書き方と失敗) |
+| 4. 値を黙って変えたり、捨てたりしない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../app/src/engine/handler.test.ts)・[csvLoader.test.ts](../app/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../app/src/engine/workbook.test.ts) | [データモデル](design/data.md) |
 | 5. 表の値・行・列を変える操作は、新しいものから100件まで「元に戻す」で戻せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../app/src/engine/workbook.test.ts)・[history.test.ts](../app/src/engine/history.test.ts) | [元に戻す](design/files.md#元に戻す) |
-| 6. 使う人のデータを外部に送信しない | ふだんの操作を一通り行い、通信をすべて数える：[no-external-traffic.spec.ts](../app/tests/e2e/no-external-traffic.spec.ts) | [通信する先](design/distribution.md#通信する先) |
+| 6. 使う人のデータを外部に送信しない | ふだんの操作を一通り行い、通信をすべて数える：[no-external-traffic.spec.ts](../app/tests/e2e/distribution/no-external-traffic.spec.ts) | [通信する先](design/distribution.md#通信する先) |
 | 7. 画面の言葉を変えても、値・計算結果・並び順・日付の形が変わらない | 同じ CSV と数式を4つの言葉で読み込んで比べる：[handler.test.ts](../app/src/engine/handler.test.ts) | [画面の言葉](design/languages.md) |
 
 次のものは例外とする。
@@ -68,5 +68,5 @@ Frogel の表計算アプリはブラウザ内で動く。ブックの処理に�
 | [これまでの経緯](design/history.md) | いつ何を決めたか |
 
 - 細かい節は、GitHub では章を開いて右上の一覧から、手元では design/ のフォルダ全体の検索で探す
-- 1つのファイルは60KBまでにする。超えたら、話題で分けて上の表に足す。tests/unit/docs-links.test.ts が確かめる
+- 1つのファイルは60KBまでにする。超えたら、話題で分けて上の表に足す。tests/unit/docs/docs-links.test.ts が確かめる
 - ほかの章の節を指すときは、「◯◯」ではなくリンクで書く

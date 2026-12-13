@@ -1,8 +1,8 @@
 // 集計行（集計を選ぶメニューと、集計の式）
 
 import type { RefObject } from "react";
-import type { PanelOps } from "../ColumnPanel";
-import type { MenuItem } from "../ContextMenu";
+import type { PanelOps } from "../panels/ColumnPanel";
+import type { MenuItem } from "../menus/ContextMenu";
 import { msg } from "../../shared/i18n";
 import type { SummaryResult } from "../../shared/protocol";
 import { summaryKindsFor, summaryLabel, type SummaryKind } from "../../shared/schema";

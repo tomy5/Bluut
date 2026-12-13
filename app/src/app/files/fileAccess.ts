@@ -4,7 +4,7 @@
 // 保存・読み込みの手順（確かめ・進み具合・知らせ）は BookFiles（bookFiles.ts）が持ち、ここはファイルの出し入れだけをする。
 
 import type { FileFormat } from "../../shared/protocol";
-import { canSaveToFiles, lastModifiedOf, pickFileToOpen, pickFileToSave, writeToFile } from "../localFile";
+import { canSaveToFiles, lastModifiedOf, pickFileToOpen, pickFileToSave, writeToFile } from "./localFile";
 
 /** 開くファイル。handle は、あとで上書きできるファイルの場所（Chrome・Edge で選ぶ画面・ドロップから開いたときだけ） */
 export type OpenedFile = { file: File; handle: FileSystemFileHandle | null };

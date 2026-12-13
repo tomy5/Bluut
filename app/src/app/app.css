@@ -93,7 +93,7 @@
   --choice-teal-text: #134e4a;
   --choice-pink-bg: #fce7f3;
   --choice-pink-text: #831843;
-  /* 数式の色分け（列名・定数・関数名・文字・数。src/shared/formulaHighlight.ts） */
+  /* 数式の色分け（列名・定数・関数名・文字・数。src/shared/formula/formulaHighlight.ts） */
   --formula-column: #1d4ed8;
   --formula-constant: #0f766e;
   --formula-function: #7e22ce;
@@ -2543,7 +2543,7 @@ body.resizing-panel {
   color: var(--accent);
 }
 
-/* ---- 型のアイコン（Power Query にならう。形は src/grid/typeIcons.ts） ---- */
+/* ---- 型のアイコン（Power Query にならう。形は src/grid/paint/typeIcons.ts） ---- */
 
 .type-icon {
   flex-shrink: 0;

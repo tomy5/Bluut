@@ -1,6 +1,6 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { importCsv, previewCsv } from "../src/engine/io/csvLoader";
+import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { findInTable, replacementsInTable, type JobControl } from "../src/engine/search/find";
 import { LocalRunner } from "../src/engine/search/runner";
 import { defaultContext } from "../src/engine/types/values";

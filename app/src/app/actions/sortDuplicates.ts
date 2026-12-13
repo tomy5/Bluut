@@ -1,6 +1,6 @@
 // 行の並べ替えと、重複の削除
 
-import type { DuplicateCount } from "../DuplicateDialog";
+import type { DuplicateCount } from "../dialogs/DuplicateDialog";
 import { msg } from "../../shared/i18n";
 import { nextSortDirection, sortLabel, type SortKey } from "../../shared/sort";
 import { message } from "../appText";

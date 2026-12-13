@@ -264,7 +264,7 @@ Workbook.getEditText が、計算列なら `=式` を返す。EditorHost.formula
 
 ### 候補
 
-セルで「=」から打つときと、数式の欄で、カーソルの前の言葉から候補を8つまで出す。作るのは src/shared/formulaComplete.ts。DOM を使わず、セルの入力欄と列の設定の両方から使う。
+セルで「=」から打つときと、数式の欄で、カーソルの前の言葉から候補を8つまで出す。作るのは src/shared/formula/formulaComplete.ts。DOM を使わず、セルの入力欄と列の設定の両方から使う。
 
 | 打っているもの | 出す候補 |
 | --- | --- |
@@ -292,7 +292,7 @@ Workbook.getEditText が、計算列なら `=式` を返す。EditorHost.formula
 
 列名・関数名・文字・数・定数を色分けする。数式の欄ではいつも、セルでは計算列の数式を打つあいだだけ付ける。ふつうの値を打つときは付けない。開発者の決定。
 
-- 分けるのは src/shared/formulaHighlight.ts。書きかけの [ や " でも止まらない。式が正しいかは見ない。`商品[単価]` は、全体を列の色にする
+- 分けるのは src/shared/formula/formulaHighlight.ts。書きかけの [ や " でも止まらない。式が正しいかは見ない。`商品[単価]` は、全体を列の色にする
 - 色は app.css の --formula-column・--formula-function・--formula-string・--formula-number・--formula-constant
 - textarea は、文字ごとに色を変えられない。色を付けた文字を上に重ね、入力欄の文字を透明にする。カーソルと選んだ範囲は、入力欄のものが見える
 - 重ねる文字は、字・余白・枠の太さ・折り返し・スクロールを、入力欄に合わせる。scrollbar-gutter: stable を付け、スクロールバーが出ても幅がずれないようにする
@@ -302,7 +302,7 @@ Workbook.getEditText が、計算列なら `=式` を返す。EditorHost.formula
 
 半角の空白に薄い「·」、タブに「→」、全角の空白に薄い四角を重ねる。VS Code の「all」と同じ。全角の空白は、半角と見分けにくいので別の印にする。開発者の決定。
 
-空白の文字はそのまま残して span で囲み、印は ::before で重ねる。字の幅とカーソルの位置は変わらない。分けるのは splitWhitespace、重ねる文字を作るのは src/grid/formulaHighlightDom.ts の renderFormulaHighlight。
+空白の文字はそのまま残して span で囲み、印は ::before で重ねる。字の幅とカーソルの位置は変わらない。分けるのは splitWhitespace、重ねる文字を作るのは src/grid/editor/formulaHighlightDom.ts の renderFormulaHighlight。
 
 ### 表を押して列名を入れる
 
@@ -323,7 +323,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 決まり、例で使う1行、計算の記号、関数の一覧を載せる。関数は、書き方・説明・例と結果を書く。ヘルプタブ・「操作を探す」・数式の欄のリンクから開ける。
 
-- 中身は app/src/shared/i18n の guide に、言語ごとに持つ。src/shared/formulaGuide.ts から、今の言語の表を引く。例の行の列名と値も、言語ごとに持つ
+- 中身は app/src/shared/i18n の guide に、言語ごとに持つ。src/shared/formula/formulaGuide.ts から、今の言語の表を引く。例の行の列名と値も、言語ごとに持つ
 - 数式の誤りに添える書き方と、入力の候補も、同じものを使う
 - guide.test.ts が、4言語とも、使える関数がすべて載っていることと、どの例も書いてある結果になることを確かめる
 - ハンドブックには一覧を載せず、ヘルプにあることだけを書く。2か所を直し続けないため。開発者の決定。2026-12-12 に Issue #35 で確かめた。アプリを開かずに関数を調べたいという声があれば、考え直す
@@ -333,7 +333,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 samples/frogel/15_数式.frogel は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
 - 中身は app/scripts/formulaSample.ts に書き、`npm run samples` で作る。.frogel の形が変わると開けなくなるので、手では作らない
-- tests/unit/formulaSample.test.ts が、今のバージョンで開けて、作るときの中身と同じことを確かめる。落ちたら作り直す
+- tests/unit/samples/formulaSample.test.ts が、今のバージョンで開けて、作るときの中身と同じことを確かめる。落ちたら作り直す
 
 | テスト | 確かめること |
 | --- | --- |
@@ -350,7 +350,7 @@ samples/frogel/15_数式.frogel は、見積の明細・在庫・社員名簿・
 
 - 行の数によらず、いつも表示範囲の一番下に固定する。横のスクロールでは、列といっしょに動く
 - いつも出す。隠せる形だと、集計できることに気づきにくいため
-- 集計を選んでいない列は空欄にし、マウスを乗せたときだけ薄く「集計」と出す。src/grid/paintState.ts の summaryHoverCol
+- 集計を選んでいない列は空欄にし、マウスを乗せたときだけ薄く「集計」と出す。src/grid/paint/paintState.ts の summaryHoverCol
 - 絞り込み中は、見えている行だけを集計し、そうと分かるように出す
 - 計算できない行は除いて集計し、印を付ける
 - 集計の種類の変更は、元に戻せて、保存していない変更になる
@@ -397,7 +397,7 @@ GridView は、表の行の部分 bodyHeight を1行分減らし、その下、�
 - マウスを乗せると、集計の名前・除いた行の数・「絞り込み中：見えている N 行だけを集計しています」を出す
 - 押すと、集計を選ぶメニューを出す。「操作を探す」の「選んだ列の集計を選ぶ」でも開ける
 
-確かめるのは engine/query/summary.test.ts と tests/e2e/summary.spec.ts。速さは bench/summary.bench.ts で測る。値を1つ変えて元に戻すので、集計2回と、TableInfo を2回作る時間になる。
+確かめるのは engine/query/summary.test.ts と tests/e2e/formula/summary.spec.ts。速さは bench/summary.bench.ts で測る。値を1つ変えて元に戻すので、集計2回と、TableInfo を2回作る時間になる。
 
 ## 式で書く集計
 
@@ -454,7 +454,7 @@ ColumnMeta.summaryFormula に持つ。一覧から選ぶ summary とは、どち
 - 使っている列や定数は削除できず、式が成り立たなくなる型の変更も止める
 - テーブルのコピー・貼り付けでは、使っている定数も持っていく
 
-確かめるのは engine/formula/aggregate.test.ts と tests/e2e/summary.spec.ts。速さは bench/formula.bench.ts と bench/summary.bench.ts で測る。
+確かめるのは engine/formula/aggregate.test.ts と tests/e2e/formula/summary.spec.ts。速さは bench/formula.bench.ts と bench/summary.bench.ts で測る。
 
 ## 定数
 
@@ -496,7 +496,7 @@ id は k1, k2, …。Workbook.constants に並べ、WorkbookInfo.constants で�
 
 ### 画面
 
-左の欄の、テーブルの一覧の下に並べる。押すと、右に app/ConstantPanel.tsx の「定数の設定」を開く。
+左の欄の、テーブルの一覧の下に並べる。押すと、右に app/panels/ConstantPanel.tsx の「定数の設定」を開く。
 
 - 「＋」で「定数1」のような名前の数値の定数を足し、名前の欄にフォーカスする
 - 一覧の各行には、名前と値を出す。空なら「値なし」。マウスを乗せるとメモを出す
@@ -517,7 +517,7 @@ manifest.json の constants に、id・名前・型・書式・値・メモを�
 | 同じ名前の定数がない | 足す。元に戻すは、テーブルの貼り付けと同じ1回。「数式で使っている定数 {税率} も足しました」と知らせる |
 | 同じ名前の定数がある | このブックの値を使う。値か型が違うときだけ知らせる |
 
-確かめるのは engine/formula/constants.test.ts と tests/e2e/constants.spec.ts。
+確かめるのは engine/formula/constants.test.ts と tests/e2e/formula/constants.spec.ts。
 
 ## テーブル間参照：LOOKUP・EXISTS
 
@@ -604,4 +604,4 @@ recalc.ts の recalcBook が、計算列の参照を、テーブルをまたい�
 - 数式の書き方の「ほかのテーブル」に載せる。例は、guide.lookupTable の「価格表」から引く
 - サンプルの「受注」は、在庫から商品名と在庫数、社員名簿から担当者を引く。見つからない行も入れてある
 - 数式は文字のまま保存するので、.frogel の形は変わらない
-- 確かめるのは engine/formula/lookup.test.ts と tests/e2e/table-lookup.spec.ts。速さは bench/formula.bench.ts で、8行の表と100万行の表から引くとき、EXISTS を測る
+- 確かめるのは engine/formula/lookup.test.ts と tests/e2e/formula/table-lookup.spec.ts。速さは bench/formula.bench.ts で、8行の表と100万行の表から引くとき、EXISTS を測る

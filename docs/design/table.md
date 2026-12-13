@@ -128,7 +128,7 @@ macOS では、文字のキーを長押ししても、同じ文字が続けて�
 
 ### クリップボードの中身
 
-src/engine/file/tableClipboard.ts で、2つの形を入れる。
+src/engine/io/clipboard/tableClipboard.ts で、2つの形を入れる。
 
 | 形 | 中身 |
 | --- | --- |
@@ -218,7 +218,7 @@ src/shared/tsv.ts の toTsv は、行のあいだにだけ改行を置き、末�
 - 数字の後ろに、セル全体の薄い帯を敷く。Excel のデータバーと同じ置き方。色は theme.ts の percentBar
 - 0% で長さ0、100% でセルの幅いっぱい。100% を超えたら幅いっぱいで止め、右の端に幅3px の濃い印 percentBarOver を付ける
 - マイナスの値と、集計行には出さない
-- 表には表示用の文字だけが届くので、長さは「12.5%」のような文字から求める。関数は grid/percentBar.ts の percentRatio
+- 表には表示用の文字だけが届くので、長さは「12.5%」のような文字から求める。関数は grid/paint/percentBar.ts の percentRatio
 - 行と列を入れ替えた表示でも、同じに描く
 - .frogel には書き、CSV・Excel には書き出さない
 - 試すためのサンプルは samples/csv/20_達成率.csv
@@ -238,7 +238,7 @@ src/shared/tsv.ts の toTsv は、行のあいだにだけ改行を置き、末�
 
 ### 描き方
 
-- 画面の一番上にかかっているまとまりの値は、見出しのすぐ下に貼り付けて描く。まとまりの最後の行が上へ抜けるときは、その行と一緒に押し上げる。src/grid/paintState.ts の stickyRepeat。一番上の行だけ隠さない形では、スクロールのたびに値が飛び移り、ガタついて見えた
+- 画面の一番上にかかっているまとまりの値は、見出しのすぐ下に貼り付けて描く。まとまりの最後の行が上へ抜けるときは、その行と一緒に押し上げる。src/grid/paint/paintState.ts の stickyRepeat。一番上の行だけ隠さない形では、スクロールのたびに値が飛び移り、ガタついて見えた
 - 隠している行の上の横線は、その列だけ引かない。開発者の決定。値が変わる境目の横線と、列の境目の縦線は残す
 
 ### 判定
@@ -312,7 +312,7 @@ Excel と同じく、実行時に1回だけ並べ替える。Notion のように
 
 「支店の順、同じ支店の中は日付の新しい順」のように、列と向きの組を順に使う。空のセルは、上の列が同じ行の中で、その列の一番後ろに置く。
 
-窓は src/app/SortDialog.tsx。リボンの「並べ替え」、列の見出しの右クリック、「操作を探す」、⇧⌥⌘S で開く。開発者の決定。S は sort の S。⇧⌘O は Chrome のブックマークマネージャー、⌥⌘S はダウンロードなので、Shift を足した。
+窓は src/app/dialogs/SortDialog.tsx。リボンの「並べ替え」、列の見出しの右クリック、「操作を探す」、⇧⌥⌘S で開く。開発者の決定。S は sort の S。⇧⌘O は Chrome のブックマークマネージャー、⌥⌘S はダウンロードなので、Shift を足した。
 
 - 1行が、列と昇順・降順の組。「並べる列を足す」・↑↓・× で直す。最後の1行は外せない
 - 同じ列は1回だけ。ほかの行で選んだ列は、選択肢に出さない
@@ -550,7 +550,7 @@ Worker では、文字の幅を正しく測れない。2段に分けて測る。
 
 作成：2026-12-12
 
-src/app/DuplicateDialog.tsx の窓で比べる列を選び、同じ行を消す。開発者の決定。
+src/app/dialogs/DuplicateDialog.tsx の窓で比べる列を選び、同じ行を消す。開発者の決定。
 
 - 初めは、すべての入力の列を選ぶ。計算列は、入力の列から決まるので出さない
 - 列を選び直すたびに countDuplicates で、消す行と残る行の数を数え直して見せる。「削除する」で removeDuplicates を送る
@@ -574,7 +574,7 @@ src/engine/query/duplicates.ts の duplicatePositions が探し、行の削除�
 
 作成：2026-12-13
 
-表に問題がないかを一度に知るための窓。src/app/DataCheckDialog.tsx が、src/engine/query/dataCheck.ts の数を並べる。経緯は [Discussion #81](https://github.com/tomy5/frogel/discussions/81)。開発者の決定。
+表に問題がないかを一度に知るための窓。src/app/dialogs/DataCheckDialog.tsx が、src/engine/query/dataCheck.ts の数を並べる。経緯は [Discussion #81](https://github.com/tomy5/frogel/discussions/81)。開発者の決定。
 
 - 置き場所は、リボンの「操作」タブの「重複を削除…」の隣と、「操作を探す」。読み取り専用のテーブルでも使える。入れ替えた表示のあいだは止める
 - 列ごとに、4つの数を並べる。対象でない欄は「－」にする

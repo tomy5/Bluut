@@ -1,7 +1,7 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
 import type { SummaryKind } from "../src/shared/schema";
-import { importCsv, previewCsv } from "../src/engine/io/csvLoader";
+import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { matchRows, predicateForAll } from "../src/engine/query/filter";
 import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";

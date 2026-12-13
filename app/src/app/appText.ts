@@ -3,7 +3,7 @@
 import { msg } from "../shared/i18n";
 import type { SaveStatus } from "../shared/protocol";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
-import { IS_MAC } from "./shortcuts";
+import { IS_MAC } from "./commands/shortcuts";
 
 /** ショートカットの表示で、キーの前に付けるもの */
 export const MOD = IS_MAC ? "⌘" : "Ctrl+";

@@ -1,10 +1,10 @@
 // ワークブック：テーブルの集まりと、編集の操作。
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
 
-import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formulaMessages";
+import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formula/formulaMessages";
 import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SnapshotInfo, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
-import type { FileSnapshot, PackedBook } from "./file/frogel";
-import { MAX_ZIP_ENTRIES, type PackedBlob } from "./file/zip";
+import type { FileSnapshot, PackedBook } from "./io/frogel/frogel";
+import { MAX_ZIP_ENTRIES, type PackedBlob } from "./io/zip";
 import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, nowFor } from "../shared/protocol";
 import {
   CHOICE_COLOR_ORDER,

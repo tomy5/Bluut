@@ -2,8 +2,8 @@ import type { CellRange, TableInfo } from "../shared/protocol";
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
 import { parseTsv } from "../shared/tsv";
 import { nextSortDirection, sortKeyOf } from "../shared/sort";
-import { CellEditor, type AfterCommit, type CommitResult } from "./CellEditor";
-import { clamp, moveTarget, type Thumb } from "./geometry";
+import { CellEditor, type AfterCommit, type CommitResult } from "./editor/CellEditor";
+import { clamp, moveTarget, type Thumb } from "./layout/geometry";
 import { linkTarget } from "../shared/links";
 import {
   AUTO_FIT_MAX_WIDTH,
@@ -21,9 +21,9 @@ import {
   type HeaderButton,
   type Hit,
 } from "./gridTypes";
-import { GridLayout } from "./GridLayout";
-import { oneLine } from "./paintParts";
-import { paintGrid } from "./paintGrid";
+import { GridLayout } from "./layout/GridLayout";
+import { oneLine } from "./paint/paintParts";
+import { paintGrid } from "./paint/paintGrid";
 import {
   createPaintState,
   fillHandleAt,
@@ -38,11 +38,11 @@ import {
   typeIconKind,
   type PaintState,
   type SummaryCell,
-} from "./paintState";
+} from "./paint/paintState";
 import { RowCache, type FetchRows } from "./rowCache";
-import { clampSelection, contains, extendTo, move, rangeOf, single, type Cell, type Selection } from "./selection";
+import { clampSelection, contains, extendTo, move, rangeOf, single, type Cell, type Selection } from "./layout/selection";
 import { theme } from "./theme";
-import { typeIconLabel } from "./typeIcons";
+import { typeIconLabel } from "./paint/typeIcons";
 import { msg } from "../shared/i18n";
 
 const noRows: FetchRows = async () => ({ columns: [] });

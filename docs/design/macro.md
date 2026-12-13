@@ -170,8 +170,8 @@ VS Code の言語から選び、コマンドにも FROGEL_LANG で渡す。文�
 | テスト | 確かめること |
 | --- | --- |
 | src/macro/api.test.ts・frogelTypes.test.ts | 読み書き・型の止め方・行・テーブル・型定義 |
-| tests/unit/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・FROGEL_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
-| tests/unit/macroSample.test.ts | samples/macros/ のブックと型定義 |
+| tests/unit/macro/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・FROGEL_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
+| tests/unit/samples/macroSample.test.ts | samples/macros/ のブックと型定義 |
 | src/cli/backup.test.ts | 写しで戻す・写しを消す |
 | src/vscode の bookPicker・commands・manifest・vsix のテスト | 一覧の順・止め方・宣言が4言語あること・.vsix の中身 |
 | bench/macro.bench.ts | 100万行×20列の、列の読み書きの速さ |

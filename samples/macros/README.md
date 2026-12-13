@@ -135,6 +135,6 @@ npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や�
 
 ## 例を作り直す
 
-Frogel を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/macroSample.test.ts` が落ちたときも、これで直る。
+Frogel を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
 
-マクロの `.ts` と、この README は手で書く。5つのマクロの結果は `tests/unit/macro-cli.test.ts` が確かめる。
+マクロの `.ts` と、この README は手で書く。5つのマクロの結果は `tests/unit/macro/macro-cli.test.ts` が確かめる。

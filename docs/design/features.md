@@ -38,7 +38,7 @@
 
 ### 入力中の文字数
 
-入力欄のすぐ下の右端に「12,340 / 100,000」を出す。src/grid/TextCounter.ts。
+入力欄のすぐ下の右端に「12,340 / 100,000」を出す。src/grid/editor/TextCounter.ts。
 
 - 1,000字を超えてから出す。短い値で毎回出ると、うるさいため。開発者の決定。定数は TEXT_COUNT_SHOWN_FROM
 - 1万字を超えたら橙、10万字を超えたら赤にする
@@ -56,19 +56,19 @@
 
 ### 表の中の見せ方
 
-- 改行は「↵」の印に置き換えて、1行に並べる。src/grid/paintParts.ts の NEWLINE_MARK と oneLine()
+- 改行は「↵」の印に置き換えて、1行に並べる。src/grid/paint/paintParts.ts の NEWLINE_MARK と oneLine()
 - 描くのは、先頭の2,000字だけ。DRAWN_TEXT_MAX
 - 列の幅に入りきらない文字は、最後を「…」にする。数・通貨・日付の列も同じで、Excel の「###」にはしない。開発者の決定
 - 「…」にするのは描くときだけ。値・コピー・全文のパネルは、元のまま
 
-省略は、選択肢の札・列の見出し・集計行の結果・入れ替えた表示の列名にも使う。作りは src/grid/ellipsis.ts。
+省略は、選択肢の札・列の見出し・集計行の結果・入れ替えた表示の列名にも使う。作りは src/grid/paint/ellipsis.ts。
 
 - fitText が、入る文字数を二分探索で決める。サロゲートペアの途中では切らず、「…」の前の空白は落とす
 - TextFitter が、測る回数を減らす。「文字数 × 文字の大きさ」が幅以下なら測らない。フォント・幅・文字の組で結果を覚え、2万件で捨てる。GridView が1つ持つ
 
 ### 全文のパネル
 
-src/app/TextPanel.tsx。右パネルの「全文」のタブに出す。タブ、リボンの「全文」、⌥⌘P、Alt+Enter、「操作を探す」で開く。パネルには文章の欄だけを置く。どのセルかは、表を見れば分かるので出さない。開発者の決定。
+src/app/panels/TextPanel.tsx。右パネルの「全文」のタブに出す。タブ、リボンの「全文」、⌥⌘P、Alt+Enter、「操作を探す」で開く。パネルには文章の欄だけを置く。どのセルかは、表を見れば分かるので出さない。開発者の決定。
 
 テキストの列に移っても、自動では開かない。2026-12-13 に開発者が決めた（[ディスカッション #109](https://github.com/tomy5/frogel/discussions/109)）。開き方と畳み方は、[screen.md の「右パネルのタブと畳み方」](screen.md#右パネルのタブと畳み方)にある。
 
@@ -162,7 +162,7 @@ src/app/TextPanel.tsx。右パネルの「全文」のタブに出す。タブ�
 
 ### 形
 
-描くのは src/grid/paintTransposed.ts。
+描くのは src/grid/paint/paintTransposed.ts。
 
 - 上の帯に行番号、左の欄に型のアイコンと列名を出す。帯の高さは 28px。左の欄の幅は、いちばん長い列名に合わせて 96〜280px
 - 1件の幅は TRANSPOSED_CELL_WIDTH の 120px。ドラッグでは変えない。開発者の決定
@@ -191,7 +191,7 @@ src/app/TextPanel.tsx。右パネルの「全文」のタブに出す。タブ�
 
 ### 確かめ方
 
-- tests/e2e/transpose.spec.ts と src/shared/tsv.test.ts。テスト用に GridView.isTransposed と cellBox(row, col) がある
+- tests/e2e/display/transpose.spec.ts と src/shared/tsv.test.ts。テスト用に GridView.isTransposed と cellBox(row, col) がある
 - 速さは `npm run bench:browser` の scrollTransposedNormal・scrollTransposedFast・scrollTransposedZoomedOut。前の測定で右端まで行っているので、測る前に左端へ戻す
 
 ## リンクを開く
@@ -235,7 +235,7 @@ src/shared/links.ts の linkTarget が決める。
 
 ### サンプルと確かめ方
 
-samples/csv/16_リンクとメールアドレス.csv で試せる。アドレスは、例のためのドメインと、公開のサイトだけを使う。確かめるのは links.test.ts・workbook.test.ts・tests/e2e/links.spec.ts・tests/e2e/url-decode.spec.ts。
+samples/csv/16_リンクとメールアドレス.csv で試せる。アドレスは、例のためのドメインと、公開のサイトだけを使う。確かめるのは links.test.ts・workbook.test.ts・tests/e2e/editing/links.spec.ts・tests/e2e/editing/url-decode.spec.ts。
 
 ## テーブルを読み取り専用にする
 
@@ -281,7 +281,7 @@ samples/csv/16_リンクとメールアドレス.csv で試せる。アドレス
 - .frogel には、オンのときだけ readOnly を書く。Excel・CSV・TSV には書かない
 - テーブルのコピーと、貼ったテーブルは、読み取り専用にしない
 
-確かめるのは workbook.test.ts・frogel.test.ts・tests/e2e/read-only.spec.ts。
+確かめるのは workbook.test.ts・frogel.test.ts・tests/e2e/tables/read-only.spec.ts。
 
 ## 最後の行まで続きを入れる
 
@@ -293,7 +293,7 @@ samples/csv/16_リンクとメールアドレス.csv で試せる。アドレス
 
 範囲の右下の角の小さなつまみをダブルクリックするか、⌘D、「操作を探す」を使う。⌘D は、Excel・Google スプレッドシートの「下へコピー」と同じキー。ドラッグで範囲を決める形は作らない。開発者の決定。
 
-つまみは 7px。src/grid/paintState.ts の fillRange・fillHandleAt で決め、paintGrid.ts の paintFillHandle で描く。
+つまみは 7px。src/grid/paint/paintState.ts の fillRange・fillHandleAt で決め、paintGrid.ts の paintFillHandle で描く。
 
 - 出すのは、右下の角が見えていて、下に行があり、入れ替えた表示でないときだけ
 - セルの角をまたぐので、列ごとの切り抜きの外で、固定の境目の線より後に描く。固定した列の最後でも欠けないようにするため

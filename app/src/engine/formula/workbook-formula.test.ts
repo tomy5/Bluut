@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
-import { readFrogelInto, writeFrogel } from "../file/frogel";
+import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import { EditError, formulaInCellMessage, Workbook } from "../workbook";

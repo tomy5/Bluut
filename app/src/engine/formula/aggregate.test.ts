@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
-import { readFrogelInto, writeFrogel } from "../file/frogel";
+import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
 import { matchRows, predicateForAll } from "../query/filter";
 import { defaultContext } from "../types/values";
 import { Workbook } from "../workbook";

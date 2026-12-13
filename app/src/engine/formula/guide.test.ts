@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
-import { guideFunctions, guideLookupTable, guideSampleRow } from "../../shared/formulaGuide";
+import { guideFunctions, guideLookupTable, guideSampleRow } from "../../shared/formula/formulaGuide";
 import { msg, setLocale, type Locale } from "../../shared/i18n";
 import en from "../../shared/i18n/en";
 import fr from "../../shared/i18n/fr";
@@ -11,7 +11,7 @@ import { Table } from "../store/table";
 import { Workbook } from "../workbook";
 import { FUNCTION_NAMES } from "./compile";
 
-// ヘルプの「数式の書き方」（src/shared/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、4言語とも確かめる
+// ヘルプの「数式の書き方」（src/shared/formula/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、4言語とも確かめる
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

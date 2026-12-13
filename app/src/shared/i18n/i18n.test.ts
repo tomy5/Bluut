@@ -128,7 +128,7 @@ describe("定着した言葉", () => {
 
 describe("言語と Excel 形式のフォント", () => {
   it("日本語の画面では BIZ UDゴシック、ほかの言語では Noto Sans Mono で書き出す", async () => {
-    const { recommendedFont } = await import("../../engine/file/xlsx");
+    const { recommendedFont } = await import("../../engine/io/excel/xlsx");
     expect(recommendedFont().name).toBe("BIZ UDゴシック");
     await setLocale("en");
     expect(recommendedFont()).toMatchObject({ name: "Noto Sans Mono", charset: 0 });

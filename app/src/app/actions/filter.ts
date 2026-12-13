@@ -1,6 +1,6 @@
 // 絞り込み
 
-import { single } from "../../grid/selection";
+import { single } from "../../grid/layout/selection";
 import { msg } from "../../shared/i18n";
 import type { FilterCondition, TableInfo } from "../../shared/protocol";
 import { message } from "../appText";

@@ -39,7 +39,7 @@
 
 ### 通信の確かめ方
 
-tests/e2e/no-external-traffic.spec.ts で、開く・直す・探す・保存・書き出し・言語の切り替えを一通り行い、次のことを確かめる。
+tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探す・保存・書き出し・言語の切り替えを一通り行い、次のことを確かめる。
 
 - ページ・Worker・Service Worker の通信が、すべて同じ場所であること。blob:・data: は通信ではないので除く
 - securitypolicyviolation が、1つも起きないこと
@@ -53,7 +53,7 @@ tests/e2e/no-external-traffic.spec.ts で、開く・直す・探す・保存・
 
 - スクリプトは `https://gc.zgo.at/count.js`、サイトは `frogel.goatcounter.com`。結果は開発者のアカウントで見る
 - 見られた回数・どこから来たか・国・ブラウザ・画面の大きさを数える。Cookie を使わず、人を見分けないので、同意を求める表示は要らない。localhost では数えない
-- アプリ本体・ハンドブック・社内向けの zip には入れない。2つにだけ入っていることを、tests/unit/analytics.test.ts が確かめる
+- アプリ本体・ハンドブック・社内向けの zip には入れない。2つにだけ入っていることを、tests/unit/docs/analytics.test.ts が確かめる
 - E2E で紹介ページを開くときは、gc.zgo.at への通信を止める
 
 ## 社内のサーバーに置く
@@ -76,7 +76,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 - 中身は frogel/ のフォルダに、dist/ のうちアプリのファイルと、LICENSE・NOTICE・README.txt。about/・docs/・images/・videos/・samples/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
-- tests/unit/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
+- tests/unit/distribution/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
 
 ### ハンドブックも公開の場所に載せる
 
@@ -101,7 +101,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### 途中のパスでの確かめ方
 
-tests/e2e/subpath.spec.ts が、小さな静的ファイルのサーバーから、dist/ を /tools/frogel/ に配る。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、置いた場所の外を読みにいかないこと、ネットを切っても開けることを確かめる。サーバーが返す Content-Type は、docs/enterprise.html の手順の表と同じにする。
+tests/e2e/distribution/subpath.spec.ts が、小さな静的ファイルのサーバーから、dist/ を /tools/frogel/ に配る。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、置いた場所の外を読みにいかないこと、ネットを切っても開けることを確かめる。サーバーが返す Content-Type は、docs/enterprise.html の手順の表と同じにする。
 
 ## ライセンス
 
@@ -130,7 +130,7 @@ MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightning
 
 ### ライセンスのテスト
 
-tests/unit/licenses.test.ts が、次のことを確かめる。
+tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 - 配るアプリに入るのが、React の3つだけであること。落ちたら、docs/enterprise.html・NOTICE・SECURITY.md も直す
 - どのライブラリも、決めた中のライセンスであること。配るアプリに入るものは MIT・Apache-2.0・BSD・ISC・0BSD だけで、コピーレフトなし

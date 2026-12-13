@@ -2,8 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import "./app/app.css";
-import { applyColorSchemeToPage, loadColorScheme } from "./app/colorScheme";
-import { applyLocaleToPage, loadLocaleChoice } from "./app/localeChoice";
+import { applyColorSchemeToPage, loadColorScheme } from "./app/preferences/colorScheme";
+import { applyLocaleToPage, loadLocaleChoice } from "./app/preferences/localeChoice";
 import { locale, setLocale } from "./shared/i18n";
 
 // テーマを、表を描く前に決める（表の色は src/grid/theme.ts が持つ）

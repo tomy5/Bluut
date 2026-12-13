@@ -45,7 +45,7 @@
 
 作成：2026-12-13
 
-右パネルは src/app/RightPanel.tsx。上のタブで「列の設定」「全文」を切り替え、定数を開いているあいだだけ3つ目の「定数」を出す。閉じるのは右上の矢印だけで、各パネルの「×」は置かない。開発者の決定（[ディスカッション #109](https://github.com/tomy5/frogel/discussions/109)）。
+右パネルは src/app/panels/RightPanel.tsx。上のタブで「列の設定」「全文」を切り替え、定数を開いているあいだだけ3つ目の「定数」を出す。閉じるのは右上の矢印だけで、各パネルの「×」は置かない。開発者の決定（[ディスカッション #109](https://github.com/tomy5/frogel/discussions/109)）。
 
 0.4.40 では、各パネルに「×」と畳む矢印の両方があった。閉じ方が2つあると、違いを覚える必要があるため、矢印だけにそろえた。
 
@@ -135,13 +135,13 @@ Excel のリボンにならい、アイコンの下に名前を書いたボタ�
 
 左の一覧のテーブル・定数と、上の帯のブックの名前は、幅に入りきらないと省略される。説明の1行目に名前の全文を出し、使い方はその下に書く。
 
-組み立ては src/app/shortcuts.ts の labeledButtonTip（名前の見えるボタン）と iconButtonTip（アイコンだけのボタン）で行う。括弧やコロンは言語で形が違うので、コードに書かず、msg.common.withKey と msg.app.labeled を使う。
+組み立ては src/app/commands/shortcuts.ts の labeledButtonTip（名前の見えるボタン）と iconButtonTip（アイコンだけのボタン）で行う。括弧やコロンは言語で形が違うので、コードに書かず、msg.common.withKey と msg.app.labeled を使う。
 
 ### 使えないボタン
 
 使えないボタンにマウスを当てるか、押すと、理由を出す。押したときは操作をせず、下の欄に「桁区切り：…」の形で出す。ショートカットキーで打ったときと同じ文になる。開発者の決定。
 
-- 部品は src/app/ActionButton.tsx。disabled ではなく aria-disabled を使う。disabled は、押しても反応がなく、Tab でも移れないので、マウスを当てて待つ人にしか理由が届かなかった
+- 部品は src/app/components/ActionButton.tsx。disabled ではなく aria-disabled を使う。disabled は、押しても反応がなく、Tab でも移れないので、マウスを当てて待つ人にしか理由が届かなかった
 - 理由を下の欄につなぐのは、App.tsx の ShowReason。ボタンを置く場所ごとに関数を渡さなくてよいよう、React の context にしている
 - 押しても、表やセルの入力からフォーカスを奪わない
 - 使えないボタンにも Tab で止まるので、リボンをたどる回数は増える。理由が届くほうを優先した
@@ -158,7 +158,7 @@ Excel のリボンにならい、アイコンの下に名前を書いたボタ�
 
 ### アイコン
 
-線だけのアイコンを、app/src/app/icons.tsx に SVG で自作する。依存ライブラリを増やさないため。
+線だけのアイコンを、app/src/app/components/icons.tsx に SVG で自作する。依存ライブラリを増やさないため。
 
 - リボンのボタンは名前の上に、エラーの「閉じる」は文言の前に付ける
 - ダイアログの中のボタンは、文言だけにする
@@ -194,8 +194,8 @@ Power Query にならう。文字を読まなくても型が分かり、日本�
 | 計算列を選ぶ「数式」 | fx |
 | 型が決まっていない列 | ABC と 123 を上下に並べる |
 
-- 形は src/grid/typeIcons.ts の1か所で決める。24×24 の枠の SVG のパスか、文字
-- 表の見出しは Canvas の Path2D で描く。型を選ぶメニュー・列の設定・ヘルプは、React の src/app/TypeIcon.tsx で同じ形を描く
+- 形は src/grid/paint/typeIcons.ts の1か所で決める。24×24 の枠の SVG のパスか、文字
+- 表の見出しは Canvas の Path2D で描く。型を選ぶメニュー・列の設定・ヘルプは、React の src/app/components/TypeIcon.tsx で同じ形を描く
 - 型のアイコンは列名の左に置き、列番号の段には移さない。2026-12-12 に見本の絵で比べて、開発者が決めた。移すと列名は2文字ほど多く見えるが、アイコンが 16〜20px に縮んで「ABC/123」などが読みにくくなる。数値の列では、型の「1.2」と列番号が並んで紛らわしい。型と名前が別の段に分かれる
 
 ### 見出しから型を変える
@@ -292,7 +292,7 @@ Excel と同じく、右下に「−」・つまみ・「＋」と倍率を置�
 
 ### 割り当ての決まり
 
-- 定義は app/src/app/shortcuts.ts の1か所にまとめる
+- 定義は app/src/app/commands/shortcuts.ts の1か所にまとめる
 - ブラウザが使っていて止められないキーは使わない。⌘N・⌘T・⌘W、⌥⌘←→、開発者ツールのキーなど
 - 文字のキーは、キーの位置 e.code で見る。⌥ を押すと、Mac では文字が変わるため
 
@@ -341,7 +341,7 @@ Mac の ⌘ は Windows の Ctrl、⌥ は Alt にあたる。
 
 ### 読み込み中のちらつき
 
-index.html の先頭で読み込む public/theme.js が、画面を描く前に html の data-theme を決める。白い画面が一瞬見えないようにするため。決め方は src/app/colorScheme.ts と同じ。
+index.html の先頭で読み込む public/theme.js が、画面を描く前に html の data-theme を決める。白い画面が一瞬見えないようにするため。決め方は src/app/preferences/colorScheme.ts と同じ。
 
 ### HTML の色
 
@@ -360,8 +360,8 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 
 ### テスト
 
-- tests/unit/colors.test.ts：使う変数がすべて決めてあること、明るい色と暗い色で変数がそろっていること、色をじかに書いていないこと、選択肢の色が Canvas と app.css で同じこと
-- tests/e2e/dark-mode.spec.ts：切り替え、開き直したあとも覚えていること、OS の設定に合わせること
+- tests/unit/architecture/colors.test.ts：使う変数がすべて決めてあること、明るい色と暗い色で変数がそろっていること、色をじかに書いていないこと、選択肢の色が Canvas と app.css で同じこと
+- tests/e2e/display/dark-mode.spec.ts：切り替え、開き直したあとも覚えていること、OS の設定に合わせること
 
 ## フォント
 
@@ -397,11 +397,11 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 
 リボンの下に置く、細い段。部品は QuickAccessBar で、role="toolbar"。リボンを隠しても、タブの行のすぐ下に残る。上の帯ではなくリボンの下に置くのは、開発者の決定。空にしたら、段ごと出さない。
 
-- ボタンは 16px のアイコンだけ。リボンと同じ src/app/ribbonItems.ts の定義から作るので、使えるか・押したときの動きは同じ。マウスを当てると、1行目に名前とショートカットキー、2行目に説明か押せない理由を出す。「100%」「GitHub」のように短すぎる名前は、ribbonItems.ts の iconName に操作の名前を書く
+- ボタンは 16px のアイコンだけ。リボンと同じ src/app/ribbon/ribbonItems.ts の定義から作るので、使えるか・押したときの動きは同じ。マウスを当てると、1行目に名前とショートカットキー、2行目に説明か押せない理由を出す。「100%」「GitHub」のように短すぎる名前は、ribbonItems.ts の iconName に操作の名前を書く
 - 初めは、保存・元に戻す・やり直す。Excel と同じ
 - 帯に収まるよう、12個まで。超えて足そうとしたら、理由を出して止める。MAX_QUICK_ACCESS
 - 入れられるのは、RIBBON_ITEM_IDS のボタンだけ。テーマのスイッチとダウンロードのメニューは、作りが違うので入れない
-- 中身は localStorage の frogel.quickAccess に、ブラウザごとに覚える。読めない値・知らない操作・重なり・13個目以降は、src/app/quickAccess.ts が読むときに外す
+- 中身は localStorage の frogel.quickAccess に、ブラウザごとに覚える。読めない値・知らない操作・重なり・13個目以降は、src/app/ribbon/quickAccess.ts が読むときに外す
 
 ### 足す・外す・並べ替える
 
@@ -419,7 +419,7 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 - ボタン・外・Esc・同じタブを押すと、また隠れる。メニューを開く aria-haspopup のボタンは除く
 - 隠しているあいだは、タブに選んだ印を付けない
 
-確かめるのは tests/e2e/quick-access.spec.ts と quickAccess.test.ts。
+確かめるのは tests/e2e/interface/quick-access.spec.ts と quickAccess.test.ts。
 
 ## 列の固定と表示幅
 

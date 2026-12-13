@@ -14,7 +14,7 @@ export const ja = {
     close: "閉じる",
     cancel: "やめる",
   },
-  /** 検索と置換の欄（app/FindBar.tsx） */
+  /** 検索と置換の欄（app/search/FindBar.tsx） */
   find: {
     hint: "数値は 1200、日付は 2026-12-06 の形で探します。「,」や通貨の記号、日付の「/」を付けても見つかります",
     regexHint: "正規表現で探します。数値は 1200、日付は 2026-12-06 の形の文字と比べます",
@@ -70,8 +70,8 @@ export const ja = {
     quickAccess: "クイックアクセスツールバー",
     quickAccessFull: (max: number) => `クイックアクセスツールバーに入れられるのは${max}個までです。使わないボタンを右クリックして「クイックアクセスツールバーから削除」を選んでから足してください`,
   },
-  /** ダウンロードの前に、名前のないブックに名前を付ける（app/BookDialogs.tsx） */
-  /** 履歴の時点（app/SnapshotDialogs.tsx。ディスカッション #107） */
+  /** ダウンロードの前に、名前のないブックに名前を付ける（app/dialogs/BookDialogs.tsx） */
+  /** 履歴の時点（app/dialogs/SnapshotDialogs.tsx。ディスカッション #107） */
   snapshotDialog: {
     addTitle: "履歴に残す",
     addMessage: "今のブックの中身を、このブックの中に残します。残した時点には、1からの番号が付きます。保存すると、ファイルに入ります。",
@@ -108,7 +108,7 @@ export const ja = {
     cancel: "キャンセル",
     download: "ダウンロード",
   },
-  /** 保存していない変更の確かめ（app/BookDialogs.tsx） */
+  /** 保存していない変更の確かめ（app/dialogs/BookDialogs.tsx） */
   unsaved: {
     title: "保存していない変更があります",
     discard: "保存しない",
@@ -116,7 +116,7 @@ export const ja = {
     save: "保存する",
     message: (book: string | null) => `${book === null ? "このブック" : `「${book}」`}への変更を保存しますか？保存しないと、変更は消えます。`,
   },
-  /** 操作を探す（app/CommandPalette.tsx） */
+  /** 操作を探す（app/commands/CommandPalette.tsx） */
   palette: {
     title: "操作を探す",
     placeholder: "操作の名前を入力。例：行を追加、保存、テーブル",
@@ -124,14 +124,14 @@ export const ja = {
     none: (query: string) => `「${query}」に合う操作はありません`,
     hint: "↑↓ で選び、Enter で実行、Esc で閉じる",
   },
-  /** 全文のパネル（app/TextPanel.tsx） */
+  /** 全文のパネル（app/panels/TextPanel.tsx） */
   textPanel: {
     panel: "全文",
     text: "セルの全文",
     editHint: (key: string) => `${key} かパネルの外を押すと確定、Esc で取り消し`,
     textOnly: "テキストの列だけ、ここで書けます",
   },
-  /** セルの入力欄（grid/CellEditor.ts） */
+  /** セルの入力欄（grid/editor/CellEditor.ts） */
   cellEditor: {
     input: "セルの入力",
     choices: "選択肢",
@@ -187,7 +187,7 @@ export const ja = {
     filterChange: (column: string) => `「${column}」の絞り込みの条件を変える`,
     filterBy: (column: string) => `「${column}」で絞り込む`,
   },
-  /** ダウンロードのメニュー（app/DownloadMenu.tsx） */
+  /** ダウンロードのメニュー（app/menus/DownloadMenu.tsx） */
   download: {
     frogelTitle: "Frogel 形式",
     frogelDetail: (book: string | null) => `${book === null ? "ブック" : `ブック「${book}」`}全体を、型と書式ごと保存します。あとで「開く」から開き直せます`,
@@ -200,7 +200,7 @@ export const ja = {
     button: "ダウンロード",
     formats: "ダウンロードする形式",
   },
-  /** 型の変更（app/TypeIcon.tsx） */
+  /** 型の変更（app/components/TypeIcon.tsx） */
   typeChange: {
     failures: (rows: string, type: string) => `${rows}行の値が${type}として読めないため、空値になります。`,
     examples: (list: string) => `例：${list}`,
@@ -215,7 +215,7 @@ export const ja = {
     group: "型",
     ofColumn: (column: string) => `「${column}」の型`,
   },
-  /** 手元のファイル（app/localFile.ts） */
+  /** 手元のファイル（app/files/localFile.ts） */
   files: {
     frogel: "Frogel 形式",
     xlsx: "Excel 形式",
@@ -227,7 +227,7 @@ export const ja = {
     diskFull: (file: string) => `ディスクの空きが足りないため、「${file}」に保存できませんでした`,
     writeFailed: (file: string, reason: string) => `「${file}」に保存できませんでした。理由：${reason}`,
   },
-  /** 複数の列で並べ替え（app/SortDialog.tsx） */
+  /** 複数の列で並べ替え（app/dialogs/SortDialog.tsx） */
   dataCheck: {
     title: (table: string) => `健康診断：${table}`,
     lead: "列ごとに、空のセル、前後に空白がある値、同じ値がほかの行にもある行、計算できない行を数えます。数は行の数です。0 でない数を押すと、その列をその条件で絞り込みます。直すかどうかは、行を見て決めてください。",
@@ -272,7 +272,7 @@ export const ja = {
     allUsed: "すべての列を選んでいます",
     add: "並べる列を足す",
   },
-  /** 定数の設定（app/ConstantPanel.tsx） */
+  /** 定数の設定（app/panels/ConstantPanel.tsx） */
   constant: {
     hints: { number: "例：0.1", currency: "例：1000", date: "例：2026-12-09", datetime: "例：2026-12-09 09:30", text: "例：東京本社" },
     panel: "定数の設定",
@@ -297,7 +297,7 @@ export const ja = {
     inUse: (count: number) => `${count}つの計算列で使っているので削除できません。数式から外してから削除してください。`,
     type: "型",
   },
-  /** 絞り込み（app/FilterPopover.tsx） */
+  /** 絞り込み（app/menus/FilterPopover.tsx） */
   filter: {
     kinds: {
       values: "値を選ぶ",
@@ -334,7 +334,7 @@ export const ja = {
     applying: "絞り込んでいます…",
     apply: "絞り込む",
   },
-  /** 列の設定（app/ColumnPanel.tsx） */
+  /** 列の設定（app/panels/ColumnPanel.tsx） */
   columnPanel: {
     title: "列の設定",
     blankColumn: "右端の空の列です。値を入力すると新しい列になり、入力した値から型が決まります。",
@@ -876,7 +876,7 @@ export const ja = {
     suggestConstantEmpty: "値のない定数",
     suggestConstant: (value: string) => `定数　${value}`,
   },
-  /** 読み込み・書き出し（engine/io・engine/file） */
+  /** 読み込み・書き出し（engine/io） */
   io: {
     listSeparator: "、",
     column: (column: string) => `「${column}」`,
@@ -998,7 +998,7 @@ export const ja = {
     tooManyParens: "閉じかっこ ) が多すぎます",
     noOperatorBefore: (token: string) => `${token}の前に、+ や & などの演算子がありません`,
   },
-  /** Frogel 形式（.frogel）のファイルの誤り（engine/file/frogel.ts） */
+  /** Frogel 形式（.frogel）のファイルの誤り（engine/io/frogel/frogel.ts） */
   frogel: {
     field_decimals: "小数の桁数",
     field_thousands: "桁区切りの設定",
@@ -1316,7 +1316,7 @@ export const ja = {
     browser: "ブラウザと OS",
     language: "画面の言葉",
   },
-  /** ヘルプの窓（Frogel について・ショートカットキー・数式の書き方）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/src/app/RichText.tsx） */
+  /** ヘルプの窓（Frogel について・ショートカットキー・数式の書き方）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/src/app/components/RichText.tsx） */
   help: {
     close: "閉じる",
     aboutLead: "Frogel は「フローゲル」と読みます。表のデータを**正しく、速く**扱うための表計算ソフトです。Excel と同じことができるのを目指すのではなく、「型の決まった列を持つテーブル」を中心にして、データを壊してしまう使い方が最初からできないように作っています。",
@@ -1515,7 +1515,7 @@ export const ja = {
     formulaHeadDescription: "説明",
     formulaHeadExample: "例 → 結果",
   },
-  /** 数式の書き方の中身（shared/formulaGuide.ts から引く）。例は sample の行で計算した結果で、4言語とも guide.test.ts で確かめる */
+  /** 数式の書き方の中身（shared/formula/formulaGuide.ts から引く）。例は sample の行で計算した結果で、4言語とも guide.test.ts で確かめる */
   guide: {
     sample: [
       {

@@ -4,14 +4,14 @@
 // - XLSX：型はセルの種類と値から決まる。読むときに空の行は飛ばすので（設計書の「Excel 形式を開く」）、空でない行だけの表で比べる
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, defaultWidth, type ColumnMeta, type ColumnType } from "../shared/schema";
-import { readFrogelInto, writeFrogel } from "./file/frogel";
-import { regionToTable } from "./file/sheetGrid";
-import { writeXlsx, xmlAttr, xmlText } from "./file/xlsx";
-import { readXlsx } from "./file/xlsxReader";
-import { attr, decodeExcelEscapes, decodeXml } from "./file/xml";
-import { importCsv } from "./io/csvLoader";
-import { writeCsv } from "./io/csvWriter";
-import type { Delimiter } from "./io/csvTokenizer";
+import { readFrogelInto, writeFrogel } from "./io/frogel/frogel";
+import { regionToTable } from "./io/excel/sheetGrid";
+import { writeXlsx, xmlAttr, xmlText } from "./io/excel/xlsx";
+import { readXlsx } from "./io/excel/xlsxReader";
+import { attr, decodeExcelEscapes, decodeXml } from "./io/excel/xml";
+import { importCsv } from "./io/csv/csvLoader";
+import { writeCsv } from "./io/csv/csvWriter";
+import type { Delimiter } from "./io/csv/csvTokenizer";
 import { createColumn } from "./store/column";
 import type { CellRaw } from "./types/values";
 import { Table } from "./store/table";

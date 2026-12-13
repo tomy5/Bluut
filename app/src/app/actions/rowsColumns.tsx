@@ -1,7 +1,7 @@
 // 行・列を足す・消す・移すことと、選んだセルに入れること（今日の日付・続きを入れる・デコード・貼り付け）
 
 import type { ReactNode } from "react";
-import { single } from "../../grid/selection";
+import { single } from "../../grid/layout/selection";
 import { msg } from "../../shared/i18n";
 import { nowFor, type CellRange, type NowText } from "../../shared/protocol";
 import { MOD, nf, switchingMessage } from "../appText";

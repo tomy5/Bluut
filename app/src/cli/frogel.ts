@@ -29,7 +29,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { detectLocale, isLocale, msg, setLocale, type Locale } from "../shared/i18n";
 import { Workbook } from "../engine/workbook";
-import { FileFormatError, FILE_EXTENSION, readFrogelInto, writeFrogel, writeFrogelSync } from "../engine/file/frogel";
+import { FileFormatError, FILE_EXTENSION, readFrogelInto, writeFrogel, writeFrogelSync } from "../engine/io/frogel/frogel";
 import { backupOf } from "./backup";
 import { childEnv } from "./childEnv";
 import { defaultContext } from "../engine/types/values";

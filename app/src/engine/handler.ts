@@ -1,8 +1,8 @@
-import { writeCsv } from "./io/csvWriter";
+import { writeCsv } from "./io/csv/csvWriter";
 import { setLocale } from "../shared/i18n";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { MAX_FRACTION_DIGITS, MAX_SIGNIFICANT_DIGITS } from "./io/parseNumber";
-import type { Delimiter } from "./io/csvTokenizer";
+import type { Delimiter } from "./io/csv/csvTokenizer";
 import { TYPE_LABELS } from "../shared/schema";
 import {
   ENGINE_PROTOCOL_VERSION,
@@ -22,17 +22,17 @@ import {
   type ReplaceResult,
   type SaveStatus,
 } from "../shared/protocol";
-import { readXlsx, SpreadsheetError, type ReadSheets } from "./file/xlsxReader";
-import { isCompoundFile, readXls } from "./file/xlsReader";
-import { errorsIn, mergesIn, regionToTable } from "./file/sheetGrid";
-import { XmlError } from "./file/xml";
+import { readXlsx, SpreadsheetError, type ReadSheets } from "./io/excel/xlsxReader";
+import { isCompoundFile, readXls } from "./io/excel/xlsReader";
+import { errorsIn, mergesIn, regionToTable } from "./io/excel/sheetGrid";
+import { XmlError } from "./io/excel/xml";
 import { importNotices, type ImportNoticePart } from "./io/importNotices";
-import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "./io/csvLoader";
-import { XlsxError, writeXlsx } from "./file/xlsx";
-import { FILE_EXTENSION, FileFormatError, packBook, readFrogelInto, writeFrogel, writeSnapshotFile } from "./file/frogel";
-import { ZipError } from "./file/zip";
+import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "./io/csv/csvLoader";
+import { XlsxError, writeXlsx } from "./io/excel/xlsx";
+import { FILE_EXTENSION, FileFormatError, packBook, readFrogelInto, writeFrogel, writeSnapshotFile } from "./io/frogel/frogel";
+import { ZipError } from "./io/zip";
 import type { BookConstant } from "./store/constant";
-import { tableFromClipboardHtml, tableToClipboard } from "./file/tableClipboard";
+import { tableFromClipboardHtml, tableToClipboard } from "./io/clipboard/tableClipboard";
 import type { Table } from "./store/table";
 import { defaultContext, fileContext } from "./types/values";
 import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";

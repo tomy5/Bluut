@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
-import { readFrogelInto, writeFrogel } from "../file/frogel";
-import { numberKindOfCode, numberKindOfFormat, CELL_PERCENT, CELL_NUMBER } from "../file/sheetGrid";
-import { numberFormatCode } from "../file/xlsx";
-import { importCsv, previewCsv } from "../io/csvLoader";
-import { writeCsv } from "../io/csvWriter";
+import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { numberKindOfCode, numberKindOfFormat, CELL_PERCENT, CELL_NUMBER } from "../io/excel/sheetGrid";
+import { numberFormatCode } from "../io/excel/xlsx";
+import { importCsv, previewCsv } from "../io/csv/csvLoader";
+import { writeCsv } from "../io/csv/csvWriter";
 import { Workbook } from "../workbook";
 import { defaultContext, editText, formatValue, fromPercent, parseInput, toPercent } from "./values";
 

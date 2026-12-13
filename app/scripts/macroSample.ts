@@ -3,8 +3,8 @@
 // .frogel は形式が変わると開けなくなるので、手で作らずここから作る。型定義（frogel.d.ts・book.d.ts）と
 // VS Code 用の tsconfig.json・package.json も、npm run macro -- init と同じものをここから作る。
 //   作り直す：npm run samples
-//   今の版で開けて、型定義がブックと合っていることは tests/unit/macroSample.test.ts が、
-//   5つのマクロが思ったとおりに動くことは tests/unit/macro-cli.test.ts が確かめる
+//   今の版で開けて、型定義がブックと合っていることは tests/unit/samples/macroSample.test.ts が、
+//   5つのマクロが思ったとおりに動くことは tests/unit/macro/macro-cli.test.ts が確かめる
 // データはすべて架空（会社名・電話番号）
 
 import { Workbook } from "../src/engine/workbook";

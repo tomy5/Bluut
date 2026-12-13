@@ -27,7 +27,7 @@ Chrome・Edge では、保存先を選ぶ画面で付ける。初めの値は「
 
 Safari・Firefox では、.frogel か Excel 形式でダウンロードする前に、「ブックの名前を付ける」の窓で聞く。
 
-- 窓は app/src/app/BookDialogs.tsx の BookNameDialog。空の名前では進めず、キャンセルならダウンロードしない
+- 窓は app/src/app/dialogs/BookDialogs.tsx の BookNameDialog。空の名前では進めず、キャンセルならダウンロードしない
 - 聞いた名前を `{ type: "setBookName", name }` でブックに付けてから、書き出す
 - CSV・TSV では聞かない。テーブルの名前をファイル名にするため
 
@@ -189,7 +189,7 @@ Chrome・Edge では、ドロップでも DataTransferItem.getAsFileSystemHandle
 
 ### CSV・TSV
 
-列の型は値から推定し、確認画面は表示しない。[csvLoader.ts](../../app/src/engine/io/csvLoader.ts) では、ブラウザがデータを渡す単位に判定結果が左右されないよう、`readBlocks` で先頭から64 KiBずつに区切り直す。
+列の型は値から推定し、確認画面は表示しない。[csvLoader.ts](../../app/src/engine/io/csv/csvLoader.ts) では、ブラウザがデータを渡す単位に判定結果が左右されないよう、`readBlocks` で先頭から64 KiBずつに区切り直す。
 
 - **区切り文字**　`.csv` はカンマ、`.tsv` はタブを使う。拡張子で決まらない場合は、先頭64 KiB に含まれる1行目の範囲でカンマとタブの数を比較する。
 - **文字コード**　BOM があれば UTF-8、UTF-16LE、UTF-16BE のいずれかに確定する。BOM がなければ、先頭64 KiB を UTF-8 として読めるかどうかで UTF-8 と Shift_JIS を判別する。
@@ -222,7 +222,7 @@ BOM なしで UTF-8 と判定した後にデコードに失敗した場合、`re
 
 作成：2026-12-08
 
-ブラウザに File System Access API があるとき、つまり Chrome・Edge での保存のしかた。showSaveFilePicker と showOpenFilePicker の両方があるかを、src/app/localFile.ts の canSaveToFiles で見る。起動のときに1回だけ決める。
+ブラウザに File System Access API があるとき、つまり Chrome・Edge での保存のしかた。showSaveFilePicker と showOpenFilePicker の両方があるかを、src/app/files/localFile.ts の canSaveToFiles で見る。起動のときに1回だけ決める。
 
 この節の動きは、開発者の決定。ダウンロードではなく手元のファイルに書くのは、ダウンロードだと同じファイルに上書きできず、ファイルが増えていくため。
 
@@ -507,7 +507,7 @@ Excel 形式で書くときは、本文のフォントをいつも等幅にす�
 
 ### .xlsx の読み方
 
-ZIP は自作の ZipReader で開き、XML は自作の XmlScanner で読む。XmlScanner は src/engine/file/xml.ts にあり、要素の始まり・終わり・文字だけを渡す。名前空間の接頭辞は外す。
+ZIP は自作の ZipReader で開き、XML は自作の XmlScanner で読む。XmlScanner は src/engine/io/excel/xml.ts にあり、要素の始まり・終わり・文字だけを渡す。名前空間の接頭辞は外す。
 
 - シートと共有の文字は、ZipReader.stream で、ほどきながら少しずつ読む。100万行のシートの XML は数百MB になり、1つの文字列にできないため。最後に CRC と大きさを確かめる
 - 共有の文字のふりがな rPh は読まない
@@ -640,7 +640,7 @@ TSV も同じ決まりで書く。違うのは、区切り文字がタブにな�
 
 作成：2026-12-13
 
-「ファイル」タブの「履歴に残す」で、現在のブックの内容を記録する。この操作でブックは未保存になる。通常の .frogel 保存で、現在の内容と記録した時点の両方がファイルに入る。[検討の経緯](https://github.com/tomy5/frogel/discussions/107)と[保存・再読込・履歴を含めないコピーの操作テスト](../../app/tests/e2e/history.spec.ts)を参照。
+「ファイル」タブの「履歴に残す」で、現在のブックの内容を記録する。この操作でブックは未保存になる。通常の .frogel 保存で、現在の内容と記録した時点の両方がファイルに入る。[検討の経緯](https://github.com/tomy5/frogel/discussions/107)と[保存・再読込・履歴を含めないコピーの操作テスト](../../app/tests/e2e/files/history.spec.ts)を参照。
 
 時点は、1からの通し番号・残した日時・メモで見分ける。SharePoint のバージョン履歴と同じ考え方。0.5.x では名前を付けていたが、名前を考える手間がかかるわりに見分けの役に立ちにくく、日時と同じ文字が並ぶこともあったため、名前をやめた。開発者の決定（2026-12-14、[ディスカッション #116](https://github.com/tomy5/frogel/discussions/116)）。
 

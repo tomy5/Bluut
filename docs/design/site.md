@@ -57,7 +57,7 @@ https://tomy5.github.io/frogel/about/ 。英語版は about/en/。ビルドの�
 
 ### 日本語版と英語版をそろえる
 
-訳の文は比べられないので、ずれやすいものを tests/unit/about-parity.test.ts で確かめる。落ちたら、英語版を日本語版に合わせる。
+訳の文は比べられないので、ずれやすいものを tests/unit/docs/about-parity.test.ts で確かめる。落ちたら、英語版を日本語版に合わせる。
 
 - 節ごとの、見出し・段落・項目・写真・リンクなどの数と、id の並び
 - 写真と動画のファイル名。-ja・-en の違いは見ない
@@ -76,9 +76,9 @@ https://tomy5.github.io/frogel/about/ 。英語版は about/en/。ビルドの�
 
 | 確認すること | テストと確認範囲 |
 | --- | --- |
-| 文書から参照先にたどれるか | [文書のリンク](../../app/tests/unit/docs-links.test.ts)で、ファイル、見出し、画像、npm スクリプト名を確認する。コマンドの実行、外部 URL、Git 管理外の動画は対象外 |
-| 日英の紹介ページがそろっているか | [日英の比較](../../app/tests/unit/about-parity.test.ts)で構成・写真・動画・数字を比較する。訳の意味と[測定条件](performance.md#性能の記録)は人が照合する |
-| 公開用ビルドから読めるか | [PWA の操作テスト](../../app/tests/e2e/pwa.spec.ts)で紹介ページとハンドブックを開き、オフライン用のアプリ画面が置き換わらないことも確認する |
+| 文書から参照先にたどれるか | [文書のリンク](../../app/tests/unit/docs/docs-links.test.ts)で、ファイル、見出し、画像、npm スクリプト名を確認する。コマンドの実行、外部 URL、Git 管理外の動画は対象外 |
+| 日英の紹介ページがそろっているか | [日英の比較](../../app/tests/unit/docs/about-parity.test.ts)で構成・写真・動画・数字を比較する。訳の意味と[測定条件](performance.md#性能の記録)は人が照合する |
+| 公開用ビルドから読めるか | [PWA の操作テスト](../../app/tests/e2e/distribution/pwa.spec.ts)で紹介ページとハンドブックを開き、オフライン用のアプリ画面が置き換わらないことも確認する |
 
 [実行手順](../../app/README.md#変更に合わせた確認)を参照。対応する形式や関数の一覧は、別途実装と照合する。
 

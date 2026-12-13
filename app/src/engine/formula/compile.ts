@@ -9,7 +9,7 @@ import { MS_PER_DAY, daysFromYmd, formatDate, formatDatetime, formatValue, isoDa
 import { roundAgainst, roundSignificant } from "../io/parseNumber";
 import { FormulaError, columnRefText, parse, type BinaryOp, type Node } from "./parse";
 import { msg } from "../../shared/i18n";
-import { aggregateUsage, functionUsage } from "../../shared/formulaGuide";
+import { aggregateUsage, functionUsage } from "../../shared/formula/formulaGuide";
 import { toFullwidth, toHalfwidth } from "./width";
 
 
