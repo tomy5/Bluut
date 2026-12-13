@@ -6,6 +6,7 @@
 // - 数値・通貨・日付・日時：範囲（以上・以下）
 // - すべての型：空のセル・空でないセル
 // - 計算列：計算できない行
+// - 最後に、健康診断と同じ2つ：テキストの列は前後に空白がある、すべての型はほかの行にも同じ値がある
 // 「絞り込む」（Enter）で決め、「条件を消す」でこの列の条件だけを消す。Esc で閉じる。
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -17,10 +18,15 @@ const nf = new Intl.NumberFormat("ja-JP");
 
 type Kind = FilterCondition["kind"];
 
-/** 型ごとに使える条件（values は値の一覧が出せるときだけ）。計算列には「計算できない行」も足す */
+/** 型ごとに使える条件（values は値の一覧が出せるときだけ）。計算列には「計算できない行」も足す。健康診断と同じ2つを最後に置く */
 function kindsFor(column: ColumnMeta, valuesAvailable: boolean): Kind[] {
   const kinds = kindsForType(column.type, valuesAvailable);
-  return column.formula !== undefined ? [...kinds, "formulaErrors"] : kinds;
+  return [
+    ...kinds,
+    ...(column.formula !== undefined ? (["formulaErrors"] as const) : []),
+    ...(column.type === "text" ? (["edgeSpace"] as const) : []),
+    "duplicated",
+  ];
 }
 
 function kindsForType(type: ColumnMeta["type"], valuesAvailable: boolean): Kind[] {
@@ -169,6 +175,8 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, onCl
       case "empty":
       case "notEmpty":
       case "formulaErrors":
+      case "edgeSpace":
+      case "duplicated":
         return { kind };
     }
   };

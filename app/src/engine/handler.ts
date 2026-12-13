@@ -40,7 +40,8 @@ import { compileSearch } from "./search/matcher";
 import { LocalRunner } from "./search/runner";
 import { EditError, Workbook, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
-import type { ColumnFilter, FilterCondition } from "../shared/protocol";
+import { checkTable } from "./query/dataCheck";
+import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/protocol";
 import { msg } from "../shared/i18n";
 
 export type Emit = (message: EngineMessage) => void;
@@ -547,6 +548,23 @@ export function createEngine(options: EngineOptions = {}) {
     return applyFilter(tableId, filters, onProgress);
   }
 
+  // ---- 健康診断 ----
+
+  /** 健康診断の番号。やめる知らせ（cancelDataCheck）が来たら増やし、調べている途中の健康診断はそれを見てやめる */
+  let dataCheckGeneration = 0;
+
+  /**
+   * 開いている表の列ごとに、空・前後の空白・同じ値がある行・計算できない行を数える（見えている行だけ）。
+   * 順番待ちの中で行うので、数えているあいだに表は変わらない。窓を閉じたら途中でやめる
+   */
+  async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void): Promise<DataCheckResult> {
+    const generation = ++dataCheckGeneration;
+    const table = wb.table(tableId);
+    const columns = await checkTable(table, { shouldStop: () => generation !== dataCheckGeneration, pause: yieldToEvents, onProgress });
+    if (!columns) return { status: "stopped" };
+    return { status: "done", rows: table.viewCount(), filtered: table.filtered, columns };
+  }
+
   async function run(request: EngineRequest, emit: Emit): Promise<EngineResult> {
     const onProgress = (loaded: number, total: number) => emit({ id: request.id, kind: "progress", loaded, total });
     switch (request.type) {
@@ -753,6 +771,11 @@ export function createEngine(options: EngineOptions = {}) {
         const result = await applyFilter(request.tableId, table.filters, onProgress);
         return { workbook: result.ok ? result.workbook : wb.info() };
       }
+      case "dataCheck":
+        return dataCheck(request.tableId, onProgress);
+      case "cancelDataCheck":
+        dataCheckGeneration++;
+        return {};
       case "filterValues": {
         const table = wb.table(request.tableId);
         const index = table.columnIndex(request.columnId);

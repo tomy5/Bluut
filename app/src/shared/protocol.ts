@@ -18,6 +18,8 @@ export const ENGINE_PROTOCOL_VERSION = 48;
  * - range：数値・通貨・日付・日時の列。min 以上 max 以下（"" なら端なし）。空のセルは見せない
  * - values：テキスト・選択肢・真偽値の列。values のどれかと同じ値の行（empty なら空のセルも）
  * - empty・notEmpty：すべての型
+ * - edgeSpace：テキストの列。先頭か末尾に空白（半角・全角の空白、タブ、改行）がある値。空白だけの値も入る
+ * - duplicated：すべての型。ほかの列の条件を通った行の中で、同じ値がほかの行にもある行。空のセルは入らない
  */
 export type FilterCondition =
   | { kind: "contains" | "notContains" | "equals"; text: string }
@@ -26,7 +28,31 @@ export type FilterCondition =
   | { kind: "empty" }
   | { kind: "notEmpty" }
   /** 計算列の、計算できない行（赤い印のある行） */
-  | { kind: "formulaErrors" };
+  | { kind: "formulaErrors" }
+  /** 健康診断で数える2つ（ふだんの絞り込みからも選べる） */
+  | { kind: "edgeSpace" }
+  | { kind: "duplicated" };
+
+/**
+ * 健康診断の、1つの列の数。見えている行だけを数える。対象でない欄は null
+ * - edgeSpace：テキストの列だけ。errors：計算列だけ
+ * - duplicated：同じ値がほかの行にもある行の数（1件目も数える。空のセルは数えない）
+ * - filtered：この列がすでに絞り込まれている（数は見せるが、押しても絞り込めない）
+ */
+export type DataCheckColumn = {
+  columnId: string;
+  empty: number;
+  edgeSpace: number | null;
+  duplicated: number;
+  errors: number | null;
+  filtered: boolean;
+};
+
+/** 健康診断の結果。rows：調べた行の数。filtered：絞り込み中で、見えている行だけを調べた */
+export type DataCheckResult =
+  | { status: "done"; rows: number; filtered: boolean; columns: DataCheckColumn[] }
+  /** 途中でやめた（窓を閉じた・表が変わった） */
+  | { status: "stopped" };
 
 export type ColumnFilter = { columnId: string; condition: FilterCondition };
 
@@ -394,6 +420,10 @@ export type EngineRequestBody =
   | { type: "reapplyFilter"; tableId: string }
   /** 値の一覧で絞り込むための、列の違う値と行数 */
   | { type: "filterValues"; tableId: string; columnId: string }
+  /** 健康診断：列ごとに、空・前後の空白・同じ値がある行・計算できない行を数える。progress は調べ終えた列の数 */
+  | { type: "dataCheck"; tableId: string }
+  /** 健康診断をやめる（順番待ちの外で受け取る） */
+  | { type: "cancelDataCheck" }
   | { type: "undo" }
   | { type: "redo" };
 
@@ -497,6 +527,8 @@ export type EngineResultMap = {
   clearFilter: { workbook: WorkbookInfo };
   reapplyFilter: { workbook: WorkbookInfo };
   filterValues: FilterValuesResult;
+  dataCheck: DataCheckResult;
+  cancelDataCheck: Record<string, never>;
   undo: { workbook: WorkbookInfo; label: string | null };
   redo: { workbook: WorkbookInfo; label: string | null };
 };

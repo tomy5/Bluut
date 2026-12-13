@@ -2726,3 +2726,74 @@ body.resizing-panel {
 .sort-key-add {
   margin-bottom: 4px;
 }
+
+/* 健康診断の窓。0 でない数は、警告ではなく行への入口なので、リンクの色と下線で見せる（赤や警告の印は使わない） */
+.data-check-status {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.data-check-scroll {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.data-check-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-check-table th,
+.data-check-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.data-check-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: right;
+}
+
+.data-check-table thead th:first-child,
+.data-check-table tbody th {
+  text-align: left;
+}
+
+.data-check-table tbody th {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+
+.data-check-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-check-count {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.data-check-zero,
+.data-check-na {
+  color: var(--muted);
+}
+
+.data-check-reason {
+  margin: 8px 0 0;
+}

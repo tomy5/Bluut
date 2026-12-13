@@ -26,6 +26,7 @@ import { DownloadMenu } from "./DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./HelpDialogs";
 import { SortDialog } from "./SortDialog";
 import { DuplicateDialog } from "./DuplicateDialog";
+import { DataCheckDialog } from "./DataCheckDialog";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
 import { applyLocaleToPage, saveLocale } from "./localeChoice";
 import { FindBar, type FindBarHandle } from "./FindBar";
@@ -204,6 +205,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
+  const [dataCheckOpen, setDataCheckOpen] = useState(false);
   /** 表の表示倍率（1 = 100%） */
   const [zoom, setZoom] = useState(1);
   /** 固定する設定だが、表に入りきらないので固定していない列の数 */
@@ -1048,6 +1050,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       openFind,
       setDownloadOpen,
       setDuplicateDialog,
+      setDataCheckOpen,
       setHelp,
       setPaletteOpen,
     },
@@ -1309,6 +1312,26 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           count={countDuplicates}
           onRemove={(ids) => void removeDuplicates(ids)}
           onClose={() => setDuplicateDialog(false)}
+        />
+      )}
+      {dataCheckOpen && activeTable && engine && (
+        <DataCheckDialog
+          tableName={activeTable.name}
+          columns={activeTable.columns}
+          check={async (onProgress) => {
+            try {
+              return await engine.request({ type: "dataCheck", tableId: activeTable.id }, onProgress);
+            } catch (e) {
+              return { message: message(e) };
+            }
+          }}
+          cancel={() => void engine.request({ type: "cancelDataCheck" }).catch(() => {})}
+          onFilter={(columnId, condition) =>
+            void setFilter(columnId, condition).then((reason) => {
+              if (reason) setError(reason);
+            })
+          }
+          onClose={() => setDataCheckOpen(false)}
         />
       )}
       {sortDialog && activeTable && (

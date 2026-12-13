@@ -33,6 +33,7 @@ import {
   PercentIcon,
   RedoIcon,
   RemoveDuplicatesIcon,
+  DataCheckIcon,
   RowStripesIcon,
   SaveAsIcon,
   SaveIcon,
@@ -101,6 +102,12 @@ export function createRibbonItems(
       icon: RemoveDuplicatesIcon,
       label: msg.ribbon.removeDuplicates,
       title: msg.ribbon.removeDuplicatesTitle,
+    },
+    dataCheck: {
+      command: cmd("dataCheck"),
+      icon: DataCheckIcon,
+      label: msg.ribbon.dataCheck,
+      title: msg.ribbon.dataCheckTitle,
     },
     deleteColumns: { command: cmd("deleteColumns"), icon: DeleteColumnIcon },
     sortMulti: {

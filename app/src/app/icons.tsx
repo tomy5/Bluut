@@ -112,6 +112,15 @@ export const RemoveDuplicatesIcon = (p: Props) => (
   </Icon>
 );
 
+/** 健康診断：表の上に虫眼鏡。数えて調べる */
+export const DataCheckIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 5h12M3 10h7M3 15h5" />
+    <circle cx="15.5" cy="14.5" r="4" />
+    <path d="M18.5 17.5l3 3" />
+  </Icon>
+);
+
 /** 列を追加：縦の線（列）とプラス */
 export const AddColumnIcon = (p: Props) => (
   <Icon {...p}>

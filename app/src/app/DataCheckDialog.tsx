@@ -1,0 +1,145 @@
+import { useEffect, useState } from "react";
+import { Modal } from "./Modal";
+import { msg } from "../shared/i18n";
+import type { DataCheckColumn, DataCheckResult, FilterCondition } from "../shared/protocol";
+
+type Column = { id: string; name: string };
+/** 窓の欄。押したときに使う絞り込みの条件の種類 */
+type Check = "empty" | "edgeSpace" | "duplicated" | "formulaErrors";
+
+const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckColumn) => number | null }[] = [
+  { key: "empty", label: () => msg.dataCheck.empty, count: (c) => c.empty },
+  { key: "edgeSpace", label: () => msg.dataCheck.edgeSpace, count: (c) => c.edgeSpace },
+  { key: "duplicated", label: () => msg.dataCheck.duplicated, count: (c) => c.duplicated },
+  { key: "formulaErrors", label: () => msg.dataCheck.errors, count: (c) => c.errors },
+];
+
+/**
+ * 健康診断の窓（ディスカッション #81）。開いたときに、見えている行の列ごとの数を数えて並べる。
+ * 0 でない数を押すと、窓を閉じて、その列をその条件で絞り込む。その列がすでに絞り込まれていたら、
+ * 1つの列に条件は1つだけなので押せず、理由を出す（押したあとの行の数を窓の数と合わせるため）。
+ * 自動では直さない。窓を途中で閉じたら、数えるのをやめる
+ */
+export function DataCheckDialog({
+  tableName,
+  columns,
+  check,
+  cancel,
+  onFilter,
+  onClose,
+}: {
+  tableName: string;
+  columns: readonly Column[];
+  /** 数える。進み具合は、調べ終えた列の数 */
+  check: (onProgress: (done: number, total: number) => void) => Promise<DataCheckResult | { message: string }>;
+  /** 数えるのをやめる */
+  cancel: () => void;
+  onFilter: (columnId: string, condition: FilterCondition) => void;
+  onClose: () => void;
+}) {
+  const [result, setResult] = useState<DataCheckResult | { message: string } | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void check((done, total) => {
+      if (live) setProgress({ done, total });
+    }).then((r) => {
+      if (live) setResult(r);
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const names = new Map(columns.map((c) => [c.id, c.name]));
+  const fmt = (n: number) => n.toLocaleString("ja-JP");
+
+  const cell = (column: DataCheckColumn, c: (typeof CHECKS)[number]) => {
+    const count = c.count(column);
+    if (count === null) return <span className="data-check-na">{msg.dataCheck.notApplicable}</span>;
+    if (count === 0) return <span className="data-check-zero">0</span>;
+    const name = names.get(column.columnId) ?? "";
+    return (
+      <button
+        type="button"
+        className="data-check-count"
+        data-testid={`data-check-${c.key}-${column.columnId}`}
+        aria-label={msg.dataCheck.showRows(fmt(count), name, c.label())}
+        title={msg.dataCheck.showRows(fmt(count), name, c.label())}
+        onClick={() => {
+          if (column.filtered) {
+            setReason(msg.dataCheck.columnFiltered(name));
+            return;
+          }
+          onClose();
+          onFilter(column.columnId, { kind: c.key });
+        }}
+      >
+        {fmt(count)}
+      </button>
+    );
+  };
+
+  return (
+    <Modal
+      title={msg.dataCheck.title(tableName)}
+      onClose={onClose}
+      wide
+      footer={
+        <button type="button" className="btn primary" onClick={onClose}>
+          {msg.common.close}
+        </button>
+      }
+    >
+      <p className="modal-lead">{msg.dataCheck.lead}</p>
+      {result === null ? (
+        <p className="data-check-status" role="status" data-testid="data-check-status">
+          {progress && progress.total > 0 ? `${msg.dataCheck.checking} ${progress.done} / ${progress.total}` : msg.dataCheck.checking}
+        </p>
+      ) : "message" in result ? (
+        <p className="data-check-status" role="status" data-testid="data-check-status">
+          {result.message}
+        </p>
+      ) : result.status === "done" ? (
+        <>
+          <p className="data-check-status" role="status" data-testid="data-check-status">
+            {result.filtered ? msg.dataCheck.filtered(fmt(result.rows)) : msg.dataCheck.rows(fmt(result.rows))}
+          </p>
+          <div className="data-check-scroll">
+            <table className="data-check-table" data-testid="data-check-table">
+              <thead>
+                <tr>
+                  <th scope="col">{msg.dataCheck.column}</th>
+                  {CHECKS.map((c) => (
+                    <th key={c.key} scope="col">
+                      {c.label()}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {result.columns.map((column) => (
+                  <tr key={column.columnId}>
+                    <th scope="row">{names.get(column.columnId) ?? ""}</th>
+                    {CHECKS.map((c) => (
+                      <td key={c.key}>{cell(column, c)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {reason && (
+            <p className="data-check-reason" role="alert" data-testid="data-check-reason">
+              {reason}
+            </p>
+          )}
+        </>
+      ) : null}
+    </Modal>
+  );
+}

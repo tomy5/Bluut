@@ -72,6 +72,7 @@ export type CommandInput = {
     openFind: (replace: boolean) => void;
     setDownloadOpen: Setter<boolean>;
     setDuplicateDialog: Setter<boolean>;
+    setDataCheckOpen: Setter<boolean>;
     setHelp: Setter<HelpPage | null>;
     setPaletteOpen: Setter<boolean>;
   };
@@ -89,7 +90,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const { files, workbook, ready, save, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo } = book;
   const { save: saveNow, saveAs: saveAsNew, download: saveToFile } = files;
   const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, textPanelOpen, toggleTextPanel } = view;
-  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setHelp, setPaletteOpen } = view;
+  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setDataCheckOpen, setHelp, setPaletteOpen } = view;
   const tableIndex = tables.findIndex((t) => t.id === activeId);
 
   const noBook = !ready || busy !== null ? msg.commands.reasons.loading : null;
@@ -213,6 +214,14 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       keywords: C.removeDuplicatesKeywords,
       disabledReason: noTable,
       run: () => setDuplicateDialog(true),
+    },
+    {
+      id: "dataCheck",
+      group: G.row,
+      label: C.dataCheck,
+      keywords: C.dataCheckKeywords,
+      disabledReason: noTable,
+      run: () => setDataCheckOpen(true),
     },
     { id: "addColumns", group: G.column, label: C.addColumns, keywords: C.addColumnsKeywords, shortcut: "addColumns", disabledReason: noTable, run: () => void insertColumns(false) },
     { id: "addColumnsLeft", group: G.column, label: C.addColumnsLeft, keywords: C.addColumnsKeywords, disabledReason: noTable, run: () => void insertColumns(true) },

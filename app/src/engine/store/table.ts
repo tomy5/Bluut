@@ -37,9 +37,12 @@ export function filterFitsType(kind: ColumnFilter["condition"]["kind"], type: Co
       return type === "number" || type === "currency" || type === "date" || type === "datetime";
     case "values":
       return type === "text" || type === "choice" || type === "boolean";
+    case "edgeSpace":
+      return type === "text";
     case "empty":
     case "notEmpty":
     case "formulaErrors":
+    case "duplicated":
       return true;
   }
 }

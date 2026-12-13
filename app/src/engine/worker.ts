@@ -19,7 +19,8 @@ self.addEventListener("message", (event: MessageEvent<EngineRequest>) => {
   const request = event.data;
   // 検索は順番待ちの外で少しずつ進める（探しているあいだも入力・保存・スクロールを待たせない）。
   // 探している途中で表が変わったら、検索の側でやめる
-  if (request.type === "find" || request.type === "cancelFind") {
+  // 健康診断をやめる知らせも、順番待ちの外で受け取る（調べている途中で窓を閉じたら、すぐやめる）
+  if (request.type === "find" || request.type === "cancelFind" || request.type === "cancelDataCheck") {
     void engine.handle(request, post).then(post);
     return;
   }

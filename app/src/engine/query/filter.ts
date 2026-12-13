@@ -5,6 +5,8 @@
 // - 辞書化したテキストの列は、違う値ごとに一度だけ照らし合わせ、行には番号で当てはめる
 // - 絞り込みは見た目の設定で、データも元に戻す記録も変えない。条件は保存しない（開き直すとすべての行が見える）
 // - 止まらないよう、行を少しずつ照らし合わせ、時間がたったらほかのメッセージに順番を譲る
+// - 「ほかの行にも同じ値がある」（duplicated）は、ほかの列の条件を通った行の中で比べる。健康診断の窓が、見えている行だけを数えるのと合わせるため。
+//   duplicated の条件が2つの列にあるときは、どちらも duplicated 以外の条件を通った行の中で比べる
 
 import {
   MAX_FILTER_VALUES,
@@ -19,6 +21,7 @@ import { compileSearch, foldWidth } from "../search/matcher";
 import { BLOCK_ROWS, type JobControl } from "../search/find";
 import { TYPE_LABELS } from "../../shared/schema";
 import { msg } from "../../shared/i18n";
+import { edgeSpaceTest, markDuplicates } from "./dataCheck";
 
 /** 条件が正しくないときのエラー（画面に出せる日本語） */
 export class FilterError extends Error {}
@@ -28,8 +31,11 @@ type Predicate = (slot: number) => boolean;
 
 const fold = (text: string) => foldWidth(text).toLowerCase();
 
-/** 1つの列の条件から、スロットごとの照らし合わせを作る。条件が正しくなければ FilterError */
-export function predicateFor(column: TableColumn, condition: FilterCondition, ctx: ParseContext): Predicate {
+/**
+ * 1つの列の条件から、スロットごとの照らし合わせを作る。条件が正しくなければ FilterError。
+ * duplicated は、比べる行の中で同じ値がある行の印（duplicates）を渡す。predicateForAll が作る
+ */
+export function predicateFor(column: TableColumn, condition: FilterCondition, ctx: ParseContext, duplicates?: Uint8Array): Predicate {
   const { meta, data } = column;
   if (!filterFitsType(condition.kind, meta.type)) {
     throw new FilterError(msg.check.filterWrongType(meta.name, TYPE_LABELS[meta.type]));
@@ -39,6 +45,13 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
       if (meta.formula === undefined) throw new FilterError(msg.check.filterNotFormula(meta.name));
       // 計算し直すたびにエラーの印は作り直すので、そのときの印を見る
       return (slot) => (column.errors?.at[slot] ?? 0) !== 0;
+    case "edgeSpace":
+      return edgeSpaceTest(column);
+    case "duplicated": {
+      if (!duplicates) throw new Error("duplicated の条件には、比べる行の印が要ります");
+      const marks = duplicates;
+      return (slot) => marks[slot] === 1;
+    }
     case "empty":
       return (slot) => data.isNull(slot);
     case "notEmpty":
@@ -115,11 +128,30 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
 
 /** 条件すべてから、行が合うかの照らし合わせを作る */
 export function predicateForAll(table: Table, filters: readonly ColumnFilter[], ctx: ParseContext): Predicate {
-  const parts = filters.map((f) => {
+  const columnOf = (f: ColumnFilter) => {
     const column = table.columns.find((c) => c.meta.id === f.columnId);
     if (!column) throw new FilterError(msg.check.columnNotFound);
-    return predicateFor(column, f.condition, ctx);
-  });
+    return column;
+  };
+  // duplicated 以外の条件を先に作り、それを通った行の中で、duplicated の列の同じ値を探す
+  const others = filters.filter((f) => f.condition.kind !== "duplicated").map((f) => predicateFor(columnOf(f), f.condition, ctx));
+  const duplicateFilters = filters.filter((f) => f.condition.kind === "duplicated");
+  let among: number[] | null = null;
+  if (duplicateFilters.length > 0) {
+    among = [];
+    for (let r = 0; r < table.rowCount; r++) {
+      const slot = table.order[r]!;
+      if (others.every((p) => p(slot))) among.push(slot);
+    }
+  }
+  const parts = [
+    ...others,
+    ...duplicateFilters.map((f) => {
+      const column = columnOf(f);
+      if (!filterFitsType(f.condition.kind, column.meta.type)) throw new FilterError(msg.check.filterWrongType(column.meta.name, TYPE_LABELS[column.meta.type]));
+      return predicateFor(column, f.condition, ctx, markDuplicates(column, among!, table.slotCount));
+    }),
+  ];
   if (parts.length === 1) return parts[0]!;
   return (slot) => {
     for (const p of parts) if (!p(slot)) return false;

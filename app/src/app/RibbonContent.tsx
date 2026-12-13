@@ -63,6 +63,7 @@ export function RibbonContent({
             {R("addRows")}
             {R("deleteRows")}
             {R("removeDuplicates")}
+            {R("dataCheck")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.column}>
             {R("addColumnsLeft")}

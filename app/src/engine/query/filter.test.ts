@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
 import type { ColumnFilter, FilterCondition } from "../../shared/protocol";
 import { createColumn } from "../store/column";
-import { Table } from "../store/table";
+import { filterFitsType, Table } from "../store/table";
 import { defaultContext } from "../types/values";
 import { conditionFromCell, countStale, filterValues, FilterError, matchRows, predicateForAll } from "./filter";
 
@@ -115,6 +115,54 @@ describe("絞り込みの条件", () => {
     expect(conditionFromCell(t, t.columns[1]!, 2)).toEqual({ kind: "range", min: "1200.5", max: "1200.5" });
     expect(conditionFromCell(t, t.columns[4]!, 0)).toEqual({ kind: "range", min: "2025-12-06", max: "2025-12-06" });
     expect(conditionFromCell(t, t.columns[0]!, 2)).toEqual({ kind: "empty" });
+  });
+});
+
+describe("健康診断の条件", () => {
+  /** コード・地域の2列。コードは A・A・B・B・C、地域は東・西・東・東・東 */
+  function codes(): Table {
+    const t = new Table("t1", "コード");
+    const specs: [ColumnMeta, string[]][] = [
+      [meta("c1", "コード", "text"), ["A", "A", "B", "B", "C"]],
+      [meta("c2", "地域", "text"), ["東", "西", "東", "東", "東"]],
+    ];
+    for (const [m, values] of specs) {
+      const data = createColumn(m.type);
+      values.forEach((v) => data.push(v));
+      t.columns.push({ meta: m, data });
+    }
+    t.nextColumnId = 3;
+    t.resetOrder(5);
+    return t;
+  }
+
+  it("前後に空白がある：テキストの列で、先頭か末尾が空白の値だけ。空のセルは見せない", async () => {
+    const t = new Table("t1", "空白");
+    const data = createColumn("text");
+    for (const v of [" a", "a", "a ", null, "a b", "\u3000a"]) data.push(v);
+    t.columns.push({ meta: meta("c1", "名前", "text"), data });
+    t.resetOrder(6);
+    expect(await rowsMatching(t, [on("c1", { kind: "edgeSpace" })])).toEqual([0, 2, 5]);
+  });
+
+  it("ほかの行にも同じ値がある：1件目も見せ、空のセルは見せない", async () => {
+    const t = sales();
+    expect(await rowsMatching(t, [on("c2", { kind: "duplicated" })])).toEqual([]);
+    expect(await rowsMatching(t, [on("c4", { kind: "duplicated" })])).toEqual([0, 1, 3, 4]);
+    expect(await rowsMatching(t, [on("c3", { kind: "duplicated" })])).toEqual([0, 1, 2, 4]);
+  });
+
+  it("ほかの行にも同じ値がある：ほかの列の条件を通った行の中で比べる", async () => {
+    const t = codes();
+    expect(await rowsMatching(t, [on("c1", { kind: "duplicated" })])).toEqual([0, 1, 2, 3]);
+    // 東だけにすると、A は1行しか残らないので重複でない
+    expect(await rowsMatching(t, [on("c2", { kind: "equals", text: "東" }), on("c1", { kind: "duplicated" })])).toEqual([2, 3]);
+  });
+
+  it("前後に空白があるは、テキストの列でだけ選べる。同じ値があるは、どの型でも選べる", () => {
+    expect(filterFitsType("edgeSpace", "text")).toBe(true);
+    expect(filterFitsType("edgeSpace", "number")).toBe(false);
+    expect((["text", "number", "date", "choice", "boolean"] as const).every((ty) => filterFitsType("duplicated", ty))).toBe(true);
   });
 });
 
