@@ -4,7 +4,7 @@ import { writeXlsx } from "../../src/engine/file/xlsx";
 import { readXlsx } from "../../src/engine/file/xlsxReader";
 import { defaultContext } from "../../src/engine/types/values";
 import { Workbook } from "../../src/engine/workbook";
-import { writeFrogel } from "../../src/engine/file/frogel";
+import { readFrogelInto, writeFrogel } from "../../src/engine/file/frogel";
 import { macroBook } from "../../src/macro/api";
 import { activeTable, cellText, openApp, ribbonButton, waitForGridDrawn } from "./helpers";
 
@@ -21,6 +21,8 @@ type FakeFs = {
   closeDelay?: number;
   /** 書き込みを終えた回数 */
   writes?: number;
+  /** true なら、書き込みの最後でディスクがいっぱいとして失敗する（元のファイルは変えない） */
+  failWrite?: boolean;
 };
 
 async function installFakeFs(page: Page): Promise<void> {
@@ -47,6 +49,7 @@ async function installFakeFs(page: Page): Promise<void> {
           },
           async close() {
             await new Promise((r) => setTimeout(r, fs.closeDelay ?? 0));
+            if (fs.failWrite) throw new DOMException("いっぱい", "QuotaExceededError");
             fs.files[name] = { bytes: [...new Uint8Array(await data.arrayBuffer())], lastModified: ++clock };
             fs.writes = (fs.writes ?? 0) + 1;
           },
@@ -525,4 +528,42 @@ test("開いている .frogel がほかで書き換えられたら、開いて�
   await expect(page.getByText("保存していない変更があるので読み直していません")).toBeVisible();
   await expect.poll(() => cellText(page, 0, 0)).toBe("7");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+});
+
+test("履歴を残したブックの保存に失敗しても、元のファイルと残した時点はそのまま。直してから保存すると時点も入る", async ({ page }) => {
+  await typeFirstCell(page, "100");
+  await setFs(page, { nextSave: "履歴.frogel" });
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  const before = (await fs(page)).files["履歴.frogel"]!;
+
+  await (await ribbonButton(page, "履歴に残す")).click();
+  const dialog = page.getByRole("dialog", { name: "履歴に残す" });
+  await dialog.getByRole("textbox", { name: "名前" }).fill("締め前");
+  await dialog.getByRole("textbox", { name: "名前" }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await typeFirstCell(page, "200");
+
+  // 書き込みに失敗する：理由を出し、未保存のまま。元のファイルは変わらない
+  await setFs(page, { failWrite: true });
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByRole("alert")).toContainText("履歴.frogel");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  expect((await fs(page)).files["履歴.frogel"]).toEqual(before);
+  await (await ribbonButton(page, "履歴")).click();
+  const list = page.getByRole("dialog", { name: "履歴" });
+  await expect(list.getByRole("row", { name: /締め前/ })).toBeVisible();
+  await list.getByRole("button", { name: "閉じる" }).click();
+
+  // 直してから保存すると、時点も入る。開き直すと一覧に出る
+  await setFs(page, { failWrite: false });
+  await page.getByTestId("cell-editor").focus();
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(page.getByText("履歴 1 件も含めて保存しました", { exact: false })).toBeVisible();
+  const bytes = Buffer.from((await fs(page)).files["履歴.frogel"]!.bytes);
+  const back = new Workbook(defaultContext);
+  await readFrogelInto(back, new Blob([bytes]));
+  expect(back.snapshots.map((s) => s.name)).toEqual(["締め前"]);
+  expect(back.table(back.tables[0]!.id).readRows(0, 1)).toEqual([["200"]]);
 });

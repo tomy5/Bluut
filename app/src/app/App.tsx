@@ -28,6 +28,7 @@ import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type H
 import { SortDialog } from "./SortDialog";
 import { DuplicateDialog } from "./DuplicateDialog";
 import { DataCheckDialog } from "./DataCheckDialog";
+import { AddSnapshotDialog, SnapshotsDialog } from "./SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
 import { applyLocaleToPage, saveLocale } from "./localeChoice";
 import { FindBar, type FindBarHandle } from "./FindBar";
@@ -62,7 +63,7 @@ import { TopBar } from "./TopBar";
 /** 読み込みを始めてから、表の見えている範囲がすべて描けるまでの時間を測る */
 type LoadTiming = { tableId: string; startedAt: number };
 
-const EMPTY_WORKBOOK: WorkbookInfo = { tables: [], constants: [], undoLabel: null, redoLabel: null, blank: true };
+const EMPTY_WORKBOOK: WorkbookInfo = { tables: [], constants: [], undoLabel: null, redoLabel: null, blank: true, snapshots: [], snapshotBytes: 0 };
 
 declare global {
   interface Window {
@@ -252,6 +253,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [sortDialog, setSortDialog] = useState(false);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
   const [dataCheckOpen, setDataCheckOpen] = useState(false);
+  /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
+  const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
   /** 表の表示倍率（1 = 100%） */
   const [zoom, setZoom] = useState(1);
   /** 固定する設定だが、表に入りきらないので固定していない列の数 */
@@ -412,6 +415,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   const bookRef = useRef(book);
   bookRef.current = book;
+  const snapshotCountRef = useRef(workbook.snapshots.length);
+  snapshotCountRef.current = workbook.snapshots.length;
 
   const engineRef = useRef(engine);
   engineRef.current = engine;
@@ -492,6 +497,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           setLoadSeconds(null);
         },
         focusGrid: () => grid.current?.focus(),
+        snapshotCount: () => snapshotCountRef.current,
       }),
   );
   const filesState = useSyncExternalStore(files.subscribe, files.getState);
@@ -1105,6 +1111,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setDownloadOpen,
       setDuplicateDialog,
       setDataCheckOpen,
+      setSnapshotDialog,
       setHelp,
       setPaletteOpen,
     },
@@ -1418,6 +1425,45 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             })
           }
           onClose={() => setDataCheckOpen(false)}
+        />
+      )}
+      {snapshotDialog === "add" && engine && (
+        <AddSnapshotDialog
+          add={async (name) => {
+            if (grid.current && !(await grid.current.commitEdit())) return msg.app.invalidEditSave;
+            try {
+              const r = await engine.request({ type: "addSnapshot", name, appVersion: __APP_BUILD__.version });
+              if (!r.ok) return r.message;
+              apply(r.workbook);
+              setNotice(msg.snapshotDialog.added(name.trim()));
+              return null;
+            } catch (e) {
+              return message(e);
+            }
+          }}
+          onClose={() => setSnapshotDialog(null)}
+        />
+      )}
+      {snapshotDialog === "list" && engine && (
+        <SnapshotsDialog
+          snapshots={workbook.snapshots}
+          bytes={workbook.snapshotBytes}
+          ops={{
+            rename: async (id, name) => {
+              try {
+                const r = await engine.request({ type: "renameSnapshot", snapshotId: id, name });
+                if (!r.ok) return r.message;
+                apply(r.workbook);
+                return null;
+              } catch (e) {
+                return message(e);
+              }
+            },
+            saveAs: (id) => void files.saveSnapshotAs(id, workbook.snapshots.find((s) => s.id === id)?.name ?? ""),
+            remove: (id) =>
+              void engine.request({ type: "deleteSnapshot", snapshotId: id }).then((r) => (r.ok ? apply(r.workbook) : setError(r.message)), fail),
+          }}
+          onClose={() => setSnapshotDialog(null)}
         />
       )}
       {sortDialog && activeTable && (

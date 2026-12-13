@@ -20,6 +20,7 @@
 // Vite で dist-cli/frogel.js にまとめてから動かす（vite.cli.config.ts）
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openAsBlob, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -38,6 +39,9 @@ import { apiVersionOf, bookDts, COMPILER_OPTIONS, DEBUG_PORT, frogelDts, launchJ
 
 /** 通信を止められる Node の版（権限の仕組みで通信を止められるのは 25 から） */
 const MIN_NODE_MAJOR = 25;
+
+/** 中身の SHA-256（16進）。マクロを1手ずつ書き戻すときは待てないので、Node の crypto で計算する */
+const sha256Sync = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 
 /** 使う人に見せる誤り（理由と直し方）。出して終わる */
 class CliError extends Error {}
@@ -408,7 +412,8 @@ async function exec(macro: string, book: string, work: string, slow: number | nu
       ? undefined
       : () => {
           const next = `${book}.macro-step`;
-          writeFileSync(next, writeFrogelSync(wb));
+          // 履歴の時点も、そのまま写す（ディスカッション #107）。中身の名前は SHA-256
+          writeFileSync(next, writeFrogelSync(wb, { hash: sha256Sync }));
           renameSync(next, book);
           if (pause) Atomics.wait(pause, 0, 0, slow);
         };

@@ -29,7 +29,7 @@ import { XmlError } from "./file/xml";
 import { importNotices, type ImportNoticePart } from "./io/importNotices";
 import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "./io/csvLoader";
 import { XlsxError, writeXlsx } from "./file/xlsx";
-import { FILE_EXTENSION, FileFormatError, readFrogelInto, writeFrogel } from "./file/frogel";
+import { FILE_EXTENSION, FileFormatError, packBook, readFrogelInto, writeFrogel, writeSnapshotFile } from "./file/frogel";
 import { ZipError } from "./file/zip";
 import type { BookConstant } from "./store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "./file/tableClipboard";
@@ -346,12 +346,54 @@ export function createEngine(options: EngineOptions = {}) {
     return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo() };
   }
 
+  // ---- 履歴の時点（ディスカッション #107） ----
+
+  /**
+   * 今の状態を、名前を付けて履歴に残す。名前を先に確かめてから、列を書き出して圧縮する（重いので、名前の誤りで待たせない）。
+   * 中身は、この頼みを受けた時点のもの（ほかの編集は、この頼みが終わるまで順番を待つ）
+   */
+  async function addSnapshot(name: string, appVersion: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
+    try {
+      wb.checkSnapshotName(name);
+      const book = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs, onProgress);
+      wb.addSnapshot(name, book, appVersion);
+      return { ok: true, workbook: wb.info() };
+    } catch (e) {
+      if (!(e instanceof EditError || e instanceof FileFormatError)) throw e;
+      return { ok: false, message: e.message };
+    }
+  }
+
+  /** 履歴の1つの時点だけを、履歴を含まない .frogel にする。ファイル名は「ブックの名前 - 時点の名前」 */
+  async function snapshotFile(snapshotId: string): Promise<EngineResult> {
+    try {
+      const snapshot = wb.snapshotOf(snapshotId);
+      const file = await writeSnapshotFile(snapshot, wb.blobs);
+      return { ok: true, file, fileName: `${safeFileName(`${bookName} - ${snapshot.name}`)}${FILE_EXTENSION}` };
+    } catch (e) {
+      if (!(e instanceof EditError || e instanceof FileFormatError || e instanceof ZipError)) throw e;
+      return { ok: false, message: e.message };
+    }
+  }
+
+  /** 今の状態だけを、履歴を含まない .frogel にする。過去の時点にしかない値は入らない（辞書も、使っている値だけを書く） */
+  async function copyWithoutHistory(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
+    try {
+      if (wb.isBlank() || wb.tablesWithoutBlanks(true).length === 0 && wb.constants.length === 0) return { ok: false, message: nothingToSave() };
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, { onProgress });
+      return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
+    } catch (e) {
+      if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
+      return { ok: false, message: e.message };
+    }
+  }
+
   /** 今のブックを専用ファイルの中身にする。ファイル名はブックの名前から作る */
   async function saveFile(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, { onProgress });
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, blobs: wb.blobs }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -385,7 +427,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
         return { ok: true, file, fileName, revision: at, renamed };
       }
-      return { ok: true, file: await writeFrogel({ tables, constants: wb.constants }, { onProgress }), fileName, revision: at, renamed: [] };
+      return { ok: true, file: await writeFrogel({ tables, constants: wb.constants, snapshots: wb.snapshots, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };
@@ -579,6 +621,16 @@ export function createEngine(options: EngineOptions = {}) {
         return newBook();
       case "saveFile":
         return saveFile(onProgress);
+      case "addSnapshot":
+        return addSnapshot(request.name, request.appVersion, onProgress);
+      case "renameSnapshot":
+        return tryEdit(() => wb.renameSnapshot(request.snapshotId, request.name));
+      case "deleteSnapshot":
+        return tryEdit(() => wb.deleteSnapshot(request.snapshotId));
+      case "snapshotFile":
+        return snapshotFile(request.snapshotId);
+      case "copyWithoutHistory":
+        return copyWithoutHistory(onProgress);
       case "fileContent":
         return fileContent(request.format, onProgress);
       case "fileSaved":

@@ -153,9 +153,19 @@ export type ConstantInfo = {
 /** 定数の変更（渡したものだけ変える）。value は入力した文字（"" で空にする） */
 export type ConstantChanges = { name?: string; type?: ConstantType; currency?: CurrencyCode; percent?: boolean; value?: string; memo?: string };
 
+/** 履歴の時点の名前の長さの上限 */
+export const MAX_SNAPSHOT_NAME = 100;
+
+/** 履歴の時点（ディスカッション #107）。createdAt は残した日時（ISO 8601）、appVersion は残した Frogel のバージョン */
+export type SnapshotInfo = { id: string; name: string; createdAt: string; appVersion: string; tables: number; rows: number };
+
 export type WorkbookInfo = {
   tables: TableInfo[];
   constants: ConstantInfo[];
+  /** 履歴の時点（古い順） */
+  snapshots: SnapshotInfo[];
+  /** 履歴が使う中身の大きさ（圧縮したバイト数。今の状態と同じ中身は数えない）。ファイルに足される大きさの目安 */
+  snapshotBytes: number;
   undoLabel: string | null;
   redoLabel: string | null;
   /** ブックのすべてが空（値がなく、テーブル名・列名・型も作ったときのまま）。保存するものがない */
@@ -380,6 +390,14 @@ export type EngineRequestBody =
   | { type: "newBook" }
   /** 今のブックを専用ファイル（.frogel）の中身にする */
   | { type: "saveFile" }
+  /** 今の状態を、名前を付けて履歴に残す（ディスカッション #107）。appVersion は残した Frogel のバージョン */
+  | { type: "addSnapshot"; name: string; appVersion: string }
+  | { type: "renameSnapshot"; snapshotId: string; name: string }
+  | { type: "deleteSnapshot"; snapshotId: string }
+  /** 履歴の1つの時点だけを、履歴を含まない .frogel の中身にする（別のブックとして保存） */
+  | { type: "snapshotFile"; snapshotId: string }
+  /** 今の状態だけを、履歴を含まない .frogel の中身にする（履歴を含めずにコピーを保存） */
+  | { type: "copyWithoutHistory" }
   /**
    * 手元のファイルに保存するための中身を作る（形式は保存先のファイルの拡張子）。CSV・TSV はテーブルが1つのときだけ。
    * 画面側がファイルに書けたら、返した revision を付けて fileSaved を送る
@@ -508,6 +526,11 @@ export type EngineResultMap = {
   pasteTable: { ok: true; tableId: string; workbook: WorkbookInfo; notice: string | null } | { ok: false; message: string; needTruncate?: boolean };
   newBook: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo };
   saveFile: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
+  addSnapshot: EditResult;
+  renameSnapshot: EditResult;
+  deleteSnapshot: EditResult;
+  snapshotFile: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
+  copyWithoutHistory: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
   /** renamed：Excel 形式のときの、Excel の決まりに合わせて変えた名前 */
   /** fileName：ダウンロードするときのファイル名（ブックの名前から作る） */
   fileContent: { ok: true; file: Blob; fileName: string; revision: number; renamed: RenamedName[] } | { ok: false; message: string };

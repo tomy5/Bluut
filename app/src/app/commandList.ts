@@ -77,6 +77,8 @@ export type CommandInput = {
     setDownloadOpen: Setter<boolean>;
     setDuplicateDialog: Setter<boolean>;
     setDataCheckOpen: Setter<boolean>;
+    /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
+    setSnapshotDialog: Setter<"add" | "list" | null>;
     setHelp: Setter<HelpPage | null>;
     setPaletteOpen: Setter<boolean>;
   };
@@ -95,7 +97,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const { save: saveNow, saveAs: saveAsNew, download: saveToFile } = files;
   const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, textPanelOpen, toggleTextPanel } = view;
   const { sidebarCollapsed, toggleSidebar, panelCollapsed, togglePanelCollapsed } = view;
-  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setDataCheckOpen, setHelp, setPaletteOpen } = view;
+  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setDataCheckOpen, setSnapshotDialog, setHelp, setPaletteOpen } = view;
   const tableIndex = tables.findIndex((t) => t.id === activeId);
 
   const noBook = !ready || busy !== null ? msg.commands.reasons.loading : null;
@@ -144,6 +146,16 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
     { id: "downloadXlsx", group: G.book, label: C.downloadXlsx, keywords: C.downloadXlsxKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveToFile("xlsx") },
     { id: "downloadCsv", group: G.book, label: C.downloadCsv, keywords: C.downloadCsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("csv") },
     { id: "downloadTsv", group: G.book, label: C.downloadTsv, keywords: C.downloadTsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("tsv") },
+    { id: "addSnapshot", group: G.book, label: C.addSnapshot, keywords: C.addSnapshotKeywords, disabledReason: noBook ?? nothingToSave, run: () => setSnapshotDialog("add") },
+    { id: "snapshots", group: G.book, label: C.snapshots, keywords: C.snapshotsKeywords, disabledReason: noBook, run: () => setSnapshotDialog("list") },
+    {
+      id: "copyWithoutHistory",
+      group: G.book,
+      label: C.copyWithoutHistory,
+      keywords: C.copyWithoutHistoryKeywords,
+      disabledReason: noBook ?? nothingToSave,
+      run: () => void files.saveCopyWithoutHistory(),
+    },
     {
       id: "undo",
       group: G.edit,

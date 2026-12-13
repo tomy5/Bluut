@@ -90,6 +90,8 @@ export type BookFilesUi = {
   /** CSV・Excel を開いたとき、表が描けるまでの時間を測り始める（startedAt は読み込みを始めた時刻） */
   measureLoad(tableId: string, startedAt: number): void;
   focusGrid(): void;
+  /** 今のブックに残した履歴の数（保存の知らせに添える） */
+  snapshotCount?(): number;
 };
 
 /** 今の画面の言語で書き出す Excel 形式の本文のフォント（engine/file/xlsx.ts の recommendedFont と同じ） */
@@ -480,6 +482,73 @@ export class BookFiles {
     }
   };
 
+  /** 履歴の1つの時点を、別のブックとして保存する（ディスカッション #107）。今のブックの保存先と保存済みの印は変えない */
+  saveSnapshotAs = (snapshotId: string, snapshotName: string): Promise<boolean> =>
+    this.saveExtraFile(`${this.ui.book().name} - ${snapshotName}`, (engine) => engine.request({ type: "snapshotFile", snapshotId }));
+
+  /** 今の中身だけを、履歴を含めずに別のファイルに保存する。今のブックの保存先と保存済みの印は変えない */
+  saveCopyWithoutHistory = (): Promise<boolean> =>
+    this.saveExtraFile(this.ui.book().name, (engine, onProgress) => engine.request({ type: "copyWithoutHistory" }, onProgress));
+
+  /**
+   * 今のブックとは別の .frogel を作って保存する。手元のファイルに保存できるブラウザでは、先に保存先を選ぶ
+   * （中身を作ってからだと、ブラウザが「押した直後」と見なさず、保存先を選ぶ窓を出せないことがあるため）。できなければダウンロードする
+   */
+  private async saveExtraFile(
+    suggested: string,
+    make: (engine: BookEngine, onProgress: Progress) => Promise<{ ok: true; file: Blob; fileName: string } | { ok: false; message: string }>,
+  ): Promise<boolean> {
+    const engine = this.ui.engine();
+    if (!engine) return false;
+    if (!(await this.ui.commitEdit())) {
+      this.ui.error(msg.app.invalidEditSave);
+      return false;
+    }
+    const access = this.access;
+    let handle: FileSystemFileHandle | null = null;
+    if (access.canWriteInPlace) {
+      try {
+        handle = await access.pickToSave(`${suggested}.frogel`, "frogel");
+      } catch (e) {
+        this.ui.fail(e);
+        return false;
+      }
+      if (!handle) return false;
+      if (formatOfName(handle.name) !== "frogel") {
+        this.ui.error(msg.app.badExtension(handle.name));
+        return false;
+      }
+    }
+    const busyView = this.ui.headerProgress(msg.app.savingProgress);
+    try {
+      const r = await make(engine, busyView.progress);
+      if (!r.ok) {
+        this.ui.error(r.message);
+        return false;
+      }
+      if (handle && access.canWriteInPlace) {
+        await access.write(handle, r.file);
+        this.ui.notice(msg.app.savedTo(handle.name));
+      } else {
+        this.access.download(r.file, r.fileName);
+        this.ui.notice(msg.app.downloaded(r.fileName));
+      }
+      return true;
+    } catch (e) {
+      if (e instanceof FileWriteError) this.ui.error(e.message);
+      else this.ui.fail(e);
+      return false;
+    } finally {
+      busyView.done();
+    }
+  }
+
+  /** 保存できたときの知らせ。履歴があれば、その件数も添える */
+  private savedNotice(text: string): string {
+    const count = this.ui.snapshotCount?.() ?? 0;
+    return count > 0 ? msg.app.sentences(text, msg.snapshotDialog.savedWithHistory(count)) : text;
+  }
+
   /**
    * ブックに名前が付いていなければ、ダウンロードの前に名前を聞いて付ける（ファイルの名前になり、上の帯にも出す）。
    * 名前を付けずにやめたら false
@@ -517,7 +586,7 @@ export class BookFiles {
       this.changedWhileSaving = !done.saved;
       this.ui.setBook(done.book);
       this.update({ downloaded: true });
-      this.ui.notice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed));
+      this.ui.notice(this.savedNotice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed)));
       return true;
     } catch (e) {
       this.ui.fail(e);
@@ -604,7 +673,7 @@ export class BookFiles {
         this.ui.setBook(done.book);
         // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
         this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
-        this.ui.notice(withRenamed(msg.app.savedTo(handle.name), r.renamed));
+        this.ui.notice(format === "frogel" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
         return true;
       } catch (e) {
         if (e instanceof FileWriteError) this.ui.error(e.message);

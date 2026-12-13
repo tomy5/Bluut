@@ -34,6 +34,11 @@ export function RibbonContent({
             {canWriteInPlace && R("saveAs")}
             {download}
           </RibbonGroup>
+          <RibbonGroup label={msg.ribbon.groups.history}>
+            {R("addSnapshot")}
+            {R("snapshots")}
+            {R("copyWithoutHistory")}
+          </RibbonGroup>
         </>
       )}
       {tab === "home" && (

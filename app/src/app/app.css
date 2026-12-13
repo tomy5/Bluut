@@ -2909,3 +2909,23 @@ body.resizing-panel {
   align-self: center;
   margin: 0;
 }
+
+/* 履歴の一覧の窓（ディスカッション 107）。ボタンは行の右に並べる */
+.snapshot-table td.snapshot-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.snapshot-table th form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.snapshot-size {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}

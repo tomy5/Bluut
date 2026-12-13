@@ -10,7 +10,13 @@ export class ZipError extends Error {}
  * ZIP に入れる項目。data は中身そのもの。chunks は中身を少しずつ作る関数で、作るそばから圧縮する
  * （xlsx のシートのように大きな中身を、1つのバイト列にまとめずに入れるため）
  */
-export type ZipEntryInput = { name: string; data: Uint8Array } | { name: string; chunks: () => AsyncIterable<Uint8Array> };
+export type ZipEntryInput = { name: string; data: Uint8Array } | { name: string; chunks: () => AsyncIterable<Uint8Array> } | { name: string; packed: PackedBlob };
+
+/**
+ * 圧縮し終えた中身（.frogel の履歴の時点が使う列の中身。ディスカッション #107）。
+ * ZIP から圧縮したまま取り出し、次の保存で圧縮し直さずにそのまま入れる。body は method が格納なら元のまま
+ */
+export type PackedBlob = { readonly crc: number; readonly size: number; readonly method: number; readonly body: Uint8Array };
 
 const LOCAL_SIGNATURE = 0x04034b50;
 const CENTRAL_SIGNATURE = 0x02014b50;
@@ -119,11 +125,31 @@ export type ZipProgress = (done: number, total: number) => void;
 /** 圧縮し終えた1項目（body は入れる中身。method が格納なら元のまま） */
 type PackedEntry = { name: Uint8Array; crc: number; size: number; method: number; body: Uint8Array[] };
 
-/** 小さくならない項目は圧縮せずに入れる */
-function packData(name: Uint8Array, data: Uint8Array, deflated: Uint8Array | null): PackedEntry {
+/** 小さくならない中身は圧縮せずに入れる */
+function packBlob(data: Uint8Array, deflated: Uint8Array | null): PackedBlob {
   const crc = crc32(data);
   const useDeflate = deflated !== null && deflated.length < data.length;
-  return { name, crc, size: data.length, method: useDeflate ? METHOD_DEFLATE : METHOD_STORE, body: [useDeflate ? deflated : data] };
+  return { crc, size: data.length, method: useDeflate ? METHOD_DEFLATE : METHOD_STORE, body: useDeflate ? deflated : data };
+}
+
+function packData(name: Uint8Array, data: Uint8Array, deflated: Uint8Array | null): PackedEntry {
+  const blob = packBlob(data, deflated);
+  return { name, crc: blob.crc, size: blob.size, method: blob.method, body: [blob.body] };
+}
+
+function fromPacked(name: Uint8Array, blob: PackedBlob): PackedEntry {
+  return { name, crc: blob.crc, size: blob.size, method: blob.method, body: [blob.body] };
+}
+
+/** 中身を圧縮して、ZIP にそのまま入れられる形にする（小さくならなければ圧縮しない） */
+export async function packBytes(data: Uint8Array): Promise<PackedBlob> {
+  const deflated = data.length > 0 ? await pipe(new Blob([data as Uint8Array<ArrayBuffer>]), new CompressionStream("deflate-raw")) : null;
+  return packBlob(data, deflated);
+}
+
+/** packBytes を待たずにその場で（deflate を渡さなければ圧縮しない） */
+export function packBytesSync(data: Uint8Array, deflate?: (data: Uint8Array) => Uint8Array): PackedBlob {
+  return packBlob(data, deflate && data.length > 0 ? deflate(data) : null);
 }
 
 /** 圧縮し終えた項目を、ZIP の並び（見出し・中身・最後の目次）にする。中身は1つにつなげず、部品のまま返す */
@@ -201,7 +227,9 @@ export async function writeZip(
   const packed: PackedEntry[] = [];
   for (const entry of entries) {
     const name = encoder.encode(entry.name);
-    if ("data" in entry) {
+    if ("packed" in entry) {
+      packed.push(fromPacked(name, entry.packed));
+    } else if ("data" in entry) {
       const size = entry.data.length;
       const deflated = size > 0 ? await pipe(new Blob([entry.data as Uint8Array<ArrayBuffer>]), new CompressionStream("deflate-raw")) : null;
       packed.push(packData(name, entry.data, deflated));
@@ -220,14 +248,16 @@ export async function writeZip(
  * deflate を渡せば圧縮し（Node の zlib.deflateRawSync など）、渡さなければ圧縮せずに入れる。中身を1つにつなげて返す
  */
 export function writeZipSync(
-  entries: readonly { name: string; data: Uint8Array }[],
+  entries: readonly ({ name: string; data: Uint8Array } | { name: string; packed: PackedBlob })[],
   options: { now?: Date; deflate?: (data: Uint8Array) => Uint8Array } = {},
 ): Uint8Array<ArrayBuffer> {
   checkEntryCount(entries.length);
   const encoder = new TextEncoder();
   const deflate = options.deflate;
   const packed = entries.map((entry) =>
-    packData(encoder.encode(entry.name), entry.data, deflate && entry.data.length > 0 ? deflate(entry.data) : null),
+    "packed" in entry
+      ? fromPacked(encoder.encode(entry.name), entry.packed)
+      : packData(encoder.encode(entry.name), entry.data, deflate && entry.data.length > 0 ? deflate(entry.data) : null),
   );
   const parts = assembleZip(packed, options.now ?? new Date());
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
@@ -352,6 +382,23 @@ export class ZipReader {
         },
       }),
     );
+  }
+
+  /**
+   * 項目を圧縮したまま取り出す（次の保存で、圧縮し直さずにそのまま入れるため）。
+   * ここでは CRC を確かめない（中身を開かないため）。取り出した時点を開くときに、read が確かめる
+   */
+  async readPacked(name: string): Promise<PackedBlob> {
+    const entry = this.entries.get(name);
+    if (!entry) throw new ZipError(msg.io.zipMissing(name));
+    const broken = () => new ZipError(msg.io.zipBroken(name));
+    const header = new DataView(await this.blob.slice(entry.offset, entry.offset + 30).arrayBuffer());
+    if (header.byteLength < 30 || header.getUint32(0, true) !== LOCAL_SIGNATURE) throw broken();
+    if (entry.method !== METHOD_STORE && entry.method !== METHOD_DEFLATE) throw new ZipError(msg.io.zipMethod(entry.method, name));
+    const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
+    const body = new Uint8Array(await this.blob.slice(start, start + entry.compressedSize).arrayBuffer());
+    if (body.length !== entry.compressedSize) throw broken();
+    return { crc: entry.crc, size: entry.size, method: entry.method, body };
   }
 
   /** 項目の中身を読む。CRC と大きさを確かめ、合わなければ ZipError */

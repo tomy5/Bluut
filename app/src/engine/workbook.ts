@@ -2,8 +2,10 @@
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
 
 import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formulaMessages";
-import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
-import { CONSTANT_TYPES, nowFor } from "../shared/protocol";
+import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SnapshotInfo, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
+import type { FileSnapshot, PackedBook } from "./file/frogel";
+import { MAX_ZIP_ENTRIES, type PackedBlob } from "./file/zip";
+import { CONSTANT_TYPES, MAX_SNAPSHOT_NAME, nowFor } from "../shared/protocol";
 import {
   CHOICE_COLOR_ORDER,
   COLUMN_TYPES,
@@ -169,6 +171,15 @@ export type Blanks = {
  */
 export type ContentStamp = { readonly mark: number; readonly readOnly: string; readonly view: number };
 
+/** ZIP の1項目に足される大きさ（見出しと目次。名前は blobs/ と SHA-256 の16進） */
+const ZIP_ENTRY_OVERHEAD = 30 + 46 + 2 * 70;
+/** ZIP64 を使わないので、ファイルは 4GB 未満（manifest の分を少し残す） */
+const ZIP_MAX_BYTES = 0xffffffff - 64 * 1024 * 1024;
+
+function snapshotInfo(s: FileSnapshot): SnapshotInfo {
+  return { id: s.id, name: s.name, createdAt: s.createdAt, appVersion: s.appVersion, tables: s.tables.length, rows: s.tables.reduce((n, t) => n + t.rowCount, 0) };
+}
+
 function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
 }
@@ -179,6 +190,14 @@ export class Workbook {
   /** ブックの定数（税率など、ブックに1つだけある値。どのテーブルの数式からも {名前} で使う） */
   constants: BookConstant[] = [];
   nextConstantId = 1;
+  /** 履歴の時点（古い順。ディスカッション #107） */
+  snapshots: FileSnapshot[] = [];
+  nextSnapshotId = 1;
+  /**
+   * 時点が使う列の中身（名前 → 圧縮した中身）。保存するときに、圧縮し直さずにそのまま入れる。
+   * 時点を消しても、元に戻すで使うので捨てない（ブックを開き直すと空になる）
+   */
+  blobs = new Map<string, PackedBlob>();
   readonly history = new History();
   /** 変更があったときに呼ぶ（保存していない変更があるかを知らせるのに使う） */
   onChange: (() => void) | null = null;
@@ -198,6 +217,8 @@ export class Workbook {
     return {
       tables: this.tables.map((t) => t.info(this.staleCounter, this.summaryContext())),
       constants: this.constants.map((c) => this.constantInfo(c)),
+      snapshots: this.snapshots.map(snapshotInfo),
+      snapshotBytes: this.snapshotBytes(),
       undoLabel: this.history.undoLabel,
       redoLabel: this.history.redoLabel,
       blank: this.isBlank(),
@@ -278,7 +299,7 @@ export class Workbook {
 
   /** ブックのすべてが空（保存するものがない）。数式に関わる空の列は .frogel に残すので、それがあれば空ではない */
   isBlank(): boolean {
-    if (this.constants.length > 0 || !this.tables.every((t) => this.isBlankTable(t))) return false;
+    if (this.snapshots.length > 0 || this.constants.length > 0 || !this.tables.every((t) => this.isBlankTable(t))) return false;
     const kept = this.formulaColumns();
     return !this.tables.some((t) => t.columns.some((c) => kept.has(c)));
   }
@@ -1578,6 +1599,96 @@ export class Workbook {
     const c = this.constants.find((x) => x.meta.id === id);
     if (!c) throw new EditError(msg.workbook.constantNotFound);
     return c;
+  }
+
+  // ---- 履歴の時点（ディスカッション #107） ----
+
+  /** 時点の名前を確かめて、前後の空白を除いた名前を返す。except は名前を変える時点（自分とは重ならない） */
+  checkSnapshotName(name: string, except: FileSnapshot | null = null): string {
+    const trimmed = name.trim();
+    if (trimmed === "") throw new EditError(msg.workbook.snapshotNameEmpty);
+    if (trimmed.length > MAX_SNAPSHOT_NAME) throw new EditError(msg.workbook.snapshotNameTooLong(MAX_SNAPSHOT_NAME));
+    if (this.snapshots.some((s) => s !== except && s.name === trimmed)) throw new EditError(msg.workbook.snapshotNameTaken(trimmed));
+    return trimmed;
+  }
+
+  private snapshot(id: string): FileSnapshot {
+    const s = this.snapshots.find((x) => x.id === id);
+    if (!s) throw new EditError(msg.workbook.snapshotNotFound);
+    return s;
+  }
+
+  /** 時点が使う中身の名前（重なりなし） */
+  private snapshotBlobNames(snapshots: readonly FileSnapshot[] = this.snapshots): Set<string> {
+    const names = new Set<string>();
+    for (const s of snapshots) for (const t of s.tables) for (const c of t.columns) for (const h of Object.values(c.files ?? {})) names.add(h);
+    return names;
+  }
+
+  /** 履歴が使う中身の、圧縮した大きさの合計 */
+  private snapshotBytes(): number {
+    let bytes = 0;
+    for (const name of this.snapshotBlobNames()) bytes += this.blobs.get(name)?.body.length ?? 0;
+    return bytes;
+  }
+
+  /**
+   * 今の状態を、名前を付けて履歴に残す。book は今の状態を packBook で圧縮したもの（名前を確定した時点の中身で固める）。
+   * 残したあとのファイルが ZIP の項目の数か大きさの上限を超えるなら、何も変えずに EditError（古い時点は消さない）
+   */
+  addSnapshot(name: string, book: PackedBook, appVersion: string, createdAt: string = new Date().toISOString()): string {
+    const trimmed = this.checkSnapshotName(name);
+    let id = `s${this.nextSnapshotId++}`;
+    while (this.snapshots.some((s) => s.id === id)) id = `s${this.nextSnapshotId++}`;
+    const snapshot: FileSnapshot = {
+      id,
+      name: trimmed,
+      createdAt,
+      appVersion,
+      tables: book.tables,
+      ...(book.constants.length > 0 && { constants: book.constants }),
+    };
+    // 保存したあとのファイル：今の状態は残した時点と同じ中身なので、時点の中身と manifest で見積もる
+    const names = this.snapshotBlobNames([...this.snapshots, snapshot]);
+    if (names.size + 1 > MAX_ZIP_ENTRIES) throw new EditError(msg.workbook.snapshotTooManyEntries);
+    let bytes = 0;
+    for (const n of names) bytes += (this.blobs.get(n) ?? book.blobs.get(n))!.body.length + ZIP_ENTRY_OVERHEAD;
+    if (bytes > ZIP_MAX_BYTES) throw new EditError(msg.workbook.snapshotTooLarge);
+    for (const [n, blob] of book.blobs) if (!this.blobs.has(n)) this.blobs.set(n, blob);
+    const add = () => this.snapshots.push(snapshot);
+    const remove = () => (this.snapshots = this.snapshots.filter((s) => s !== snapshot));
+    add();
+    this.commitSnapshot({ label: msg.history.addSnapshot, undo: remove, redo: add });
+    return id;
+  }
+
+  renameSnapshot(id: string, name: string): void {
+    const snapshot = this.snapshot(id);
+    const next = this.checkSnapshotName(name, snapshot);
+    const before = snapshot.name;
+    if (next === before) return;
+    snapshot.name = next;
+    this.commitSnapshot({ label: msg.history.renameSnapshot, undo: () => (snapshot.name = before), redo: () => (snapshot.name = next) });
+  }
+
+  deleteSnapshot(id: string): void {
+    const snapshot = this.snapshot(id);
+    const at = this.snapshots.indexOf(snapshot);
+    const remove = () => (this.snapshots = this.snapshots.filter((s) => s !== snapshot));
+    const restore = () => this.snapshots.splice(at, 0, snapshot);
+    remove();
+    this.commitSnapshot({ label: msg.history.deleteSnapshot, undo: restore, redo: remove });
+  }
+
+  /** 時点を取り出すときに使う（中身はそのまま） */
+  snapshotOf(id: string): FileSnapshot {
+    return this.snapshot(id);
+  }
+
+  /** 履歴の操作を記録する。表の値は変えないので、計算し直さない */
+  private commitSnapshot(command: Command): void {
+    this.history.push(command);
+    this.onChange?.();
   }
 
   /** 定数を足す（名前は重ならない「定数N」、型は数値、値は空）。足した定数の id を返す */

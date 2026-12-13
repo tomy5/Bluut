@@ -121,6 +121,32 @@ export const DataCheckIcon = (p: Props) => (
   </Icon>
 );
 
+/** 履歴に残す：しおり。今の中身に印を付けて残す */
+export const SnapshotIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 3h12v18l-6-4-6 4z" />
+  </Icon>
+);
+
+/** 履歴：時計と、戻る向きの矢印 */
+export const HistoryIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 7v5l3 2" />
+  </Icon>
+);
+
+/** 履歴なしで保存：書類と、しおりに斜線 */
+export const CopyWithoutHistoryIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+    <path d="M14 3v5h5" />
+    <path d="M9 12h6v6l-3-2-3 2z" />
+    <path d="M8 19l8-8" />
+  </Icon>
+);
+
 /** 列を追加：縦の線（列）とプラス */
 export const AddColumnIcon = (p: Props) => (
   <Icon {...p}>

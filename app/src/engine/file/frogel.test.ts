@@ -12,6 +12,21 @@ const withoutRevision = (tables: TableInfo[]) => tables.map(({ revision: _revisi
 
 const text = (s: string) => new TextEncoder().encode(s);
 
+/** 待たずに書くときのハッシュの代わり：同じ中身には同じ名前を付ける（Node の crypto は、エンジンのテストでは使えないため） */
+function contentNames(): (data: Uint8Array) => string {
+  const names = new Map<string, string>();
+  return (data) => {
+    const key = Array.from(data).join(",");
+    let name = names.get(key);
+    if (!name) names.set(key, (name = (names.size + 1).toString(16).padStart(64, "0")));
+    return name;
+  };
+}
+
+/** テスト用のファイルで、列の中身を指す名前（形だけ SHA-256 に合わせる） */
+const NULL_HASH = "a".repeat(64);
+const BIN_HASH = "b".repeat(64);
+
 /** 型の違う列を持つ表を作る（値は入力と同じ道で入れる） */
 function sample(): { wb: Workbook; tableId: string } {
   const wb = new Workbook(defaultContext);
@@ -87,7 +102,7 @@ describe("専用ファイル（.frogel）", () => {
   it("待たずに書き出したもの（writeFrogelSync。圧縮しない）も、読み戻すと同じになる", async () => {
     const { wb, tableId } = sample();
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, new Blob([writeFrogelSync(wb)]));
+    await readFrogelInto(back, new Blob([writeFrogelSync(wb, { hash: contentNames() })]));
     expect(withoutRevision(back.info().tables)).toEqual(withoutRevision(wb.info().tables));
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
   });
@@ -178,10 +193,10 @@ describe("専用ファイル（.frogel）", () => {
     wb.addRows(tableId, 0, 1);
     wb.setCell(tableId, 0, "c1", "名古屋", false);
     const zip = await ZipReader.open(await writeFrogel(wb));
-    const dict = JSON.parse(new TextDecoder().decode(await zip.read("columns/t1/c1.dict"))) as string[];
-    expect(dict).toEqual(["名古屋", "大阪", "東京"]);
     const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
-    expect(manifest).toMatchObject({ format: "frogel", version: 2, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
+    const dict = JSON.parse(new TextDecoder().decode(await zip.read(`blobs/${manifest.tables[0].columns[0].files.dict}`))) as string[];
+    expect(dict).toEqual(["名古屋", "大阪", "東京"]);
+    expect(manifest).toMatchObject({ format: "frogel", version: 3, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
     const back = new Workbook(defaultContext);
     await readFrogelInto(back, await writeFrogel(wb));
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
@@ -193,7 +208,9 @@ describe("専用ファイル（.frogel）", () => {
     const values = Array.from({ length: 10_000 }, (_, i) => [`電話${i}`]);
     wb.pasteCells(tableId, 0, 0, values);
     const zip = await ZipReader.open(await writeFrogel(wb));
-    expect(zip.has("columns/t1/c1.strings")).toBe(true);
+    const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
+    expect(manifest.tables[0].columns[0].encoding).toBe("strings");
+    expect(zip.has(`blobs/${manifest.tables[0].columns[0].files.strings}`)).toBe(true);
     const back = await roundTrip(wb);
     expect(back.table(tableId).readRows(9_998, 2)).toEqual([["電話9998", "電話9999"]]);
   });
@@ -205,25 +222,25 @@ describe("専用ファイル（.frogel）", () => {
         (e: unknown) => (e instanceof FileFormatError ? e.message : `想定外：${String(e)}`),
       );
     const manifest = (m: unknown) => ({ name: "manifest.json", data: text(JSON.stringify(m)) });
-    const table = (columns: unknown[], rowCount = 1) => ({ format: "frogel", version: 2, byteOrder: "little", tables: [{ id: "t1", name: "表", rowCount, frozenColumns: 0, nextColumnId: 2, columns }] });
-    const numberColumn = { id: "c1", name: "金額", type: "number", format: {}, options: [], width: 120, encoding: "f64" };
+    const table = (columns: unknown[], rowCount = 1) => ({ format: "frogel", version: 3, byteOrder: "little", tables: [{ id: "t1", name: "表", rowCount, frozenColumns: 0, nextColumnId: 2, columns }] });
+    const numberColumn = { id: "c1", name: "金額", type: "number", format: {}, options: [], width: 120, encoding: "f64", files: { null: NULL_HASH, bin: BIN_HASH } };
 
     expect(await readFrogelInto(new Workbook(defaultContext), new Blob(["a,b\n1,2\n"])).catch((e: Error) => e.message)).toContain(
       "Frogel のファイルとして読めません",
     );
     expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Frogel のファイルではありません");
-    expect(await open([manifest({ format: "frogel", version: 3 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
+    expect(await open([manifest({ format: "frogel", version: 4 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
     // 前の形（日時が秒）のファイルは開かない（正式リリースまでは互換性を考えない）
     expect(await open([manifest({ format: "frogel", version: 1 })])).not.toBe("開けた");
     expect(await open([manifest(table([{ ...numberColumn, type: "money" }]))])).toBe("テーブル「表」の列「金額」の型が正しくありません");
     expect(await open([manifest(table([numberColumn, { ...numberColumn, id: "c2" }]))])).toBe("テーブル「表」に同じ名前の列があります");
-    expect(await open([manifest(table([numberColumn]))])).toBe("テーブル「表」の列「金額」のデータ columns/t1/c1.null がありません");
+    expect(await open([manifest(table([numberColumn]))])).toBe(`テーブル「表」の列「金額」のデータ blobs/${NULL_HASH} がありません`);
     const nan = new Uint8Array(new Float64Array([NaN]).buffer);
     expect(
-      await open([manifest(table([numberColumn])), { name: "columns/t1/c1.null", data: new Uint8Array(1) }, { name: "columns/t1/c1.bin", data: nan }]),
+      await open([manifest(table([numberColumn])), { name: `blobs/${NULL_HASH}`, data: new Uint8Array(1) }, { name: `blobs/${BIN_HASH}`, data: nan }]),
     ).toBe("テーブル「表」の列「金額」に数として読めない値があります");
     expect(
-      await open([manifest(table([numberColumn], 2)), { name: "columns/t1/c1.null", data: new Uint8Array(1) }, { name: "columns/t1/c1.bin", data: new Uint8Array(8) }]),
+      await open([manifest(table([numberColumn], 2)), { name: `blobs/${NULL_HASH}`, data: new Uint8Array(1) }, { name: `blobs/${BIN_HASH}`, data: new Uint8Array(8) }]),
     ).toBe("テーブル「表」の列「金額」の値のデータの大きさが合いません");
   });
 
