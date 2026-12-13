@@ -361,6 +361,8 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (format === "csv" || format === "tsv") {
         const label = format === "csv" ? "CSV" : "TSV";
+        // 定数だけのブックなど、空のテーブルを除くと何も残らないとき
+        if (tables.length === 0) return { ok: false, message: msg.app.noTableFor(label) };
         if (tables.length > 1) {
           return {
             ok: false,

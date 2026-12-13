@@ -5,7 +5,7 @@ import { writeXlsx } from "./file/xlsx";
 import { readXlsx } from "./file/xlsxReader";
 import { writeZip } from "./file/zip";
 import { defaultContext } from "./types/values";
-import { LOCALES, setLocale, type Locale } from "../shared/i18n";
+import { LOCALES, msg, setLocale, type Locale } from "../shared/i18n";
 import {
   ENGINE_PROTOCOL_VERSION,
   nothingToSave,
@@ -485,6 +485,53 @@ describe("空のテーブル・行・列と保存", () => {
     expect(await send({ type: "exportCsv", tableId: opened.activeTableId! })).toEqual({ ok: false, message: "このテーブルは空なので、書き出すものがありません" });
   });
 
+  it("計算列が値を入れる行を足したら「未保存」にする。元に戻すと「保存済み」、やり直すと「未保存」。計算列が空のままなら数えない", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    await send({ type: "open" });
+    const { tableId } = await importSales(send, "A,B,C\n1,2,3\n", "数.csv");
+    expect(await send({ type: "setFormula", tableId, columnId: "c2", formula: "1+2" })).toMatchObject({ ok: true });
+    expect(await send({ type: "setFormula", tableId, columnId: "c3", formula: "[A]*2" })).toMatchObject({ ok: true });
+    const saved = await send({ type: "fileContent", format: "frogel" });
+    if (!saved.ok) throw new Error(saved.message);
+    expect(await send({ type: "fileSaved", revision: saved.revision, name: "数" })).toMatchObject({ saved: true });
+    events.length = 0;
+    await send({ type: "addRows", tableId, at: 1 });
+    expect(events).toEqual([{ type: "saveStatus", status: "unsaved" }]);
+    await send({ type: "undo" });
+    await send({ type: "redo" });
+    expect(events.slice(1)).toEqual([
+      { type: "saveStatus", status: "saved" },
+      { type: "saveStatus", status: "unsaved" },
+    ]);
+
+    // 計算列が入力の列から決まるだけなら、足した行は空のままなので数えない
+    await send({ type: "setFormula", tableId, columnId: "c2", formula: null });
+    const again = await send({ type: "fileContent", format: "frogel" });
+    if (!again.ok) throw new Error(again.message);
+    await send({ type: "fileSaved", revision: again.revision, name: "数" });
+    events.length = 0;
+    await send({ type: "addRows", tableId, at: 2 });
+    expect(events).toEqual([]);
+  });
+
+  it("集計の式だけが残ったブックも保存でき、開き直すと式が残る。式を外せば空に戻る", async () => {
+    const { send } = setup();
+    const opened = await send({ type: "open" });
+    const tableId = opened.activeTableId!;
+    expect(await send({ type: "setSummaryFormula", tableId, columnId: "c1", formula: "1+2" })).toMatchObject({ ok: true });
+    const file = await send({ type: "fileContent", format: "frogel" });
+    if (!file.ok) throw new Error(file.message);
+    const back = await send({ type: "openFile", file: file.file, fileName: "式.frogel" });
+    if (!back.ok) throw new Error(back.message);
+    expect(back.workbook.blank).toBe(false);
+    expect(back.workbook.tables[0]!.columns[0]!.summaryFormula).toBe("1+2");
+    const reopened = back.activeTableId!;
+    const columnId = back.workbook.tables[0]!.columns[0]!.id;
+    expect(await send({ type: "setSummaryFormula", tableId: reopened, columnId, formula: null })).toMatchObject({ ok: true });
+    expect(await send({ type: "fileContent", format: "frogel" })).toEqual({ ok: false, message: nothingToSave() });
+  });
+
   it("ダウンロードするファイルには空のテーブル・行・列を入れない。ブックの中身は変えない", async () => {
     const { send } = setup();
     await send({ type: "open" });
@@ -751,6 +798,16 @@ describe("手元のファイルに保存する", () => {
     const r = await send({ type: "fileContent", format: "tsv" });
     expect(r).toMatchObject({ ok: false, message: expect.stringContaining("TSV のファイルに入るのはテーブル1つだけですが、今は2つあります") });
     expect(r.ok ? "" : r.message).toContain("「名前を付けて保存」");
+  });
+
+  it("定数だけのブックは、CSV・TSV にせず理由を返す", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    await send({ type: "addConstant" });
+    for (const [format, label] of [["csv", "CSV"], ["tsv", "TSV"]] as const) {
+      expect(await send({ type: "fileContent", format })).toEqual({ ok: false, message: msg.app.noTableFor(label) });
+    }
+    expect(await send({ type: "fileContent", format: "frogel" })).toMatchObject({ ok: true });
   });
 });
 

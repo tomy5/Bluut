@@ -260,9 +260,11 @@ export class Workbook {
     return table.isBlankRow(position);
   }
 
-  /** ブックのすべてが空（保存するものがない） */
+  /** ブックのすべてが空（保存するものがない）。数式に関わる空の列は .frogel に残すので、それがあれば空ではない */
   isBlank(): boolean {
-    return this.constants.length === 0 && this.tables.every((t) => this.isBlankTable(t));
+    if (this.constants.length > 0 || !this.tables.every((t) => this.isBlankTable(t))) return false;
+    const kept = this.formulaColumns();
+    return !this.tables.some((t) => t.columns.some((c) => kept.has(c)));
   }
 
   /** 数式に関わる列：計算列・集計の式が使っている列と、集計の式を持つ列。空でも .frogel に残す（除くと、開き直したときに式が壊れる・消える） */
@@ -349,11 +351,16 @@ export class Workbook {
     recalcBook(this.tables, today, this.constants);
   }
 
-  /** table：中身を変えたテーブル（読み取り専用にしたあとは、その操作を元に戻す・やり直すことを止める） */
-  private commit(command: Command, table: Table | null = null): void {
+  /**
+   * table：中身を変えたテーブル（読み取り専用にしたあとは、その操作を元に戻す・やり直すことを止める）。
+   * neutralAfterRecalc：計算し直したあとで、中身を変えない操作かを決める（変更を知らせる前に決める）
+   */
+  private commit(command: Command, table: Table | null = null, neutralAfterRecalc?: () => boolean): void {
     if (table) this.commandTables.set(command, table);
     this.history.push(command);
-    this.changed();
+    this.recalc();
+    if (neutralAfterRecalc) command.neutral = neutralAfterRecalc();
+    this.onChange?.();
   }
 
   /** 中身を変えるテーブル。読み取り専用なら、理由と解除の仕方を出して止める */
@@ -991,8 +998,11 @@ export class Workbook {
       throw new EditError(msg.workbook.badRowPosition);
     }
     // 見えている at 行目の前（絞り込み中は、その行の表示順の位置の前。いちばん下なら表の最後）
-    const step = this.insertRowsStep(table, at < shownRows ? table.viewPosition(at) : table.rowCount, count);
-    this.commit({ label: msg.history.addRows(count, count.toLocaleString("ja-JP")), neutral: true, ...step }, table);
+    const position = at < shownRows ? table.viewPosition(at) : table.rowCount;
+    const step = this.insertRowsStep(table, position, count);
+    // 空の行を足すだけなら中身は変わらない。ただし、計算列が値を入れた行はファイルに入るので、計算し直してから決める
+    const rows = range(position, position + count);
+    this.commit({ label: msg.history.addRows(count, count.toLocaleString("ja-JP")), ...step }, table, () => rows.every((r) => this.isBlankRow(table, r)));
   }
 
   private insertRowsStep(table: Table, at: number, count: number): Step {
