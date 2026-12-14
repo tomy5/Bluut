@@ -80,7 +80,9 @@ async function openHeaderMenu(page: Page, col: number) {
 
 async function sortAmount(page: Page, direction: "昇順" | "降順") {
   const menu = await openHeaderMenu(page, 1);
-  await menu.getByRole("button", { name: direction + "で並べ替え" }).click();
+  const sort = menu.getByRole("button", { name: direction + "で並べ替え" });
+  await expect(sort).toHaveAttribute("title", direction === "昇順" ? /^(⌥⌘O|Ctrl\+Alt\+O)$/ : /^(⇧⌥⌘O|Ctrl\+Alt\+Shift\+O)$/);
+  await sort.click();
   await expect(menu).toHaveCount(0);
 }
 

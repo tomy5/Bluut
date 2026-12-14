@@ -127,14 +127,19 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** ショートカットキーの一覧に出す操作（並べる順。名前は msg.help.shortcutLabels） */
+/** ショートカットキーの一覧に出す操作（並べる順。名前は一覧用の訳とリボンの表示名を使う） */
 const SHORTCUT_ORDER: ShortcutId[] = [
   "commandPalette", "find", "replace", "findNext", "findPrevious", "newBook", "open", "save", "saveAs", "download",
-  "undo", "redo", "cut", "copy", "paste", "addRows", "deleteRows", "addColumns", "deleteColumns", "columnSettings",
+  "addSnapshot", "snapshots", "copyWithoutHistory",
+  "undo", "redo", "cut", "copy", "paste",
+  "addRowsAbove", "addRows", "deleteRows", "removeDuplicates", "dataCheck",
+  "addColumnsLeft", "addColumns", "deleteColumns", "columnSettings", "customFunctions", "macros",
   "textPanel", "moveColumnsLeft", "moveColumnsRight", "sortAscending", "sortDescending", "sortMulti", "filter", "fillDown",
   "insertToday", "insertNow", "toggleTheme", "transpose", "toggleRibbon",
-  "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "newTable", "previousTable", "nextTable",
+  "thousands", "percent", "fitColumns", "freezeColumns", "hideRepeats", "hideRepeatsAll",
+  "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "newTable", "newConstant", "previousTable", "nextTable",
   "moveTableUp", "moveTableDown", "zoomIn", "zoomOut", "zoomReset",
+  "about", "formulaGuide", "shortcutList", "github", "reportBug", "version",
 ];
 
 /** キーと説明の表（表の上・左のテーブルの一覧） */
@@ -159,6 +164,31 @@ function KeyTable({ caption, rows }: { caption: string; rows: readonly (readonly
 /** ショートカットキーの一覧 */
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const h = msg.help;
+  const labels = {
+    ...h.shortcutLabels,
+    addSnapshot: msg.ribbon.addSnapshot,
+    snapshots: msg.ribbon.snapshots,
+    copyWithoutHistory: msg.ribbon.copyWithoutHistory,
+    thousands: msg.ribbon.thousands,
+    percent: msg.ribbon.percent,
+    fitColumns: msg.ribbon.fitColumns,
+    freezeColumns: msg.ribbon.freezeColumns,
+    hideRepeats: msg.ribbon.hideRepeats,
+    hideRepeatsAll: msg.ribbon.hideRepeatsAll,
+    newConstant: msg.app.newConstant,
+    about: msg.commands.about,
+    formulaGuide: msg.commands.formulaGuide,
+    shortcutList: msg.ribbon.shortcutList,
+    github: msg.commands.github,
+    reportBug: msg.commands.reportBug,
+    version: msg.commands.version,
+    addRowsAbove: msg.commands.addRowsAbove,
+    addColumnsLeft: msg.commands.addColumnsLeft,
+    removeDuplicates: msg.ribbon.removeDuplicates,
+    dataCheck: msg.ribbon.dataCheck,
+    customFunctions: msg.scripts.functions,
+    macros: msg.scripts.macros,
+  };
   const directSave = canSaveToFiles();
   return (
     <Modal title={msg.ribbon.shortcutList} wide closeOnOutside onClose={onClose} footer={<CloseFooter onClose={onClose} />}>
@@ -173,7 +203,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
               {/* 直接保存できないときは、名前を付けて保存のキーも形式選択を開く */}
               {SHORTCUT_ORDER.filter((id) => id !== (directSave ? "download" : "saveAs")).map((id) => (
                 <tr key={id}>
-                  <td>{!directSave && id === "save" ? msg.ribbon.downloadFrogelTitle : h.shortcutLabels[id]}</td>
+                  <td>{!directSave && id === "save" ? msg.ribbon.downloadFrogelTitle : labels[id]}</td>
                   <td>
                     <kbd>{formatShortcut(SHORTCUTS[id])}</kbd>
                     {id === "download" && <><br /><kbd>{formatShortcut(SHORTCUTS.saveAs)}</kbd></>}

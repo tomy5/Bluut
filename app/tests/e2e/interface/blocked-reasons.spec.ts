@@ -61,7 +61,8 @@ test("右クリックのメニューは使える項目から始まり、↑↓ �
   const down = menu.getByRole("menuitem", { name: "下へ移動" });
   await expect(down).toBeDisabled();
   const key = await page.evaluate(() => /Mac/.test(navigator.platform) ? "⇧⌥⌘↓" : "Ctrl+Alt+Shift+↓");
-  await expect(down).toHaveAttribute("title", `一番下のテーブルです\n${key}`);
+  await expect(down).toHaveAttribute("title", key);
+  await expect(down).toHaveAttribute("aria-description", "一番下のテーブルです");
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
   await expect(down).toBeFocused();
   await page.keyboard.press("Enter");
@@ -77,6 +78,8 @@ test("「操作を探す」の使えない操作も、押すか Enter で選ぶ�
   await page.keyboard.type("桁区切りを付ける");
   const option = palette.getByRole("option", { name: /桁区切りを付ける/ });
   await expect(option).toBeDisabled();
+  await expect(option).toHaveAttribute("title", /^(⌥⌘5|Ctrl\+Alt\+5)$/);
+  await expect(option).toHaveAttribute("aria-description", /^桁区切りは数値の列で切り替えられます/);
   await option.click({ force: true });
   await expect(palette).toHaveCount(0);
   await expect(notice(page)).toHaveText(reason);

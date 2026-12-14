@@ -1,7 +1,7 @@
-// 右の「定数の設定」：名前・型・通貨・値・メモ・使っている計算列・削除。
+// 右の「定数の設定」：名前・型・通貨・値・使っている計算列・削除。
 // 定数はブックに1つずつの値で、どのテーブルの数式からも {名前} で使える。名前を変えると、使っている数式も書き換わる（エンジンで行う）。
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CONSTANT_TYPES, type ConstantChanges, type ConstantInfo, type ConstantType } from "../../shared/protocol";
 import { CURRENCIES, type CurrencyCode } from "../../shared/schema";
 import { typeIconLabel } from "../../grid/paint/typeIcons";
@@ -53,13 +53,6 @@ export function ConstantPanel({
         field="name"
         value={constant.name}
         onCommit={(name) => ops.update(constant.id, { name })}
-        note={
-          <>
-            {msg.constant.nameNoteBefore}
-            <code>{`{${constant.name}}`}</code>
-            {msg.constant.nameNoteAfter}
-          </>
-        }
       />
       <TypeField constant={constant} ops={ops} />
       {constant.type === "currency" && (
@@ -94,14 +87,17 @@ export function ConstantPanel({
       )}
       {constant.type === "boolean" ? (
         <section className="panel-section">
-          <label className="check">
-            <input
-              type="checkbox"
+          <label className="field">
+            <span>{msg.constant.value}</span>
+            <select
               data-field="value"
-              checked={constant.value !== "" && constant.value !== "FALSE"}
-              onChange={(e) => void ops.update(constant.id, { value: e.target.checked ? "TRUE" : "FALSE" })}
-            />
-            {msg.constant.booleanValue}
+              value={constant.value}
+              onChange={(e) => void ops.update(constant.id, { value: e.target.value })}
+            >
+              <option value="" aria-label={msg.constant.unset}>—</option>
+              <option value="TRUE">TRUE</option>
+              <option value="FALSE">FALSE</option>
+            </select>
           </label>
         </section>
       ) : (
@@ -110,20 +106,10 @@ export function ConstantPanel({
           label={msg.constant.value}
           field="value"
           value={constant.value}
-          placeholder={msg.constant.hints[constant.type]}
           onCommit={(value) => ops.update(constant.id, { value })}
           note={constant.value !== "" && constant.display !== constant.value ? msg.constant.display(constant.display) : null}
         />
       )}
-      <TextField
-        key={`memo-${constant.id}`}
-        label={msg.constant.memo}
-        field="memo"
-        value={constant.memo}
-        multiline
-        placeholder={msg.constant.memoPlaceholder}
-        onCommit={(memo) => ops.update(constant.id, { memo })}
-      />
       <section className="panel-section">
         <h3>{msg.constant.usedBy}</h3>
         {used === 0 ? (
@@ -164,17 +150,13 @@ function TextField({
   label,
   field,
   value,
-  placeholder,
-  multiline = false,
   note,
   onCommit,
 }: {
   label: string;
-  field: string;
+  field: "name" | "value";
   value: string;
-  placeholder?: string;
-  multiline?: boolean;
-  note?: ReactNode;
+  note?: string | null;
   onCommit: (value: string) => Promise<string | null>;
 }) {
   const [draft, setDraft] = useState(value);
@@ -186,42 +168,24 @@ function TextField({
     setError(message);
     if (message) setDraft(value);
   };
-  const common = {
-    value: draft,
-    placeholder,
-    "data-field": field,
-    onBlur: () => void commit(),
-  };
   return (
     <section className="panel-section">
       <label className="field">
         <span>{label}</span>
-        {multiline ? (
-          <textarea
-            {...common}
-            rows={3}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && draft !== value) {
-                e.preventDefault();
-                setDraft(value);
-              }
-            }}
-          />
-        ) : (
-          <input
-            {...common}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
-              if (e.key === "Enter") e.currentTarget.blur();
-              if (e.key === "Escape" && draft !== value) {
-                e.preventDefault();
-                setDraft(value);
-              }
-            }}
-          />
-        )}
+        <input
+          data-field={field}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => void commit()}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape" && draft !== value) {
+              e.preventDefault();
+              setDraft(value);
+            }
+          }}
+        />
       </label>
       {error && (
         <p className="field-error" role="alert">

@@ -119,7 +119,7 @@ export function savePanelCollapsed(collapsed: boolean, storage: Pick<Storage, "s
   }
 }
 
-/** 右パネルで選んでいたタブ。覚えるのは「列の設定」と「全文」だけ（定数のタブは、定数を開いているあいだだけ出すため） */
+/** 右パネルで選んでいたタブ。覚えるのは「列の設定」と「全文」だけ。定数の設定は保存しない */
 export type PanelTab = "column" | "text";
 
 export function loadPanelTab(storage: Pick<Storage, "getItem"> | null = safeStorage()): PanelTab {

@@ -18,7 +18,7 @@ test("セルを選んで入力し、Enter で確定すると下のセルへ移�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 1)).toBe("福岡");
   expect((await selection(page)).anchor).toEqual({ row: 1, col: 1 });
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("title", /セルの編集/);
+  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /セルの編集/);
 });
 
 test("ダブルクリックと F2 で今の値から編集し、Esc で取り消す", async ({ page }) => {

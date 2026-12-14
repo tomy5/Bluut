@@ -946,10 +946,35 @@ describe("手元のファイルに保存する", () => {
     expect(r.ok ? "" : r.message).toContain("「名前を付けて保存」");
   });
 
+  it("未編集の定数だけなら空のブック。保存時には一覧を変えずに未編集の定数を除く", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const first = await send({ type: "addConstant" });
+    expect(first.workbook.blank).toBe(true);
+    expect(await send({ type: "fileContent", format: "frogel" })).toEqual({ ok: false, message: nothingToSave() });
+    await send({ type: "updateConstant", constantId: first.constantId, changes: { value: "0" } });
+    await send({ type: "addConstant" });
+    const point = await send({ type: "addSnapshot", memo: "確認", appVersion: "1.0.0" });
+    if (!point.ok) throw new Error(point.message);
+    expect(point.workbook.constants).toHaveLength(2);
+    for (const result of [
+      await send({ type: "fileContent", format: "frogel" }),
+      await send({ type: "saveFile" }),
+      await send({ type: "copyWithoutHistory" }),
+      await send({ type: "snapshotFile", snapshotNumber: 1 }),
+    ]) {
+      if (!result.ok) throw new Error(result.message);
+      const back = await setup().send({ type: "openFile", file: result.file, fileName: "定数.frogel" });
+      if (!back.ok) throw new Error(back.message);
+      expect(back.workbook.constants).toMatchObject([{ name: "定数1", value: "0" }]);
+    }
+  });
+
   it("定数だけのブックは、CSV・TSV にせず理由を返す", async () => {
     const { send } = setup();
     await send({ type: "open" });
-    await send({ type: "addConstant" });
+    const { constantId } = await send({ type: "addConstant" });
+    await send({ type: "updateConstant", constantId, changes: { name: "税率" } });
     for (const [format, label] of [["csv", "CSV"], ["tsv", "TSV"]] as const) {
       expect(await send({ type: "fileContent", format })).toEqual({ ok: false, message: msg.app.noTableFor(label) });
     }

@@ -22,7 +22,7 @@ export function DownloadMenu({
   onChoose,
 }: {
   icon: ReactNode;
-  /** ボタンの説明（ショートカットキー付き） */
+  /** ボタンのショートカットキー */
   title: string;
   /** 使えない理由。あればメニューを開かず、押すと理由を出す */
   disabledReason: string | null;
@@ -179,6 +179,7 @@ export function DownloadMenu({
         reason={disabledReason}
         className={`ribbon-button${open ? " pressed" : ""}`}
         title={title}
+        aria-description={disabledReason ?? msg.ribbon.downloadNote}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

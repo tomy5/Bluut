@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { ActionButton } from "../components/ActionButton";
 import type { Command } from "../commands/commands";
-import { iconButtonTip, labeledButtonTip } from "../commands/shortcuts";
+import { shortcutTip } from "../commands/shortcuts";
 import { msg } from "../../shared/i18n";
 
 /**
@@ -15,7 +15,7 @@ export type RibbonItem = {
   label?: string;
   /** アイコンだけで出すとき（クイックアクセスツールバー）の名前。label だけでは何が起きるか分からないものに書く */
   iconName?: string;
-  /** 名前から推測できない説明（押せるときにマウスを当てると出す） */
+  /** 読み上げ用の補足説明 */
   title?: string | undefined;
   /** 押したままの状態を示すトグル */
   pressed?: boolean;
@@ -48,7 +48,8 @@ export function RibbonCommand({ id, item, onMenu }: { id: string; item: RibbonIt
       reason={command.disabledReason}
       className={`ribbon-button${pressed ? " pressed" : ""}`}
       data-command-id={id}
-      title={labeledButtonTip({ reason: command.disabledReason, note: title, shortcut: command.shortcut })}
+      title={shortcutTip(command.shortcut)}
+      aria-description={command.disabledReason ?? title}
       aria-pressed={pressed}
       onClick={() => run(item)}
       onKeyDown={(e) => menuKey(e, (x, y) => onMenu(id, x, y, "ribbon"))}
@@ -69,7 +70,7 @@ export function ribbonContextMenu(e: ReactMouseEvent<HTMLElement>, onMenu: Quick
 
 /**
  * クイックアクセスツールバー。リボンの下に、選んだ操作をアイコンだけの小さなボタンで並べる。
- * アイコンだけなので、マウスを当てると名前（と押せない理由・説明・ショートカットキー）を出す。
+ * アイコンの読み上げ名は aria-label に、ツールチップにはキーだけを出す。
  * ボタンはドラッグで並べ替えられる（右クリックの「左へ移動」「右へ移動」でも）
  */
 export function QuickAccessBar({
@@ -143,8 +144,8 @@ export function QuickAccessBar({
             className={`quick-access-button${pressed ? " pressed" : ""}${drop?.id === id ? " dragging" : ""}${dropClass}`}
             data-command-id={id}
             aria-label={iconName}
-            // アイコンだけなので名前を出す（押せないときは理由、名前から分からない説明があれば説明も）
-            title={iconButtonTip({ name: iconName, reason: command.disabledReason, note: title, shortcut: command.shortcut })}
+            title={shortcutTip(command.shortcut)}
+            aria-description={command.disabledReason ?? (title === iconName ? undefined : title)}
             aria-pressed={pressed}
             onPointerDown={command.disabledReason ? undefined : (e) => startDrag(e, id)}
             onClick={() => {

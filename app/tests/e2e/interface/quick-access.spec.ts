@@ -12,16 +12,19 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   expect(await names(page)).toEqual(["保存", "元に戻す", "やり直す"]);
   const undo = bar(page).getByRole("button", { name: "元に戻す" });
   await expect(undo).toBeDisabled();
-  // 押せないアイコンでも、名前とキーの次の行に理由が出る
-  await expect(bar(page).getByRole("button", { name: "保存" })).toHaveAttribute("title", /^保存（(⌘S|Ctrl\+S)）\n/);
-  await expect(undo).toHaveAttribute("title", /^元に戻す（(⌘Z|Ctrl\+Z)）\n元に戻す操作はありません$/);
+  // 押せないときもキーだけを表示し、理由は読み上げ用の説明に残す
+  const save = bar(page).getByRole("button", { name: "保存" });
+  await expect(save).toHaveAttribute("title", /^(⌘S|Ctrl\+S)$/);
+  await expect(save).toHaveAttribute("aria-description", /値が何もないので、保存するものがありません/);
+  await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
+  await expect(undo).toHaveAttribute("aria-description", "元に戻す操作はありません");
 
   await page.keyboard.type("abc");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("cell-editor")).toHaveClass(/idle/);
   await expect(undo).toBeEnabled();
-  // 名前は繰り返さない
-  await expect(undo).toHaveAttribute("title", /^元に戻す：[^：]+（(⌘Z|Ctrl\+Z)）$/);
+  await expect(undo).toHaveAccessibleName(/^元に戻す：[^：]+$/);
+  await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
   await undo.click();
   await expect(bar(page).getByRole("button", { name: "やり直す" })).toBeEnabled();
 });

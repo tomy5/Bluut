@@ -35,7 +35,11 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   // 右クリックのメニューから、担当者の列も隠す。4行目の「鈴木」は支店が変わっても、担当者が上と同じなので隠す
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   await page.mouse.click(box.x + 48 + 120 + 60, box.y + 36, { button: "right" });
-  await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "グループ化" }).click();
+  const menu = page.getByRole("menu", { name: "列のメニュー" });
+  const group = menu.getByRole("menuitem", { name: "グループ化" });
+  await expect(group).toHaveAttribute("title", /^(⌥⌘9|Ctrl\+Alt\+9)$/);
+  await expect(menu.getByRole("menuitem", { name: "列の幅を中身に合わせる" })).toHaveAttribute("title", /^(⌥⌘7|Ctrl\+Alt\+7)$/);
+  await group.click();
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
 
   // 選んだセルは、上書きする前に値が分かるように見せる
@@ -54,12 +58,21 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   // 見た目の設定なので、元に戻す記録には残さない
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
 
-  // 列の設定のチェックボックスでも切り替えられ、保存して開き直しても残る
+  // 列の設定のスイッチでも切り替えられ、保存して開き直しても残る
   await page.mouse.click(box.x + 48 + 60, box.y + 22);
-  const check = page.getByRole("complementary", { name: "列の設定" }).getByRole("checkbox", { name: "上の行と同じ値を隠す" });
-  await expect(check).not.toBeChecked();
-  await check.click();
-  await expect(check).toBeChecked();
+  const toggle = page.getByRole("complementary", { name: "列の設定" }).getByRole("switch", { name: "グループ化" });
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toHaveText("オフ");
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(toggle).toHaveText("オン");
+  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "true");
+  await toggle.press("Space");
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toHaveText("オフ");
+  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "false");
+  await toggle.press("Enter");
+  await expect(toggle).toBeChecked();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   const saved = await saveBook(page);
   // 新しいページで開き直す（「新規」は新しいタブで開くので、同じタブを読み込み直す）

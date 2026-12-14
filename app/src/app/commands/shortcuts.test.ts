@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { msg, READY_LOCALES, setLocale } from "../../shared/i18n";
 import { matchesQuery, type Command } from "./commands";
-import { formatShortcut, iconButtonTip, labeledButtonTip, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
+import { formatShortcut, iconButtonTip, shortcutTip, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
 
 const key = (code: string, opts: { meta?: boolean; ctrl?: boolean; alt?: boolean; shift?: boolean; key?: string } = {}) => ({
   code,
@@ -150,11 +150,9 @@ describe("matchesQuery", () => {
 describe("ボタンの説明（マウスを当てたときに出す文）", () => {
   const save = formatShortcut(SHORTCUTS.save);
 
-  it("名前の見えるボタン：説明があればキーは次の行に、なければキーだけ。どちらもなければ出さない", () => {
-    expect(labeledButtonTip({ note: "保存する（上書き）", shortcut: "save" })).toBe(`保存する（上書き）\n${save}`);
-    expect(labeledButtonTip({ note: "値は変わりません" })).toBe("値は変わりません");
-    expect(labeledButtonTip({ shortcut: "save" })).toBe(save);
-    expect(labeledButtonTip({})).toBeUndefined();
+  it("メニューにはキーだけを表示し、未割り当てなら何も表示しない", () => {
+    expect(shortcutTip("save")).toBe(save);
+    expect(shortcutTip(undefined)).toBeUndefined();
   });
 
   it("アイコンだけのボタン：名前とキーを1行目に、説明を2行目に出す。説明が名前と同じなら繰り返さない", () => {
@@ -169,12 +167,10 @@ describe("ボタンの説明（マウスを当てたときに出す文）", () =
     const name = msg.commands.save;
     const reason = msg.commands.reasons.loading;
     const title = id === "ja" || id === "zh" ? `${name}（${save}）` : `${name} (${save})`;
-    expect(labeledButtonTip({ reason, note: "説明", shortcut: "save" })).toBe(`${reason}\n${save}`);
     expect(iconButtonTip({ name, reason, note: "説明", shortcut: "save" })).toBe(`${title}\n${reason}`);
   });
 
   it("割り当てのない操作は理由だけを補う", () => {
-    expect(labeledButtonTip({ reason: "使えません", note: "説明" })).toBe("使えません");
     expect(iconButtonTip({ name: "保存", reason: "使えません", note: "説明" })).toBe("保存\n使えません");
   });
 });

@@ -24,6 +24,7 @@ function table(rowCount = 1000, frozenColumns = 0, widths = WIDTHS): TableInfo {
     columns: widths.map((width, i) => ({ id: `c${i}`, name: `列${i + 1}`, type: "text", format: DEFAULT_FORMAT, options: [], width })),
     undecided: [],
     dataRows: rowCount,
+    hasValues: rowCount > 0,
     dataColumns: widths.length,
     revision: 1,
   };

@@ -11,7 +11,7 @@ const tableList = (page: Page) => page.getByRole("navigation", { name: "テー�
 test("値が何もないブックは保存もダウンロードもできない。⌘S では理由を出す", async ({ page }) => {
   const save = await ribbonButton(page, "保存");
   await expect(save).toBeDisabled();
-  await expect(save).toHaveAttribute("title", /値が何もないので、保存するものがありません/);
+  await expect(save).toHaveAttribute("aria-description", /値が何もないので、保存するものがありません/);
   await expect(await ribbonButton(page, "ダウンロード")).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByTestId("notice")).toHaveText("保存：値が何もないので、保存するものがありません");

@@ -62,7 +62,8 @@ test("キーボード（⇧⌥⌘↑↓）と右クリックのメニューで�
   const down = menu.getByRole("menuitem", { name: "下へ移動" });
   const prefix = await page.evaluate(() => /Mac/.test(navigator.platform) ? "⇧⌥⌘" : "Ctrl+Alt+Shift+");
   await expect(up).toBeDisabled();
-  await expect(up).toHaveAttribute("title", `一番上のテーブルです\n${prefix}↑`);
+  await expect(up).toHaveAttribute("title", prefix + "↑");
+  await expect(up).toHaveAttribute("aria-description", "一番上のテーブルです");
   await expect(down).toHaveAttribute("title", prefix + "↓");
   await down.click();
   await expect.poll(() => names(page)).toEqual([c, b, a]);

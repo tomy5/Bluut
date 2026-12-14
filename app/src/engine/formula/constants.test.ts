@@ -53,6 +53,49 @@ describe("定数の書き方", () => {
 });
 
 describe("定数", () => {
+  it("未編集の定数は追加・削除・元に戻す・やり直しで保存状態を変えない", () => {
+    wb.markSaved();
+    const id = wb.addConstant();
+    wb.updateConstant(id, { value: " " });
+    expect(wb.contentChanged()).toBe(false);
+    wb.deleteConstant(id);
+    expect(wb.contentChanged()).toBe(false);
+    wb.undo();
+    expect(wb.constants).toHaveLength(1);
+    expect(wb.contentChanged()).toBe(false);
+    wb.redo();
+    expect(wb.constants).toHaveLength(0);
+    expect(wb.contentChanged()).toBe(false);
+    wb.setCell("t1", 0, "c1", "1200");
+    wb.addConstant();
+    expect(wb.contentChanged()).toBe(true);
+  });
+
+  it.each([{ name: "税率" }, { type: "date" }, { value: "0" }, { memo: "後で入力" }, { percent: true }] as const)(
+    "定数を編集すると保存対象になり、元に戻すと追加直後に戻る %o", (changes) => {
+      wb.markSaved();
+      const id = wb.addConstant();
+      wb.updateConstant(id, changes);
+      expect(wb.contentChanged()).toBe(true);
+      expect(wb.constantsWithoutBlanks()).toHaveLength(1);
+      wb.undo();
+      expect(wb.contentChanged()).toBe(false);
+      expect(wb.constantsWithoutBlanks()).toHaveLength(0);
+      wb.redo();
+      expect(wb.contentChanged()).toBe(true);
+      expect(wb.constantsWithoutBlanks()).toHaveLength(1);
+    },
+  );
+
+  it("計算列や集計式が参照する未入力の定数は残す", () => {
+    wb.addConstant();
+    wb.addConstant();
+    wb.addConstant();
+    wb.setFormula("t1", "c2", "{定数1}");
+    wb.setSummaryFormula("t2", "c2", "{定数2}");
+    expect(wb.constantsWithoutBlanks().map((c) => c.meta.name)).toEqual(["定数1", "定数2"]);
+  });
+
   it("時刻の定数を数式で参照でき、不正な時刻で上書きしない", () => {
     const id = wb.addConstant();
     wb.updateConstant(id, { name: "開始", type: "time", value: "09:30:05.250" });

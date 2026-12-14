@@ -155,6 +155,15 @@ describe("健康診断の条件", () => {
 });
 
 describe("見えている行", () => {
+  it("表示中の行が空でも、隠れた行の FALSE はテーブルの値として扱う", async () => {
+    const t = testTable("t1", "確認", [[meta("c1", "済", "boolean"), [null, 0]]]);
+    const filters = [on("c1", { kind: "empty" })];
+    t.setFilter(filters, await matchRows(t, predicateForAll(t, filters, defaultContext()), control));
+    expect(t.info()).toMatchObject({ rowCount: 1, dataRows: 0, hasValues: true });
+    t.columns[0]!.data.set(1, null);
+    expect(t.info()).toMatchObject({ dataRows: 0, hasValues: false });
+  });
+
   it("絞り込むと、見えている行の番号から表示順の位置・スロット・元の行番号を引ける。足した行は見せ、直した行は数える", async () => {
     const t = sales();
     const filters = [on("c1", { kind: "contains", text: "りんご" })];

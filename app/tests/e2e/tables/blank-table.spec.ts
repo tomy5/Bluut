@@ -28,6 +28,28 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
 });
 
+test("重複を削除と健康診断は、空の表では使えず、値が 0 でも使える。最後の値を消すと再び使えない", async ({ page }) => {
+  const duplicates = await ribbonButton(page, "重複を削除");
+  const check = await ribbonButton(page, "健康診断");
+  await expect(duplicates).toBeDisabled();
+  await expect(check).toBeDisabled();
+  for (const [key, label] of [["U", "重複を削除"], ["H", "健康診断"]] as const) {
+    await page.keyboard.press(`ControlOrMeta+Alt+Shift+Key${key}`);
+    await expect(page.getByTestId("notice")).toContainText(label + "…：対象の行に値がありません");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+
+  await clickCell(page, 0, 0, W);
+  await page.keyboard.type("0");
+  await page.keyboard.press("Enter");
+  await expect(duplicates).toBeEnabled();
+  await expect(check).toBeEnabled();
+  await clickCell(page, 0, 0, W);
+  await page.keyboard.press("Delete");
+  await expect(duplicates).toBeDisabled();
+  await expect(check).toBeDisabled();
+});
+
 test("最初に入れた値で列の型が決まり、一番下の空の行に続けて入力できる", async ({ page }) => {
   await clickCell(page, 0, 0, W);
   await page.keyboard.type("1200");
@@ -147,7 +169,9 @@ test("右クリックのメニューで行や列を足したり消したりす�
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   await rightClick(page, box.x + 48 + 120 + 60, box.y + HEADER_HEIGHT / 2);
   const columnMenu = page.getByRole("menu", { name: "列のメニュー" });
-  await columnMenu.getByRole("menuitem", { name: "左に列を挿入" }).click();
+  const insertLeft = columnMenu.getByRole("menuitem", { name: "左に列を挿入" });
+  await expect(insertLeft).toHaveAttribute("title", /^(⇧⌥⌘L|Ctrl\+Alt\+Shift\+L)$/);
+  await insertLeft.click();
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 3列");
   await rightClick(page, box.x + 48 + 120 + 60, box.y + HEADER_HEIGHT / 2);
   await columnMenu.getByRole("menuitem", { name: "列を削除" }).click();
@@ -166,7 +190,9 @@ test("右クリックのメニューで行や列を足したり消したりす�
 
   // 行番号の上で：値のある行の上に空の行を入れると、あいだの空の行なので消せる
   await rightClick(page, box.x + 20, box.y + HEADER_HEIGHT + 14);
-  await rowMenu.getByRole("menuitem", { name: "上に行を挿入" }).click();
+  const insertAbove = rowMenu.getByRole("menuitem", { name: "上に行を挿入" });
+  await expect(insertAbove).toHaveAttribute("title", /^(⇧⌥⌘A|Ctrl\+Alt\+Shift\+A)$/);
+  await insertAbove.click();
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
   await rightClick(page, box.x + 20, box.y + HEADER_HEIGHT + 14);
   await rowMenu.getByRole("menuitem", { name: "行を削除" }).click();
@@ -222,14 +248,16 @@ test("上限に達した項目だけ追加を止め、テーブルの複製も�
   await addTable.click();
   await expect(page.locator(".table-item")).toHaveCount(100);
   await expect(addTable).toBeDisabled();
-  await expect(addTable).toHaveAttribute("title", /テーブル.*100個/);
+  await expect(addTable).toHaveAttribute("title", /^(⌥⌘T|Ctrl\+Alt\+T)$/);
+  await expect(addTable).toHaveAttribute("aria-description", /テーブル.*100個/);
   await page.locator(".table-item").first().click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "テーブルをコピー" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await addConstant.click();
   await expect(page.locator(".constant-item")).toHaveCount(100);
   await expect(addConstant).toBeDisabled();
-  await expect(addConstant).toHaveAttribute("title", /定数.*100個/);
+  await expect(addConstant).toHaveAttribute("title", /^(⇧⌥⌘K|Ctrl\+Alt\+Shift\+K)$/);
+  await expect(addConstant).toHaveAttribute("aria-description", /定数.*100個/);
 });
 
 test("「新しいテーブル」で空の表を足す", async ({ page }) => {
@@ -378,7 +406,7 @@ test("左の一覧の右クリックで、名前を変え、テーブルをコ�
   await expect(list.getByRole("button")).toHaveText([/^12月の売上$/, /12月の売上のコピー$/]);
   await expect(activeTable(page)).toHaveText("12月の売上のコピー");
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("title", /テーブルのコピー/);
+  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /テーブルのコピー/);
 });
 
 test("左の一覧にはテーブル名だけを出し、行数は出さない", async ({ page }) => {

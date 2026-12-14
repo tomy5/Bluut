@@ -190,16 +190,19 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onLeave, fo
         />
       )}
       {column.type === "choice" && <ChoiceEditor key={`choices-${column.id}`} column={column} ops={ops} />}
-      <section className="panel-section">
+      <section className="panel-section grouping-row">
         <h3>{msg.columnPanel.repeats}</h3>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!column.hideRepeats}
-            onChange={(e) => void ops.update(column.id, { hideRepeats: e.target.checked })}
-          />
-          {msg.columnPanel.hideRepeats}
-        </label>
+        <button
+          type="button"
+          role="switch"
+          className="grouping-switch"
+          aria-label={msg.columnPanel.repeats}
+          aria-checked={!!column.hideRepeats}
+          onClick={() => void ops.update(column.id, { hideRepeats: !column.hideRepeats })}
+        >
+          {column.hideRepeats ? msg.columnPanel.groupingOn : msg.columnPanel.groupingOff}
+          <span aria-hidden="true" />
+        </button>
       </section>
       <section className="panel-section">
         <h3>{msg.columnPanel.freeze}</h3>

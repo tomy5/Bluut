@@ -40,7 +40,7 @@ test("2つの数値を選んでつまみをダブルクリックすると、同�
   await expect(page.getByTestId("notice")).toHaveText("3行に続きを入れました");
   // 選んだ範囲は変えない
   expect(await page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({ anchor: { row: 0, col: 0 }, focus: { row: 1, col: 0 } });
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", /続きを入れる/);
+  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", /続きを入れる/);
   await (await ribbonButton(page, "元に戻す")).click();
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "", "", ""]);
 });

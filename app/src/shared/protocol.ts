@@ -1,7 +1,7 @@
 // 画面側と Worker のあいだでやり取りするメッセージの型。
 // 両側から import されるので、DOM にも Worker 固有の API にも依存しない。
 
-import type { ChoiceOption, ColumnFormat, ColumnMeta, ColumnType, CurrencyCode, SummaryKind } from "./schema";
+import { COLUMN_TYPES, type ChoiceOption, type ColumnFormat, type ColumnMeta, type ColumnType, type CurrencyCode, type SummaryKind } from "./schema";
 import type { SortKey } from "./sort";
 import type { Locale } from "./i18n";
 import { msg } from "./i18n";
@@ -112,6 +112,8 @@ export type TableInfo = {
    * 表の下の空の行と同じに見えるので消せない
    */
   dataRows: number;
+  /** 絞り込みで隠れた行も含め、値のあるセルが1つでもあるか */
+  hasValues: boolean;
   /** 空の列（値がなく名前も型も作ったときのまま）でない最後の列まで。これより右の列は消せない */
   dataColumns: number;
   /** 最後に並べ替えた列と向き（複数の列で並べ替えたなら、その順）。そのあと値・行・列が変わって、並んでいると言えなくなったらない */
@@ -131,7 +133,7 @@ export type TableInfo = {
 /** 定数に使える型（選択肢は使わない） */
 export type ConstantType = Exclude<ColumnType, "choice">;
 
-export const CONSTANT_TYPES: readonly ConstantType[] = ["number", "currency", "date", "datetime", "time", "text", "boolean"];
+export const CONSTANT_TYPES: readonly ConstantType[] = COLUMN_TYPES.filter((type) => type !== "choice");
 
 /** ブックの定数（税率など、ブックに1つだけある値。数式では {名前} で使う） */
 export type ConstantInfo = {

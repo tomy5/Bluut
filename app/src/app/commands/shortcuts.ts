@@ -59,10 +59,16 @@ export const SHORTCUTS = {
   cut: { keys: ["KeyX"], mod: true },
   copy: { keys: ["KeyC"], mod: true },
   paste: { keys: ["KeyV"], mod: true },
+  addRowsAbove: { keys: ["KeyA"], mod: true, alt: true, shift: true },
   addRows: { keys: ["KeyG"], mod: true, alt: true },
   deleteRows: { keys: ["KeyG"], mod: true, alt: true, shift: true },
+  removeDuplicates: { keys: ["KeyU"], mod: true, alt: true, shift: true },
+  dataCheck: { keys: ["KeyH"], mod: true, alt: true, shift: true },
+  addColumnsLeft: { keys: ["KeyL"], mod: true, alt: true, shift: true },
   addColumns: { keys: ["KeyR"], mod: true, alt: true },
   deleteColumns: { keys: ["KeyR"], mod: true, alt: true, shift: true },
+  customFunctions: { keys: ["KeyF"], mod: true, alt: true, shift: true },
+  macros: { keys: ["KeyM"], mod: true, alt: true, shift: true },
   columnSettings: { keys: ["KeyE"], mod: true, alt: true },
   textPanel: { keys: ["KeyP"], mod: true, alt: true },
   moveColumnsLeft: { keys: ["ArrowLeft"], mod: true, alt: true, shift: true },
@@ -100,6 +106,22 @@ export const SHORTCUTS = {
   togglePanelCollapsed: { keys: ["Digit2"], mod: true, alt: true },
   rowStripes: { keys: ["Digit3"], mod: true, alt: true },
   columnStripes: { keys: ["Digit4"], mod: true, alt: true },
+  addSnapshot: { keys: ["Digit1"], mod: true, alt: true, shift: true },
+  snapshots: { keys: ["Digit2"], mod: true, alt: true, shift: true },
+  copyWithoutHistory: { keys: ["Digit3"], mod: true, alt: true, shift: true },
+  about: { keys: ["Digit4"], mod: true, alt: true, shift: true },
+  formulaGuide: { keys: ["Digit5"], mod: true, alt: true, shift: true },
+  shortcutList: { keys: ["Digit6"], mod: true, alt: true, shift: true },
+  github: { keys: ["Digit7"], mod: true, alt: true, shift: true },
+  reportBug: { keys: ["Digit8"], mod: true, alt: true, shift: true },
+  version: { keys: ["Digit9"], mod: true, alt: true, shift: true },
+  thousands: { keys: ["Digit5"], mod: true, alt: true },
+  percent: { keys: ["Digit6"], mod: true, alt: true },
+  fitColumns: { keys: ["Digit7"], mod: true, alt: true },
+  freezeColumns: { keys: ["Digit8"], mod: true, alt: true },
+  hideRepeats: { keys: ["Digit9"], mod: true, alt: true },
+  hideRepeatsAll: { keys: ["Digit0"], mod: true, alt: true },
+  newConstant: { keys: ["KeyK"], mod: true, alt: true, shift: true },
   toggleRibbon: { keys: ["F1"], mod: true },
 } as const satisfies Record<string, Shortcut>;
 
@@ -147,21 +169,14 @@ export function formatShortcut(s: Shortcut, mac = IS_MAC): string {
   return [target.mod ? "Ctrl" : "", target.alt ? "Alt" : "", target.shift ? "Shift" : "", key].filter(Boolean).join("+");
 }
 
-/** ボタンの名前にキーを添える形：「保存（⌘S）」。文の説明に添えるときは noteWithShortcut を使う */
+/** ボタンの名前にキーを添える形：「保存（⌘S）」 */
 export function withShortcut(label: string, id: ShortcutId): string {
   return msg.common.withKey(label, formatShortcut(SHORTCUTS[id]));
 }
 
-/** 説明の文にキーを添える形。説明の中の括弧と重ならないよう、キーは次の行に分ける */
-export function noteWithShortcut(note: string, id?: ShortcutId): string {
-  return id ? `${note}\n${formatShortcut(SHORTCUTS[id])}` : note;
-}
-
-/** 名前の見えるボタンの説明：説明よりも使えない理由を優先し、キーがあれば添える */
-export function labeledButtonTip({ reason, note, shortcut }: { reason?: string | null | undefined; note?: string | undefined; shortcut?: ShortcutId | undefined }): string | undefined {
-  if (reason) return noteWithShortcut(reason, shortcut);
-  if (note !== undefined) return noteWithShortcut(note, shortcut);
-  return shortcut ? formatShortcut(SHORTCUTS[shortcut]) : undefined;
+/** メニューのツールチップにはキーだけを表示する。説明と使えない理由は読み上げ用に渡す。 */
+export function shortcutTip(id: ShortcutId | undefined): string | undefined {
+  return id ? formatShortcut(SHORTCUTS[id]) : undefined;
 }
 
 /** アイコンだけのボタンの説明：1行目に名前とキー、2行目に説明。押せないときは説明を理由に置き換える */

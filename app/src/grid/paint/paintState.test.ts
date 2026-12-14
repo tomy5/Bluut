@@ -20,6 +20,7 @@ function stateOf(options: { frozen?: number; readOnly?: boolean } = {}): { state
     columns: WIDTHS.map((width, i) => ({ id: `c${i}`, name: `列${i + 1}`, type: "text", format: DEFAULT_FORMAT, options: [], width })),
     undecided: [],
     dataRows: 100,
+    hasValues: true,
     dataColumns: WIDTHS.length,
     revision: 1,
   };

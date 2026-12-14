@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
-// 右パネルのタブ（ディスカッション #109）：「列の設定」「全文」と、定数を開いているあいだの「定数」を上のタブで切り替える。
+// 右パネルのタブ（ディスカッション #109）：「列の設定」「全文」を切り替える。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、タブも開閉も変えない。
 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
@@ -43,7 +43,7 @@ test("初めは閉じている。列の見出しを押すと「列の設定」�
   await expect(tab(page, "列の設定")).toHaveAttribute("aria-selected", "true");
   await expect(tab(page, "全文")).toHaveAttribute("aria-selected", "false");
   await expect(columnPanel(page)).toBeVisible();
-  // 定数を開いていなければ、定数のタブは出さない
+  // 通常のタブは列の設定と全文だけ
   await expect(rightPanel(page).getByRole("tab")).toHaveCount(2);
   // タブごとに閉じるボタンは置かない
   await expect(rightPanel(page).getByRole("button", { name: /閉じる/ })).toHaveCount(1);
@@ -155,16 +155,32 @@ test("タブは ← → で移って選べ、選んでいるタブが読み上�
   await expect.poll(async () => (await selection(page)).anchor.row).toBe(before + 1);
 });
 
-test("定数を開くと「定数」のタブが出る。セルを移っても残り、ほかのタブを選ぶと消える", async ({ page }) => {
+test("定数の設定では通常のタブを隠す。セルを移っても残り、戻ると元のタブを選択する", async ({ page }) => {
   await page.getByRole("button", { name: "新しい定数" }).click();
-  await expect(tab(page, "定数")).toHaveAttribute("aria-selected", "true");
+  const panel = rightPanel(page);
+  const heading = panel.getByRole("heading", { name: "定数の設定" });
+  const back = panel.getByRole("button", { name: "戻る", exact: true });
+  await expect(heading).toBeVisible();
   await expect(page.getByTestId("constant-panel")).toBeVisible();
-  await expect(rightPanel(page).getByRole("tab")).toHaveCount(3);
+  await expect(panel.getByRole("tablist")).toHaveCount(0);
+  await expect(panel.getByRole("tab")).toHaveCount(0);
+  await expect(panel.getByRole("tabpanel")).toHaveCount(0);
 
   await clickCell(page, 1, 1, W);
-  await expect(tab(page, "定数")).toHaveAttribute("aria-selected", "true");
+  await expect(heading).toBeVisible();
+  await back.click();
+  await expect(tab(page, "列の設定")).toBeFocused();
+  await expect(panel.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByTestId("constant-panel")).toHaveCount(0);
 
   await tab(page, "全文").click();
-  await expect(rightPanel(page).getByRole("tab")).toHaveCount(2);
-  await expect(page.getByTestId("constant-panel")).toHaveCount(0);
+  await page.locator(".constant-item").click();
+  await expect(heading).toBeVisible();
+  await expect(textPanel(page)).toHaveCount(0);
+  await page.getByTestId("panel-collapse").click();
+  await page.getByTestId("panel-expand").click();
+  await expect(heading).toBeVisible();
+  await back.press("Enter");
+  await expect(tab(page, "全文")).toBeFocused();
+  await expect(textPanel(page)).toBeVisible();
 });

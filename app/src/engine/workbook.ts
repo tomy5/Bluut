@@ -333,7 +333,7 @@ export class Workbook {
   }
 
   /**
-   * 保存したときから中身が変わったか。空の行・列・テーブルを足す・消すだけの操作は数えない（保存するときに消すので）。
+   * 保存したときから中身が変わったか。空の行・列・テーブル・定数を足す・消すだけの操作は数えない（保存するときに消すので）。
    * 元に戻すで保存したときの状態まで戻れば、変わっていないことになる
    */
   contentChanged(): boolean {
@@ -369,9 +369,18 @@ export class Workbook {
     return table.isBlankRow(position);
   }
 
+  /** 数式が参照する定数は、未入力でもファイルに残す。 */
+  private isBlankConstant(c: BookConstant): boolean {
+    return c.untouched === true && this.constantUsers(c.meta.name).length === 0;
+  }
+
+  constantsWithoutBlanks(): BookConstant[] {
+    return this.constants.filter((c) => !this.isBlankConstant(c));
+  }
+
   /** ブックのすべてが空（保存するものがない）。数式に関わる空の列は .frogel に残すので、それがあれば空ではない */
   isBlank(): boolean {
-    if (this.scripts || this.snapshots.length > 0 || this.constants.length > 0 || !this.tables.every((t) => this.isBlankTable(t))) return false;
+    if (this.scripts || this.snapshots.length > 0 || !this.tables.every((t) => this.isBlankTable(t)) || this.constants.some((c) => !this.isBlankConstant(c))) return false;
     const kept = this.formulaColumns();
     return !this.tables.some((t) => t.columns.some((c) => kept.has(c)));
   }
@@ -1809,10 +1818,11 @@ export class Workbook {
     let id = `k${this.nextConstantId++}`;
     while (this.constants.some((c) => c.meta.id === id)) id = `k${this.nextConstantId++}`;
     const constant = makeConstant(id, defaultConstantName(n), "number");
+    constant.untouched = true;
     const add = () => this.constants.push(constant);
     const remove = () => (this.constants = this.constants.filter((c) => c !== constant));
     add();
-    this.commit({ label: msg.history.addConstant, undo: remove, redo: add });
+    this.commit({ label: msg.history.addConstant, undo: remove, redo: add, neutral: this.isBlankConstant(constant) });
     return id;
   }
 
@@ -1822,7 +1832,7 @@ export class Workbook {
    */
   updateConstant(id: string, changes: ConstantChanges): void {
     const constant = this.constant(id);
-    const before = { meta: constant.meta, data: constant.data, memo: constant.memo };
+    const before = { meta: constant.meta, data: constant.data, memo: constant.memo, untouched: !!constant.untouched };
     const meta: ColumnMeta = { ...before.meta, format: { ...before.meta.format } };
     if (changes.name !== undefined) {
       const name = changes.name.trim();
@@ -1864,6 +1874,8 @@ export class Workbook {
         data.set(0, parsed.value);
       }
     }
+    if (before.untouched && meta.name === before.meta.name && !typeChanged && data.isNull(0)
+      && meta.format.currency === before.meta.format.currency && !meta.format.percent && !memo) return;
     // 名前を変えたら、使っている数式の中の名前も書き換える（すべてのテーブル）
     const rewritten: { column: TableColumn; before: ColumnMeta; after: ColumnMeta }[] = [];
     if (meta.name !== before.meta.name) {
@@ -1873,11 +1885,12 @@ export class Workbook {
         if (next !== column.meta) rewritten.push({ column, before: column.meta, after: next });
       }
     }
-    const after = { meta, data, memo };
+    const after = { meta, data, memo, untouched: false };
     const apply = (state: typeof before, forward: boolean) => {
       constant.meta = state.meta;
       constant.data = state.data;
       constant.memo = state.memo;
+      constant.untouched = state.untouched;
       for (const r of rewritten) r.column.meta = forward ? r.after : r.before;
     };
     apply(after, true);
@@ -1914,7 +1927,7 @@ export class Workbook {
     const remove = () => (this.constants = this.constants.filter((c) => c !== constant));
     const add = () => this.constants.splice(index, 0, constant);
     remove();
-    this.commit({ label: msg.history.deleteConstant, undo: add, redo: remove });
+    this.commit({ label: msg.history.deleteConstant, undo: add, redo: remove, neutral: constant.untouched === true });
   }
 
   /** 型がまだ決まっていない列か（作ったときの「自動」のままで、値がない） */

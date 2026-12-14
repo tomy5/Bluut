@@ -30,7 +30,7 @@ test("見出しを押すと列の設定が開き、列名を変えられる", as
 
   await name.fill("拠点");
   await name.press("Enter");
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("title", /列の設定の変更/);
+  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /列の設定の変更/);
   // 「×」はなくした。右パネルのボタンで閉じる（ディスカッション #109）
   await page.getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(panel).toBeHidden();
@@ -69,7 +69,7 @@ test("列の見出しをダブルクリックすると、その場で列名を�
   await page.keyboard.press("Enter");
   await expect(input).toBeHidden();
   await expect(panelName).toHaveValue("拠点");
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("title", /列の設定の変更/);
+  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /列の設定の変更/);
 
   // Esc でやめると、名前は変わらない
   await page.mouse.dblclick(headerAt(1).x, headerAt(1).y);
@@ -328,11 +328,11 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
   await clickCell(page, 0, 1, W);
   const button = await ribbonButton(page, "列を固定");
   await expect(button).toHaveAttribute("aria-pressed", "false");
-  await expect(button).toHaveAttribute("title", tip);
+  await expect(button).toHaveAttribute("aria-description", tip);
   await button.click();
   await expect(notice).toHaveText("左から2列を固定しました");
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(button).toHaveAttribute("title", tip);
+  await expect(button).toHaveAttribute("aria-description", tip);
   await clickCell(page, 0, 0, W);
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await button.click();

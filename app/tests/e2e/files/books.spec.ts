@@ -199,7 +199,7 @@ test("保存していない変更があるとき、ファイルを開く前と�
 test("まっさらなブック（起動したままで、何も変えていない）では「新規」を使えず、理由を出す。変えたり、ファイルを開いたりすると使える", async ({ page }) => {
   const button = await ribbonButton(page, "新規");
   await expect(button).toBeDisabled();
-  await expect(button).toHaveAttribute("title", /まだ何も変えていない新しいブックです/);
+  await expect(button).toHaveAttribute("aria-description", /まだ何も変えていない新しいブックです/);
   // ショートカットでも開かない
   let opened = false;
   page.context().on("page", () => (opened = true));

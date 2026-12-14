@@ -38,5 +38,5 @@ test("ホームタブの「桁区切り」で、選んだ数値の列の区切�
 
   await clickCell(page, 0, 2, W);
   await expect(button).toBeDisabled();
-  await expect(button).toHaveAttribute("title", /数値の列で切り替えられます/);
+  await expect(button).toHaveAttribute("aria-description", /数値の列で切り替えられます/);
 });

@@ -32,7 +32,7 @@
 | `npm run samples` | サンプルのブック（`../site/samples/frogel/`・`../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |
-| `npm run icons` | アイコンの PNG を `public/icon.svg`・`public/file-icon.svg` から作る |
+| `npm run icons` | アプリとファイルの PNG を `public/icon.svg`・`public/file-icon.svg` から作り、紹介ページと文書の SVG も更新する |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
 | `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/frogel.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.frogel>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.frogel>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.frogel>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Frogel：マクロをデバッグ」で F5）。Node 25 以上が要る |

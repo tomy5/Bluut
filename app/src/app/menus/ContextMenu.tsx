@@ -3,7 +3,7 @@ import { ShowReason } from "../components/ActionButton";
 
 export type MenuItem =
   /**
-   * checked を渡すと、選んでいるものに印が付く（3つから1つを選ぶメニューなど）。title はマウスを乗せたときに出す説明。
+   * checked を渡すと、選んでいるものに印が付く（3つから1つを選ぶメニューなど）。title は読み上げ用の説明。
    * reason は選べない理由（あれば、選ぶと操作の代わりに理由を出す）。
    * detail は名前の右に並べる値（集計の一覧で、選んだら出る値など。表の値と同じ等幅の文字）
    */
@@ -103,7 +103,8 @@ export function ContextMenu({ x, y, label, items, onClose }: Props) {
             aria-checked={item.checked}
             className={`menu-item${item.danger ? " danger" : ""}`}
             aria-disabled={item.reason ? true : undefined}
-            title={[item.reason ?? item.title, item.shortcut].filter(Boolean).join("\n") || undefined}
+            title={item.shortcut}
+            aria-description={item.reason ?? item.title}
             onClick={() => {
               onClose();
               if (item.reason) showReason(item.label, item.reason);

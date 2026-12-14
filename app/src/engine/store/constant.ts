@@ -5,7 +5,13 @@ import type { ConstantType } from "../../shared/protocol";
 import { DEFAULT_FORMAT, type ColumnFormat, type ColumnMeta } from "../../shared/schema";
 import { createColumn, type Column } from "./column";
 
-export type BookConstant = { meta: ColumnMeta; data: Column; memo: string };
+export type BookConstant = {
+  meta: ColumnMeta;
+  data: Column;
+  memo: string;
+  /** 追加直後で未編集。ファイルや他のブックから取り込んだ定数は、値が空でも保持する。 */
+  untouched?: boolean;
+};
 
 /** 定数のメモの長さの上限 */
 export const MAX_CONSTANT_MEMO = 1000;

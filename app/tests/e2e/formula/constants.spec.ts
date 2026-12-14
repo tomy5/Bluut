@@ -1,3 +1,5 @@
+import { writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { makeConstant } from "../../../src/engine/store/constant";
 import { expect, test, type Page } from "../fixtures";
 import { cellText, csv, importCsv, newBookTab, openApp, openSaved, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { grid, panel, formulaInput } from "./helpers";
@@ -28,15 +30,44 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
+test("定数の型は列と同じ順でテキストから始まり、初期選択は数値", async ({ page }) => {
+  await page.getByRole("button", { name: "新しい定数" }).click();
+  const panel = constantPanel(page);
+  await expect(panel.getByRole("radio").locator("span")).toHaveText(["テキスト", "数値", "通貨", "日付", "日時", "時刻", "真偽値"]);
+  await expect(panel.getByRole("radio", { checked: true })).toHaveAccessibleName("数値");
+});
+
+test("真偽値の定数は未設定と FALSE を区別し、選択後に空に戻せる", async ({ page }) => {
+  await page.getByRole("button", { name: "新しい定数" }).click();
+  const panel = constantPanel(page);
+  await panel.getByRole("radio", { name: "真偽値" }).click();
+  const value = panel.getByRole("combobox", { name: "値", exact: true });
+  const item = page.locator(".constant-item");
+  await expect(value).toHaveValue("");
+  await expect(value.getByRole("option")).toHaveText(["—", "TRUE", "FALSE"]);
+  for (const choice of ["FALSE", "TRUE", ""]) {
+    await value.selectOption({ value: choice });
+    await expect(item).toHaveText("定数1" + choice);
+    await expect(value).toHaveValue(choice);
+  }
+});
+
 test("値が空の定数は名前だけを表示し、0 は表示する", async ({ page }) => {
   await page.getByRole("button", { name: "新しい定数" }).click();
+  const status = page.getByTestId("save-status");
   const item = page.locator(".constant-item");
   await expect(item).toHaveText("定数1");
+  await expect(status).toHaveAttribute("data-status", "saved");
+  await expect(constantPanel(page)).not.toContainText("{定数1}");
   await expect(item).toHaveAttribute("title", "定数1\n数式では {定数1} と書きます");
   const value = field(page, "value");
+  await expect(field(page, "percent")).toHaveAccessibleName("パーセント表記");
+  await expect(value).not.toHaveAttribute("placeholder");
+  await expect(constantPanel(page).getByLabel("メモ")).toHaveCount(0);
   await value.fill("0");
   await value.press("Enter");
   await expect(item.locator(".constant-value")).toHaveText("0");
+  await expect(status).toHaveAttribute("data-status", "unsaved");
   await value.fill("");
   await value.press("Enter");
   await expect(item).toHaveText("定数1");
@@ -120,13 +151,26 @@ test("同じ名前の定数は作れず、型に合わない値は理由を出�
 
 test("定数はブックといっしょに保存され、開き直すと戻る", async ({ page }) => {
   await addConstant(page, "税率", "0.1");
-  await field(page, "memo").fill("2026年の消費税");
-  await field(page, "memo").blur();
   const saved = await saveBook(page);
   const tab = await newBookTab(page);
   await expect(tab.locator(".constant-item")).toHaveCount(0);
   await openSaved(tab, saved);
   await tab.locator(".constant-item", { hasText: "税率" }).click();
   await expect(tab.getByTestId("constant-panel").locator("[data-field=value]")).toHaveValue("0.1");
-  await expect(tab.getByTestId("constant-panel").locator("[data-field=memo]")).toHaveValue("2026年の消費税");
+  await expect(tab.getByTestId("constant-panel").locator("textarea")).toHaveCount(0);
+});
+
+test("既存の定数のメモは値を変更して保存し直しても一覧の説明に残る", async ({ page }) => {
+  const constant = makeConstant("k1", "税率", "number", undefined, "2026年の消費税");
+  const file = await writeFrogel({ tables: [], constants: [constant] });
+  await openSaved(page, { name: "税率.frogel", mimeType: "application/zip", buffer: Buffer.from(await file.arrayBuffer()) });
+  await page.locator(".constant-item").click();
+  await expect(field(page, "memo")).toHaveCount(0);
+  await field(page, "value").fill("0.1");
+  await field(page, "value").press("Enter");
+  await expect(page.locator(".constant-value")).toHaveText("0.1");
+  const saved = await saveBook(page);
+  const tab = await newBookTab(page);
+  await openSaved(tab, saved);
+  await expect(tab.locator(".constant-item")).toHaveAttribute("title", /2026年の消費税/);
 });

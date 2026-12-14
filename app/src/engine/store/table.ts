@@ -120,6 +120,8 @@ export class Table {
       columns: this.columns.map((c) => c.meta),
       undecided: this.columns.filter((c) => c.meta.autoType && this.isEmpty(c.data)).map((c) => c.meta.id),
       dataRows,
+      // 表示中の行だけで判断できないときに限り、絞り込み前の列を調べる。
+      hasValues: dataRows > 0 || (filter !== undefined && this.columns.some((c) => !this.isEmpty(c.data))),
       dataColumns: this.dataColumns(),
       ...(this.sorted() && { sorted: this.sorted()! }),
       ...(filter && { filter }),

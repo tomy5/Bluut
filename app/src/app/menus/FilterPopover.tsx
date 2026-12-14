@@ -14,7 +14,7 @@ import type { ColumnMeta } from "../../shared/schema";
 import type { FilterCondition, FilterValuesResult } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
 import { SortAscendingIcon, SortDescendingIcon } from "../components/icons";
-import { formatShortcut, matchesShortcut, SHORTCUTS, withShortcut } from "../commands/shortcuts";
+import { formatShortcut, matchesShortcut, SHORTCUTS } from "../commands/shortcuts";
 
 const sortOptions = [
   { command: "sortAscending", direction: "asc", Icon: SortAscendingIcon },
@@ -243,7 +243,8 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
             key={command}
             className="menu-item"
             disabled={applying || sortBlocked !== null}
-            title={sortBlocked ?? withShortcut(msg.commands[command], command)}
+            title={formatShortcut(SHORTCUTS[command])}
+            aria-description={sortBlocked ?? undefined}
             onClick={() => onSort(direction)}
           >
             <Icon size={18} />

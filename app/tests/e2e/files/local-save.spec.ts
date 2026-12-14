@@ -57,6 +57,7 @@ test.beforeEach(async ({ page }) => {
 test("新しいブックは、初めの保存で保存先を選び、次からはそのファイルに上書きする。ダウンロードは出ない", async ({ page }) => {
   await page.getByRole("tab", { name: "ファイル" }).click();
   await expect(page.getByRole("banner").getByRole("button", { name: "ダウンロード" })).toHaveCount(0);
+  await expect(await ribbonButton(page, "名前を付けて保存")).toHaveAttribute("title", /^(⇧⌘S|Ctrl\+Shift\+S)$/);
   await expect(page.getByTestId("save-target")).toHaveCount(0);
 
   await typeFirstCell(page, "1200");
@@ -366,7 +367,7 @@ test("インストールしたアプリで .frogel をダブルクリックし�
   expect(manifest.file_handlers.map((h) => Object.values(h.accept).flat())).toEqual([[".frogel"], [".csv", ".tsv", ".xlsx", ".xlsm", ".xls"]]);
   // CSV・Excel にはアイコンを付けない（Frogel を既定のアプリにしても、Excel のファイルのアイコンを変えない）
   expect(manifest.file_handlers[1]!.icons).toBeUndefined();
-  // ファイルのアイコン（紙の形にカエル。アプリのアイコンとは別）
+  // ファイルのアイコン（書類の形に紫雲。アプリのアイコンとは別）
   const icons = manifest.file_handlers[0]!.icons!;
   expect(icons.map((i) => i.sizes)).toEqual(["256x256", "512x512"]);
   for (const icon of icons) expect((await request.get(`/${icon.src}`)).ok()).toBe(true);

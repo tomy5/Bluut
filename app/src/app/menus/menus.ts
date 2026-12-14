@@ -55,11 +55,11 @@ export function gridMenu(
       { kind: "separator" },
     ];
     const rowItems: MenuItem[] = [
-      { kind: "item", label: msg.app.insertRowAbove, onSelect: () => void insertRows(true) },
+      { kind: "item", label: msg.app.insertRowAbove, shortcut: formatShortcut(SHORTCUTS.addRowsAbove), onSelect: () => void insertRows(true) },
       { kind: "item", label: msg.app.insertRowBelow, shortcut: formatShortcut(SHORTCUTS.addRows), onSelect: () => void insertRows(false) },
     ];
     const columnItems: MenuItem[] = [
-      { kind: "item", label: msg.app.insertColumnLeft, onSelect: () => void insertColumns(true) },
+      { kind: "item", label: msg.app.insertColumnLeft, shortcut: formatShortcut(SHORTCUTS.addColumnsLeft), onSelect: () => void insertColumns(true) },
       { kind: "item", label: msg.app.insertColumnRight, shortcut: formatShortcut(SHORTCUTS.addColumns), onSelect: () => void insertColumns(false) },
     ];
     const WHY = msg.commands.reasons;
@@ -96,10 +96,11 @@ export function gridMenu(
           {
             kind: "item",
             label: activeTable?.columns[activeCol]?.hideRepeats ? msg.commands.showRepeats : msg.commands.hideRepeats,
+            shortcut: formatShortcut(SHORTCUTS.hideRepeats),
             reason: onEmptyColumn ? WHY.hideRepeatsSelect : null,
             onSelect: () => void toggleHideRepeats(),
           },
-          { kind: "item", label: msg.commands.fitColumns, reason: selectedCols === 0 ? WHY.fitSelect : null, onSelect: fitting.fitSelectedColumns },
+          { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: selectedCols === 0 ? WHY.fitSelect : null, onSelect: fitting.fitSelectedColumns },
           { kind: "item", label: msg.commands.columnSettings, shortcut: formatShortcut(SHORTCUTS.columnSettings), reason: selectedCols === 0 ? WHY.settingsSelect : null, onSelect: () => setPanelOpen(true) },
           decodeItem,
           { kind: "separator" },

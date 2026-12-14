@@ -11,16 +11,88 @@ test.beforeEach(async ({ page }) => {
 
 const rowsOf = (page: import("@playwright/test").Page) => page.getByTestId("table-size");
 
-test("ボタンにマウスを当てると、名前で分かるボタンはショートカットキーだけ、分からないことがあるボタンは説明も出る", async ({ page }) => {
+test("全タブのボタンにマウスを当てると、使えない場合もショートカットキーだけが出る", async ({ page }) => {
   const isMac = await page.evaluate(() => /Mac/.test(navigator.platform));
-  await expect(await ribbonButton(page, "新規")).toHaveAttribute("title", isMac ? "⌥⌘N" : "Ctrl+Alt+N");
-  await expect(await ribbonButton(page, "下に行を追加")).toHaveAttribute("title", isMac ? "⌥⌘G" : "Ctrl+Alt+G");
-  // ショートカットキーのないボタンには何も出さない
-  await expect(await ribbonButton(page, "ショートカットキー")).not.toHaveAttribute("title");
-  // 名前から分からないこと（保存のしかた）は説明する
-  await expect(await ribbonButton(page, "保存")).toHaveAttribute("title", isMac ? "Frogel 形式のファイルをダウンロード\n⌘S" : "Frogel 形式のファイルをダウンロード\nCtrl+S");
-  // 使えないときも理由と一緒にキーを出す
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("title", isMac ? "元に戻す操作はありません\n⌘Z" : "元に戻す操作はありません\nCtrl+Z");
+  const mod = isMac ? "⌘" : "Ctrl+";
+  const shift = isMac ? "⇧⌘" : "Ctrl+Shift+";
+  const alt = isMac ? "⌥⌘" : "Ctrl+Alt+";
+  const both = isMac ? "⇧⌥⌘" : "Ctrl+Alt+Shift+";
+  const tabs = {
+    ファイル: {
+      新規: alt + "N", 開く: mod + "O", 保存: mod + "S",
+      履歴に残す: both + "1", 履歴: both + "2", 履歴なしで保存: both + "3",
+      ダウンロード: alt + "S / " + shift + "S",
+    },
+    ホーム: {
+      元に戻す: mod + "Z", やり直す: isMac ? "⇧⌘Z" : "Ctrl+Y",
+      貼り付け: mod + "V", 切り取り: mod + "X", コピー: mod + "C",
+      並べ替え: both + "S", 絞り込み: shift + "L", 検索: mod + "F",
+    },
+    操作: {
+      上に行を追加: both + "A", 下に行を追加: alt + "G", 行を削除: both + "G",
+      重複を削除: both + "U", 健康診断: both + "H",
+      左に列を追加: both + "L", 右に列を追加: alt + "R", 列を削除: both + "R",
+      列の設定: alt + "E", 自作関数: both + "F", マクロ: both + "M",
+    },
+    表示: {
+      桁区切り: alt + "5", パーセント: alt + "6", 幅を合わせる: alt + "7", 列を固定: alt + "8",
+      グループ化: alt + "9", すべての列をグループ化: alt + "0", 行の縞: alt + "3", 列の縞: alt + "4",
+      行と列を入れ替え: both + "X", 左パネル: alt + "1", 全文: alt + "P",
+      拡大: mod + "+", 縮小: mod + "-", "100%": mod + "0",
+    },
+    ヘルプ: {
+      "Frogel について": both + "4", 数式の書き方: both + "5", ショートカットキー: both + "6",
+      操作を探す: mod + "K", GitHub: both + "7", 不具合を報告: both + "8", バージョン: both + "9",
+    },
+  };
+  const menu = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
+  for (const [tab, shortcuts] of Object.entries(tabs)) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await expect(menu.getByRole("button")).toHaveCount(Object.keys(shortcuts).length);
+    for (const [name, key] of Object.entries(shortcuts)) {
+      const button = menu.getByRole("button", { name, exact: true });
+      await button.hover();
+      await expect(button, name).toHaveAttribute("title", key);
+    }
+  }
+  await expect(await ribbonButton(page, "保存")).toHaveAttribute("aria-description", "Frogel 形式のファイルをダウンロード");
+  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
+});
+
+test("左パネルの追加ボタンにキーだけが出て、定数のキーで設定画面が開く", async ({ page }) => {
+  const isMac = await page.evaluate(() => /Mac/.test(navigator.platform));
+  const key = isMac ? "⇧⌥⌘K" : "Ctrl+Alt+Shift+K";
+  await expect(page.getByRole("button", { name: "新しいテーブル" })).toHaveAttribute("title", isMac ? "⌥⌘T" : "Ctrl+Alt+T");
+  const add = page.getByRole("button", { name: "新しい定数" });
+  await add.hover();
+  await expect(add).toHaveAttribute("title", key);
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyK");
+  await expect(page.locator(".constant-item")).toHaveCount(1);
+  const name = page.getByTestId("constant-panel").locator("[data-field=name]");
+  await expect(name).toHaveValue("定数1");
+  await expect(name).toBeFocused();
+  await (await ribbonButton(page, "ショートカットキー")).click();
+  await expect(page.getByRole("dialog", { name: "ショートカットキー" }).getByRole("row", { name: /新しい定数/ })).toContainText(key);
+});
+
+test("操作タブのキーで行と列を追加できる", async ({ page }) => {
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyA");
+  await expect(rowsOf(page)).toHaveText("6行 × 4列");
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyL");
+  await expect(rowsOf(page)).toHaveText("6行 × 5列");
+});
+
+for (const [key, name] of [["U", "重複を削除"], ["H", "健康診断"], ["F", "自作関数"]] as const) {
+  test(`操作タブのキーで「${name}」を開く`, async ({ page }) => {
+    await page.keyboard.press(`ControlOrMeta+Alt+Shift+Key${key}`);
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+  });
+}
+
+test("操作タブのキーでマクロの編集画面を開く", async ({ page }) => {
+  const popup = page.waitForEvent("popup");
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyM");
+  await expect((await popup).getByRole("dialog", { name: "マクロ" })).toBeVisible();
 });
 
 test("左右のパネルを個別に開閉でき、ボタンの説明とヘルプに同じキーが出る", async ({ page }) => {

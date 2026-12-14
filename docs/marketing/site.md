@@ -20,8 +20,8 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 「ヘルプ」の「Frogel について」と README からリンクする。日本語版を基準に、[紹介ページの方針](../../.claude/CLAUDE.md#紹介ページ)に沿って英語版も更新する。
 
-- 見た目は、日本語版と英語版で共通の site/about/site.css。色はアイコンに合わせて、墨・紫 #763491・白
-- アイコンは app/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。変えたら写し直す
+- 見た目は、日本語版と英語版で共通の site/about/site.css。ページの基本色は墨・紫 #763491・白
+- アイコンは app/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
 
 ### 公開の場所
 

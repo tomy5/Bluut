@@ -991,7 +991,7 @@ input:focus-visible {
   font-size: 12px;
 }
 
-/* ---- 右パネル（ディスカッション 109）。上のタブで列の設定・全文・定数を切り替え、矢印で畳む。幅はタブで共通 ---- */
+/* ---- 右パネル（ディスカッション 109）。列の設定・全文のタブと定数の設定で幅を共有する ---- */
 
 .right-panel {
   position: relative;
@@ -1009,6 +1009,15 @@ input:focus-visible {
   gap: 4px;
   padding: 6px 8px 0 8px;
   border-bottom: 1px solid var(--border-soft);
+}
+
+.constant-panel-heading {
+  flex: 1;
+  margin: 0;
+  padding: 4px 0 7px;
+  font-size: inherit;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .right-panel-tabs {
@@ -1171,6 +1180,54 @@ body.resizing-panel {
   gap: 8px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--hover);
+}
+
+.panel-section.grouping-row {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grouping-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.grouping-switch span {
+  display: flex;
+  width: 34px;
+  padding: 3px;
+  border-radius: 12px;
+  background: currentColor;
+}
+
+.grouping-switch span::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.grouping-switch[aria-checked="true"] {
+  color: var(--accent);
+}
+
+.grouping-switch[aria-checked="true"] span {
+  justify-content: flex-end;
+}
+
+.grouping-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .panel-section h3 {
@@ -1684,11 +1741,6 @@ body.resizing-panel {
 .constant-users {
   margin: 0;
   padding-left: 18px;
-}
-
-.constant-panel textarea {
-  resize: vertical;
-  font: inherit;
 }
 
 /* 左の一覧で名前を変える入力欄（.table-item と同じ大きさ） */

@@ -97,11 +97,11 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   await expect(page.getByTestId("cell-editor")).toHaveValue("");
   expect(await cellText(page, 0, 2)).toBe("500");
 
-  // 値や並びを変えるボタンは使えない（理由はマウスを当てると出る）
+  // 値や並びを変えるボタンは使えない（理由は読み上げ用の説明に残す）
   for (const name of ["貼り付け", "切り取り", "列の設定", "桁区切り"]) {
     const b = await ribbonButton(page, name);
     await expect(b).toBeDisabled();
-    await expect(b).toHaveAttribute("title", new RegExp(`^${MESSAGE}`));
+    await expect(b).toHaveAttribute("aria-description", new RegExp(`^${MESSAGE}`));
   }
   // コピーは使える
   await expect(await ribbonButton(page, "コピー")).toBeEnabled();

@@ -27,8 +27,9 @@ test("列を選んで右クリックで戻す。記号と空白は残し、読�
   // 選んだ範囲の中で右クリックすると、選択はそのまま
   await page.mouse.click(canvas.x + box.x + box.width / 2, canvas.y + box.y + box.height / 2, { button: "right" });
   const item = page.getByRole("menu", { name: "セルのメニュー" }).getByRole("menuitem", { name: "デコード" });
-  // マウスを乗せると、どういう処理かが出る
-  await expect(item).toHaveAttribute("title", "URL の %E6%9D%B1 のような部分を、読める日本語に戻します");
+  // キーのない操作にはツールチップを出さず、読み上げ用の説明を残す
+  await expect(item).not.toHaveAttribute("title");
+  await expect(item).toHaveAttribute("aria-description", "URL の %E6%9D%B1 のような部分を、読める日本語に戻します");
   await item.click();
 
   await expect.poll(() => urls(page)).toEqual([
@@ -49,7 +50,8 @@ test("「操作を探す」からも戻せる。戻すものがなければそ�
   const palette = page.getByRole("dialog", { name: "操作を探す" });
   await page.keyboard.type("デコード");
   await expect(palette.getByRole("option", { selected: true })).toContainText("デコード");
-  await expect(palette.getByRole("option", { selected: true })).toHaveAttribute("title", "URL の %E6%9D%B1 のような部分を、読める日本語に戻します");
+  await expect(palette.getByRole("option", { selected: true })).not.toHaveAttribute("title");
+  await expect(palette.getByRole("option", { selected: true })).toHaveAttribute("aria-description", "URL の %E6%9D%B1 のような部分を、読める日本語に戻します");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 1)).toBe("https://ja.wikipedia.org/wiki/東");
 

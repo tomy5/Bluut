@@ -361,7 +361,7 @@ export function createEngine(options: EngineOptions = {}) {
   async function addSnapshot(memo: string, appVersion: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
       wb.checkSnapshotMemo(memo);
-      const book = await packBook({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constants }, wb.blobs, onProgress);
+      const book = await packBook({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks() }, wb.blobs, onProgress);
       wb.addSnapshot(memo, book, appVersion);
       return { ok: true, workbook: wb.info() };
     } catch (e) {
@@ -385,8 +385,11 @@ export function createEngine(options: EngineOptions = {}) {
   /** 今の状態だけを、履歴を含まない .frogel にする。過去の時点にしかない値は入らない（辞書も、使っている値だけを書く） */
   async function copyWithoutHistory(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
-      if (wb.isBlank() || (!wb.scripts && wb.tablesWithoutBlanks(true).length === 0 && wb.constants.length === 0)) return { ok: false, message: nothingToSave() };
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constants }, { onProgress });
+      if (wb.isBlank()) return { ok: false, message: nothingToSave() };
+      const tables = wb.tablesWithoutBlanks(true);
+      const constants = wb.constantsWithoutBlanks();
+      if (!wb.scripts && tables.length === 0 && constants.length === 0) return { ok: false, message: nothingToSave() };
+      const file = await writeFrogel({ tables, scripts: wb.scripts, constants }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -399,7 +402,7 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress });
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -436,7 +439,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
         return { ok: true, file, fileName, revision: at, renamed };
       }
-      return { ok: true, file: await writeFrogel({ tables, scripts: wb.scripts, constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
+      return { ok: true, file: await writeFrogel({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };

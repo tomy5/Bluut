@@ -65,6 +65,16 @@ test("見出しの絞り込みボタンから数値の範囲で絞り込み、�
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 2列");
 });
 
+test("絞り込みで全行が隠れると健康診断は使えないが、テーブル全体の重複は調べられる", async ({ page }) => {
+  await clickCell(page, 0, 1, W);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-min").fill("2000");
+  await page.getByTestId("filter-min").press("Enter");
+  await expect(page.getByTestId("table-size")).toContainText("0 / 5行を表示");
+  await expect(await ribbonButton(page, "健康診断")).toBeDisabled();
+  await expect(await ribbonButton(page, "重複を削除")).toBeEnabled();
+});
+
 test("右クリックの「この値で絞り込む」。直して条件に合わなくなった行は見せたまま数え、「絞り込み直す」で隠す", async ({ page }) => {
   const { x, y } = await cellCenter(page, 0, 0, W);
   await page.mouse.click(x, y, { button: "right" });

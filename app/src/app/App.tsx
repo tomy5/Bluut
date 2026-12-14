@@ -15,7 +15,7 @@ import { readOnlyMessage } from "../shared/readOnly";
 import { MAX_CONSTANTS } from "../shared/schema";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "./preferences/colorScheme";
 import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
-import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth, type RightPanelTab } from "./panels/RightPanel";
+import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
 import { Modal, ConfirmDialog, type ConfirmRequest } from "./components/Modal";
@@ -89,20 +89,20 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(single(0, 0));
   /**
-   * 右パネルで選んでいるタブ（ディスカッション #109）：列の設定か、選んだセルの全文か、定数の設定。
-   * 「列の設定」「全文」はブラウザに覚える。定数のタブは定数を開いているあいだだけ出し、ほかのタブを選ぶと消える
+   * 右パネルの表示：列の設定か、選んだセルの全文か、定数の設定。
+   * 「列の設定」「全文」はブラウザに覚える。定数の設定はタブと分け、戻り先を保持する
    */
-  const [sidePanel, setSidePanelState] = useState<RightPanelTab>(() => loadPanelTab());
-  /** 定数のタブを出す前に選んでいた「列の設定」か「全文」（定数を消したときや、別のブックを開いたときに戻す先） */
+  const [sidePanel, setSidePanelState] = useState<NonNullable<SidePanel>>(() => loadPanelTab());
+  /** 定数を開く前に選んでいた「列の設定」か「全文」（定数を消したときや、別のブックを開いたときに戻す先） */
   const baseTab = useRef<PanelTab>(sidePanel === "text" ? "text" : "column");
-  const setSidePanel = useCallback((tab: RightPanelTab) => {
+  const setSidePanel = useCallback((tab: NonNullable<SidePanel>) => {
     if (tab !== "constant") {
       baseTab.current = tab;
       savePanelTab(tab);
     }
     setSidePanelState(tab);
   }, []);
-  /** 定数のタブを消して、前の「列の設定」か「全文」に戻す */
+  /** 定数の設定を閉じて、前の「列の設定」か「全文」に戻す */
   const leaveConstant = useCallback(() => setSidePanelState((s) => (s === "constant" ? baseTab.current : s)), []);
   /** 定数の設定で開いている定数の id */
   const [constantId, setConstantId] = useState<string | null>(null);
@@ -117,7 +117,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   useEffect(() => savePanelCollapsed(panelCollapsed), [panelCollapsed]);
   /**
    * true：右パネルを「列の設定」のタブで開く。
-   * false：別のブックを開いたときなど。定数のタブを出していれば消して前のタブに戻す。開閉は変えない
+   * false：別のブックを開いたときなど。定数の設定を開いていれば前のタブに戻す。開閉は変えない
    */
   const setPanelOpen = useCallback(
     (open: boolean) => {
@@ -128,7 +128,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     },
     [setSidePanel, leaveConstant],
   );
-  /** 定数の操作から：「constant」なら定数のタブで開き、null なら定数のタブを消す */
+  /** 定数の操作から：「constant」なら定数の設定を開き、null なら元のタブに戻す */
   const openSidePanel = useCallback(
     (v: SidePanel | ((s: SidePanel) => SidePanel)) => {
       const next = typeof v === "function" ? v("constant") : v;
@@ -942,7 +942,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const menuItems = gridMenu(ctx, { sorting, rowColumns, filtering, columnOps, fitting, startColumnRename: (col) => startColumnRename.current(col) });
 
   const openedConstant = sidePanel === "constant" ? workbook.constants.find((c) => c.id === constantId) : undefined;
-  // 元に戻すなどで開いている定数がなくなったら、定数のタブを消して前のタブに戻す
+  // 元に戻すなどで開いている定数がなくなったら、定数の設定を閉じて前のタブに戻す
   useEffect(() => {
     if (sidePanel === "constant" && !openedConstant) leaveConstant();
   }, [sidePanel, openedConstant, leaveConstant]);
@@ -1038,9 +1038,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   /**
    * タブを選ぶ。全文から離れるときは、書きかけを先に確定する（確定できなければ切り替えない）。
-   * 「列の設定」「全文」を選ぶと、定数のタブは消える
+   * 「列の設定」「全文」を選ぶと、定数の設定を閉じる
    */
-  const selectPanelTab = async (tab: RightPanelTab): Promise<boolean> => {
+  const selectPanelTab = async (tab: PanelTab): Promise<boolean> => {
     if (tab !== sidePanel && !(await commitTextPanel())) return false;
     setPanelCollapsed(false);
     setSidePanel(tab);
@@ -1131,6 +1131,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     fitting,
     summaryOps,
     tableListOps,
+    addConstant,
+    constantLimitReason,
     fillDown: (tableId, cells) => fillDown.current(tableId, cells),
     startColumnRename: (col) => startColumnRename.current(col),
     book: { files, workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
@@ -1224,7 +1226,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               !FILE_SAVE && (
                 <DownloadMenu
                   icon={<DownloadIcon size={22} />}
-                  title={`${cmd("download").disabledReason ?? msg.ribbon.downloadNote}\n${formatShortcut(SHORTCUTS.download)} / ${formatShortcut(SHORTCUTS.saveAs)}`}
+                  title={`${formatShortcut(SHORTCUTS.download)} / ${formatShortcut(SHORTCUTS.saveAs)}`}
                   disabledReason={cmd("download").disabledReason ?? null}
                   bookName={book.named ? book.name : null}
                   tableName={activeTable?.name ?? null}
@@ -1274,8 +1276,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           <ConstantList
             constants={workbook.constants}
             openedId={openedConstant?.id ?? null}
-            createReason={loadingReason ?? constantLimitReason}
-            onAdd={() => void addConstant()}
+            createReason={cmd("newConstant").disabledReason ?? null}
+            onAdd={() => void cmd("newConstant").run()}
             onOpen={openConstant}
           />
         </aside>
@@ -1375,9 +1377,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 tabs={[
                   { id: "column", label: msg.columnPanel.title },
                   { id: "text", label: msg.textPanel.panel },
-                  ...(openedConstant ? [{ id: "constant" as const, label: msg.constant.tab }] : []),
                 ]}
                 selected={sidePanel}
+                onBack={leaveConstant}
                 onSelect={(tab) => void selectPanelTab(tab)}
                 onCollapse={() => void togglePanelCollapsed()}
                 width={panelWidth}

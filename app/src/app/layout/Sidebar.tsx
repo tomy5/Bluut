@@ -8,7 +8,7 @@ import type { PickedTables, tableActions } from "../actions/tables";
 import { ActionButton } from "../components/ActionButton";
 import { LockIcon, PlusIcon } from "../components/icons";
 import { TableNameEditor } from "../components/NameEditors";
-import { IS_MAC, iconButtonTip } from "../commands/shortcuts";
+import { IS_MAC, shortcutTip } from "../commands/shortcuts";
 
 /** テーブルの一覧。押して開く・複数選ぶ・ドラッグで並べ替える・名前を変える・コピーと貼り付け・消す */
 export function TableList({
@@ -53,7 +53,8 @@ export function TableList({
           reason={createReason}
           className="btn icon add-table"
           aria-label={msg.commands.newTable}
-          title={iconButtonTip({ name: msg.commands.newTable, reason: createReason, shortcut: "newTable" })}
+          title={shortcutTip("newTable")}
+          aria-description={createReason ?? undefined}
           onClick={() => void createTable()}
         >
           <PlusIcon size={14} />
@@ -202,7 +203,8 @@ export function ConstantList({
           reason={createReason}
           className="btn icon add-constant"
           aria-label={msg.app.newConstant}
-          title={createReason ? iconButtonTip({ name: msg.app.newConstant, reason: createReason }) : msg.app.newConstantTitle}
+          title={shortcutTip("newConstant")}
+          aria-description={createReason ?? msg.app.newConstantTitle}
           onClick={onAdd}
         >
           <PlusIcon size={14} />

@@ -15,7 +15,7 @@ test("空の表（1行1列）が開き、計算エンジンが起動する", asy
   await expect((await ribbonButton(page, "開く"))).toBeEnabled();
 });
 
-test("タブのアイコン（アマガエルの影絵）が読める", async ({ page, request }) => {
+test("タブとホーム画面のアイコンを読み込める", async ({ page, request }) => {
   await page.goto("/");
   const href = await page.locator('link[rel="icon"]').getAttribute("href");
   // 置く場所のパスによらず動くよう、相対パス
