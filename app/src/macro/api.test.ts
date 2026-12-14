@@ -210,6 +210,15 @@ describe("行", () => {
 });
 
 describe("テーブルを足す", () => {
+  it("時刻は表示形式にかかわらずミリ秒まで読み書きできる", () => {
+    const t = book.addTable("予定", [{ name: "開始", type: "time" }]);
+    t.addRows(3);
+    const col = t.column("開始");
+    col.setValues(["00:00", "09:30:15.250", null]);
+    expect(col.values()).toEqual(["00:00", "09:30:15.250", null]);
+    expect(() => col.setValues(["24:00", null, null])).toThrow(MacroError);
+  });
+
   it("列の名前と型を決めた、行のないテーブル", () => {
     const t = book.addTable("集計", [
       { name: "支店", type: "choice", choices: ["東京", "大阪"] },

@@ -4,7 +4,7 @@
 
 ## 日本語を使わない人にも使えるように
 
-画面の言語は操作名やメッセージの表示に使う。言語を切り替えても、同じファイルから得られる値、計算結果、並び順は変わらない。日付と日時の書式は[日付と日時の表示の形](data.md#日付と日時の表示の形)に従う。
+画面の言語は操作名やメッセージの表示に使う。言語を切り替えても、同じファイルから得られる値、計算結果、並び順は変わらない。日付・日時・時刻の書式は[データモデル](data.md#日付日時時刻の表示の形)に従う。
 
 ### 年のない日付
 
@@ -37,14 +37,14 @@
 
 ## 画面の言葉の切り替え
 
-日本語・英語・中国語の簡体字・フランス語の4つ。ハンドブックは日本語だけ。画面の言葉は[ブラウザの設定として保存する](../../app/src/app/preferences/localeChoice.ts)。
+日本語・英語・中国語（簡体字）・フランス語・ドイツ語・イタリア語・韓国語・スペイン語の8言語に対応する。ハンドブックは日本語だけ。画面の言葉は[ブラウザの設定として保存する](../../app/src/app/preferences/localeChoice.ts)。
 
 ### 文言の表
 
-app/src/shared/i18n に置く。ja.ts が元で、en.ts・zh.ts・fr.ts は `satisfies Messages` で同じキーを持つ。
+app/src/shared/i18n に置く。ja.ts が元で、他の言語のファイルは `satisfies Messages` で同じキーを持つ。
 
 - キーの過不足は型チェックで、関数の引数の数は単体テストで検証する
-- 値を差し込む文は、関数にする。語順が言語で違うため。英語・フランス語の単数と複数も、関数の中で分ける
+- 値を差し込む文は、関数にする。語順が言語で違うため。単数と複数で表現が変わる言語では、関数の中で書き分ける
 - `msg.ribbon.tabs.home` のように使う。言語を変えると、msg の中身が入れ替わる
 - 日本語はいつも読み込み、ほかの言語は選んだときだけ import() で読み込む。i18next などのライブラリは使わない
 - 訳は、各言語の Excel の言葉に合わせる。中国語の「开始」、フランス語の「Accueil」など
@@ -58,7 +58,7 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 
 1. URL の ?lang=
 2. localStorage の `frogel.locale` に保存した言語
-3. ブラウザの言語 `navigator.languages`。中国語の繁体字圏でも簡体字を使用する
+3. ブラウザの言語 `navigator.languages` から、優先順に対応する言語を探す。地域を表す部分は除き、例えば `de-AT` はドイツ語、`es-MX` はスペイン語を使う。中国語の繁体字圏でも簡体字を使用する
 4. 一致する言語がない場合は英語
 
 ### 切り替えのメニュー
@@ -70,7 +70,7 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 - ブラウザ標準の select は使わない。選ばずに閉じたことをページが知れず、フォーカスが残って、その後の ↑↓ で言語が変わってしまうため
 - 言語が2つ以上あるときだけ出す
 
-言語の変更は Worker に `{ type: "setLocale", locale }` で伝え、ブラウザに保存する。ブックには入れない。`<html lang>` も ja・en・zh-Hans・fr にする。Canvas の表と入力欄の読み上げの名前は、GridView.applyLabels() で入れ直して描き直す。
+言語の変更は Worker に `{ type: "setLocale", locale }` で伝え、ブラウザに保存する。ブックには入れない。`<html lang>` には選択した言語のコードを設定する。中国語は `zh-Hans` を使う。Canvas の表と入力欄の読み上げの名前は、GridView.applyLabels() で入れ直して描き直す。
 
 ### 変えないもの
 
@@ -93,7 +93,7 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 エラー・知らせ・元に戻す操作の名前は、Worker の中で、今の言語の表から作る。表の節は io・check・formula・formulaCheck・frogel・handler・workbook・history・engineCommon。
 
 - 元に戻す操作の名前は、操作したときの言語で残す
-- 文と文のつなぎも、表に置く。日本語・中国語は「。」、英語・フランス語は「. 」
+- 文と文のつなぎも、表に置く。日本語・中国語は「。」、ほかの言語はピリオドと半角スペースを使う
 
 ### 新しく作るテーブル・列・定数の名前
 
@@ -105,8 +105,12 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 | 英語 | Table1 | Column1 | Constant1 |
 | 中国語 | 表1 | 列1 | 常量1 |
 | フランス語 | Tableau1 | Colonne1 | Constante1 |
+| ドイツ語 | Tabelle1 | Spalte1 | Konstante1 |
+| イタリア語 | Tabella1 | Colonna1 | Costante1 |
+| 韓国語 | 테이블1 | 열1 | 상수1 |
+| スペイン語 | Tabla1 | Columna1 | Constante1 |
 
-- 空のテーブルを判定するときは、英語で作成した Table1 を日本語で保存する場合も含め、4言語の既定名を認識する。全翻訳の読み込みを避けるため、既定名を [defaultNames.ts](../../app/src/shared/i18n/defaultNames.ts) にまとめる
+- 空のテーブルを判定するときは、英語で作成した Table1 を日本語で保存する場合も含め、すべての対応言語の既定名を認識する。全翻訳の読み込みを避けるため、既定名を [defaultNames.ts](../../app/src/shared/i18n/defaultNames.ts) にまとめる
 - 新しい列の幅は、列名と型のアイコン、[絞り込みボタン](screen.md#列名)が収まるように決める。Worker では文字の幅を測れないため、`schema.ts` の `headerFitWidth` が全角 13px・それ以外 8px と見積もる。「列1」は 120px
 
 ### ヘルプの文

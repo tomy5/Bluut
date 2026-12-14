@@ -3,11 +3,17 @@ import { waitForGridDrawn } from "../helpers";
 
 // 画面の言葉の切り替え（src/shared/i18n）。E2E のブラウザの言語は日本語（playwright.config.ts）
 
+const languageNames = ["日本語", "English", "简体中文", "Français", "Deutsch", "Italiano", "한국어", "Español"];
+
 for (const [lang, html, home, left, right, view] of [
   ["ja", "ja", "ホーム", "左パネルを閉じる", "右パネルを閉じる", "表示"],
   ["en", "en", "Home", "Close left panel", "Close right panel", "View"],
   ["zh", "zh-Hans", "开始", "关闭左侧面板", "关闭右侧面板", "视图"],
   ["fr", "fr", "Accueil", "Fermer le panneau gauche", "Fermer le panneau droit", "Affichage"],
+  ["de", "de", "Start", "Linken Bereich schließen", "Rechten Bereich schließen", "Ansicht"],
+  ["it", "it", "Home", "Chiudi pannello sinistro", "Chiudi pannello destro", "Visualizza"],
+  ["ko", "ko", "홈", "왼쪽 패널 닫기", "오른쪽 패널 닫기", "보기"],
+  ["es", "es", "Inicio", "Cerrar panel izquierdo", "Cerrar panel derecho", "Vista"],
 ] as const) {
   test(`${lang} で左右のパネルを閉じる文言が揃い、行と列の縞のキーは言語に依存しない`, async ({ page }) => {
     await page.goto(`/?debug&lang=${lang}`);
@@ -24,12 +30,12 @@ for (const [lang, html, home, left, right, view] of [
   });
 }
 
-test("ブラウザの言語（日本語）で開き、上の帯の右端に4つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
+test("ブラウザの言語（日本語）で開き、上の帯の右端に8つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
   await page.goto("/?debug");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await page.getByTestId("locale-button").click();
-  await expect(page.getByRole("menu", { name: "言語" }).getByRole("menuitemradio")).toHaveText(["日本語", "English", "简体中文", "Français"]);
+  await expect(page.getByRole("menu", { name: "言語" }).getByRole("menuitemradio")).toHaveText(languageNames);
   await expect(page.getByRole("menuitemradio", { name: "日本語" })).toHaveAttribute("aria-checked", "true");
 });
 
@@ -73,6 +79,29 @@ test.describe("ブラウザの言語が英語なら", () => {
   });
 });
 
+test.describe("ブラウザの言語がオーストリアのドイツ語なら", () => {
+  test.use({ locale: "de-AT" });
+  test("ドイツ語で開き、言語を続けて切り替えても既存のテーブル名を保ち、次回は最後に選んだ言語で開く", async ({ page }) => {
+    await page.goto("/?debug");
+    await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    await expect(page.getByRole("tab", { name: "Start", exact: true })).toBeVisible();
+    const sidebar = page.getByRole("complementary").filter({ hasText: "Tabelle1" });
+    await expect(sidebar).toBeVisible();
+    for (const [name, id, view] of [["Italiano", "it", "Visualizza"], ["한국어", "ko", "보기"], ["Español", "es", "Vista"]] as const) {
+      await page.getByTestId("locale-button").click();
+      await page.getByRole("menuitemradio", { name, exact: true }).click();
+      await expect(page.locator("html")).toHaveAttribute("lang", id);
+      await expect(page.getByRole("tab", { name: view, exact: true })).toBeVisible();
+      await expect(sidebar).toBeVisible();
+    }
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("tab", { name: "Inicio", exact: true })).toBeVisible();
+    await expect(page.getByRole("complementary").filter({ hasText: "Tabla1" })).toBeVisible();
+  });
+});
+
 test("?lang=fr で開くとフランス語。上の帯の右端の言語の一覧で日本語に戻すと、覚えて次も日本語で開く", async ({ page }) => {
   await page.goto("/?debug&lang=fr");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
@@ -83,7 +112,7 @@ test("?lang=fr で開くとフランス語。上の帯の右端の言語の一�
   const button = page.getByRole("banner").getByRole("button", { name: "Langue : Français" });
   await expect(button).toBeVisible();
   await button.click();
-  await expect(page.getByRole("menu", { name: "Langue" }).getByRole("menuitemradio")).toHaveText(["日本語", "English", "简体中文", "Français"]);
+  await expect(page.getByRole("menu", { name: "Langue" }).getByRole("menuitemradio")).toHaveText(languageNames);
 
   await page.getByRole("menuitemradio", { name: "日本語" }).click();
   await expect(page.getByRole("tab", { name: "表示" })).toBeVisible();
@@ -131,4 +160,17 @@ test("英語の画面では、ヘルプ（数式の書き方・Frogel につい�
   await page.getByRole("button", { name: "About Frogel" }).click();
   const about = page.getByRole("dialog", { name: "About Frogel" });
   await expect(about.getByRole("link", { name: "introduction page" })).toHaveAttribute("href", /\/about\/en\/$/);
+});
+
+test("高さが限られた画面でも言語一覧の最後までキーボードで移動できる", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 240 });
+  await page.goto("/?debug");
+  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+  await page.getByTestId("locale-button").click();
+  await page.keyboard.press("End");
+  const last = page.getByRole("menuitemradio", { name: "Español" });
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
 });

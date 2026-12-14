@@ -9,7 +9,7 @@ import {
   type CurrencyCode,
 } from "../../shared/schema";
 import { parseNumber } from "../io/parseNumber";
-import { parseBoolean, parseCurrency, parseDate, parseDatetime, type ParseContext } from "./values";
+import { parseBoolean, parseCurrency, parseDate, parseDatetime, parseTime, type ParseContext } from "./values";
 
 /** yearless：年のない日付（12/5）があるため、日付にせずテキストにした列（ファイルを開くとき。知らせに使う） */
 /** assumedCurrency：「¥」（円と人民元）・「$」（米ドルとほかの国のドル）のように通貨が1つに決まらない記号から、円・米ドルとして読んだ列（知らせに使う） */
@@ -48,7 +48,7 @@ export function makeOptions(labels: Iterable<string>): ChoiceOption[] {
 
 /**
  * 値（空欄は含めない）から型を推定する。判定の順：
- * 真偽値 → 数値 → 通貨 → 日付 → 日時 → 選択肢 → テキスト
+ * 真偽値 → 数値 → 通貨 → 日付 → 日時 → 時刻 → 選択肢 → テキスト
  */
 export function inferType(values: readonly string[], ctx: ParseContext): Inferred {
   const result = (type: ColumnType, format: Partial<ColumnFormat> = {}, options: ChoiceOption[] = []): Inferred => ({
@@ -88,6 +88,15 @@ export function inferType(values: readonly string[], ctx: ParseContext): Inferre
   if (values.every((v) => parseDate(v, ctx) !== null)) return result("date");
   // 日付だけの値と時刻付きの値が混ざっていれば日時（日付だけの値は 0:00）
   if (values.every((v) => parseDatetime(v, ctx) !== null)) return result("datetime");
+  let precision: "HH:mm" | "HH:mm:ss" | "HH:mm:ss.SSS" = "HH:mm";
+  const allTimes = values.every((v) => {
+    const ms = parseTime(v);
+    if (ms === null) return false;
+    if (ms % 1000 !== 0) precision = "HH:mm:ss.SSS";
+    else if (ms % 60_000 !== 0 && precision === "HH:mm") precision = "HH:mm:ss";
+    return true;
+  });
+  if (allTimes) return result("time", { timePattern: precision });
   // 年のない日付（12/5）は、ファイルを開くときは読まない：開いた年でデータが変わり、月/日と日/月の読み方も国で違うため。
   // テキストのまま残し、知らせて型の変更（今年として読む）を勧める
   if (ctx.currentYear === null && values.every((v) => parseDatetime(v, ANY_YEAR) !== null)) {

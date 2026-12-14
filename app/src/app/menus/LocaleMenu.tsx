@@ -134,7 +134,7 @@ export function LocaleMenu({
           ref={menu}
           id={menuId}
           className="locale-dropdown"
-          style={position}
+          style={{ ...position, maxHeight: `calc(100dvh - ${position.top + 4}px)` }}
           role="menu"
           aria-label={msg.language.label}
           onKeyDown={onMenuKeyDown}

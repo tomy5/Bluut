@@ -7,7 +7,7 @@ import { msg } from "../shared/i18n";
 import type { Workbook } from "../engine/workbook";
 
 /** マクロの API の番号。API の形を変えたら上げる（どの API に合わせて書いたかを確かめるため） */
-export const MACRO_API_VERSION = 1;
+export const MACRO_API_VERSION = 2;
 
 /** 型定義のファイルの1行目に書く印（API の番号を読み取る） */
 export const API_MARK = "// frogel-macro-api:";
@@ -37,6 +37,8 @@ export function frogelDts(): string {
     `  type DateText = string;\n` +
     doc(d.datetimeText) +
     `  type DatetimeText = string;\n` +
+    doc(d.timeText) +
+    `  type TimeText = string;\n` +
     `  type Value = number | string | boolean | null;\n` +
     doc(d.computed) +
     `  interface Computed<T> {\n    readonly __computed: T;\n  }\n` +
@@ -82,7 +84,7 @@ export function frogelDts(): string {
     doc(d.replaceRows, "    ") +
     `    replaceRows<S>(source: Table<S>, rows: readonly number[], columns: readonly (keyof C & keyof S & string)[]): void;\n` +
     `  }\n\n` +
-    `  type ColumnType = "text" | "number" | "currency" | "date" | "datetime" | "boolean" | "choice";\n\n` +
+    `  type ColumnType = "text" | "number" | "currency" | "date" | "datetime" | "time" | "boolean" | "choice";\n\n` +
     `  interface NewColumn {\n    name: string;\n    type: ColumnType;\n` +
     doc(d.currency, "    ") +
     `    currency?: "JPY" | "USD" | "EUR";\n` +
@@ -119,6 +121,8 @@ function valueType(meta: ColumnMeta): string {
       return "DateText";
     case "datetime":
       return "DatetimeText";
+    case "time":
+      return "TimeText";
     case "choice":
       return meta.options.length === 0 ? "string" : meta.options.map((o) => key(o.label)).join(" | ");
   }

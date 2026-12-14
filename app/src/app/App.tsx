@@ -12,6 +12,7 @@ import { ConstantPanel } from "./panels/ConstantPanel";
 import { ColumnPanel } from "./panels/ColumnPanel";
 import { formulaCellMessage } from "../shared/formula/formulaMessages";
 import { readOnlyMessage } from "../shared/readOnly";
+import { MAX_CONSTANTS } from "../shared/schema";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "./preferences/colorScheme";
 import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
 import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth, type RightPanelTab } from "./panels/RightPanel";
@@ -211,8 +212,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [renamingColumn, setRenamingColumn] = useState<string | null>(null);
   /** 列名の変更を始める（グリッドの操作から呼ぶので、いつも最新の関数を指す） */
   const startColumnRename = useRef<(col: number) => void>(() => {});
-  /** 見出しの並べ替えのボタン（最初は昇順、昇順に並んでいる列でもう一度押すと降順） */
-  const sortClicked = useRef<(col: number) => void>(() => {});
   /** 選んだセルの続きを、最後の行まで入れる（右下のつまみのダブルクリックと ⌘D） */
   const fillDown = useRef<(tableId: string, range: CellRange) => Promise<void>>(async () => {});
   /** 最後の行で Enter を押したとき（App の state を見るので、描くたびに入れ替える） */
@@ -727,6 +726,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       }
       const command = commandsRef.current.find((c) => c.shortcut && !handledElsewhere.has(c.id) && matchesShortcut(e, SHORTCUTS[c.shortcut]));
       if (!command) return;
+      // 絞り込み欄では選択中のセルではなく、欄を開いた列を並べ替える。
+      if ((command.id === "sortAscending" || command.id === "sortDescending") &&
+          e.target instanceof Element && e.target.closest(".filter-popover")) return;
       // ブラウザの同じキーの動き（拡大・縮小など）は止める
       e.preventDefault();
       e.stopPropagation();
@@ -843,7 +845,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!lockRef.current) setPanelOpen(true);
       },
       headerDoubleClicked: (col) => startColumnRename.current(col),
-      sortClicked: (col) => sortClicked.current(col),
       filterClicked: (col) => filterClicked.current(col),
       typeIconClicked: (col) => typeIconClicked.current(col),
       summaryClicked: (col) => summaryClicked.current(col),
@@ -929,7 +930,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const { toggleReadOnly } = tableListOps;
 
   // 表（GridView）からの知らせは gridActions が ref を通して呼ぶ。いつも今の値で作った操作になるよう、描き直すたびに入れ直す
-  sortClicked.current = sorting.clickSort;
   filterClicked.current = filtering.clickFilter;
   typeIconClicked.current = columnOps.clickTypeIcon;
   columnEdgeDoubleClicked.current = (columnIds) => void fitting.fitColumns(columnIds);
@@ -1004,6 +1004,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const progress = busy && busy.total > 0 ? Math.floor((busy.loaded / busy.total) * 100) : null;
 
   const ready = engine !== null && status.kind === "ready";
+  const loadingReason = ready && busy === null ? null : msg.commands.reasons.loading;
+  const constantLimitReason = workbook.constants.length >= MAX_CONSTANTS ? msg.workbook.constantLimit(MAX_CONSTANTS) : null;
 
   // ---- すべての操作（コマンドパレットとショートカットキー） ----
 
@@ -1254,7 +1256,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           <TableList
             tables={tables}
             activeId={activeId}
-            createReason={ready && busy === null ? null : msg.commands.reasons.loading}
+            createReason={loadingReason ?? tableListOps.tableLimitReason}
             renamingId={renamingId}
             pickedTables={pickedTables}
             tableDrop={tableDrop}
@@ -1269,7 +1271,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             setTableMenu={setTableMenu}
             setFocusTableItem={setFocusTableItem}
           />
-          <ConstantList constants={workbook.constants} openedId={openedConstant?.id ?? null} createReason={ready && busy === null ? null : msg.commands.reasons.loading} onAdd={() => void addConstant()} onOpen={openConstant} />
+          <ConstantList
+            constants={workbook.constants}
+            openedId={openedConstant?.id ?? null}
+            createReason={loadingReason ?? constantLimitReason}
+            onAdd={() => void addConstant()}
+            onOpen={openConstant}
+          />
         </aside>
         <main
           className={`main${dragging ? " dragging" : ""}`}
@@ -1336,6 +1344,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     anchor={filterOpen.anchor}
                     loadValues={loadFilterValues(activeTable.id, column.id)}
                     apply={(condition) => setFilter(column.id, condition)}
+                    sortBlocked={lockMessage}
+                    onSort={(direction) => {
+                      closeFilter();
+                      void sortByKeys([{ columnId: column.id, direction }]);
+                    }}
                     onClose={closeFilter}
                   />
                 );

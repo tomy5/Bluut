@@ -181,7 +181,7 @@ export function tableMenuItems(tableId: string, { tables, tableListOps }: { tabl
   const { startTableRename, duplicateTable, toggleReadOnly, moveTable, pickedTableList, deleteTables } = tableListOps;
   return [
     { kind: "item", label: msg.app.rename, onSelect: () => startTableRename(tableId) },
-    { kind: "item", label: msg.commands.duplicateTable, onSelect: () => void duplicateTable(tableId) },
+    { kind: "item", label: msg.commands.duplicateTable, reason: tableListOps.tableLimitReason, onSelect: () => void duplicateTable(tableId) },
     {
       kind: "item",
       label: tables.find((t) => t.id === tableId)?.readOnly ? msg.commands.readOnlyOff : msg.commands.readOnlyOn,

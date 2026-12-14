@@ -13,7 +13,7 @@ import {
 } from "../../shared/schema";
 import { createColumn, type Column } from "../store/column";
 import type { Table } from "../store/table";
-import { MS_PER_DAY, formatValue, parseCurrency, parseInput, parseNumberInput, type CellRaw, type ParseContext } from "./values";
+import { MS_PER_DAY, isoTime, formatValue, parseCurrency, parseInput, parseNumberInput, type CellRaw, type ParseContext } from "./values";
 import { msg } from "../../shared/i18n";
 
 const MAX_EXAMPLES = 5;
@@ -25,6 +25,7 @@ export type Conversion = {
   examples: { row: number; value: string }[];
   /** 日時を日付にしたとき、時刻が 0:00 でなかった（時刻が消えた）行の数 */
   timesDropped: number;
+  datesDropped: number;
   /** テキストを数値・通貨にしたとき、桁が多いため丸めた行の数 */
   rounded: number;
 };
@@ -56,7 +57,7 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
     for (let r = 0; r < table.rowCount && labels.size <= MAX_CHOICES; r++) {
       const slot = table.slot(r);
       if (old.isNull(slot)) continue;
-      const label = formatValue(from, old.get(slot)).trim();
+      const label = from.type === "time" ? isoTime(old.get(slot) as number) : formatValue(from, old.get(slot)).trim();
       if (label !== "" && !labels.has(label)) labels.set(label, labels.size + 1);
     }
     if (labels.size > MAX_CHOICES) {
@@ -79,6 +80,7 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
   const dateToDatetime = from.type === "date" && type === "datetime";
   const datetimeToDate = from.type === "datetime" && type === "date";
   let timesDropped = 0;
+  let datesDropped = 0;
   let rounded = 0;
   for (let r = 0; r < table.rowCount; r++) {
     const slot = table.slot(r);
@@ -87,12 +89,16 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
     let value: CellRaw | null;
     if (direct) value = raw;
     else if (dateToDatetime) value = (raw as number) * MS_PER_DAY;
-    else if (datetimeToDate) {
+    else if (from.type === "datetime" && type === "time") {
+      const ms = raw as number;
+      value = ms - Math.floor(ms / MS_PER_DAY) * MS_PER_DAY;
+      datesDropped++;
+    } else if (datetimeToDate) {
       const days = Math.floor((raw as number) / MS_PER_DAY);
       if ((raw as number) !== days * MS_PER_DAY) timesDropped++;
       value = days;
     } else {
-      const text = formatValue(from, raw);
+      const text = from.type === "time" ? isoTime(raw as number) : formatValue(from, raw);
       const parsed = parseInput(meta, text, ctx);
       // 小数の桁が多い数は、空にせず丸める（ファイルを開くときと同じ）。丸める数は先に見せて確かめる
       const roundedValue = parsed.ok || !isNumeric(type) ? null : type === "number" ? parseNumberInput(text, { round: true, exponent: true }) : (parseCurrency(text, true)?.value ?? null);
@@ -108,7 +114,7 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
     }
     if (value !== null) data.set(slot, value);
   }
-  return { meta, data, failures, examples, timesDropped, rounded };
+  return { meta, data, failures, examples, timesDropped, datesDropped, rounded };
 }
 
 function tooManyChoices(from: ColumnMeta, type: ColumnType, table: Table): Conversion {
@@ -120,6 +126,7 @@ function tooManyChoices(from: ColumnMeta, type: ColumnType, table: Table): Conve
     failures: table.rowCount,
     examples: [{ row: 1, value: msg.check.tooManyChoices(MAX_CHOICES.toLocaleString("ja-JP")) }],
     timesDropped: 0,
+    datesDropped: 0,
     rounded: 0,
   };
 }

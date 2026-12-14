@@ -18,10 +18,9 @@ declare global {
         cellShownText(row: number, col: number): string | undefined;
         isRowLineMerged(row: number, col: number): boolean;
         stickyRepeat(col: number): { row: number; y: number } | null;
-        sortButtonBox(col: number): { x: number; y: number; width: number; height: number } | null;
-        sortButtonState(col: number): "hidden" | "idle" | "asc" | "desc";
-        sortButtonPosition(col: number): number | null;
-        headerButtonBox(col: number, button: "sort" | "filter"): { x: number; y: number; width: number; height: number } | null;
+        sortState(col: number): "hidden" | "idle" | "asc" | "desc";
+        sortPosition(col: number): number | null;
+        headerButtonBox(col: number, button: "filter"): { x: number; y: number; width: number; height: number } | null;
         filterButtonState(col: number): "hidden" | "off" | "on";
         rowLabel(row: number): string;
         typeIconBox(col: number): { x: number; y: number; width: number; height: number } | null;

@@ -1,4 +1,4 @@
-// frogel-macro-api: 1
+// frogel-macro-api: 2
 // ブックの表と列の型です。表や列を変えたら npm run macro -- types で作り直してください。書き換えないでください。
 
 declare module "frogel" {

@@ -2,13 +2,13 @@
 //
 // マクロに見せる値（型定義 frogel.d.ts と同じ）：
 //   数値・通貨：number / テキスト：string / 選択肢：選択肢の名前（string） / 真偽値：boolean /
-//   日付："2026-12-06" / 日時："2026-12-06 09:30:15"（ミリ秒があれば "2026-12-06 09:30:15.250"） / 空：null
-// 日付・日時は、どの書式の列でも ISO の形（言語や表示の形によらない）。書くときも ISO の形だけを受け付ける
+//   日付："2026-12-06" / 日時："2026-12-06 09:30:15"（ミリ秒があれば "2026-12-06 09:30:15.250"） / 時刻："09:30" / 空：null
+// 日付・日時・時刻は、どの書式の列でも ISO の形（言語や表示の形によらない）。書くときも ISO の形だけを受け付ける
 
 import type { ColumnMeta } from "../shared/schema";
 import { textOverLimit } from "../shared/textLimit";
 import { msg } from "../shared/i18n";
-import { daysFromYmd, isoDatetime, MS_PER_DAY, numberInRange, ymdFromDays, type CellRaw } from "../engine/types/values";
+import { daysFromYmd, isoDatetime, isoTime, parseTime, MS_PER_DAY, numberInRange, ymdFromDays, type CellRaw } from "../engine/types/values";
 
 export type MacroValue = number | string | boolean | null;
 
@@ -37,6 +37,8 @@ export function toMacroValue(meta: ColumnMeta, raw: CellRaw | null): MacroValue 
       return isoDate(raw as number);
     case "datetime":
       return isoDatetime(raw as number);
+    case "time":
+      return isoTime(raw as number);
     case "choice":
       return meta.options.find((o) => o.id === raw)?.label ?? null;
   }
@@ -92,6 +94,11 @@ export function fromMacroValue(meta: ColumnMeta, value: unknown, row: number): C
       if (days === null || h > 23 || min > 59 || s > 59) fail(msg.macro.needDatetime(shown(value)));
       const ms = Number((m![7] ?? "").padEnd(3, "0"));
       return days! * MS_PER_DAY + ((h * 60 + min) * 60 + s) * 1000 + ms;
+    }
+    case "time": {
+      const ms = typeof value === "string" && /^\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/.test(value) ? parseTime(value) : null;
+      if (ms === null) fail(msg.macro.needTime(shown(value)));
+      return ms;
     }
     case "choice": {
       if (typeof value !== "string") fail(msg.macro.needChoice(shown(value), meta.options.map((o) => o.label)));

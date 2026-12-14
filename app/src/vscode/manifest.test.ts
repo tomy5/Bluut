@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { extensionManifest, extensionNls } from "./manifest";
 
 describe("VS Code の拡張の宣言", () => {
-  it("宣言の %キー% は、4言語の nls にすべてあり、nls の言語どうしでキーがそろっている", () => {
+  it("宣言の %キー% は、全言語の nls にすべてあり、nls の言語どうしでキーがそろっている", () => {
     const manifest = JSON.stringify(extensionManifest("1.2.3"));
     const keys = [...manifest.matchAll(/"%(\w+)%"/g)].map((m) => m[1]!);
     expect(keys.length).toBeGreaterThan(0);
     const nls = extensionNls();
-    expect(Object.keys(nls).sort()).toEqual(["package.nls.fr.json", "package.nls.ja.json", "package.nls.json", "package.nls.zh-cn.json"]);
+    expect(Object.keys(nls).sort()).toEqual([
+      "package.nls.de.json", "package.nls.es.json", "package.nls.fr.json", "package.nls.it.json",
+      "package.nls.ja.json", "package.nls.json", "package.nls.ko.json", "package.nls.zh-cn.json",
+    ]);
     const english = Object.keys(nls["package.nls.json"]!).sort();
     for (const table of Object.values(nls)) {
       expect(Object.keys(table).sort()).toEqual(english);

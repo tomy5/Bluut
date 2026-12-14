@@ -1,7 +1,11 @@
 // Frogel の VS Code 拡張の宣言（package.json）と、拡張の一覧・設定に出る言葉（package.nls*.json）を作る。
-// 言葉は i18n の表（msg.vscode）から作る（VS Code の nls は、既定が英語で、ja・zh-cn・fr を言語ごとのファイルに書く）。
+// 言葉は i18n の表（msg.vscode）から作る（VS Code の nls は、既定が英語で、ほかの言語 を言語ごとのファイルに書く）。
 // scripts/vscodePackage.ts が、ビルドのときに使う
 
+import de from "../shared/i18n/de";
+import it from "../shared/i18n/it";
+import ko from "../shared/i18n/ko";
+import es from "../shared/i18n/es";
 import en from "../shared/i18n/en";
 import fr from "../shared/i18n/fr";
 import { ja } from "../shared/i18n/ja";
@@ -69,6 +73,10 @@ export function extensionNls(): Record<string, Record<string, string>> {
     "package.nls.ja.json": nlsOf(ja),
     "package.nls.zh-cn.json": nlsOf(zh),
     "package.nls.fr.json": nlsOf(fr),
+    "package.nls.de.json": nlsOf(de),
+    "package.nls.it.json": nlsOf(it),
+    "package.nls.ko.json": nlsOf(ko),
+    "package.nls.es.json": nlsOf(es),
   };
 }
 

@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 49;
+export const ENGINE_PROTOCOL_VERSION = 50;
 
 // ---- 絞り込み ----
 
@@ -131,7 +131,7 @@ export type TableInfo = {
 /** 定数に使える型（選択肢は使わない） */
 export type ConstantType = Exclude<ColumnType, "choice">;
 
-export const CONSTANT_TYPES: readonly ConstantType[] = ["number", "currency", "date", "datetime", "text", "boolean"];
+export const CONSTANT_TYPES: readonly ConstantType[] = ["number", "currency", "date", "datetime", "time", "text", "boolean"];
 
 /** ブックの定数（税率など、ブックに1つだけある値。数式では {名前} で使う） */
 export type ConstantInfo = {
@@ -264,6 +264,8 @@ export type TypeChangePreview = {
   examples: { row: number; value: string }[];
   /** 日時を日付にするとき、時刻が 0:00 でなく、時刻が消える行の数 */
   timesDropped: number;
+  /** 日時を時刻に変えると日付が消える行数 */
+  datesDropped: number;
   /** テキストを数値・通貨にするとき、桁が多いため丸める行の数（小数10桁、合わせて15桁まで） */
   rounded: number;
 };
@@ -274,6 +276,10 @@ export type NowText = { date: string; datetime: string; datetimeMs: string };
 /** 日時の列に入れる今の日時の文字：表示の形がミリ秒まで見せる列ならミリ秒まで、ほかは秒まで（見えない桁を足さないように） */
 export function nowFor(format: ColumnFormat, now: NowText): string {
   return format.datetimePattern?.endsWith(".SSS") ? now.datetimeMs : now.datetime;
+}
+
+export function nowTimeFor(format: ColumnFormat, now: NowText): string {
+  return (format.timePattern === "HH:mm:ss.SSS" ? now.datetimeMs : now.datetime).slice(11);
 }
 
 export type CellRange = { rowStart: number; rowEnd: number; colStart: number; colEnd: number }; // 終わりは含まない

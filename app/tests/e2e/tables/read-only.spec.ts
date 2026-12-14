@@ -44,7 +44,10 @@ test("一覧の右クリックで読み取り専用にすると、入力・Delet
   // 絞り込み（見た目だけの操作）はできる
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("ControlOrMeta+Shift+KeyL");
-  await page.getByTestId("filter-popover").getByRole("checkbox", { name: /大阪/ }).uncheck();
+  const popover = page.getByTestId("filter-popover");
+  await expect(popover.getByRole("button", { name: "昇順で並べ替え" })).toBeDisabled();
+  await expect(popover.getByRole("button", { name: "降順で並べ替え" })).toBeDisabled();
+  await popover.getByRole("checkbox", { name: /大阪/ }).uncheck();
   await page.getByTestId("filter-apply").click();
   await expect(page.getByTestId("table-size")).toContainText("2 / 3行を表示");
   await page.getByTestId("filter-clear-all").click();

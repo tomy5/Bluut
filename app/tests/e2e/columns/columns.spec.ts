@@ -217,7 +217,7 @@ test("数値の表示の形式を変える", async ({ page }) => {
   await panel.getByRole("combobox", { name: "小数の桁数" }).selectOption("2");
   await expect.poll(() => cellText(page, 0, 3)).toBe("9600.00");
   // 初めは区切らない。画面の状態は計算エンジンの返事で変わるので、押してから待つ
-  const thousands = panel.getByRole("checkbox", { name: "1,234 のように3桁ごとに区切る" });
+  const thousands = panel.getByRole("checkbox", { name: "桁区切り" });
   await thousands.click();
   await expect(thousands).toBeChecked();
   await expect.poll(() => cellText(page, 0, 3)).toBe("9,600.00");
@@ -308,9 +308,13 @@ test("列の追加・固定・削除", async ({ page }) => {
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await expect(panel.getByRole("textbox", { name: "列名" })).toHaveValue("列5");
+  const types = panel.getByRole("radiogroup", { name: "型" });
+  await expect(types.getByRole("radio", { checked: true })).toHaveAccessibleName("自動");
+  await expect(types.locator("button:first-child + hr")).toBeVisible();
+  await expect(types.locator("hr + button:last-child")).toHaveAccessibleName("数式");
 
   await panel.getByRole("button", { name: "この列まで固定" }).click();
-  await expect(panel).toContainText("左から2列を固定しています");
+  await expect(panel).toContainText("左から2列を固定中");
 
   await panel.getByRole("button", { name: "この列を削除" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "削除する" }).click();
@@ -390,7 +394,7 @@ test("固定した列が画面に入りきらないときは、入りきる列�
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await panel.getByRole("button", { name: "この列まで固定" }).click();
   // 表の幅 580px に、3列目まで（440px）と残しておく 120px は入らない
-  await expect(panel).toContainText("左から4列を固定しています。画面に入りきらないので、いま固定しているのは2列です");
+  await expect(panel).toContainText("左から4列のうち、画面に収まる2列を固定中");
 
   // 固定していない列を選ぶと見えるところまでスクロールし、打っている文字がそのセルの場所に見える
   await page.evaluate(() => {
@@ -414,8 +418,8 @@ test("固定した列が画面に入りきらないときは、入りきる列�
 
   // 広くなれば、設定した数まで固定する
   await page.setViewportSize({ width: 1500, height: 620 });
-  await expect(panel).toContainText("左から4列を固定しています");
-  await expect(panel).not.toContainText("画面に入りきらない");
+  await expect(panel).toContainText("左から4列を固定中");
+  await expect(panel).not.toContainText("画面に収まる");
 });
 
 test("テーブル名を変え、テーブルを削除して元に戻す", async ({ page }) => {
@@ -575,4 +579,21 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
   await expect(dialog).toContainText("2行の値の時刻が消え、日付だけが残ります");
   await dialog.getByRole("button", { name: "日付に変更する" }).click();
   await expect.poll(() => cellText(page, 1, 0)).toBe("2026-12-06");
+});
+
+test("日時から時刻への変更は日付の消失を確認し、時刻の表示を変えてもミリ秒を保持する", async ({ page }) => {
+  await importCsv(page, csv("受付.csv", "受付日時,件名\n2026-12-05 09:05:15.250,問い合わせ\n"));
+  await waitForGridDrawn(page);
+  await clickHeader(page, 0, [160, 160]);
+  const panel = page.getByRole("complementary", { name: "列の設定" });
+  await panel.getByRole("radio", { name: "時刻", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "型の変更" });
+  await expect(dialog).toContainText("1行の日付が消え、時刻だけが残ります");
+  await dialog.getByRole("button", { name: "時刻に変更する" }).click();
+  const pattern = panel.getByRole("combobox", { name: "時刻の形" });
+  await expect(pattern.locator("option")).toHaveText(["09:30", "09:30:15", "09:30:15.250"]);
+  await pattern.selectOption("HH:mm");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("09:05");
+  await pattern.selectOption("HH:mm:ss.SSS");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("09:05:15.250");
 });

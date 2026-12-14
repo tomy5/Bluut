@@ -254,6 +254,7 @@ function TypeField({ constant, ops }: { constant: ConstantInfo; ops: ConstantOps
               key={type}
               type="button"
               role="radio"
+              aria-label={typeIconLabel(type, constant.currency)}
               aria-checked={type === constant.type}
               className={`type-choice${type === constant.type ? " current" : ""}`}
               tabIndex={type === constant.type ? 0 : -1}
@@ -263,7 +264,7 @@ function TypeField({ constant, ops }: { constant: ConstantInfo; ops: ConstantOps
               }}
             >
               <TypeIcon kind={type} currency={constant.currency} />
-              <span>{typeIconLabel(type, constant.currency)}</span>
+              <span>{typeIconLabel(type)}</span>
             </button>
           ))}
         </div>

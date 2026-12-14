@@ -6,6 +6,7 @@ import type { Selection } from "../../grid/layout/selection";
 import { msg } from "../../shared/i18n";
 import { TABLE_COPY_WARN_ROWS, type TableInfo } from "../../shared/protocol";
 import { readOnlyMessage } from "../../shared/readOnly";
+import { MAX_TABLES } from "../../shared/schema";
 import { MOD, message } from "../appText";
 import { writeClipboardTable } from "../clipboard";
 import type { ActionContext, Busy, Setter } from "./context";
@@ -42,6 +43,7 @@ export function tableActions(
   },
 ) {
   const { engine, grid, switching, tables, apply, fail, setConfirm, setError, setNotice, setPanelOpen, tableOp } = ctx;
+  const tableLimitReason = tables.length >= MAX_TABLES ? msg.workbook.tableLimit(MAX_TABLES) : null;
 
   /** 新しいテーブルを作って開く */
   const createTable = async () => {
@@ -181,6 +183,10 @@ export function tableActions(
   /** クリップボードの中身をテーブルとして貼る（左の一覧で ⌘V）。after のテーブルのすぐ下に置く */
   const pasteTableFromClipboard = (after: string | null, html: string, text: string) => {
     if (!engine) return;
+    if (tableLimitReason) {
+      setError(tableLimitReason);
+      return;
+    }
     const label = msg.app.pasting;
     setBusy({ label, loaded: 0, total: 0 });
     const request = { type: "pasteTable", afterTableId: after, html, text } as const;
@@ -273,6 +279,7 @@ export function tableActions(
   };
 
   return {
+    tableLimitReason,
     createTable,
     moveTable,
     startTableDrag,

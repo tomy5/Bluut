@@ -14,7 +14,7 @@ import type { AssumedCurrency } from "../importNotices";
 import { PREVIEW_ROWS } from "../csv/csvLoader";
 import type { Table } from "../../store/table";
 import { inferType, makeOptions } from "../../types/infer";
-import { isoDatetime, ymdFromDays, MS_PER_DAY, type ParseContext } from "../../types/values";
+import { isoDatetime, isoTime, ymdFromDays, MS_PER_DAY, type ParseContext } from "../../types/values";
 import { defaultColumnName } from "../../../shared/i18n";
 
 // ---- セルの種類 ----
@@ -27,7 +27,7 @@ export const CELL_BOOL = 3;
 export const CELL_DATE = 4;
 /** 日時の表示形式の付いた数 */
 export const CELL_DATETIME = 5;
-/** 時刻だけの表示形式の付いた数（Frogel に時刻だけの型はないので、文字の 09:30:00 にする） */
+/** 時刻だけの表示形式の付いた数 */
 export const CELL_TIME = 6;
 export const CELL_ERROR = 7;
 export const CELL_JPY = 8;
@@ -56,7 +56,7 @@ export function numberKindOfFormat(id: number, code: string | null): number {
 /** 組み込みの表示形式（日本語版の Excel の日付 27〜36・50〜58 を含む） */
 const BUILTIN_KINDS: Record<number, number> = {
   14: CELL_DATE, 15: CELL_DATE, 16: CELL_DATE, 17: CELL_DATE, 22: CELL_DATETIME,
-  18: CELL_TIME, 19: CELL_TIME, 20: CELL_TIME, 21: CELL_TIME, 45: CELL_TIME, 46: CELL_TIME, 47: CELL_TIME,
+  18: CELL_TIME, 19: CELL_TIME, 20: CELL_TIME, 21: CELL_TIME, 45: CELL_TIME, 46: CELL_NUMBER, 47: CELL_TIME,
   27: CELL_DATE, 28: CELL_DATE, 29: CELL_DATE, 30: CELL_DATE, 31: CELL_DATE, 32: CELL_TIME, 33: CELL_TIME,
   34: CELL_TIME, 35: CELL_TIME, 36: CELL_DATE,
   50: CELL_DATE, 51: CELL_DATE, 52: CELL_DATE, 53: CELL_DATE, 54: CELL_DATE, 55: CELL_TIME, 56: CELL_TIME,
@@ -71,10 +71,11 @@ export function numberKindOfCode(code: string): number {
   // [$¥-411] の ¥ は通貨記号。ほかの [] は色・地域・経過時間（[h]）など
   const tags = [...section.matchAll(/\[\$([^\]-]*)/g)].map((m) => m[1]).join("");
   const symbols = section.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/[_*]./g, "");
-  const elapsed = /\[(h+|m+|s+)\]/i.test(symbols);
+  // 経過時間は24時間を超えることがあるため、日数のまま保持する。
+  if (/\[(h+|m+|s+)\]/i.test(symbols)) return CELL_NUMBER;
   const plain = symbols.replace(/\[[^\]]*\]/g, "").toLowerCase().replace(/general/g, "").replace(/e[+-]/g, "").replace(/am\/pm|a\/p/g, "h");
   const hasDate = /[ydeg]|aaa/.test(plain);
-  const hasTime = /[hs]/.test(plain) || elapsed;
+  const hasTime = /[hs]/.test(plain);
   if (hasDate) return hasTime ? CELL_DATETIME : CELL_DATE;
   if (hasTime) return CELL_TIME;
   // m だけの形（mm:ss は時刻、m は月）。数字の記号がなければ日付・時刻とみなす
@@ -167,6 +168,10 @@ export class SheetGrid {
       while (this.columns.length <= col) this.columns.push(new GridColumn());
       column = this.columns[col]!;
     }
+    // 時刻だけを表示していても、日付を含むシリアル値から日付を落とさない。
+    if (kind === CELL_TIME && (value < 0 || value >= 1)) {
+      kind = serialToDays(value, this.date1904) === null ? CELL_NUMBER : CELL_DATETIME;
+    }
     column.set(row, kind, value);
     if (row >= this.rowCount) this.rowCount = row + 1;
   }
@@ -204,7 +209,7 @@ export class SheetGrid {
         return days === null ? numberText(v) : isoDatetime(Math.round(days * MS_PER_DAY));
       }
       case CELL_TIME:
-        return timeText(v);
+        return isoTime(Math.round(v * MS_PER_DAY) % MS_PER_DAY);
       default:
         return numberText(v);
     }
@@ -269,13 +274,6 @@ function pad2(n: number): string {
 function isoDate(days: number): string {
   const [y, m, d] = ymdFromDays(days);
   return `${String(y).padStart(4, "0")}-${pad2(m)}-${pad2(d)}`;
-}
-
-function timeText(serial: number): string {
-  const total = Math.round((serial - Math.floor(serial)) * MS_PER_DAY) % MS_PER_DAY;
-  const seconds = Math.floor(total / 1000);
-  const ms = total % 1000;
-  return `${pad2(Math.floor(seconds / 3600))}:${pad2(Math.floor(seconds / 60) % 60)}:${pad2(seconds % 60)}${ms === 0 ? "" : `.${String(ms).padStart(3, "0")}`}`;
 }
 
 /**
@@ -415,6 +413,7 @@ function decideSpecs(
         if (currencies.length > 0) droppedCurrency.push(names[c - region.colStart]!);
       }
     } else if (all(CELL_DATE)) spec = { type: "date" };
+    else if (all(CELL_TIME)) spec = { type: "time" };
     else if (all(CELL_DATE, CELL_DATETIME)) spec = { type: "datetime" };
     else if (all(CELL_STRING)) {
       const list = choiceListFor(grid, region, c);

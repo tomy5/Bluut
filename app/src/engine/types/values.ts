@@ -5,7 +5,7 @@
 //   テキスト：文字列 / 数値・通貨：数 / 日付：1970-01-01 からの日数 /
 //   日時：1970-01-01 00:00 からのミリ秒（タイムゾーンを持たない「壁の時計」の時刻。Excel と同じ） / 真偽値：1 か 0 / 選択肢：選択肢の ID
 
-import { CURRENCIES, DEFAULT_DATETIME_PATTERN, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
+import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
 import { textOverLimit, textTooLongMessage } from "../../shared/textLimit";
 import { MAX_EXPONENT, MAX_FRACTION_DIGITS, MAX_INTEGER_DIGITS, MAX_SIGNIFICANT_DIGITS, parseExponent, parseNumber, plainNumber } from "../io/parseNumber";
 import { msg } from "../../shared/i18n";
@@ -137,7 +137,8 @@ function fractionMs(digits: string | undefined): number | null {
 }
 
 /** 時刻だけ（14:30、9:05:10、9:05:10.250、14時30分）を読む */
-function parseTime(s: string): number | null {
+export function parseTime(input: string): number | null {
+  const s = input.normalize("NFKC").trim();
   const m = TIME_COLON.exec(s) ?? TIME_JA.exec(s);
   if (!m) return null;
   const ms = fractionMs(m[4]);
@@ -412,6 +413,10 @@ export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): 
         ? { ok: false, message: msg.check.notDate(quote(input)) }
         : { ok: true, value: d };
     }
+    case "time": {
+      const time = parseTime(input);
+      return time === null ? { ok: false, message: msg.check.notTime(quote(input)) } : { ok: true, value: time };
+    }
     case "datetime": {
       const d = parseDatetime(input, ctx);
       return d === null
@@ -599,6 +604,18 @@ export function formatDate(days: number, format: ColumnFormat): string {
   return formatParts(format.datePattern, y, m, d);
 }
 
+export function formatTime(value: number, format: ColumnFormat): string {
+  const { h, m, s, ms } = partsFromDatetime(value);
+  return formatParts(format.timePattern ?? DEFAULT_TIME_PATTERN, 0, 0, 0, h, m, s, ms);
+}
+
+/** 表示桁数にかかわらず秒とミリ秒を失わない文字列。 */
+export function isoTime(value: number): string {
+  const { h, m, s, ms } = partsFromDatetime(value);
+  const seconds = ms ? `:${pad2(s)}.${pad3(ms)}` : s ? `:${pad2(s)}` : "";
+  return `${pad2(h)}:${pad2(m)}${seconds}`;
+}
+
 export function formatDatetime(value: number, format: ColumnFormat): string {
   const { days, h, m, s, ms } = partsFromDatetime(value);
   const [y, mo, d] = ymdFromDays(days);
@@ -639,6 +656,8 @@ export function formatValue(meta: ColumnMeta, raw: CellRaw, autoDecimals?: numbe
     }
     case "date":
       return formatDate(raw as number, meta.format);
+    case "time":
+      return formatTime(raw as number, meta.format);
     case "datetime":
       return formatDatetime(raw as number, meta.format);
     case "boolean":
@@ -671,6 +690,8 @@ export function editText(meta: ColumnMeta, raw: CellRaw): string {
       const [y, m, d] = ymdFromDays(raw as number);
       return `${y}-${pad2(m)}-${pad2(d)}`;
     }
+    case "time":
+      return isoTime(raw as number);
     case "datetime": {
       // 秒・ミリ秒は 0 でなければ出す（入力し直しても値が変わらないように）
       const { days, h, m, s, ms } = partsFromDatetime(raw as number);

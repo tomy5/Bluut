@@ -1,6 +1,6 @@
 // 新しく作るテーブル・列・定数の名前（「テーブル3」「列2」「定数1」）。言語ごとに、Excel の既定の名前に合わせる。
 //
-// 文言の表（ja.ts など）とは別に、4言語ぶんをここに置く。作ったときの名前のままか（保存するときに消す空のテーブル・列か）は、
+// 文言の表（ja.ts など）とは別に、全言語ぶんをここに置く。作ったときの名前のままか（保存するときに消す空のテーブル・列か）は、
 // どの言語の名前でも同じに見分けたいため（英語の画面で作った「Table1」を、日本語の画面に変えてから保存しても空と分かるように）。
 // ほかの言語の文言の表は選んだときだけ読み込むので、見分けるための名前はここにまとめる
 
@@ -11,6 +11,10 @@ export const DEFAULT_NAMES: Record<Locale, { table: string; column: string; cons
   en: { table: "Table", column: "Column", constant: "Constant", copy: " copy" },
   zh: { table: "表", column: "列", constant: "常量", copy: " 副本" },
   fr: { table: "Tableau", column: "Colonne", constant: "Constante", copy: " copie" },
+  de: { table: "Tabelle", column: "Spalte", constant: "Konstante", copy: " Kopie" },
+  it: { table: "Tabella", column: "Colonna", constant: "Costante", copy: " copia" },
+  ko: { table: "테이블", column: "열", constant: "상수", copy: " 복사본" },
+  es: { table: "Tabla", column: "Columna", constant: "Constante", copy: " copia" },
 };
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

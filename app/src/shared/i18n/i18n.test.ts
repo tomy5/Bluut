@@ -1,5 +1,6 @@
+import { COLUMN_TYPES } from "../schema";
 import { afterEach, describe, expect, it } from "vitest";
-import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, detectLocale, isDefaultColumnName, isDefaultTableName, locale, msg, setLocale } from ".";
+import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, detectLocale, isDefaultColumnName, isDefaultTableName, LOCALES, locale, msg, setLocale } from ".";
 import { Workbook } from "../../engine/workbook";
 import { ja } from "./ja";
 import { scriptMessages } from "./bookScripts";
@@ -11,7 +12,8 @@ import { runtimeMessages } from "./macroRuntime";
 const scriptTexts = () => ({
   bookScripts: scriptMessages(), custom: functionErrors(), debug: debugMessages(), runtime: runtimeMessages(),
 });
-const languages = ["ja", "en", "zh", "fr"] as const;
+const languages = LOCALES.map(({ id }) => id);
+const translations = languages.filter((id) => id !== "ja");
 
 /** 表のキーを、入れ子もたどって並べる（関数は引数の数も） */
 function shape(value: unknown, path = ""): string[] {
@@ -25,7 +27,7 @@ afterEach(() => setLocale("ja"));
 describe("画面の言葉", () => {
   it("どの言語の表も、日本語の表と同じキーを持つ（型でも確かめているが、関数の引数の数も見る）", async () => {
     const scriptKeys = shape(scriptTexts());
-    for (const id of ["en", "zh", "fr"] as const) {
+    for (const id of translations) {
       await setLocale(id);
       expect(shape(msg), id).toEqual(shape(ja));
       expect(shape(scriptTexts()), id).toEqual(scriptKeys);
@@ -40,6 +42,26 @@ describe("画面の言葉", () => {
       eachText(msg, check, "", false);
       eachText(scriptTexts(), check, "", false);
       expect(empty.filter((key) => !/^guide\.sample\.\d+\.value$/.test(key)), id).toEqual([]);
+    }
+  });
+
+  it("翻訳後もヘルプと入力例で使う記号やコマンドが残る", async () => {
+    for (const id of languages) {
+      await setLocale(id);
+      expect(msg.find.replacementRegexHint, id).toContain("$1");
+      expect(msg.find.replacementRegexHint, id).toContain("\\n");
+      expect(msg.help.shortcutsLead("Ctrl+K"), id).toContain("++Ctrl+K++");
+      for (const key of ["gridKeys", "listKeys"] as const) {
+        const modifiers = (rows: typeof msg.help[typeof key]) => rows.map(([keys]) => keys?.includes("{mod}"));
+        expect(modifiers(msg.help[key]), id).toEqual(modifiers(ja.help[key]));
+      }
+      for (const subcommand of ["init", "types", "run", "debug"]) {
+        expect(msg.macro.usage, id).toContain(`npm run macro -- ${subcommand}`);
+      }
+      expect(msg.macro.usage, id).toContain("--slow");
+      const unknown = msg.macro.unknownType("x", "?");
+      for (const type of COLUMN_TYPES) expect(unknown, id).toContain(type);
+      expect(msg.macroTypes.macro, id).toContain("export default function (book: Book): void");
     }
   });
 
@@ -64,11 +86,11 @@ describe("画面の言葉", () => {
   });
 
   it("ブラウザの言語から、訳がそろった言語を選ぶ。合わなければ英語（英語がまだなら日本語）", () => {
-    const all = ["ja", "en", "zh", "fr"] as const;
-    expect(detectLocale(["fr-CA", "en-US"], all)).toBe("fr");
-    expect(detectLocale(["zh-TW"], all)).toBe("zh");
-    expect(detectLocale(["de-DE", "ja-JP"], all)).toBe("ja");
-    expect(detectLocale(["de-DE"], all)).toBe("en");
+    expect(detectLocale(["fr-CA", "en-US"])).toBe("fr");
+    expect(detectLocale(["zh-TW"])).toBe("zh");
+    expect(detectLocale(["de-DE", "ja-JP"])).toBe("de");
+    expect(detectLocale(["pt-BR", "ja-JP"])).toBe("ja");
+    expect(detectLocale(["pt-BR"])).toBe("en");
     expect(detectLocale(["de-DE"], ["ja"])).toBe("ja");
     expect(detectLocale(["en-US"], ["ja"])).toBe("ja");
   });
@@ -161,7 +183,7 @@ describe("言語と Excel 形式のフォント", () => {
   it("日本語の画面では BIZ UDゴシック、ほかの言語では Noto Sans Mono で書き出す", async () => {
     const { recommendedFont } = await import("../../engine/io/excel/xlsx");
     expect(recommendedFont().name).toBe("BIZ UDゴシック");
-    for (const id of ["en", "zh", "fr"] as const) {
+    for (const id of translations) {
       await setLocale(id);
       expect(recommendedFont(), id).toMatchObject({ name: "Noto Sans Mono", charset: 0 });
     }
@@ -169,6 +191,21 @@ describe("言語と Excel 形式のフォント", () => {
 });
 
 describe("新しく作るテーブル・列・定数の名前", () => {
+  it.each([
+    ["de", "Tabelle1", "Spalte1", "Konstante1"],
+    ["it", "Tabella1", "Colonna1", "Costante1"],
+    ["ko", "테이블1", "열1", "상수1"],
+    ["es", "Tabla1", "Columna1", "Constante1"],
+  ] as const)("%s の既定名は日本語に戻した後も見分けられる", async (id, table, column, constant) => {
+    await setLocale(id);
+    expect([defaultTableName(1), defaultColumnName(1), defaultConstantName(1)]).toEqual([table, column, constant]);
+    const copy = copiedTableName(table);
+    await setLocale("ja");
+    expect(isDefaultTableName(table)).toBe(true);
+    expect(isDefaultTableName(copy)).toBe(true);
+    expect(isDefaultColumnName(column)).toBe(true);
+  });
+
   it("今の言語の名前で作り、作ったときの名前のままかは、どの言語の名前でも見分ける", async () => {
     expect([defaultTableName(3), defaultColumnName(2), defaultConstantName(1), copiedTableName("テーブル2")]).toEqual(["テーブル3", "列2", "定数1", "テーブル2のコピー"]);
     await setLocale("en");
@@ -197,13 +234,14 @@ describe("新しく作る列の幅", () => {
     const wb = new Workbook(() => ({ currentYear: 2026 }));
     const width = (tableId: string) => wb.table(tableId).columns.map((c) => c.meta.width);
     expect(width(wb.createTable())).toEqual([120]);
-    for (const [id, name] of [["en", "Column1"], ["fr", "Colonne1"], ["zh", "列1"]] as const) {
+    for (const id of translations) {
       await setLocale(id);
+      const name = defaultColumnName(1);
       const tableId = wb.createTable();
       const column = wb.table(tableId).columns[0]!.meta;
       expect(column.name).toBe(name);
       // 左の余白と型のアイコン 34px ＋ 列名 ＋ 絞り込み用の領域 20px ＋ 余白と線 5px
-      if (id === "zh") expect(column.width).toBe(120);
+      if (id === "zh" || id === "ko") expect(column.width).toBe(120);
       else expect(column.width).toBeGreaterThanOrEqual(34 + name.length * 8 + 20 + 5);
     }
   });

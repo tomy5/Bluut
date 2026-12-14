@@ -3,9 +3,9 @@
 
 import { linkTarget } from "../../shared/links";
 import { isRightAligned, type ChoiceColor, type ColumnMeta } from "../../shared/schema";
-import { sortKeyOf, type SortKey } from "../../shared/sort";
 import type { TextFitter } from "./ellipsis";
-import type { ButtonRect } from "../layout/GridLayout";
+import type { FilterButtonRect } from "../layout/GridLayout";
+import type { Rect } from "../layout/geometry";
 import { percentRatio } from "./percentBar";
 import { FONT_FAMILY, choiceColor, theme } from "../theme";
 import { textIconSize, typeIconSpec, type TypeIconKind } from "./typeIcons";
@@ -143,64 +143,19 @@ export function drawErrorMark(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fill();
 }
 
-/** 並べ替えのボタン：上下の三角。並べ替えた列は、その向きの三角だけを濃く描く。複数の列なら右に順番（1・2・3…）を小さく添える */
-export function drawSortButton(
-  ctx: CanvasRenderingContext2D,
-  rect: ButtonRect,
-  hover: boolean,
-  sorted: readonly SortKey[] | undefined,
-  columnId: string,
-): void {
-  const c = theme.colors;
-  if (hover) {
-    ctx.fillStyle = c.sortButtonHover;
-    ctx.beginPath();
-    ctx.roundRect(rect.x, rect.y, rect.size, rect.size, 4);
-    ctx.fill();
-  }
-  const key = sortKeyOf(sorted, columnId);
-  const direction = key?.direction ?? null;
-  const numbered = key !== null && sorted!.length > 1;
-  const cx = rect.x + rect.size / 2 - (numbered ? 3 : 0);
-  const cy = rect.y + rect.size / 2;
-  // 三角は 16px の枠に合わせた大きさ（列番号の帯に置くので、前の 20px より少し小さい）
-  const triangle = (up: boolean, color: string) => {
-    const tip = up ? cy - 5.5 : cy + 5.5;
-    const base = up ? cy - 1.2 : cy + 1.2;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(cx - 3.5, base);
-    ctx.lineTo(cx + 3.5, base);
-    ctx.lineTo(cx, tip);
-    ctx.closePath();
-    ctx.fill();
-  };
-  triangle(true, direction === "asc" ? c.selectionLine : direction ? c.sortInactive : c.muted);
-  triangle(false, direction === "desc" ? c.selectionLine : direction ? c.sortInactive : c.muted);
-  if (numbered) {
-    ctx.save();
-    ctx.fillStyle = c.selectionLine;
-    ctx.font = theme.sortNumberFont;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(String(key.position), cx + 6.5, cy + 1);
-    ctx.restore();
-  }
-}
-
 /** 型のアイコン（形は typeIcons.ts）。マウスを乗せると背景を付け、押せることを見せる */
 export function drawTypeIcon(
   ctx: CanvasRenderingContext2D,
-  rect: ButtonRect,
+  rect: Rect,
   hover: boolean,
   kind: TypeIconKind,
   currency: ColumnMeta["format"]["currency"],
 ): void {
   const c = theme.colors;
   if (hover) {
-    ctx.fillStyle = c.sortButtonHover;
+    ctx.fillStyle = c.headerButtonHover;
     ctx.beginPath();
-    ctx.roundRect(rect.x, rect.y, rect.size, rect.size, 4);
+    ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 4);
     ctx.fill();
   }
   const spec = typeIconSpec(kind, currency);
@@ -208,7 +163,7 @@ export function drawTypeIcon(
   const inner = 16;
   const scale = inner / 24;
   ctx.save();
-  ctx.translate(rect.x + (rect.size - inner) / 2, rect.y + (rect.size - inner) / 2);
+  ctx.translate(rect.x + (rect.w - inner) / 2, rect.y + (rect.h - inner) / 2);
   ctx.scale(scale, scale);
   ctx.strokeStyle = c.muted;
   ctx.fillStyle = c.muted;
@@ -228,29 +183,47 @@ export function drawTypeIcon(
   ctx.restore();
 }
 
-/** 絞り込みのボタン。条件のある列は押した見た目（青い背景と青い線） */
-export function drawFilterButton(ctx: CanvasRenderingContext2D, rect: ButtonRect, hover: boolean, on: boolean): void {
+/** 矢印と絞り込みの印は同じボタンに描く。絞り込み中だけ背景も青くする。 */
+export function drawFilterButton(ctx: CanvasRenderingContext2D, rect: FilterButtonRect, hover: boolean, on: boolean): void {
   const c = theme.colors;
+  const { x, y, w, h, direction, position } = rect;
   if (on || hover) {
-    ctx.fillStyle = on ? c.toggleOnBackground : c.sortButtonHover;
+    ctx.fillStyle = on ? c.toggleOnBackground : c.headerButtonHover;
     ctx.beginPath();
-    ctx.roundRect(rect.x, rect.y, rect.size, rect.size, 3);
+    ctx.roundRect(x, y, w, h, 3);
     ctx.fill();
   }
-  const left = rect.x + 3.5;
-  const right = rect.x + rect.size - 3.5;
-  const cx = rect.x + rect.size / 2;
-  const top = rect.y + 4;
+  const cy = y + (position === null ? h / 2 : 7);
+  const cx = x + w / 2 + (direction ? 3.5 : 0);
+  const half = direction ? 3.75 : 4.5;
   ctx.fillStyle = on ? c.selectionLine : c.muted;
   ctx.beginPath();
-  ctx.moveTo(left, top);
-  ctx.lineTo(right, top);
-  ctx.lineTo(cx + 1.25, top + 4.5);
-  ctx.lineTo(cx + 1.25, top + 8.5);
-  ctx.lineTo(cx - 1.25, top + 7.5);
-  ctx.lineTo(cx - 1.25, top + 4.5);
+  ctx.moveTo(cx - half, cy - 4);
+  ctx.lineTo(cx + half, cy - 4);
+  ctx.lineTo(cx + 1.25, cy + 0.5);
+  ctx.lineTo(cx + 1.25, cy + 4.5);
+  ctx.lineTo(cx - 1.25, cy + 3.5);
+  ctx.lineTo(cx - 1.25, cy + 0.5);
   ctx.closePath();
   ctx.fill();
+
+  if (!direction) return;
+  const sign = direction === "asc" ? -1 : 1;
+  ctx.fillStyle = c.selectionLine;
+  ctx.fillRect(x + 3, cy - 3, 1.5, 6);
+  ctx.beginPath();
+  ctx.moveTo(x + 0.5, cy + sign);
+  ctx.lineTo(x + 3.75, cy + sign * 5);
+  ctx.lineTo(x + 7, cy + sign);
+  ctx.fill();
+  if (position !== null) {
+    ctx.save();
+    ctx.font = theme.sortNumberFont;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(position), x + w / 2, y + h - 6, w - 1);
+    ctx.restore();
+  }
 }
 
 /** 両端が丸い四角を塗る（スクロールバーのつまみ） */

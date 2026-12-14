@@ -18,8 +18,3 @@ export function sortKeyOf(sorted: readonly SortKey[] | undefined, columnId: stri
   const i = sorted?.findIndex((k) => k.columnId === columnId) ?? -1;
   return i < 0 ? null : { direction: sorted![i]!.direction, position: i + 1 };
 }
-
-/** 見出しの並べ替えのボタンを押したときの向き：この列だけで昇順に並んでいれば降順、ほかは昇順 */
-export function nextSortDirection(sorted: readonly SortKey[] | undefined, columnId: string): "asc" | "desc" {
-  return sorted?.length === 1 && sorted[0]!.columnId === columnId && sorted[0]!.direction === "asc" ? "desc" : "asc";
-}

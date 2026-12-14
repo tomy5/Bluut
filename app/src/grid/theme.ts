@@ -33,9 +33,8 @@ export const LIGHT_COLORS = {
   scrollTrack: "#F6F8FA",
   scrollThumb: "#BFC6CE",
   scrollThumbActive: "#8C959F",
-  /** 並べ替えのボタンにマウスを乗せたときの背景と、並べ替えた向きでない方の三角 */
-  sortButtonHover: "#E1E6EC",
-  sortInactive: "#C4CBD3",
+  /** 見出しのボタンにマウスを乗せたときの背景 */
+  headerButtonHover: "#E1E6EC",
   /** 見出しの「グループ化」をオンにしている列のボタンの背景 */
   toggleOnBackground: "#DBEAFE",
   /** 行・列の縞模様（半透明なので、行と列の縞が重なったところは少し濃くなる。選んだ範囲や検索の色より目立たない） */
@@ -74,8 +73,7 @@ export const DARK_COLORS: GridColors = {
   scrollTrack: "#2D333B",
   scrollThumb: "#545D68",
   scrollThumbActive: "#768390",
-  sortButtonHover: "#373E47",
-  sortInactive: "#545D68",
+  headerButtonHover: "#373E47",
   toggleOnBackground: "#213A5E",
   stripe: "rgba(205, 217, 229, 0.06)",
   findMatch: "#4D3D12",
@@ -119,7 +117,7 @@ export const theme = {
   /** 見出しの一番上の列番号（1, 2, 3…）。行番号と同じ等幅・同じ大きさ */
   columnNumberFont: `13px ${MONO_FAMILY}`,
   chipFont: `12px ${MONO_FAMILY}`,
-  /** 複数の列で並べ替えたときに、見出しの並べ替えのボタンに添える順番（1・2・3…） */
+  /** 複数の列で並べ替えたときに、並べ替え・絞り込みのボタンに添える順番（1・2・3…） */
   sortNumberFont: `600 10px ${FONT_FAMILY}`,
   rowHeight: 28,
   /** 見出しの高さ。上から列番号の帯（columnNumberHeight）と、型のアイコン＋列名の段（Power Query と同じ形） */

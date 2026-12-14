@@ -35,7 +35,7 @@ export function filterFitsType(kind: ColumnFilter["condition"]["kind"], type: Co
     case "equals":
       return type === "text";
     case "range":
-      return type === "number" || type === "currency" || type === "date" || type === "datetime";
+      return type === "number" || type === "currency" || type === "date" || type === "datetime" || type === "time";
     case "values":
       return type === "text" || type === "choice" || type === "boolean";
     case "edgeSpace":
@@ -499,7 +499,6 @@ export class Table {
 
   /**
    * 最後に並べ替えた列と向き（複数の列なら、その順）。並べ替えたあとに値・行・列が変わって、並んでいると言えなくなったら null。
-   * 見出しの並べ替えのボタンの ▲▼ と順番に使う
    */
   sorted(): SortKey[] | null {
     const m = this.sortMark;

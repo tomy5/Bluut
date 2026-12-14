@@ -258,27 +258,25 @@ describe("押した場所", () => {
     expect(l.hitTest(499, HEADER + 5, never)).toEqual({ kind: "none" });
   });
 
-  it("横スクロール後も、固定列と隣の列の右端で並べ替えと絞り込みを区別する", () => {
+  it("横スクロール後も、固定列と隣の列で列番号の右端は列選択、列名の右端は絞り込みになる", () => {
     const grid = layoutOf({ frozen: 1 });
     grid.scrollTo(40, 0);
     // 判定側の位置計算を使わず、画面上の行番号幅と列幅からクリック位置を決める。
     for (const [col, right] of [[0, LEFT + 100], [1, LEFT + 100 + 150 - 40]] as const) {
-      expect(grid.hitTest(right - 12, 10, always)).toEqual({ kind: "sortButton", col });
+      expect(grid.hitTest(right - 12, 10, always)).toEqual({ kind: "header", col });
       expect(grid.hitTest(right - 12, 34, always)).toEqual({ kind: "filterButton", col });
-      expect(grid.hitTest(right - 12, 10, never)).toEqual({ kind: "header", col });
+      expect(grid.hitTest(right - 12, 34, never)).toEqual({ kind: "header", col });
     }
     expect(grid.hitTest(LEFT + 15, 34, never)).toEqual({ kind: "typeIcon", col: 0 });
-    for (const button of ["sort", "filter"] as const) {
-      expect(grid.headerButtonRect(2, button)).toBeNull();
-      expect(grid.headerButtonRect(WIDTHS.length, button)).toBeNull();
-    }
+    expect(grid.headerButtonRect(2)).toBeNull();
+    expect(grid.headerButtonRect(WIDTHS.length)).toBeNull();
     expect(grid.typeIconRect(WIDTHS.length)).toBeNull();
   });
 
   it("絞り込みは幅72pxから列名の右端に置き、列番号の左端・列幅の境目と区別する", () => {
     const grid = layoutOf({ frozen: 1 });
     grid.setColumnWidth(0, 71);
-    expect(grid.headerButtonRect(0, "filter")).toBeNull();
+    expect(grid.headerButtonRect(0)).toBeNull();
     grid.setColumnWidth(0, 72);
     const right = LEFT + 72;
     expect(grid.hitTest(LEFT + 12, 10, always)).toEqual({ kind: "header", col: 0 });

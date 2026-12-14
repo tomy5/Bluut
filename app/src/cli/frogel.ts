@@ -79,7 +79,7 @@ function terminalLocale(): Locale {
   return detectLocale(tags);
 }
 
-const TSC_LOCALES: Record<Locale, string> = { ja: "ja", en: "en", zh: "zh-cn", fr: "fr" };
+const TSC_LOCALES: Record<Locale, string> = { ja: "ja", en: "en", zh: "zh-cn", fr: "fr", de: "de", it: "it", ko: "ko", es: "es" };
 
 async function openBook(path: string): Promise<Workbook> {
   if (!existsSync(path)) throw new CliError(msg.macro.notFound(shown(path)));

@@ -34,7 +34,10 @@ test("アイコンを押すと型のメニューが出て、選ぶと型が変�
   // 今の型に印が付いていて、そこにフォーカスがある
   await expect(menu.getByRole("radio", { checked: true })).toHaveAccessibleName("数値");
   await expect(menu.getByRole("radio", { name: "数値" })).toBeFocused();
-  await menu.getByRole("radio", { name: "通貨 ¥" }).click();
+  const currency = menu.getByRole("radio", { name: "通貨 ¥" });
+  await expect(currency.locator("svg text")).toHaveText("¥");
+  await expect(currency.locator("span")).toHaveText("通貨");
+  await currency.click();
   await expect(menu).toHaveCount(0);
   await expect.poll(() => iconName(page, 1)).toBe("通貨 ¥");
   await expect.poll(() => cellText(page, 0, 1)).toBe("¥1,200");
@@ -60,9 +63,10 @@ test("ヘルプの「Frogel について」に、型のアイコンの一覧を�
   await expect(page.getByTestId("type-legend").locator("li > span")).toHaveText([
     "テキスト",
     "数値",
-    "通貨 ¥。¥・$・€ のうち、列の通貨の記号",
+    "通貨",
     "日付",
     "日時",
+    "時刻",
     "真偽値",
     "選択肢",
     "自動",

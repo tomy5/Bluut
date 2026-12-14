@@ -4,9 +4,8 @@
 import { msg } from "../../shared/i18n";
 import type { CellRange } from "../../shared/protocol";
 import { summaryLabel, type ChoiceColor } from "../../shared/schema";
-import { sortKeyOf } from "../../shared/sort";
 import { TextFitter } from "./ellipsis";
-import type { GridLayout } from "../layout/GridLayout";
+import type { FilterButtonRect, GridLayout } from "../layout/GridLayout";
 import type { Drag, FindMarks, HeaderButton } from "../gridTypes";
 import type { RowCache } from "../rowCache";
 import { rangeOf, single, type Selection } from "../layout/selection";
@@ -60,15 +59,9 @@ export function isLocked(v: Readonly<PaintState>): boolean {
   return v.layout.transposed || v.layout.table?.readOnly === true;
 }
 
-/**
- * 見出しのボタンを見せるか：マウスを乗せた列と選んでいるセルの列はどちらも。ほかに、並べ替えは最後に並べ替えた列。
- */
-export function headerButtonShown(v: Readonly<PaintState>, col: number, button: HeaderButton): boolean {
-  const meta = v.layout.table?.columns[col];
-  if (!meta) return false;
-  if (col === v.hoverCol || col === v.sel.anchor.col) return true;
-  if (button === "filter") return isFiltered(v, col);
-  return button === "sort" ? sortKeyOf(v.layout.table!.sorted, meta.id) !== null : !!meta.hideRepeats;
+/** 並べ替えや絞り込みのある列は、選択を移してもボタンを残す。 */
+export function headerButtonShown(v: Readonly<PaintState>, col: number, rect: FilterButtonRect): boolean {
+  return col === v.hoverCol || col === v.sel.anchor.col || rect.direction !== null || isFiltered(v, col);
 }
 
 /** 見出しのボタンにマウスを乗せているか */

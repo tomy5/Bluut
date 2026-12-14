@@ -53,6 +53,17 @@ describe("定数の書き方", () => {
 });
 
 describe("定数", () => {
+  it("時刻の定数を数式で参照でき、不正な時刻で上書きしない", () => {
+    const id = wb.addConstant();
+    wb.updateConstant(id, { name: "開始", type: "time", value: "09:30:05.250" });
+    expect(info("開始")).toMatchObject({ type: "time", value: "09:30:05.250" });
+    wb.setFormula("t1", "c2", "{開始}");
+    expect(wb.table("t1").columns[1]!.meta.type).toBe("time");
+    expect(shown("t1", 1)).toEqual(["09:30", "09:30", "09:30"]);
+    expect(editError(() => wb.updateConstant(id, { value: "24:00" }))).not.toBeNull();
+    expect(info("開始").value).toBe("09:30:05.250");
+  });
+
   it("足すと「定数N」で値は空。値を入れて数式で使える。値を変えると計算し直す", () => {
     const id = wb.addConstant();
     expect(info("定数1")).toMatchObject({ type: "number", value: "", display: "", usedBy: [] });

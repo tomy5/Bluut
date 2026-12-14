@@ -49,7 +49,8 @@ describe("表示形式から数の種類を決める", () => {
     expect(numberKindOfCode("m/d/yy h:mm")).toBe(CELL_DATETIME);
     expect(numberKindOfCode("yyyy-mm-dd hh:mm:ss")).toBe(CELL_DATETIME);
     expect(numberKindOfCode("h:mm AM/PM")).toBe(CELL_TIME);
-    expect(numberKindOfCode("[h]:mm:ss")).toBe(CELL_TIME);
+    expect(numberKindOfCode("[h]:mm:ss")).toBe(CELL_NUMBER);
+    expect(numberKindOfFormat(46, null)).toBe(CELL_NUMBER);
     expect(numberKindOfCode("mm:ss")).toBe(CELL_TIME);
     expect(numberKindOfCode("mmm")).toBe(CELL_DATE);
   });
@@ -126,6 +127,21 @@ describe("値を文字にする", () => {
 });
 
 describe("Frogel が書き出した .xlsx を読み戻す", () => {
+  it("時刻は日付なしの数として保存し、時刻だけを表示する日時は日付も残す", async () => {
+    const blob = new Blob(["時刻,日時\n00:00,2026-12-14 09:30\n23:59:59.999,2026-12-15 09:30\n"]);
+    const { table } = await importCsv(blob, [{ type: "time" }, { type: "datetime" }], { id: "t1", name: "予定", ctx });
+    table.columns[1]!.meta.format.datetimePattern = "HH:mm";
+    const { file } = await writeXlsx([table]);
+    const { sheets } = await readXlsx(file);
+    const [back] = tablesOf(sheets);
+    expect(back!.columns.map((c) => c.meta.type)).toEqual(["time", "datetime"]);
+    expect(back!.columns[0]!.meta.format.timePattern).toBe("HH:mm:ss.SSS");
+    for (const r of [0, 1]) {
+      expect(back!.columns[0]!.data.get(back!.slot(r))).toBe(r === 0 ? 0 : 86_399_999);
+      expect(back!.columns[1]!.data.get(back!.slot(r))).toBe(table.columns[1]!.data.get(table.slot(r)));
+    }
+  });
+
   it("型（数値・通貨・日付・日時・真偽値・選択肢・テキスト）と値が戻る", async () => {
     const csv =
       "日付,支店,金額,単価,済,日時,メモ,コード\n" +

@@ -79,9 +79,7 @@ export interface GridActions {
   headerClicked?(col: number): void;
   /** 列の見出しのダブルクリック（列名をその場で変える） */
   headerDoubleClicked?(col: number): void;
-  /** 見出しの並べ替えのボタン */
-  sortClicked?(col: number): void;
-  /** 見出しの絞り込みのボタン */
+  /** 列名の右にある並べ替え・絞り込みのボタン */
   filterClicked?(col: number): void;
   /**
    * 右のパネルで全文を読み書きする（改行を含むセルを編集しようとしたときと、入力中の Alt+Enter）。
@@ -126,7 +124,6 @@ export type Hit =
   | { kind: "cell"; row: number; col: number }
   | { kind: "rowHeader"; row: number }
   | { kind: "header"; col: number }
-  | { kind: "sortButton"; col: number }
   | { kind: "filterButton"; col: number }
   | { kind: "typeIcon"; col: number }
   | { kind: "resize"; col: number }
@@ -140,7 +137,6 @@ export function pickableColumn(hit: Hit): number | null {
   switch (hit.kind) {
     case "cell":
     case "header":
-    case "sortButton":
     case "filterButton":
     case "typeIcon":
       return hit.col;
@@ -151,8 +147,8 @@ export function pickableColumn(hit: Hit): number | null {
   }
 }
 
-/** 並べ替えは列番号の右、絞り込みは列名の右、型は列名の左に置く */
-export type HeaderButton = "sort" | "filter" | "type";
+/** 列名の右に並べ替え・絞り込み、左に型のボタンを置く */
+export type HeaderButton = "filter" | "type";
 /** 型のアイコンの枠の大きさと、列名をアイコンの右へずらす幅 */
 export const TYPE_ICON = 22;
 export const TYPE_ICON_SPACE = 24;

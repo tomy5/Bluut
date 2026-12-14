@@ -18,7 +18,6 @@ async function openTable(page: Page, name: string) {
 async function openColumn(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
   const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
-  // 右端の並べ替えボタンを避け、列番号の中央を押す
   await page.mouse.click(box.x + cell.x + cell.width / 2, box.y + 10);
   await expect(panel(page)).toBeVisible();
 }

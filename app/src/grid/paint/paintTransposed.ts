@@ -187,7 +187,7 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
   ctx.textBaseline = "middle";
   for (let col = cols.first; col < cols.last; col++) {
     const y = yOf(col);
-    const iconRect = { x: pad - 3, y: y + (rowH - TYPE_ICON) / 2, size: TYPE_ICON };
+    const iconRect = { x: pad - 3, y: y + (rowH - TYPE_ICON) / 2, w: TYPE_ICON, h: TYPE_ICON };
     drawTypeIcon(ctx, iconRect, isHovered(v, col, "type"), typeIconKind(v, col), table.columns[col]!.format.currency);
     ctx.font = theme.headerFont;
     ctx.fillStyle = c.text;

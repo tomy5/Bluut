@@ -35,7 +35,7 @@ Frogel の表計算アプリはブラウザ内で動く。ブックの処理に�
 | 4. 値を黙って変えたり、捨てたりしない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../../app/src/engine/handler.test.ts)・[csvLoader.test.ts](../../app/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../../app/src/engine/workbook.test.ts) | [データモデル](data.md) |
 | 5. 表の値・行・列を変える操作は、新しいものから100件まで「元に戻す」で戻せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/src/engine/workbook.test.ts)・[history.test.ts](../../app/src/engine/history.test.ts) | [元に戻す](files.md#元に戻す) |
 | 6. 使う人のデータを外部に送信しない | ふだんの操作を一通り行い、通信をすべて数える：[no-external-traffic.spec.ts](../../app/tests/e2e/distribution/no-external-traffic.spec.ts) | [通信する先](distribution.md#通信する先) |
-| 7. 画面の言葉を変えても、値・計算結果・並び順・日付の形が変わらない | 同じ CSV と数式を4つの言葉で読み込んで比べる：[handler.test.ts](../../app/src/engine/handler.test.ts) | [画面の言葉](languages.md) |
+| 7. 画面の言葉を変えても、値・計算結果・並び順・日付の形が変わらない | 同じ CSV と数式をすべての対応言語で読み込んで比べる：[handler.test.ts](../../app/src/engine/handler.test.ts) | [画面の言葉](languages.md) |
 
 次のものは例外とする。
 
@@ -53,12 +53,12 @@ Frogel の表計算アプリはブラウザ内で動く。ブックの処理に�
 | [アーキテクチャと技術スタック](architecture.md) | 画面と Worker の分担、操作ごとのデータの流れ、計算エンジンと画面の構成、採用技術、コード規模の集計 |
 | [画面の構成とフォント](screen.md) | 画面の配置、リボン、列の見出し、最初の画面、ショートカットキー、テーマ、フォント、[列の固定](screen.md#列の固定と表示幅) |
 | [表の操作](table.md) | 入力、行と列の挿入と削除、コピーと貼り付け、%、グループ化、並べ替え、検索と置換、絞り込み、重複の削除 |
-| [データモデル](data.md) | テーブルと列の持ち方、型、日付と日時、数の桁と丸め |
+| [データモデル](data.md) | テーブルと列の持ち方、型、日付・日時・時刻、数の桁と丸め |
 | [ブックとファイル](files.md) | 保存、開く、保存していない変更の数え方、Excel と CSV の読み書き、[元に戻す](files.md#元に戻す)、[履歴の時点](files.md#履歴の時点)、.frogel の形 |
 | [数式言語の設計](formula.md) | 構文、組み込み関数と自作関数、計算列、再計算、数式の入力の手助け、集計行、定数、LOOKUP・EXISTS |
 | [性能設計](performance.md) | 性能目標の適用範囲、測定条件、実測値 |
 | [機能ごとの作り](features.md) | 文字数の上限、全文のパネル、縞模様、行と列の入れ替え、リンク、読み取り専用、続きを入れる |
-| [画面の言葉](languages.md) | 4つの言葉の切り替え、日本語でしか通じない作りを避ける決まり |
+| [画面の言葉](languages.md) | 対応言語と切り替え方法、日本語でしか通じない作りを避ける決まり |
 | [マクロ](macro.md) | アプリ内の実行環境、マクロ API、コマンド、VS Code の拡張 |
 | [配布とセキュリティ](distribution.md) | 通信する先、社内への設置、ライセンス、バージョン、PWA |
 | [未実装機能の設計](future.md) | 帳票とグラフ |

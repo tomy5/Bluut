@@ -1,7 +1,7 @@
 // 列の型のアイコン（React の SVG）と、型を選ぶ一覧。形は src/grid/paint/typeIcons.ts で決め、表の見出しと同じものを使う。
-// 型を変えるときの確かめ方（値が消える・時刻が消えるときは先に聞く）も、見出しのメニューと「列の設定」で同じにする。
+// 型を変えるときの確かめ方（値・日付・時刻が消えるときは先に聞く）も、見出しのメニューと「列の設定」で同じにする。
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { COLUMN_TYPES, TYPE_LABELS, type ColumnMeta, type ColumnType, type CurrencyCode } from "../../shared/schema";
 import type { TypeChangePreview } from "../../shared/protocol";
 import { textIconSize, typeIconLabel, typeIconSpec, type TypeIconKind } from "../../grid/paint/typeIcons";
@@ -58,12 +58,12 @@ export type TypeChangeOps = {
 };
 
 /**
- * 列の型を変える。値が読めず空になる行や、時刻が消える行があるときは、先に数と例を出して確かめる。
+ * 列の型を変える。値が読めず空になる行や、日付や時刻が消える行があるときは、先に数と例を出して確かめる。
  * 何も失われなければ、そのまま変える
  */
 export async function requestTypeChange(column: ColumnMeta, type: ColumnType, ops: TypeChangeOps): Promise<void> {
   const preview = await ops.previewTypeChange(column.id, type);
-  if (preview.failures === 0 && preview.timesDropped === 0 && preview.rounded === 0) {
+  if (preview.failures === 0 && preview.timesDropped === 0 && preview.datesDropped === 0 && preview.rounded === 0) {
     ops.changeType(column.id, type);
     return;
   }
@@ -85,6 +85,7 @@ export async function requestTypeChange(column: ColumnMeta, type: ColumnType, op
         // 日時を日付にする：時刻は消えるが、日付は残る
         <p>{msg.typeChange.timesDropped(nf.format(preview.timesDropped))}</p>
       )}
+      {preview.datesDropped > 0 && <p>{msg.typeChange.datesDropped(nf.format(preview.datesDropped))}</p>}
       <p>{msg.typeChange.undoable}</p>
     </>
   );
@@ -141,25 +142,29 @@ export function TypeChoices({
         // 計算列では、ほかの型は選べない（理由は、マウスを乗せるか押すと出す）
         const locked = isFormula && kind !== "formula";
         return (
-          <ActionButton
-            key={kind}
-            name={typeIconLabel(kind, column.format.currency)}
-            reason={locked ? msg.typeChange.formulaReason : null}
-            role="radio"
-            aria-checked={kind === current}
-            className={`type-choice${kind === current ? " current" : ""}`}
-            disabled={disabled}
-            title={locked ? msg.typeChange.formulaReason : undefined}
-            tabIndex={kind === current ? 0 : -1}
-            onClick={() => {
-              if (kind === "auto" || kind === current) return;
-              if (kind === "formula") onFormula?.();
-              else onChoose(kind);
-            }}
-          >
-            <TypeIcon kind={kind} currency={column.format.currency} />
-            <span>{typeIconLabel(kind, column.format.currency)}</span>
-          </ActionButton>
+          <Fragment key={kind}>
+            {kind === "formula" && <hr aria-hidden="true" />}
+            <ActionButton
+              name={typeIconLabel(kind)}
+              aria-label={typeIconLabel(kind, column.format.currency)}
+              reason={locked ? msg.typeChange.formulaReason : null}
+              role="radio"
+              aria-checked={kind === current}
+              className={`type-choice${kind === current ? " current" : ""}`}
+              disabled={disabled}
+              title={locked ? msg.typeChange.formulaReason : undefined}
+              tabIndex={kind === current ? 0 : -1}
+              onClick={() => {
+                if (kind === "auto" || kind === current) return;
+                if (kind === "formula") onFormula?.();
+                else onChoose(kind);
+              }}
+            >
+              <TypeIcon kind={kind} currency={column.format.currency} />
+              <span>{typeIconLabel(kind)}</span>
+            </ActionButton>
+            {kind === "auto" && <hr aria-hidden="true" />}
+          </Fragment>
         );
       })}
     </div>

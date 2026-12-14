@@ -5,6 +5,7 @@
 // 長さの単位は、表示倍率 1 のときの px（描くときに GridView が倍率の分だけ拡大する）。
 
 import { HEADER_BUTTON_MARGIN, HEADER_BUTTON_SIZE } from "../../shared/schema";
+import { sortKeyOf } from "../../shared/sort";
 import type { TableInfo } from "../../shared/protocol";
 import {
   clamp,
@@ -25,14 +26,13 @@ import {
   TRANSPOSED_CELL_WIDTH,
   TRANSPOSED_NAME_MIN,
   TYPE_ICON,
-  type HeaderButton,
   type Hit,
 } from "../gridTypes";
 import type { Cell } from "./selection";
 import { theme } from "../theme";
 
-/** 見出しのボタンの場所（左上と、正方形の一辺） */
-export type ButtonRect = { x: number; y: number; size: number };
+/** 優先順位は矢印の下に置く。列名の表示幅は並べ替えで変えない。 */
+export type FilterButtonRect = Rect & { direction: "asc" | "desc" | null; position: number | null };
 
 export class GridLayout {
   table: TableInfo | null = null;
@@ -361,34 +361,42 @@ export class GridLayout {
     return x >= this.frozenRight() && x + w <= this.width - theme.scrollbarSize;
   }
 
-  /** 同じ右端にそろえ、並べ替えは列番号の段、絞り込みは列名の段に置く。 */
-  headerButtonRect(col: number, button: "filter" | "sort"): ButtonRect | null {
+  /** 列名の右端に並べ替えと絞り込みをまとめ、描画とクリックで同じ領域を使う。 */
+  headerButtonRect(col: number): FilterButtonRect | null {
     const w = this.widths[col];
-    if (!this.table || col >= this.table.columns.length || w === undefined || w < HEADER_BUTTON_MIN_WIDTH) return null;
-    const centerY = (theme.columnNumberHeight + (button === "filter" ? theme.headerHeight : 0)) / 2;
+    const meta = this.table?.columns[col];
+    if (this.transposed || !meta || w === undefined || w < HEADER_BUTTON_MIN_WIDTH) return null;
+    const sorted = this.table?.sorted;
+    const key = sortKeyOf(sorted, meta.id);
+    const position = key && sorted && sorted.length > 1 ? key.position : null;
+    const h = position === null ? HEADER_BUTTON_SIZE : 24;
     return {
       x: this.columnX(col) + w - HEADER_BUTTON_MARGIN - HEADER_BUTTON_SIZE,
-      y: centerY - HEADER_BUTTON_SIZE / 2,
-      size: HEADER_BUTTON_SIZE,
+      y: (theme.columnNumberHeight + theme.headerHeight - h) / 2,
+      w: HEADER_BUTTON_SIZE,
+      h,
+      direction: key?.direction ?? null,
+      position,
     };
   }
 
   /** 型のアイコンの場所（列名の左）。押すと型を選ぶメニューを出す */
-  typeIconRect(col: number): ButtonRect | null {
+  typeIconRect(col: number): Rect | null {
     const table = this.table;
     if (!table || col >= table.columns.length || this.widths[col] === undefined) return null;
     const bandH = theme.columnNumberHeight;
     return {
       x: this.columnX(col) + theme.cellPaddingX - 3,
       y: bandH + (theme.headerHeight - bandH - TYPE_ICON) / 2,
-      size: TYPE_ICON,
+      w: TYPE_ICON,
+      h: TYPE_ICON,
     };
   }
 
   // ---- 画面の位置から何があるかを調べる ----
 
   /** (x, y) にあるもの。buttonActive は、見出しのボタンを押せるか（見せているかどうかは選択とマウスの位置で決まるので、GridView が答える） */
-  hitTest(x: number, y: number, buttonActive: (col: number, button: HeaderButton) => boolean): Hit {
+  hitTest(x: number, y: number, buttonActive: (col: number, rect: FilterButtonRect) => boolean): Hit {
     const table = this.table;
     if (!table) return { kind: "none" };
     if (this.transposed) return this.transposedHitTest(table, x, y);
@@ -410,10 +418,8 @@ export class GridLayout {
       if (col < 0) return { kind: "none" };
       const icon = this.typeIconRect(col);
       if (icon && inButton(icon, x, y)) return { kind: "typeIcon", col };
-      for (const button of ["sort", "filter"] as const) {
-        const rect = this.headerButtonRect(col, button);
-        if (rect && inButton(rect, x, y) && buttonActive(col, button)) return { kind: button === "sort" ? "sortButton" : "filterButton", col };
-      }
+      const rect = this.headerButtonRect(col);
+      if (rect && inButton(rect, x, y) && buttonActive(col, rect)) return { kind: "filterButton", col };
       return { kind: "header", col };
     }
     const row = Math.floor((y - headerH + this.scrollY) / theme.rowHeight);
@@ -497,6 +503,6 @@ export class GridLayout {
   }
 }
 
-function inButton(rect: ButtonRect, x: number, y: number): boolean {
-  return x >= rect.x && x < rect.x + rect.size && y >= rect.y && y < rect.y + rect.size;
+function inButton(rect: Rect, x: number, y: number): boolean {
+  return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
 }

@@ -50,7 +50,7 @@ test("列を固定していても、固定していない列・固定した列�
   await (await ribbonButton(page, "列の設定")).click();
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await panel.getByRole("button", { name: "この列まで固定" }).click();
-  await expect(panel).toContainText("左から1列を固定しています");
+  await expect(panel).toContainText("左から1列を固定中");
 
   await fillByHandle(page, 0, 0, 1, 1);
   await expect.poll(() => columnText(page, 1, 5)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"]);

@@ -61,3 +61,19 @@ test("入力中に押すと、カーソルの位置に差し込む。範囲を�
   await expect(page.getByTestId("error")).toContainText("「件名」はテキストの列なので、日付を入れられません。「列の設定」で型を日付にしてください");
   expect(await cellText(page, 0, 0)).toBe("点検");
 });
+
+test("時刻列で今の日時を入れると、編集中も確定時も時刻だけが入る", async ({ page }) => {
+  await importCsv(page, csv("受付.csv", "時刻,件名\n09:05:15,問い合わせ\n"));
+  await waitForGridDrawn(page);
+  await clickCell(page, 0, 0, [120, 160]);
+  await page.keyboard.press("F2");
+  const editor = page.getByTestId("cell-editor");
+  await expect(editor).toHaveValue("09:05:15");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press(NOW);
+  await expect(editor).toHaveValue("14:30:05");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press(NOW);
+  await expect(page.getByTestId("notice")).toContainText("今の時刻 14:30:05 を入れました");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("14:30:05");
+});

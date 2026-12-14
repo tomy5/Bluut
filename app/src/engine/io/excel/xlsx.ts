@@ -13,7 +13,7 @@
 
 import { locale } from "../../../shared/i18n";
 import type { RenamedName } from "../../../shared/protocol";
-import { CURRENCIES, DEFAULT_DATETIME_PATTERN, type ColumnMeta } from "../../../shared/schema";
+import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type ColumnMeta } from "../../../shared/schema";
 import type { Column, TextColumn } from "../../store/column";
 import type { Table } from "../../store/table";
 import { MS_PER_DAY, isoDatetime, ymdFromDays } from "../../types/values";
@@ -168,6 +168,8 @@ export function numberFormatCode(meta: ColumnMeta, autoDecimals: number | undefi
     case "date":
       // Excel の表示形式は小文字（mm は hh のあとなら分、それ以外は月）
       return f.datePattern.toLowerCase();
+    case "time":
+      return (f.timePattern ?? DEFAULT_TIME_PATTERN).replace(".SSS", ".000").toLowerCase();
     case "datetime":
       // ミリ秒は Excel では ss.000 と書く
       return (f.datetimePattern ?? DEFAULT_DATETIME_PATTERN).replace(".SSS", ".000").toLowerCase();
@@ -261,6 +263,8 @@ function cellWriter(plan: SheetPlan, col: number, data: Column, strings: SharedS
     case "number":
     case "currency":
       return (slot, at) => `<c${at}${s}><v>${data.get(slot) as number}</v></c>`;
+    case "time":
+      return (slot, at) => `<c${at}${s}><v>${(data.get(slot) as number) / MS_PER_DAY}</v></c>`;
     case "date":
     case "datetime": {
       const perDay = meta.type === "date" ? 1 : MS_PER_DAY;

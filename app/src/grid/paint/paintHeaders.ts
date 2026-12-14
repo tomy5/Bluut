@@ -3,7 +3,7 @@
 import { msg } from "../../shared/i18n";
 import type { CellRange } from "../../shared/protocol";
 import { TYPE_ICON_SPACE } from "../gridTypes";
-import { drawErrorMark, drawFilterButton, drawSortButton, drawTypeIcon } from "./paintParts";
+import { drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
 import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type PaintState } from "./paintState";
 import { FONT_FAMILY, theme } from "../theme";
 
@@ -50,10 +50,10 @@ export function paintHeaders(
     ctx.fillStyle = c.muted;
     ctx.textAlign = "center";
     ctx.fillText((col + 1).toLocaleString("ja-JP"), x + w / 2, bandH / 2);
-    const filterButton = v.layout.headerButtonRect(col, "filter");
-    if (filterButton && headerButtonShown(v, col, "filter")) drawFilterButton(ctx, filterButton, isHovered(v, col, "filter"), isFiltered(v, col));
-    const sortButton = v.layout.headerButtonRect(col, "sort");
-    if (sortButton && headerButtonShown(v, col, "sort")) drawSortButton(ctx, sortButton, isHovered(v, col, "sort"), table.sorted, meta.id);
+    const filterButton = v.layout.headerButtonRect(col);
+    if (filterButton && headerButtonShown(v, col, filterButton)) {
+      drawFilterButton(ctx, filterButton, isHovered(v, col, "filter"), isFiltered(v, col));
+    }
     // 列名と型は、値の揃え方によらずすべて左揃え（読み始めの位置をそろえ、右端のボタンとぶつからないように）
     // 列名の左に型のアイコン（Power Query と同じ。言葉を使わず型を見せる）
     ctx.textAlign = "left";

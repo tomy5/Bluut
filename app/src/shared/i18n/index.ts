@@ -1,6 +1,6 @@
-// 画面の言葉の切り替え（日本語・英語・中国語（簡体字）・フランス語）。2026-12-10 に開発者が決めた。
+// 画面の言葉の切り替え。
 //
-// - 文言は言語ごとのファイル（ja.ts・en.ts・zh.ts・fr.ts）に、同じ形のオブジェクトで書く。ja.ts が元で、
+// - 文言は言語ごとのファイルに、同じ形のオブジェクトで書く。ja.ts が元で、
 //   ほかの言語は `satisfies Messages` で、キーの書き忘れ・余分を型チェックで見つける
 // - 値を差し込む文は関数にする（語順が言語で違うため）。例：saved: (name: string) => `「${name}」に保存しました`
 // - 日本語はいつも読み込んでおき（初めの画面を待たせない）、ほかの言語は選んだときだけ読み込む（import()）
@@ -13,22 +13,22 @@ import { DEFAULT_NAMES } from "./defaultNames";
 
 export { isDefaultColumnName, isDefaultTableName } from "./defaultNames";
 
-export type Locale = "ja" | "en" | "zh" | "fr";
+export type Locale = (typeof LOCALES)[number]["id"];
 
-/** 言語の一覧（切り替えの一覧に出す名前は、その言語での名前） */
-export const LOCALES: readonly { id: Locale; name: string; html: string }[] = [
+/** 言語メニューには各言語での名前を表示する。 */
+export const LOCALES = [
   { id: "ja", name: "日本語", html: "ja" },
   { id: "en", name: "English", html: "en" },
   { id: "zh", name: "简体中文", html: "zh-Hans" },
   { id: "fr", name: "Français", html: "fr" },
-];
+  { id: "de", name: "Deutsch", html: "de" },
+  { id: "it", name: "Italiano", html: "it" },
+  { id: "ko", name: "한국어", html: "ko" },
+  { id: "es", name: "Español", html: "es" },
+] as const;
 
-/**
- * 訳がそろった言語。切り替えの一覧とブラウザの言語に合わせるときは、ここにある言語だけを使う。
- * 2026-12-10 に4言語ともそろえた。言語を足すときは、訳がそろうまでここに入れない（半分だけ訳された画面を出さないため。
- * それまでは URL の ?lang= で開いて確かめる）
- */
-export const READY_LOCALES: readonly Locale[] = ["ja", "en", "zh", "fr"];
+/** 翻訳がそろった言語を選択肢とブラウザの自動判定に使う。 */
+export const READY_LOCALES: readonly Locale[] = LOCALES.map(({ id }) => id);
 
 /** 文言の表の形（ja.ts の文字列は string に広げる。関数は引数の形をそのまま） */
 type Widen<T> = T extends string ? string : T extends (...args: infer A) => string ? (...args: A) => string : { readonly [K in keyof T]: Widen<T[K]> };
@@ -38,6 +38,10 @@ const loaders: Record<Exclude<Locale, "ja">, () => Promise<{ default: Messages }
   en: () => import("./en"),
   zh: () => import("./zh"),
   fr: () => import("./fr"),
+  de: () => import("./de"),
+  it: () => import("./it"),
+  ko: () => import("./ko"),
+  es: () => import("./es"),
 };
 
 /** 今の言語の文言。`msg.ribbon.home` のように使う（言語を変えると中身が入れ替わる） */

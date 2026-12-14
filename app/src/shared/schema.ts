@@ -2,9 +2,9 @@
 
 import { msg } from "./i18n";
 
-export type ColumnType = "text" | "number" | "currency" | "date" | "datetime" | "boolean" | "choice";
+export type ColumnType = "text" | "number" | "currency" | "date" | "datetime" | "time" | "boolean" | "choice";
 
-export const COLUMN_TYPES: readonly ColumnType[] = ["text", "number", "currency", "date", "datetime", "boolean", "choice"];
+export const COLUMN_TYPES: readonly ColumnType[] = ["text", "number", "currency", "date", "datetime", "time", "boolean", "choice"];
 
 /** 型の名前。画面の言語で変わる（読むたびに今の言語の表 msg.types から引く） */
 export const TYPE_LABELS: Readonly<Record<ColumnType, string>> = Object.defineProperties(
@@ -25,6 +25,14 @@ export const CURRENCIES: Record<CurrencyCode, { symbol: string; label: string; d
 // 年だけ・年月だけ・時刻だけのように一部を省く形は選べる（省いても値はそのまま。コピーと書き出しは全部の値を書く）
 export type DatePattern = "yyyy-MM-dd" | "yyyy-MM" | "yy-MM" | "yyyy" | "yy";
 
+export const TIME_PATTERNS = ["HH:mm", "HH:mm:ss", "HH:mm:ss.SSS"] as const;
+export type TimePattern = (typeof TIME_PATTERNS)[number];
+export const DEFAULT_TIME_PATTERN: TimePattern = "HH:mm";
+
+export function isKnownTimePattern(value: unknown): value is TimePattern {
+  return TIME_PATTERNS.some((pattern) => pattern === value);
+}
+
 export type DatetimePattern =
   | "yyyy-MM-dd HH:mm"
   | "yyyy-MM-dd HH:mm:ss"
@@ -33,9 +41,7 @@ export type DatetimePattern =
   | "yy-MM"
   | "yyyy"
   | "yy"
-  | "HH:mm:ss.SSS"
-  | "HH:mm:ss"
-  | "HH:mm";
+  | TimePattern;
 
 /** 列の設定で並べる順と、まとまり */
 export const DATE_PATTERN_GROUPS: readonly { label: string; patterns: readonly DatePattern[] }[] = [
@@ -106,6 +112,7 @@ export type ColumnFormat = {
   datePattern: DatePattern;
   /** 前に保存したブックの列にはない（そのときは DEFAULT_FORMAT の形で出す） */
   datetimePattern?: DatetimePattern;
+  timePattern?: TimePattern;
 };
 
 export const DEFAULT_FORMAT: ColumnFormat = {
@@ -177,7 +184,7 @@ export const SUMMARY_KINDS: readonly SummaryKind[] = ["sum", "average", "median"
 
 /** 集計の名前。日付・日時の min・max は「いちばん前」「いちばん後」と呼ぶ */
 export function summaryLabel(kind: SummaryKind, type: ColumnType): string {
-  const dated = type === "date" || type === "datetime";
+  const dated = type === "date" || type === "datetime" || type === "time";
   const S = msg.schema.summary;
   switch (kind) {
     case "sum":
@@ -211,6 +218,7 @@ export function summaryKindsFor(type: ColumnType): readonly SummaryKind[] {
       return ["sum", "average", "median", "min", "max", "count", "empty"];
     case "date":
     case "datetime":
+    case "time":
       return ["min", "median", "max", "count", "empty"];
     case "text":
     case "choice":
@@ -219,6 +227,10 @@ export function summaryKindsFor(type: ColumnType): readonly SummaryKind[] {
       return ["true", "false", "empty"];
   }
 }
+
+/** ブックに新しく追加するときの上限。既存ファイルの読み込み・履歴の復元には適用しない。 */
+export const MAX_TABLES = 100;
+export const MAX_CONSTANTS = 100;
 
 /** 1つのテーブルに持てる列の数の上限 */
 export const MAX_COLUMNS = 1000;

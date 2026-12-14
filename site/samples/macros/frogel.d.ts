@@ -1,4 +1,4 @@
-// frogel-macro-api: 1
+// frogel-macro-api: 2
 // Frogel のマクロの API の型です。npm run macro -- types で作り直すので、書き換えないでください。
 
 declare module "frogel" {
@@ -6,6 +6,8 @@ declare module "frogel" {
   type DateText = string;
   /** 日時。"2026-12-06 09:30:15" の形の文字。ミリ秒があれば "2026-12-06 09:30:15.250"。 */
   type DatetimeText = string;
+  /** 時刻。09:30、09:30:15、09:30:15.250 の形の文字列。 */
+  type TimeText = string;
   type Value = number | string | boolean | null;
   /** 計算列の値の型。読むだけで、書き換えられない。 */
   interface Computed<T> {
@@ -60,7 +62,7 @@ declare module "frogel" {
     replaceRows<S>(source: Table<S>, rows: readonly number[], columns: readonly (keyof C & keyof S & string)[]): void;
   }
 
-  type ColumnType = "text" | "number" | "currency" | "date" | "datetime" | "boolean" | "choice";
+  type ColumnType = "text" | "number" | "currency" | "date" | "datetime" | "time" | "boolean" | "choice";
 
   interface NewColumn {
     name: string;

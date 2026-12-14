@@ -63,6 +63,14 @@ describe("計算列の中の集計の関数", () => {
     expect(result('COUNT([日付] >= "2024-10-10")')).toEqual(["1", "1", "1", "1"]);
   });
 
+  it("時刻の中央値は空を飛ばし、1ミリ秒未満を切り捨てる", () => {
+    wb.updateColumn("t1", "c4", { name: "開始" });
+    wb.changeType("t1", "c4", "time");
+    wb.setCell("t1", 0, "c4", "09:30:00.001");
+    wb.setCell("t1", 1, "c4", "09:30:00.004");
+    expect(result('TEXT(MEDIAN([開始]), "HH:mm:ss.SSS")')).toEqual(Array(4).fill("09:30:00.002"));
+  });
+
   it("MIN・MAX は値を並べると行ごとの関数のまま", () => {
     expect(result("MIN([数量], 2)")).toEqual(["1", "2", "2", "2"]);
     expect(result("SUM(MAX([数量], 2))")).toEqual(["11", "11", "11", "11"]);

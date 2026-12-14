@@ -3,7 +3,7 @@
 //
 // - テキスト：ABC　数値：1.2　通貨：その列の通貨記号（¥ $ €）　型が未決定：ABC と 123 を上下に
 // - 計算列：fx（数式の結果の型は名前に添える）
-// - 日付：カレンダー　日時：カレンダーと時計　真偽値：チェックの付いた四角　選択肢：札
+// - 日付：カレンダー　日時：カレンダーと時計　時刻：時計　真偽値：チェックの付いた四角　選択肢：札
 // 言葉を使わないので、日本語を読まない人にも同じように伝わる。名前はマウスを乗せると出す。
 
 import { CURRENCIES, TYPE_LABELS, type ColumnType, type CurrencyCode } from "../../shared/schema";
@@ -37,6 +37,8 @@ const CALENDAR_CLOCK = [
   "M17 15.5v2l1.5 1.2",
 ];
 
+const CLOCK = ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "M12 6.5V12l4 3"];
+
 const CHECKBOX = ["M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z", "M8.5 12.5l2.5 2.5 4.5-5.5"];
 
 const TAG = ["M3.5 11.6V5a1.5 1.5 0 0 1 1.5-1.5h6.6l9 9a1.5 1.5 0 0 1 0 2.1l-6.5 6.5a1.5 1.5 0 0 1-2.1 0z", "M8 8h.01"];
@@ -53,6 +55,8 @@ export function typeIconSpec(kind: TypeIconKind, currency: CurrencyCode = "JPY")
       return { kind: "path", paths: CALENDAR };
     case "datetime":
       return { kind: "path", paths: CALENDAR_CLOCK };
+    case "time":
+      return { kind: "path", paths: CLOCK };
     case "boolean":
       return { kind: "path", paths: CHECKBOX };
     case "choice":
@@ -64,11 +68,11 @@ export function typeIconSpec(kind: TypeIconKind, currency: CurrencyCode = "JPY")
   }
 }
 
-/** アイコンの名前（マウスを乗せたときと、読み上げに使う） */
-export function typeIconLabel(kind: TypeIconKind, currency: CurrencyCode = "JPY"): string {
+/** アイコン横は型名だけ。単独の説明や読み上げには通貨記号も付ける。 */
+export function typeIconLabel(kind: TypeIconKind, currency?: CurrencyCode): string {
   if (kind === "auto") return msg.types.auto;
   if (kind === "formula") return msg.types.formula;
-  if (kind === "currency") return msg.types.withSymbol(TYPE_LABELS.currency, CURRENCIES[currency].symbol);
+  if (kind === "currency" && currency) return msg.types.withSymbol(TYPE_LABELS.currency, CURRENCIES[currency].symbol);
   return TYPE_LABELS[kind];
 }
 

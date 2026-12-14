@@ -3,9 +3,9 @@
 // 行ごとの計算で起きたこと（空の値・0 で割る など）は、その行だけのエラー（RowError）にして、理由を日本語で持つ。
 
 import type { ColumnMeta, ColumnType, CurrencyCode, DatePattern, DatetimePattern } from "../../shared/schema";
-import { CURRENCIES, DATETIME_PATTERNS, DATE_PATTERNS, DEFAULT_FORMAT } from "../../shared/schema";
+import { CURRENCIES, DATETIME_PATTERNS, DATE_PATTERNS, DEFAULT_FORMAT, TIME_PATTERNS, isKnownTimePattern } from "../../shared/schema";
 import type { Column } from "../store/column";
-import { MS_PER_DAY, daysFromYmd, formatDate, formatDatetime, formatValue, isoDatetime, partsFromDatetime, ymdFromDays } from "../types/values";
+import { MS_PER_DAY, daysFromYmd, formatDate, formatDatetime, formatTime, formatValue, isoDatetime, isoTime, parseTime, partsFromDatetime, ymdFromDays } from "../types/values";
 import { roundAgainst, roundSignificant } from "../io/parseNumber";
 import { FormulaError, columnRefText, parse, type BinaryOp, type Node } from "./parse";
 import { msg } from "../../shared/i18n";
@@ -20,6 +20,7 @@ export type ValueType =
   | { kind: "currency"; code: CurrencyCode }
   | { kind: "date" }
   | { kind: "datetime" }
+  | { kind: "time" }
   | { kind: "text" }
   | { kind: "boolean" }
   /** IF の省いた「そうでないとき」など、空だけの値（ほかの型と合わせると、その型になる） */
@@ -36,7 +37,7 @@ export class RowError {
  */
 export class EmptyError extends RowError {}
 
-/** 計算の途中の値。日付は日数、日時はミリ秒、空は null */
+/** 計算の途中の値。日付は日数、日時・時刻はミリ秒、空は null */
 export type Value = number | string | boolean | null | RowError;
 
 type Eval = (slot: number) => Value;
@@ -106,6 +107,7 @@ const TEXT: ValueType = { kind: "text" };
 const BOOLEAN: ValueType = { kind: "boolean" };
 const DATE: ValueType = { kind: "date" };
 const DATETIME: ValueType = { kind: "datetime" };
+const TIME: ValueType = { kind: "time" };
 const EMPTY: ValueType = { kind: "empty" };
 
 /** 型の名前（読むたびに今の言語の表から引く） */
@@ -130,6 +132,8 @@ function columnValueType(meta: ColumnMeta): ValueType {
       return DATE;
     case "datetime":
       return DATETIME;
+    case "time":
+      return TIME;
     case "boolean":
       return BOOLEAN;
     case "choice":
@@ -145,6 +149,7 @@ export function columnTypeOf(t: ValueType): ColumnType {
     case "currency":
     case "date":
     case "datetime":
+    case "time":
     case "text":
     case "boolean":
       return t.kind;
@@ -176,7 +181,8 @@ export function roundResult(v: number): number {
 }
 
 const isNum = (t: ValueType) => t.kind === "number" || t.kind === "currency";
-const isTime = (t: ValueType) => t.kind === "date" || t.kind === "datetime";
+const isCalendar = (t: ValueType) => t.kind === "date" || t.kind === "datetime";
+const isTemporal = (t: ValueType) => isCalendar(t) || t.kind === "time";
 
 /** 2つの型を、IF の結果などで1つにまとめる。まとまらなければ null */
 function unify(a: ValueType, b: ValueType): ValueType | null {
@@ -185,7 +191,7 @@ function unify(a: ValueType, b: ValueType): ValueType | null {
   if (a.kind === "currency" && b.kind === "currency") return a.code === b.code ? a : null;
   if (a.kind === "currency" && b.kind === "number") return a;
   if (a.kind === "number" && b.kind === "currency") return b;
-  if (isTime(a) && isTime(b)) return a.kind === b.kind ? a : DATETIME;
+  if (isCalendar(a) && isCalendar(b)) return a.kind === b.kind ? a : DATETIME;
   return a.kind === b.kind ? a : null;
 }
 
@@ -206,6 +212,8 @@ function textOf(t: ValueType, v: Exclude<Value, RowError>): string {
       return formatDate(v as number, { decimals: null, thousands: false, currency: "JPY", datePattern: "yyyy-MM-dd" });
     case "datetime":
       return isoDatetime(v as number);
+    case "time":
+      return isoTime(v as number);
     case "boolean":
       return v ? "TRUE" : "FALSE";
     case "number":
@@ -368,7 +376,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
           };
         }
         // 日付 ± 日数、日時 ± 日数（小数で時刻も）
-        if (isTime(a.type) && b.type.kind === "number") {
+        if (isCalendar(a.type) && b.type.kind === "number") {
           if (a.type.kind === "date") {
             return {
               type: DATE,
@@ -387,9 +395,9 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
             }),
           };
         }
-        if (op === "+" && a.type.kind === "number" && isTime(b.type)) return binary("+", bn, an, at);
+        if (op === "+" && a.type.kind === "number" && isCalendar(b.type)) return binary("+", bn, an, at);
         // 日付 - 日付 = 日数（日時が混ざれば、小数の日数）
-        if (op === "-" && isTime(a.type) && isTime(b.type)) {
+        if (op === "-" && isCalendar(a.type) && isCalendar(b.type)) {
           if (a.type.kind === "date" && b.type.kind === "date") return { type: NUMBER, e: strict2(a.e, an, b.e, bn, (x, y) => (x as number) - (y as number)) };
           return {
             type: NUMBER,
@@ -432,12 +440,12 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     bn: Node,
     at: number,
   ): { type: ValueType; e: Eval } => {
-    // 日付・日時と "2026-12-01" のような文字を比べるときは、文字を日付として読む
+    // 日付・日時・時刻と文字を比べるときは、文字を相手の型に合わせて読む
     a = literalAsTime(an, b.type) ?? a;
     b = literalAsTime(bn, a.type) ?? b;
     let ea = a.e;
     let eb = b.e;
-    if (isTime(a.type) && isTime(b.type) && a.type.kind !== b.type.kind) {
+    if (isCalendar(a.type) && isCalendar(b.type) && a.type.kind !== b.type.kind) {
       ea = asMs(a.type, ea);
       eb = asMs(b.type, eb);
     } else if (!unify(a.type, b.type)) {
@@ -484,9 +492,14 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     };
   };
 
-  /** 日付・日時と比べる文字（"2026-12-01"）を、日付・日時の値にする。そうでなければ null */
+  /** 日付・日時・時刻と比べる文字を値に直す。変換しないときは null */
   const literalAsTime = (node: Node, other: ValueType): { type: ValueType; e: Eval } | null => {
-    if (node.k !== "str" || !isTime(other)) return null;
+    if (node.k !== "str" || !isTemporal(other)) return null;
+    if (other.kind === "time") {
+      const ms = parseTime(node.v);
+      if (ms === null) throw new FormulaError(msg.check.notTime(node.v), node.at);
+      return { type: TIME, e: () => ms };
+    }
     const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/.exec(node.v.trim());
     const days = m ? daysFromYmd(Number(m[1]), Number(m[2]), Number(m[3])) : null;
     const timeOk = !m || (Number(m[4] ?? 0) <= 23 && Number(m[5] ?? 0) <= 59 && Number(m[6] ?? 0) <= 59);
@@ -575,7 +588,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
         type = vt.kind === "empty" ? NUMBER : vt;
         break;
       default:
-        if (!isNum(vt) && !isTime(vt) && vt.kind !== "empty") throw new FormulaError(msg.formulaCheck.aggregateNeedNumberOrDate(name, typeInText(vt)), node.args[0]!.at);
+        if (!isNum(vt) && !isTemporal(vt) && vt.kind !== "empty") throw new FormulaError(msg.formulaCheck.aggregateNeedNumberOrDate(name, typeInText(vt)), node.args[0]!.at);
         type = vt.kind === "empty" ? NUMBER : vt;
     }
     const countTrue = name === "COUNT" && vt.kind === "boolean";
@@ -629,8 +642,8 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
           collected!.sort((a, b) => a - b);
           const mid = count >> 1;
           const m = count % 2 === 1 ? collected![mid]! : (collected![mid - 1]! + collected![mid]!) / 2;
-          // 日付は日、日時はミリ秒の単位にする（真ん中の2つのあいだが半端になるときは、前に寄せる）
-          return isTime(type) ? Math.floor(m) : finish(m);
+          // 日付は日、日時・時刻はミリ秒の単位にする（真ん中の2つのあいだが半端になるときは、前に寄せる）
+          return isTemporal(type) ? Math.floor(m) : finish(m);
         }
       }
     };
@@ -680,7 +693,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     const key = tableColumn(node, 2, usage);
     const keyType = columnValueType(key.column.meta);
     const vt = value.type;
-    const comparable = vt.kind === "empty" || (unify(vt, keyType) !== null && !(isTime(vt) && isTime(keyType) && vt.kind !== keyType.kind));
+    const comparable = vt.kind === "empty" || (unify(vt, keyType) !== null && !(isCalendar(vt) && isCalendar(keyType) && vt.kind !== keyType.kind));
     if (!comparable) {
       throw new FormulaError(msg.formulaCheck.lookupKeyType(key.table.name, key.name, typeInText(keyType), typeInText(vt)), valueNode.at);
     }
@@ -724,7 +737,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     let type = resultType;
     if (fallback) {
       const t = unify(resultType, fallback.type);
-      if (!t || (isTime(resultType) && isTime(fallback.type) && resultType.kind !== fallback.type.kind)) {
+      if (!t || (isCalendar(resultType) && isCalendar(fallback.type) && resultType.kind !== fallback.type.kind)) {
         throw new FormulaError(msg.formulaCheck.lookupFallbackType(typeInText(resultType), typeInText(fallback.type)), fallbackNode!.at);
       }
       type = t;
@@ -826,7 +839,7 @@ function textArg(fn: string, a: Arg, node: Node, where: string): void {
 }
 
 function timeArg(fn: string, a: Arg, node: Node, where: string): void {
-  if (!isTime(a.type) && a.type.kind !== "empty") throw new FormulaError(msg.formulaCheck.timeArg(fn, where, typeInText(a.type)), node.at);
+  if (!isCalendar(a.type) && a.type.kind !== "empty") throw new FormulaError(msg.formulaCheck.timeArg(fn, where, typeInText(a.type)), node.at);
 }
 
 const chars = (s: string) => Array.from(s);
@@ -1172,7 +1185,15 @@ const FUNCTIONS: Record<string, FunctionDef> = {
       void f;
       const pattern = patternNode.v;
       const t = a!.type;
-      if (isTime(t)) {
+      if (t.kind === "time") {
+        if (!isKnownTimePattern(pattern)) {
+          const list = TIME_PATTERNS.map((p) => `"${p}"`).join(msg.formulaCheck.patternSeparator);
+          throw new FormulaError(msg.formulaCheck.textPatternChoice(typeInText(t), list, pattern), patternNode.at);
+        }
+        const format = { ...DEFAULT_FORMAT, timePattern: pattern };
+        return { type: TEXT, e: h.strict1(a!.e, node.args[0]!, (v) => formatTime(v as number, format)) };
+      }
+      if (isCalendar(t)) {
         const datetime = t.kind === "datetime";
         const dateOk = (DATE_PATTERNS as readonly string[]).includes(pattern);
         const datetimeOk = datetime && (DATETIME_PATTERNS as readonly string[]).includes(pattern);
@@ -1303,7 +1324,7 @@ function minMax(name: string, f: (...v: number[]) => number): FunctionDef {
     compile(node, args, h) {
       let type: ValueType = EMPTY;
       args.forEach((a, i) => {
-        if (!isNum(a.type) && !isTime(a.type)) throw new FormulaError(msg.formulaCheck.needNumberOrDateArgs(name, typeInText(a.type)), node.args[i]!.at);
+        if (!isNum(a.type) && !isTemporal(a.type)) throw new FormulaError(msg.formulaCheck.needNumberOrDateArgs(name, typeInText(a.type)), node.args[i]!.at);
         const u = unify(type, a.type);
         if (!u) throw new FormulaError(msg.formulaCheck.argTypes(name, typeInText(type), typeInText(a.type)), node.args[i]!.at);
         type = u;
@@ -1359,13 +1380,13 @@ function datePart(name: string, index: 0 | 1 | 2): FunctionDef {
   };
 }
 
-/** 日時の時・分・秒 */
+/** 日時・時刻の時・分・秒 */
 function timePart(name: string, part: "h" | "m" | "s"): FunctionDef {
   return {
     min: 1,
     max: 1,
     compile(node, [a], h) {
-      if (a!.type.kind !== "datetime" && a!.type.kind !== "empty") {
+      if (a!.type.kind !== "datetime" && a!.type.kind !== "time" && a!.type.kind !== "empty") {
         throw new FormulaError(msg.formulaCheck.needDateTime(name, typeInText(a!.type)), node.args[0]!.at);
       }
       return { type: NUMBER, e: h.strict1(a!.e, node.args[0]!, (v) => partsFromDatetime(v as number)[part]) };

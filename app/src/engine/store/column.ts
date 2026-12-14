@@ -16,6 +16,7 @@ export function storageFor(type: ColumnType): Storage {
     case "datetime":
       return "f64";
     case "date":
+    case "time":
       return "i32";
     case "boolean":
       return "u8";
@@ -112,7 +113,7 @@ export abstract class Column {
   }
 }
 
-/** 数値・通貨（Float64Array）、日付（Int32Array）、真偽値（Uint8Array）、選択肢（Uint16Array） */
+/** 数値・通貨・日時（Float64Array）、日付・時刻（Int32Array）、真偽値（Uint8Array）、選択肢（Uint16Array） */
 export class TypedColumn extends Column {
   values: NumericArray;
 

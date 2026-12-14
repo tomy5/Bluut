@@ -1841,6 +1841,8 @@ body.resizing-panel {
 /* 言語のメニュー。ボタンの右端にそろえて、すぐ下に出す */
 .locale-dropdown {
   position: fixed;
+  box-sizing: border-box;
+  overflow-y: auto;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -1853,6 +1855,7 @@ body.resizing-panel {
 }
 
 .locale-item {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2397,6 +2400,9 @@ body.resizing-panel {
   flex-direction: column;
   gap: 8px;
   width: 320px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   padding: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -2404,6 +2410,21 @@ body.resizing-panel {
   box-shadow: 0 8px 24px var(--shadow);
   font-size: 13px;
   color: var(--text);
+}
+
+.filter-popover > * {
+  flex-shrink: 0;
+}
+
+.filter-sort {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.filter-sort .menu-item {
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
 }
 
 .filter-title {
@@ -2559,6 +2580,12 @@ body.resizing-panel {
   gap: 1px;
 }
 
+.type-choices > hr {
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
 .type-choice {
   display: flex;
   align-items: center;
@@ -2607,6 +2634,8 @@ body.resizing-panel {
   flex-direction: column;
   gap: 6px;
   width: 200px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   padding: 8px;
   background: var(--surface);
   border: 1px solid var(--border);

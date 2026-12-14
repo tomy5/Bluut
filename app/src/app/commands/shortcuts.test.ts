@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { msg, setLocale } from "../../shared/i18n";
+import { msg, READY_LOCALES, setLocale } from "../../shared/i18n";
 import { matchesQuery, type Command } from "./commands";
 import { formatShortcut, iconButtonTip, labeledButtonTip, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
 
@@ -164,7 +164,7 @@ describe("ボタンの説明（マウスを当てたときに出す文）", () =
 
   afterEach(() => setLocale("ja"));
 
-  it.each(["ja", "en", "zh", "fr"] as const)("%s：使えない操作でも理由とキーを表示し、括弧は言語に合わせる", async (id) => {
+  it.each(READY_LOCALES)("%s：使えない操作でも理由とキーを表示し、括弧は言語に合わせる", async (id) => {
     await setLocale(id);
     const name = msg.commands.save;
     const reason = msg.commands.reasons.loading;

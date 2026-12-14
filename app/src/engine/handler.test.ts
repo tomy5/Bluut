@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createEngine, type EngineOptions } from "./handler";
 import { importCsv, previewCsv } from "./io/csv/csvLoader";
+import { meta, testTable } from "../../tests/unit/engine/table";
 import { writeXlsx } from "./io/excel/xlsx";
 import { readXlsx } from "./io/excel/xlsxReader";
 import { writeZip } from "./io/zip";
@@ -277,6 +278,22 @@ describe("ブックと保存", () => {
     const r = await send({ type: "setCell", tableId: created.tableId, row: 0, columnId: null, input: "¥1,000" });
     expect(r).toMatchObject({ ok: true, display: "¥1,000", typeNotice: "「列2」を通貨の列にしました。型は「列の設定」で変えられます" });
   });
+});
+
+it("Excel の101テーブルをすべて開き、追加だけを制限する", async () => {
+  const { send } = setup();
+  await send({ type: "open" });
+  const tables = Array.from({ length: 101 }, (_, i) =>
+    testTable(`t${i + 1}`, `表${i + 1}`, [[meta("c1", "値", "number"), [i + 1]]]),
+  );
+  const { file } = await writeXlsx(tables);
+  const result = await send({ type: "openExcel", file, fileName: "一覧.xlsx" });
+  if (!result.ok) throw new Error(result.message);
+  expect(result.workbook.tables).toHaveLength(101);
+  expect(result.workbook.tables[100]?.name).toBe("表101");
+  await expect(send({ type: "createTable" })).rejects.toThrow(msg.workbook.tableLimit(100));
+  expect(await send({ type: "pasteTable", afterTableId: null, html: "", text: "列名\n1" }))
+    .toMatchObject({ ok: false, message: msg.workbook.tableLimit(100) });
 });
 
 describe("ブックのコードと履歴", () => {
@@ -964,7 +981,7 @@ describe("画面の言葉によらず、値・計算結果・並び順・日付�
     return { types: result.workbook.tables[0]!.columns.map((c) => c.type), rows, file };
   }
 
-  it("CSV を開き、計算列を足して並べ替え、書き出しても、4つの言葉で同じになる", async () => {
+  it("CSV を開き、計算列を足して並べ替え、書き出しても、全言語で同じになる", async () => {
     const ja = await valuesIn("ja");
     expect(ja.types).toEqual(["text", "number", "currency", "date", "datetime"]);
     const apple = ja.rows[0]!.indexOf("apple");

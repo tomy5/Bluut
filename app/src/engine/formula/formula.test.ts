@@ -37,6 +37,7 @@ const COLS = env({
   名前: { type: "text", value: "山田" },
   日付: { type: "date", value: day(2026, 1, 31) },
   日時: { type: "datetime", value: day(2026, 1, 31) * MS_PER_DAY + (9 * 3600 + 30 * 60) * 1000 },
+  時刻: { type: "time", value: (9 * 3600 + 30 * 60 + 5) * 1000 + 123 },
   済: { type: "boolean", value: 1 },
   状態: { type: "choice", value: 1 },
   ドル: { type: "currency", value: 10, currency: "USD" },
@@ -449,24 +450,39 @@ describe("2026-12-10 に足した関数", () => {
     expect(value("WEEKDAY([日時])")).toBe(6);
   });
 
-  it("HOUR・MINUTE・SECOND：日時だけ", () => {
+  it("HOUR・MINUTE・SECOND：日時と時刻", () => {
     expect(value("HOUR([日時])")).toBe(9);
     expect(value("MINUTE([日時])")).toBe(30);
     expect(value("SECOND([日時])")).toBe(0);
-    expect(compileError("HOUR([日付])")).toContain("HOUR の引数には日時が要ります");
+    expect(value("HOUR([時刻])")).toBe(9);
+    expect(value("MINUTE([時刻])")).toBe(30);
+    expect(value("SECOND([時刻])")).toBe(5);
+    expect(compileError("HOUR([日付])")).toContain("HOUR の引数には日時か時刻が要ります");
+  });
+
+  it("時刻は時刻同士で比較でき、日付や経過時間の計算に混ぜない", () => {
+    expect(value('[時刻] = "09:30:05.123"')).toBe(true);
+    expect(value('"09:30" < [時刻]')).toBe(true);
+    expect(value('[時刻] & ""')).toBe("09:30:05.123");
+    expect(run("MIN([時刻], [時刻])").type).toBe("時刻");
+    for (const expr of ['[時刻] = "24:00"', "[日時] = [時刻]", "[時刻] + 1", "YEAR([時刻])", "MAX([日付], [時刻])"]) {
+      expect(compileError(expr)).not.toBeNull();
+    }
   });
 
   it("TEXT：列の書式と同じ形で文字にする", () => {
     expect(run('TEXT([日付], "yyyy-MM")')).toMatchObject({ value: "2026-01", type: "テキスト" });
     expect(value('TEXT([日時], "yyyy-MM-dd")')).toBe("2026-01-31");
     expect(value('TEXT([日時], "HH:mm")')).toBe("09:30");
+    expect(value('TEXT([時刻], "HH:mm:ss.SSS")')).toBe("09:30:05.123");
+    expect(compileError('TEXT([時刻], "yyyy")')).toContain("HH:mm");
     expect(value('TEXT(1234.5, "#,##0.00")')).toBe("1,234.50");
     expect(value('TEXT(0.125, "0.0%")')).toBe("12.5%");
     expect(value('TEXT([単価], "0")')).toBe("1200");
     expect(errorOf('TEXT([空], "0")')).toBe("[空] が空のため計算できません");
     expect(compileError('TEXT([日付], "HH:mm")')).toContain('"yyyy-MM-dd"');
     expect(compileError('TEXT(1, "0.##")')).toContain("数の形は");
-    expect(compileError('TEXT([名前], "0")')).toContain("数か日付が要ります");
+    expect(compileError('TEXT([名前], "0")')).toContain("数・日付・日時・時刻のいずれかが要ります");
     expect(compileError("TEXT(1, [名前])")).toContain('" で囲んで書いてください');
   });
 });

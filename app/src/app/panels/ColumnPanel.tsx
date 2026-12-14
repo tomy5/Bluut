@@ -8,6 +8,8 @@ import {
   DATE_PATTERN_GROUPS,
   DATETIME_PATTERN_GROUPS,
   DEFAULT_FORMAT,
+  DEFAULT_TIME_PATTERN,
+  TIME_PATTERNS,
   MAX_CHOICES,
   type ChoiceColor,
   type ChoiceOption,
@@ -17,6 +19,7 @@ import {
   type CurrencyCode,
   type DatePattern,
   type DatetimePattern,
+  type TimePattern,
 } from "../../shared/schema";
 import { ActionButton } from "../components/ActionButton";
 import type { ConfirmRequest } from "../components/Modal";
@@ -200,13 +203,13 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onLeave, fo
       </section>
       <section className="panel-section">
         <h3>{msg.columnPanel.freeze}</h3>
-        <p className="panel-note">
-          {table.frozenColumns === 0
-            ? msg.columnPanel.notFrozen
-            : unfitFrozen > 0
+        {table.frozenColumns > 0 && (
+          <p className="panel-note">
+            {unfitFrozen > 0
               ? msg.columnPanel.frozenPartly(table.frozenColumns, Math.max(0, table.frozenColumns - unfitFrozen))
               : msg.columnPanel.frozen(table.frozenColumns)}
-        </p>
+          </p>
+        )}
         <div className="panel-row">
           <button type="button" className="btn" onClick={() => ops.setFrozen(colIndex + 1)}>
             {msg.columnPanel.freezeHere}
@@ -307,8 +310,8 @@ function TypeField({ column, undecided, ops, onFormula }: { column: ColumnMeta; 
 const formulaExample = (): string => msg.columnPanel.formulaExample;
 
 /**
- * 数式の欄。打つたびに確かめて、結果の型か、正しくない理由を出す。Enter か「適用」で付ける
- * （まだ計算列でない列で値があれば、置き換わる数を出して確かめる）。Shift+Enter で改行
+ * 数式の欄。打つたびに確かめて、結果の型か、正しくない理由を出す。⌘Enter・Ctrl+Enter か「適用」で付ける
+ * （まだ計算列でない列で値があれば、置き換わる数を出して確かめる）。Enter で改行
  */
 function FormulaField({
   kind = "column",
@@ -597,15 +600,13 @@ function FormulaField({
       </label>
       {status}
       <p className="panel-note">
-        {summary
-          ? msg.columnPanel.summaryNote
-          : msg.columnPanel.formulaNote}
+        {summary ? msg.columnPanel.summaryNote : msg.columnPanel.formulaNote}{" "}
         {msg.columnPanel.keysNote(IS_MAC ? "⌘Enter" : "Ctrl+Enter")}
         {onGuide && (
           <>
             {" "}
             <button type="button" className="link-button" onClick={onGuide}>
-              {msg.columnPanel.guide}
+              {msg.commands.formulaGuide}
             </button>
           </>
         )}
@@ -766,13 +767,10 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
             </>
           )}
           {!f.percent && (
-            <>
-              <label className="check">
-                <input type="checkbox" data-testid="exponent-format" checked={!!f.exponent} onChange={(e) => set({ exponent: e.target.checked })} />
-                {msg.columnPanel.exponent}
-              </label>
-              <p className="panel-note">{msg.columnPanel.exponentNote}</p>
-            </>
+            <label className="check">
+              <input type="checkbox" data-testid="exponent-format" checked={!!f.exponent} onChange={(e) => set({ exponent: e.target.checked })} />
+              {msg.columnPanel.exponent}
+            </label>
           )}
         </section>
       );
@@ -812,6 +810,22 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
                     </option>
                   ))}
                 </optgroup>
+              ))}
+            </select>
+          </label>
+        </section>
+      );
+    case "time":
+      return (
+        <section className="panel-section">
+          <h3>{msg.columnPanel.format}</h3>
+          <label className="field">
+            <span>{msg.columnPanel.timePattern}</span>
+            <select value={f.timePattern ?? DEFAULT_TIME_PATTERN} onChange={(e) => set({ timePattern: e.target.value as TimePattern })}>
+              {TIME_PATTERNS.map((p) => (
+                <option key={p} value={p}>
+                  {DATETIME_EXAMPLES[p]}
+                </option>
               ))}
             </select>
           </label>

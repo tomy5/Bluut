@@ -2,16 +2,20 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
 import { guideFunctions, guideLookupTable, guideSampleRow } from "../../shared/formula/formulaGuide";
 import { msg, setLocale, type Locale } from "../../shared/i18n";
+import de from "../../shared/i18n/de";
 import en from "../../shared/i18n/en";
+import es from "../../shared/i18n/es";
 import fr from "../../shared/i18n/fr";
+import itMessages from "../../shared/i18n/it";
 import { ja } from "../../shared/i18n/ja";
+import ko from "../../shared/i18n/ko";
 import zh from "../../shared/i18n/zh";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import { Workbook } from "../workbook";
 import { FUNCTION_NAMES } from "./compile";
 
-// ヘルプの「数式の書き方」（src/shared/formula/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、4言語とも確かめる
+// ヘルプの「数式の書き方」（src/shared/formula/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、全言語で確かめる
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -47,7 +51,7 @@ function sampleBook(): Workbook {
   return wb;
 }
 
-const TABLES = { ja, en, zh, fr } as const;
+const TABLES = { ja, en, zh, fr, de, it: itMessages, ko, es } satisfies Record<Locale, typeof msg>;
 
 describe.each(Object.keys(TABLES) as Locale[])("数式の書き方（ヘルプ）：%s", (locale) => {
   beforeAll(() => setLocale(locale));

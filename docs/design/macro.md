@@ -84,9 +84,10 @@ src/macro/values.ts で変える。
 | 選択肢 | 選択肢の名前 |
 | 真偽値 | boolean |
 | 日付・日時 | "2026-12-06"、"2026-12-06 09:30:15"。ミリ秒があれば .250 まで |
+| 時刻 | "09:30"、"09:30:15"、"09:30:15.250" |
 | 空値 | null |
 
-書くときは型を確かめ、合わなければ、列・行・直し方を添えた MacroError で止める。日付・日時は、ISO の形だけを受け付ける。
+書くときは型を確かめ、合わなければ、列・行・直し方を添えた MacroError で止める。日付・日時・時刻は、ISO の形だけを受け付ける。
 
 ### 型定義
 
@@ -215,7 +216,7 @@ VS Code の言語から選び、コマンドにも FROGEL_LANG で渡す。文�
 | tests/unit/macro/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・FROGEL_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
 | tests/unit/samples/macroSample.test.ts | site/samples/macros/ のブックと型定義 |
 | src/cli/backup.test.ts | 写しで戻す・写しを消す |
-| src/vscode の bookPicker・commands・manifest・vsix のテスト | 一覧の順・止め方・宣言が4言語あること・.vsix の中身 |
+| src/vscode の bookPicker・commands・manifest・vsix のテスト | 一覧の順・止め方・全対応言語の宣言がそろうこと・.vsix の中身 |
 | bench/macro.bench.ts | 100万行×20列の、列の読み書きの速さ |
 
 VS Code 上で拡張を起動する自動テストはない。[F5 の流れ](#f5-の流れ)は手動で確認する。

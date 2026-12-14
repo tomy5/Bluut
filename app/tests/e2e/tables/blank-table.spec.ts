@@ -1,3 +1,6 @@
+import { writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { makeConstant } from "../../../src/engine/store/constant";
+import { meta, testTable } from "../../unit/engine/table";
 import { expect, test, type Page } from "../fixtures";
 import {
   HEADER_HEIGHT,
@@ -205,6 +208,28 @@ test("すべての列は消せず、理由と代わりの方法を出す", async
   await expect(page.getByRole("alert")).toContainText(
     "すべての列は削除できません。テーブルごと消すときは、左の一覧でテーブルを右クリックして「テーブルを削除」を選んでください",
   );
+});
+
+test("上限に達した項目だけ追加を止め、テーブルの複製も制限する", async ({ page }) => {
+  const tables = Array.from({ length: 99 }, (_, i) =>
+    testTable(`t${i + 1}`, `表${i + 1}`, [[meta("c1", "値", "number"), [i + 1]]]),
+  );
+  const constants = Array.from({ length: 99 }, (_, i) => makeConstant(`k${i + 1}`, `係数${i + 1}`, "number"));
+  const file = await writeFrogel({ tables, constants });
+  await openSaved(page, { name: "上限.frogel", mimeType: "application/zip", buffer: Buffer.from(await file.arrayBuffer()) });
+  const addTable = page.getByRole("button", { name: "新しいテーブル" });
+  const addConstant = page.getByRole("button", { name: "新しい定数" });
+  await addTable.click();
+  await expect(page.locator(".table-item")).toHaveCount(100);
+  await expect(addTable).toBeDisabled();
+  await expect(addTable).toHaveAttribute("title", /テーブル.*100個/);
+  await page.locator(".table-item").first().click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "テーブルをコピー" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await addConstant.click();
+  await expect(page.locator(".constant-item")).toHaveCount(100);
+  await expect(addConstant).toBeDisabled();
+  await expect(addConstant).toHaveAttribute("title", /定数.*100個/);
 });
 
 test("「新しいテーブル」で空の表を足す", async ({ page }) => {

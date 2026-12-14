@@ -2,16 +2,16 @@
 
 import type { DuplicateCount } from "../dialogs/DuplicateDialog";
 import { msg } from "../../shared/i18n";
-import { nextSortDirection, sortLabel, type SortKey } from "../../shared/sort";
+import { sortLabel, type SortKey } from "../../shared/sort";
 import { message } from "../appText";
 import type { ActionContext, Setter } from "./context";
 
 export function sortDuplicateActions(ctx: ActionContext, { setSortDialog }: { setSortDialog: Setter<boolean> }) {
-  const { engine, grid, switching, busy, activeTable, activeCol, apply, fail, setError, setNotice, tableOp, lockedNotice } = ctx;
+  const { engine, grid, switching, activeTable, activeCol, apply, fail, setError, setNotice, tableOp } = ctx;
 
-  /** 今の列の値で、テーブル全体の行を並べ替える（その時の1回だけ）。選んでいたセルの位置はそのまま */
-  const sortRows = async (direction: "asc" | "desc", col = activeCol) => {
-    const meta = activeTable?.columns[col];
+  /** 今の列の値で、テーブル全体の行を並べ替える（その時の1回だけ）。並べ替えた列を選ぶ */
+  const sortRows = async (direction: "asc" | "desc") => {
+    const meta = activeTable?.columns[activeCol];
     if (meta) await sortByKeys([{ columnId: meta.id, direction }]);
   };
 
@@ -74,12 +74,5 @@ export function sortDuplicateActions(ctx: ActionContext, { setSortDialog }: { se
     return [{ columnId: meta.id, direction: "asc" }];
   };
 
-  /** 見出しの並べ替えのボタンを押した */
-  const clickSort = (col: number) => {
-    const meta = activeTable?.columns[col];
-    if (!meta || busy !== null || lockedNotice()) return;
-    void sortRows(nextSortDirection(activeTable!.sorted, meta.id), col);
-  };
-
-  return { sortRows, sortByKeys, countDuplicates, removeDuplicates, openSortDialog, sortDialogInitial, clickSort };
+  return { sortRows, sortByKeys, countDuplicates, removeDuplicates, openSortDialog, sortDialogInitial };
 }

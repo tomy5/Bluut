@@ -11,7 +11,7 @@
 import type { ColumnMeta } from "../../../shared/schema";
 import { TextColumn, type Column } from "../../store/column";
 import type { Table } from "../../store/table";
-import { MS_PER_DAY, isoDatetime, toPercent, ymdFromDays } from "../../types/values";
+import { MS_PER_DAY, isoDatetime, isoTime, toPercent, ymdFromDays } from "../../types/values";
 import type { Delimiter } from "./csvTokenizer";
 import { plainNumber } from "../parseNumber";
 
@@ -57,6 +57,8 @@ function cellWriter(meta: ColumnMeta, data: Column, delimiter: Delimiter): (slot
         return s;
       };
     }
+    case "time":
+      return (slot) => isoTime(data.get(slot) as number);
     case "datetime": {
       // 日付の部分は同じ日が多いので使い回し、時刻の部分だけ毎回作る
       const days = new Map<number, string>();

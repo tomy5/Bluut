@@ -8,7 +8,7 @@ import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shar
 import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SnapshotInfo, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
 import type { FileSnapshot, PackedBook } from "./io/frogel/frogel";
 import { MAX_ZIP_ENTRIES, type PackedBlob } from "./io/zip";
-import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, nowFor } from "../shared/protocol";
+import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
 import {
   CHOICE_COLOR_ORDER,
   COLUMN_TYPES,
@@ -16,6 +16,8 @@ import {
   DEFAULT_FORMAT,
   MAX_CHOICES,
   MAX_COLUMNS,
+  MAX_CONSTANTS,
+  MAX_TABLES,
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
   TYPE_LABELS,
@@ -507,8 +509,28 @@ export class Workbook {
 
   // ---- テーブル ----
 
+  /** CSV・Excel を新しいブックとして開く。既存の表をすべて取り込み、追加履歴は作らない。 */
+  loadTables(tables: readonly Table[]): void {
+    if (this.tables.length) throw new Error("loadTables requires an empty workbook");
+    for (const table of tables) {
+      table.name = this.uniqueTableName(table.name);
+      this.tables.push(table);
+    }
+  }
+
+  private checkTableLimit(): void {
+    if (this.tables.length >= MAX_TABLES) throw new EditError(msg.workbook.tableLimit(MAX_TABLES));
+  }
+
+  private checkConstantLimit(adding: number): void {
+    if (adding > 0 && this.constants.length + adding > MAX_CONSTANTS) {
+      throw new EditError(msg.workbook.constantLimit(MAX_CONSTANTS));
+    }
+  }
+
   /** テーブルを足す（元に戻すと消える）。after を渡せば、そのテーブルのすぐ下に置く（なければ最後） */
   addTable(table: Table, label = msg.history.addTable, after: Table | null = null): void {
+    this.checkTableLimit();
     table.name = this.uniqueTableName(table.name);
     const add = () => {
       const index = after ? this.tables.indexOf(after) : -1;
@@ -534,18 +556,9 @@ export class Workbook {
    * id はこのブックで新しく付け、名前が重なれば「売上 (2)」にする。貼ったテーブルの id を返す
    */
   pasteTable(source: Table, afterTableId: string | null, constants: readonly BookConstant[] = []): { tableId: string; notice: string | null } {
-    const table = new Table(this.newTableId(), source.name);
-    table.columns = source.columns;
-    table.nextColumnId = source.nextColumnId;
-    table.frozenColumns = source.frozenColumns;
-    table.rowStripes = source.rowStripes;
-    table.columnStripes = source.columnStripes;
-    const order = source.order.slice(0, source.rowCount);
-    table.loadOrder(order, source.slotCount);
-    for (const c of table.columns) c.data.ensureLength(table.slotCount);
-    const after = afterTableId === null ? null : (this.tables.find((t) => t.id === afterTableId) ?? null);
+    this.checkTableLimit();
     // 計算列で使っている定数：このブックに同じ名前の定数がなければ足す。あれば、このブックの値を使う（値が違えば知らせる）
-    const added: BookConstant[] = [];
+    const missing: BookConstant[] = [];
     const differs: string[] = [];
     for (const c of constants) {
       const here = this.constants.find((x) => x.meta.name === c.meta.name);
@@ -557,6 +570,22 @@ export class Workbook {
         if (!same) differs.push(c.meta.name);
         continue;
       }
+      missing.push(c);
+    }
+    this.checkConstantLimit(missing.length);
+
+    const table = new Table(this.newTableId(), source.name);
+    table.columns = source.columns;
+    table.nextColumnId = source.nextColumnId;
+    table.frozenColumns = source.frozenColumns;
+    table.rowStripes = source.rowStripes;
+    table.columnStripes = source.columnStripes;
+    const order = source.order.slice(0, source.rowCount);
+    table.loadOrder(order, source.slotCount);
+    for (const c of table.columns) c.data.ensureLength(table.slotCount);
+    const after = afterTableId === null ? null : (this.tables.find((t) => t.id === afterTableId) ?? null);
+    const added: BookConstant[] = [];
+    for (const c of missing) {
       let id = `k${this.nextConstantId++}`;
       while (this.constants.some((x) => x.meta.id === id) || added.some((x) => x.meta.id === id)) id = `k${this.nextConstantId++}`;
       added.push({ ...c, meta: { ...c.meta, id } });
@@ -588,6 +617,7 @@ export class Workbook {
 
   /** 空のテーブル（1行1列）を作る。列の型は最初に入力した値で決める。record なら元に戻す記録に残す */
   createTable(record = true): string {
+    this.checkTableLimit();
     const table = new Table(this.newTableId(), this.newTableName());
     this.insertColumnsStep(table, 0, 1);
     this.insertRowsStep(table, 0, 1);
@@ -617,6 +647,7 @@ export class Workbook {
   }
 
   duplicateTable(tableId: string): string {
+    this.checkTableLimit();
     const source = this.table(tableId);
     const copy = this.copyTableData(source, this.newTableId(), this.uniqueTableName(copiedTableName(source.name)));
     const add = () => {
@@ -942,7 +973,8 @@ export class Workbook {
   /**
    * 範囲のセルすべてに、今日の日付（kind = "date"）か今の日時（"datetime"）を入れる。値は画面側の時計で作って渡す
    * （now.date は 2026-12-06、now.datetime は 2026-12-06 14:30:05）。
-   * 日付の列には日付だけ、日時の列には今日の日付なら 0:00 を入れる。今の日時は、ミリ秒まで見せる列ならミリ秒まで、ほかは秒まで。型の決まっていない列は、入れた値で日付か日時の列になる。
+   * 日付の列には日付だけ、日時の列には今日の日付なら 0:00 を入れる。時刻の列には今の日時の時刻だけを入れる。
+   * 今の日時は、ミリ秒まで見せる列ならミリ秒まで、ほかは秒まで。型の決まっていない列は、入れた値で日付か日時の列になる。
    * ほかの型の列が範囲にあれば、何も入れずに理由を返す（日付を文字や数として入れないように）
    */
   insertNow(tableId: string, cellRange: CellRange, kind: "date" | "datetime", now: NowText): PasteSummary {
@@ -959,6 +991,7 @@ export class Workbook {
       if (column?.meta.formula !== undefined) throw new EditError(formulaCellMessage(column!.meta.name));
       if (!column || (column.meta.autoType && table.isEmpty(column.data))) line.push(kind === "date" ? now.date : now.datetime);
       else if (column.meta.type === "date") line.push(now.date);
+      else if (column.meta.type === "time" && kind === "datetime") line.push(nowTimeFor(column.meta.format, now));
       else if (column.meta.type === "datetime") line.push(kind === "date" ? now.date : nowFor(column.meta.format, now));
       else {
         throw new EditError(
@@ -1088,11 +1121,11 @@ export class Workbook {
       for (let c = r.colStart; c < r.colEnd; c++) {
         const { meta, data } = table.columns[c]!;
         // 画面に見えているとおりの文字でコピーする（小数の桁もそろえたまま）。
-        // 日付・日時は、表示が年だけ・時刻だけなどでも全部の値を書く（貼り付けた先で月日が消えないように）
+        // 日付・日時・時刻は、表示で省いた月日や秒もコピーする
         const raw = data.isNull(slot) ? null : data.get(slot);
-        line.push(
-          raw === null ? "" : meta.type === "date" || meta.type === "datetime" ? editText(meta, raw) : formatValue(meta, raw, autos[c], exponents[c]),
-        );
+        if (raw === null) line.push("");
+        else if (meta.type === "date" || meta.type === "datetime" || meta.type === "time") line.push(editText(meta, raw));
+        else line.push(formatValue(meta, raw, autos[c], exponents[c]));
       }
       rows.push(line);
     }
@@ -1498,8 +1531,8 @@ export class Workbook {
   previewTypeChange(tableId: string, columnId: string, type: ColumnType): TypeChangePreview {
     const table = this.table(tableId);
     const { index } = this.column(table, columnId);
-    const { failures, examples, timesDropped, rounded } = convertColumn(table, index, type, this.context());
-    return { failures, examples, timesDropped, rounded };
+    const { failures, examples, timesDropped, datesDropped, rounded } = convertColumn(table, index, type, this.context());
+    return { failures, examples, timesDropped, datesDropped, rounded };
   }
 
   /** 型を変える。変換できない値は空値にする（確認は画面側で previewTypeChange を使って行う） */
@@ -1770,6 +1803,7 @@ export class Workbook {
 
   /** 定数を足す（名前は重ならない「定数N」、型は数値、値は空）。足した定数の id を返す */
   addConstant(): string {
+    this.checkConstantLimit(1);
     let n = 1;
     while (this.constants.some((c) => c.meta.name === defaultConstantName(n))) n++;
     let id = `k${this.nextConstantId++}`;
@@ -2033,6 +2067,7 @@ export class Workbook {
    * 足したテーブルの id を返す
    */
   addTableWithColumns(name: string, specs: readonly { name: string; type: ColumnType; currency?: CurrencyCode; choices?: readonly string[] }[], label = msg.history.macro): string {
+    this.checkTableLimit();
     const tableName = name.trim();
     if (tableName === "") throw new EditError(msg.workbook.enterTableName);
     if (this.tables.some((t) => t.name === tableName)) throw new EditError(msg.workbook.duplicateTableName(tableName));

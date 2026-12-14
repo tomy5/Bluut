@@ -187,9 +187,7 @@ export function createEngine(options: EngineOptions = {}) {
       if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
       const { table, notice } = loaded;
       const next = new Workbook(defaultContext);
-      next.addTable(table);
-      // ファイルから開いただけなので、元に戻す操作の対象にも、保存していない変更にもしない
-      next.history.clear();
+      next.loadTables([table]);
       const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
       return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), notice };
     } catch (e) {
@@ -271,9 +269,7 @@ export function createEngine(options: EngineOptions = {}) {
       if (tables.length === 0) return fail(msg.handler.noTableValues);
       const notices = importNotices(parts, truncateLongText);
       if ("needTruncate" in notices) return { ok: false, message: notices.needTruncate, needTruncate: true };
-      for (const table of tables) next.addTable(table);
-      // ファイルから開いただけなので、元に戻す操作の対象にも、保存していない変更にもしない
-      next.history.clear();
+      next.loadTables(tables);
       const list = notices.list;
       const count = (n: number) => n.toLocaleString("ja-JP");
       if (formulas > 0) {
@@ -333,7 +329,13 @@ export function createEngine(options: EngineOptions = {}) {
         return { ok: false, message: msg.handler.cantPaste(e.message) };
       }
     }
-    const pasted = wb.pasteTable(source, afterTableId, constants);
+    let pasted;
+    try {
+      pasted = wb.pasteTable(source, afterTableId, constants);
+    } catch (e) {
+      if (!(e instanceof EditError)) throw e;
+      return { ok: false, message: e.message };
+    }
     return { ok: true, tableId: pasted.tableId, workbook: wb.info(), notice: [notice, pasted.notice].filter((n) => n !== null).join(msg.handler.sentenceSeparator) || null };
   }
 

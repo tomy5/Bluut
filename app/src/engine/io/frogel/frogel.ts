@@ -21,6 +21,7 @@ import {
   CURRENCIES,
   isKnownDatePattern,
   isKnownDatetimePattern,
+  isKnownTimePattern,
   upgradeFormat,
   DEFAULT_FORMAT,
   MAX_CHOICES,
@@ -33,6 +34,7 @@ import {
   type SummaryKind,
 } from "../../../shared/schema";
 import { TextColumn, TypedColumn, createColumn, storageFor, type Column, type Storage } from "../../store/column";
+import { MS_PER_DAY } from "../../types/values";
 import { Table } from "../../store/table";
 import type { Workbook } from "../../workbook";
 import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, type ConstantType } from "../../../shared/protocol";
@@ -41,13 +43,10 @@ import { ZipError, ZipReader, packBytes, packBytesSync, writeZip, writeZipSync, 
 import { msg } from "../../../shared/i18n";
 
 export const FILE_FORMAT = "frogel";
-/**
- * ファイルの形の番号。2：日時の値を秒からミリ秒にした（2026-12-10）。3：列の中身を中身の SHA-256 の名前で置き、
- * 履歴の時点を入れられるようにした（2026-12-13。ディスカッション #107）。正式リリースまでは前の形のファイルは開かない
- */
+/** 履歴に対応する基本形式。コードや時刻を使う場合だけ新しい形式にする。 */
 export const FILE_VERSION = 4;
-// コードを持つブックだけ新しい形式にし、旧版でコードを落として上書きするのを防ぐ。
 const SCRIPT_VERSION = 5;
+const TIME_VERSION = 6;
 export const FILE_EXTENSION = ".frogel";
 export const MANIFEST_NAME = "manifest.json";
 
@@ -76,7 +75,7 @@ export type FileTable = {
   columns: FileColumn[];
 };
 
-/** 定数。value は型の値（テキストは文字、真偽値は 1・0、日付は日数、日時はミリ秒）。空なら null */
+/** 定数。value は型の値（テキストは文字、真偽値は 1・0、日付は日数、時刻は午前0時からのミリ秒、日時はミリ秒）。空なら null */
 export type FileConstant = { id: string; name: string; type: ConstantType; format: ColumnFormat; memo?: string; value: number | string | null };
 
 /**
@@ -268,6 +267,19 @@ export function snapshotBlobNames(snapshots: readonly Pick<FileSnapshot, "tables
   return names;
 }
 
+/** 履歴にだけ残る時刻やコードも含め、ブック全体を開ける最小の形式番号を選ぶ。 */
+function requiredVersion(book: Pick<FileSnapshot, "tables" | "constants"> & { scripts?: BookScripts | undefined }, snapshots: readonly FileSnapshot[]): number {
+  const hasTime = (data: Pick<FileSnapshot, "tables" | "constants">) =>
+    data.tables.some((table) => table.columns.some((column) => column.type === "time"))
+    || !!data.constants?.some((constant) => constant.type === "time");
+  if (hasTime(book) || snapshots.some(hasTime)) return TIME_VERSION;
+  return book.scripts || snapshots.some((s) => s.scripts) ? SCRIPT_VERSION : FILE_VERSION;
+}
+
+function validTime(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value < MS_PER_DAY;
+}
+
 /** 定義と中身を ZIP の項目にする（manifest を先頭に、中身が続く）。時点の中身も入れる */
 function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>, nextNumber = 1) {
   const blobs = new Map(book.blobs);
@@ -280,7 +292,7 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
   }
   const manifest: FileManifest = {
     format: FILE_FORMAT,
-    version: book.scripts || snapshots.some((s) => s.scripts) ? SCRIPT_VERSION : FILE_VERSION,
+    version: requiredVersion(book, snapshots),
     ...(book.scripts && { scripts: book.scripts }),
     byteOrder: "little",
     tables: book.tables,
@@ -365,6 +377,10 @@ function checkFormat(raw: unknown, where: string): ColumnFormat {
       throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_dateFormat));
     }
     format.datePattern = f.datePattern as ColumnFormat["datePattern"];
+  }
+  if ("timePattern" in f) {
+    if (!isKnownTimePattern(f.timePattern)) throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_timeFormat));
+    format.timePattern = f.timePattern;
   }
   if ("datetimePattern" in f) {
     if (!isKnownDatetimePattern(f.datetimePattern)) {
@@ -463,18 +479,20 @@ function fileScripts(value: unknown): BookScripts | undefined {
 function checkManifest(raw: unknown): FileManifest {
   if (!isObject(raw) || raw.format !== FILE_FORMAT) throw new FileFormatError(msg.frogel.notFrogel);
   if (typeof raw.version !== "number") throw new FileFormatError(msg.frogel.noVersion);
-  if (raw.version > SCRIPT_VERSION) {
+  if (raw.version > TIME_VERSION) {
     throw new FileFormatError(msg.frogel.newerVersion);
   }
   // 履歴に対応する形式 4 以降を読み込む。
   if (raw.version < FILE_VERSION && raw.version >= 1) throw new FileFormatError(msg.frogel.olderVersion);
-  if (raw.version !== FILE_VERSION && raw.version !== SCRIPT_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
+  if (raw.version !== FILE_VERSION && raw.version !== SCRIPT_VERSION && raw.version !== TIME_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
   if (raw.byteOrder !== "little") throw new FileFormatError(msg.frogel.badByteOrder);
   const tables = checkTables(raw.tables);
   const constants = raw.constants === undefined ? [] : checkConstants(raw.constants);
   const snapshots = raw.snapshots === undefined ? [] : checkSnapshots(raw.snapshots);
   const scripts = fileScripts(raw.scripts);
-  if ((raw.version === SCRIPT_VERSION) !== !!(scripts || snapshots.some((s) => s.scripts))) {
+  const required = requiredVersion({ tables, constants, scripts }, snapshots);
+  if (raw.version !== required) {
+    if (raw.version === TIME_VERSION || required === TIME_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
     throw new FileFormatError(scriptMessages().invalid);
   }
   const next = raw.nextSnapshotNumber;
@@ -574,7 +592,7 @@ function checkConstants(raw: unknown): FileConstant[] {
     const valueOk =
       value === null ||
       (type === "text" ? typeof value === "string" && value !== "" : typeof value === "number" && Number.isFinite(value) && (type !== "boolean" || value === 0 || value === 1));
-    if (!valueOk) throw new FileFormatError(msg.frogel.valueMismatch(named));
+    if (!valueOk || (type === "time" && typeof value === "number" && !validTime(value))) throw new FileFormatError(msg.frogel.valueMismatch(named));
     ids.add(c.id);
     names.add(c.name);
     return { id: c.id, name: c.name, type, format: checkFormat(c.format, named), ...(typeof c.memo === "string" && c.memo !== "" && { memo: c.memo }), value: value as number | string | null };
@@ -644,6 +662,8 @@ async function readColumn(zip: ZipReader, t: FileTable, meta: FileColumn): Promi
     const values = typedView(storage, bytes);
     if (meta.type === "number" || meta.type === "currency" || meta.type === "datetime") {
       for (let r = 0; r < n; r++) if (!isNull(r) && !Number.isFinite(values[r]!)) throw new FileFormatError(msg.frogel.notNumbers(where));
+    } else if (meta.type === "time") {
+      for (let r = 0; r < n; r++) if (!isNull(r) && !validTime(values[r]!)) throw new FileFormatError(msg.frogel.valueMismatch(where));
     } else if (meta.type === "boolean") {
       for (let r = 0; r < n; r++) if (!isNull(r) && values[r]! > 1) throw new FileFormatError(msg.frogel.notBooleans(where));
     } else if (meta.type === "choice") {

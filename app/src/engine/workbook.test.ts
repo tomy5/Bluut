@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { reopen } from "../../tests/unit/engine/frogel";
 import { meta, testTable } from "../../tests/unit/engine/table";
+import { writeFrogel } from "./io/frogel/frogel";
+import { makeConstant } from "./store/constant";
 import type { Table } from "./store/table";
 import { HISTORY_LIMIT } from "./history";
 import { EditError, Workbook } from "./workbook";
@@ -429,7 +432,7 @@ describe("列", () => {
     wb.setCell("t1", 0, "c1", "0.30000000000000004");
     wb.setCell("t1", 1, "c1", "1.5");
     wb.setCell("t1", 2, "c1", "2");
-    expect(wb.previewTypeChange("t1", "c1", "number")).toEqual({ failures: 0, examples: [], timesDropped: 0, rounded: 1 });
+    expect(wb.previewTypeChange("t1", "c1", "number")).toEqual({ failures: 0, examples: [], timesDropped: 0, datesDropped: 0, rounded: 1 });
     wb.changeType("t1", "c1", "number");
     expect(wb.getEditText("t1", 0, "c1")).toBe("0.3");
     expect(wb.getEditText("t1", 1, "c1")).toBe("1.5");
@@ -455,6 +458,7 @@ describe("列", () => {
         { row: 2, value: "みかん" },
       ],
       timesDropped: 0,
+      datesDropped: 0,
       rounded: 0,
     });
     wb.changeType("t1", "c1", "number");
@@ -463,6 +467,86 @@ describe("列", () => {
     wb.undo();
     expect(wb.tableInfo("t1").columns[0]!.type).toBe("text");
     expect(cells(wb)[0]).toEqual(["りんご", "みかん", "300"]);
+  });
+});
+
+describe("ブックごとのテーブルと定数の上限", () => {
+  // revision は情報を取得するたびに増える連番。ブック本体の変更はセルの値と履歴を含めて比較する。
+  function bookState() {
+    const { tables, ...book } = wb.info();
+    return {
+      ...book,
+      stamp: wb.contentStamp(),
+      tables: tables.map(({ revision: _, ...table }) => ({
+        ...table,
+        values: wb.table(table.id).readRows(0, table.rowCount),
+      })),
+    };
+  }
+
+  it("テーブルと定数を各100個まで追加でき、101個目を断っても中身と履歴は変わらない", () => {
+    for (let i = 1; i < 100; i++) wb.createTable();
+    for (let i = 0; i < 100; i++) wb.addConstant();
+    expect(wb.tables).toHaveLength(100);
+    expect(wb.constants).toHaveLength(100);
+    const before = bookState();
+    const notified = changes;
+    expect(() => wb.createTable()).toThrow(EditError);
+    expect(() => wb.duplicateTable("t1")).toThrow(EditError);
+    expect(() => wb.pasteTable(sales(), null)).toThrow(EditError);
+    expect(() => wb.addTableWithColumns("追加", [{ name: "金額", type: "number" }])).toThrow(EditError);
+    expect(() => wb.addConstant()).toThrow(EditError);
+    expect(bookState()).toEqual(before);
+    expect(changes).toBe(notified);
+
+    wb.undo();
+    expect(wb.constants).toHaveLength(99);
+    expect(() => wb.pasteTable(sales(), null, [makeConstant("k", "税率", "number")])).toThrow(EditError);
+    expect(wb.constants).toHaveLength(99);
+    wb.redo();
+    expect(wb.constants).toHaveLength(100);
+    wb.deleteTable("t1");
+    wb.createTable();
+    expect(wb.tables).toHaveLength(100);
+  });
+
+  it("貼り付けで新しく増える定数だけを数え、上限を超える場合はテーブルも定数も追加しない", () => {
+    for (let i = 0; i < 99; i++) wb.addConstant();
+    const existing = makeConstant("a", wb.constants[0]!.meta.name, "number");
+    const tax = makeConstant("b", "税率", "number");
+    const rate = makeConstant("c", "係数", "number");
+    const before = bookState();
+    expect(() => wb.pasteTable(sales(), null, [existing, tax, rate])).toThrow(EditError);
+    expect(bookState()).toEqual(before);
+    wb.pasteTable(sales(), null, [existing, tax]);
+    expect(wb.constants).toHaveLength(100);
+    expect(wb.tables).toHaveLength(2);
+    wb.pasteTable(sales(), null, [tax]);
+    expect(wb.constants).toHaveLength(100);
+    expect(wb.tables).toHaveLength(3);
+  });
+
+  it("既存の101個を開いて編集・再保存でき、削除を取り消しても上限超過分を失わない", async () => {
+    const tables = Array.from({ length: 101 }, (_, i) =>
+      testTable(`t${i + 1}`, `表${i + 1}`, [[meta("c1", "値", "number"), [i + 1]]]),
+    );
+    const constants = Array.from({ length: 101 }, (_, i) => makeConstant(`k${i + 1}`, `係数${i + 1}`, "number"));
+    const book = await reopen(await writeFrogel({ tables, constants }));
+    expect(() => book.createTable()).toThrow(EditError);
+    expect(() => book.addConstant()).toThrow(EditError);
+    book.setCell("t101", 0, "c1", "42");
+    book.updateConstant("k101", { value: "7" });
+    book.deleteTable("t101");
+    book.deleteConstant("k101");
+    expect(book.tables).toHaveLength(100);
+    expect(book.constants).toHaveLength(100);
+    book.undo();
+    book.undo();
+    const back = await reopen(await writeFrogel(book));
+    expect(back.tables).toHaveLength(101);
+    expect(back.constants).toHaveLength(101);
+    expect(back.table("t101").readRows(0, 1)).toEqual([["42"]]);
+    expect(back.constants.find((c) => c.meta.id === "k101")?.data.get(0)).toBe(7);
   });
 });
 
@@ -671,6 +755,21 @@ describe("今日の日付・今の日時を入れる", () => {
     expect(wb.table(tableId).readRows(0, 1)).toEqual([["2026-12-06"], ["2026-12-06 00:00"]]);
   });
 
+  it("時刻の列には今の日時から時刻だけを入れ、日付だけの入力は拒む", () => {
+    const wb = new Workbook(ctx);
+    const tableId = wb.createTable();
+    const id = wb.table(tableId).columns[0]!.meta.id;
+    wb.changeType(tableId, id, "time");
+    const range = { rowStart: 0, rowEnd: 1, colStart: 0, colEnd: 1 };
+    wb.insertNow(tableId, range, "datetime", now);
+    expect(wb.copyCells(tableId, range)).toBe("14:30:05");
+    expect(() => wb.insertNow(tableId, range, "date", now)).toThrow(EditError);
+    const format = wb.table(tableId).columns[0]!.meta.format;
+    wb.updateColumn(tableId, id, { format: { ...format, timePattern: "HH:mm:ss.SSS" } });
+    wb.insertNow(tableId, range, "datetime", now);
+    expect(wb.copyCells(tableId, range)).toBe("14:30:05.250");
+  });
+
   it("ミリ秒まで見せる日時の列にはミリ秒まで、秒までの列には秒まで入れる", () => {
     const wb = new Workbook(ctx);
     const tableId = wb.createTable();
@@ -731,7 +830,7 @@ describe("日時の列", () => {
     expect(col().meta.type).toBe("datetime");
     expect(wb.table(tableId).readRows(0, 2)).toEqual([["2026-12-05 14:30", "2026-12-06 00:00"]]);
 
-    expect(wb.previewTypeChange(tableId, col().meta.id, "date")).toEqual({ failures: 0, examples: [], timesDropped: 1, rounded: 0 });
+    expect(wb.previewTypeChange(tableId, col().meta.id, "date")).toEqual({ failures: 0, examples: [], timesDropped: 1, datesDropped: 0, rounded: 0 });
     wb.changeType(tableId, col().meta.id, "date");
     expect(wb.table(tableId).readRows(0, 2)).toEqual([["2026-12-05", "2026-12-06"]]);
     wb.changeType(tableId, col().meta.id, "datetime");
@@ -746,6 +845,19 @@ describe("日時の列", () => {
     expect(wb.table(tableId).readRows(0, 1)).toEqual([["2026-12-05 14:30"]]);
     wb.changeType(tableId, col().meta.id, "datetime");
     expect(wb.table(tableId).readRows(0, 1)).toEqual([["2026-12-05 14:30"]]);
+  });
+
+  it("日時から時刻への変換は日付の欠落件数を知らせ、1970年より前でもミリ秒を保つ", () => {
+    const wb = new Workbook(ctx);
+    const tableId = wb.createTable();
+    const id = wb.table(tableId).columns[0]!.meta.id;
+    wb.changeType(tableId, id, "datetime");
+    wb.setCell(tableId, 0, id, "1969-12-31 23:59:59.999");
+    wb.setCell(tableId, 1, id, "1970-01-01 00:00");
+    expect(wb.previewTypeChange(tableId, id, "time")).toEqual({ failures: 0, examples: [], timesDropped: 0, datesDropped: 2, rounded: 0 });
+    wb.changeType(tableId, id, "time");
+    expect(wb.table(tableId).readRows(0, 2)).toEqual([["23:59", "00:00"]]);
+    expect(wb.copyCells(tableId, { rowStart: 0, rowEnd: 2, colStart: 0, colEnd: 1 })).toBe("23:59:59.999\n00:00");
   });
 
   it("並べ替えは日時の順", () => {

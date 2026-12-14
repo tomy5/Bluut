@@ -42,6 +42,20 @@ async function allText(file: Blob): Promise<string> {
 const blobNames = async (file: Blob) => (await ZipReader.open(file)).names().filter((n) => n.startsWith("blobs/"));
 
 describe("履歴の時点（ファイル形式のバージョン 4）", () => {
+  it("時刻の列が履歴にだけ残っていても形式6で保存し、時点を開ける", async () => {
+    const { wb, tableId } = book(["00:00", "23:59:59.999"]);
+    const number = await keep(wb);
+    wb.createTable();
+    wb.deleteTable(tableId);
+    const file = await save(wb);
+    expect((await manifestOf(file)).version).toBe(6);
+    const back = await reopen(file);
+    const taken = await reopen(await writeSnapshotFile(back.snapshotOf(number), back.blobs));
+    const column = taken.table(tableId).columns[0]!;
+    expect(column.meta.type).toBe("time");
+    expect([column.data.get(0), column.data.get(1)]).toEqual([0, 86_399_999]);
+  });
+
   it("1. 履歴のないブックを保存して開き直すと、値・型・数式・定数・見た目の設定が同じ", async () => {
     const { wb, tableId, columnId } = book(["100", "200"]);
     const [formula] = wb.addColumns(tableId, 1, 1);
@@ -71,7 +85,7 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
       const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
       await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
     }
-    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 6 })) }]);
+    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 7 })) }]);
     await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Frogel で保存されたファイルです");
   });
 

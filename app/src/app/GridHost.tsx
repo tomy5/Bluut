@@ -40,7 +40,6 @@ export function GridHost({ table, transposed = false, actions, onFrame, onReady 
       selectionChanged: (s) => latest().selectionChanged?.(s),
       headerClicked: (c) => latest().headerClicked?.(c),
       headerDoubleClicked: (c) => latest().headerDoubleClicked?.(c),
-      sortClicked: (c) => latest().sortClicked?.(c),
       filterClicked: (c) => latest().filterClicked?.(c),
       typeIconClicked: (c) => latest().typeIconClicked?.(c),
       moveColumns: (t, start, count, to) => latest().moveColumns?.(t, start, count, to),

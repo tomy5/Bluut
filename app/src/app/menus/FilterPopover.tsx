@@ -1,4 +1,4 @@
-// 列の絞り込みの条件を決める欄。列の見出しの下に出す。
+// 列の見出しから並べ替えと絞り込みを選ぶ。並べ替えは入力途中の条件を適用しない。
 //
 // 型ごとの条件：
 // - テキスト：値を選ぶ（違う値が多すぎるときは出さない）・含む・含まない・等しい
@@ -13,6 +13,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import type { ColumnMeta } from "../../shared/schema";
 import type { FilterCondition, FilterValuesResult } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
+import { SortAscendingIcon, SortDescendingIcon } from "../components/icons";
+import { formatShortcut, matchesShortcut, SHORTCUTS, withShortcut } from "../commands/shortcuts";
+
+const sortOptions = [
+  { command: "sortAscending", direction: "asc", Icon: SortAscendingIcon },
+  { command: "sortDescending", direction: "desc", Icon: SortDescendingIcon },
+] as const;
 
 const nf = new Intl.NumberFormat("ja-JP");
 
@@ -46,6 +53,8 @@ function rangeExample(type: ColumnMeta["type"]): string {
   switch (type) {
     case "date":
       return msg.filter.example("2026-12-06");
+    case "time":
+      return msg.filter.example("09:30");
     case "datetime":
       return msg.filter.example("2026-12-06 9:00");
     case "currency":
@@ -66,10 +75,12 @@ type Props = {
   loadValues: () => Promise<FilterValuesResult>;
   /** 条件を決める（null ならこの列の条件を消す）。うまくいかなければ理由を返す */
   apply: (condition: FilterCondition | null) => Promise<string | null>;
+  sortBlocked: string | null;
+  onSort: (direction: "asc" | "desc") => void;
   onClose: () => void;
 };
 
-export function FilterPopover({ column, current, anchor, loadValues, apply, onClose }: Props) {
+export function FilterPopover({ column, current, anchor, loadValues, apply, sortBlocked, onSort, onClose }: Props) {
   const [values, setValues] = useState<FilterValuesResult | null>(null);
   const listable = column.type === "text" || column.type === "choice" || column.type === "boolean";
   const kinds = kindsFor(column, column.type !== "text" || values === null || values.ok);
@@ -198,6 +209,13 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, onCl
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    const sort = sortOptions.find(({ command }) => matchesShortcut(e, SHORTCUTS[command]));
+    if (sort && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!applying && !sortBlocked && !e.repeat) onSort(sort.direction);
+      return;
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -218,6 +236,22 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, onCl
       style={{ left: position.left, top: position.top }}
       onKeyDown={onKeyDown}
     >
+      <div className="filter-sort">
+        {sortOptions.map(({ command, direction, Icon }) => (
+          <button
+            type="button"
+            key={command}
+            className="menu-item"
+            disabled={applying || sortBlocked !== null}
+            title={sortBlocked ?? withShortcut(msg.commands[command], command)}
+            onClick={() => onSort(direction)}
+          >
+            <Icon size={18} />
+            <span className="menu-label">{msg.commands[command]}</span>
+            <span className="menu-shortcut" aria-hidden="true">{formatShortcut(SHORTCUTS[command])}</span>
+          </button>
+        ))}
+      </div>
       <div className="filter-title">{msg.filter.title(column.name)}</div>
       <label className="filter-row">
         <span className="filter-label">{msg.filter.condition}</span>

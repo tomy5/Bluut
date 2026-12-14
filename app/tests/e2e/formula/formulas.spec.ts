@@ -109,7 +109,7 @@ test("ヘルプの「数式の書き方」に関数の一覧を出す。列の�
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(dialog).toHaveCount(0);
   await startFormulaColumn(page);
-  await panel(page).getByRole("button", { name: "数式の書き方と関数の一覧" }).click();
+  await panel(page).getByRole("button", { name: "数式の書き方" }).click();
   await expect(dialog).toBeVisible();
 });
 

@@ -43,6 +43,15 @@ export function makeSeries(meta: ColumnMeta, values: readonly (CellRaw | null)[]
         },
       };
     }
+    case "time": {
+      const step = commonStep(values as number[]);
+      if (values.length < 2 || step === null) return repeat;
+      const last = values.at(-1) as number;
+      return {
+        kind: "series",
+        at: (k) => ((last + step * (k + 1)) % MS_PER_DAY + MS_PER_DAY) % MS_PER_DAY,
+      };
+    }
     case "date":
     case "datetime": {
       const unit = meta.type === "date" ? 1 : MS_PER_DAY;

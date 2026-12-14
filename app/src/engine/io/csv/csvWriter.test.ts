@@ -16,6 +16,20 @@ function tableOf(rows: string[][]): { wb: Workbook; tableId: string } {
 }
 
 describe("CSV の書き出し", () => {
+  it("時刻は分表示でも秒・ミリ秒を失わずに書き出し、読み戻す", async () => {
+    const { wb, tableId } = tableOf([["開始"], ["00:00"], ["12:34:56"], ["23:59:59.999"]]);
+    const table = wb.table(tableId);
+    table.columns[0]!.meta.format.timePattern = "HH:mm";
+    const file = await writeCsv(table);
+    expect(await file.text()).toBe("開始\r\n00:00\r\n12:34:56\r\n23:59:59.999\r\n");
+    const ctx = defaultContext();
+    const { columns } = await previewCsv(file, ctx);
+    expect(columns[0]!.type).toBe("time");
+    const { table: back } = await importCsv(file, columns, { id: "t1", name: "予定", ctx });
+    expect(back.columns[0]!.meta.format.timePattern).toBe("HH:mm:ss.SSS");
+    expect([0, 1, 2].map((row) => back.columns[0]!.data.get(back.slot(row)))).toEqual([0, 45_296_000, 86_399_999]);
+  });
+
   it("BOM 付き UTF-8・CRLF で、1行目に列名、値は書式を付けない元の値で書く", async () => {
     const { wb, tableId } = tableOf([
       ["店舗", "数量", "日付", "済み", "金額"],

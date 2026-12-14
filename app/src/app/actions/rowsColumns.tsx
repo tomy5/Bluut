@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { single } from "../../grid/layout/selection";
 import { msg } from "../../shared/i18n";
-import { nowFor, type CellRange, type NowText } from "../../shared/protocol";
+import { nowFor, nowTimeFor, type CellRange, type NowText } from "../../shared/protocol";
 import { MOD, nf, switchingMessage } from "../appText";
 import type { ActionContext, Setter } from "./context";
 
@@ -115,7 +115,7 @@ export function rowColumnActions(
   };
 
   /**
-   * 今日の日付（kind = "date"）か今の日時を入れる。入力中ならカーソルの位置に文字を差し込み、
+   * 今日の日付（kind = "date"）か今の日時（時刻列では時刻）を入れる。入力中ならカーソルの位置に文字を差し込み、
    * そうでなければ選んだセルすべてに入れて確定する（型の合わない列があれば理由を出して入れない）
    */
   const insertNow = async (kind: "date" | "datetime") => {
@@ -127,7 +127,9 @@ export function rowColumnActions(
     const now: NowText = { date, datetime, datetimeMs: `${datetime}.${String(d.getMilliseconds()).padStart(3, "0")}` };
     if (grid.current?.isEditing) {
       const column = activeTable.columns[range.colStart];
-      grid.current.insertText(kind === "date" ? now.date : column?.type === "datetime" ? nowFor(column.format, now) : now.datetime);
+      if (kind === "date") grid.current.insertText(now.date);
+      else if (column?.type === "time") grid.current.insertText(nowTimeFor(column.format, now));
+      else grid.current.insertText(column?.type === "datetime" ? nowFor(column.format, now) : now.datetime);
       return;
     }
     // 1つのセルだけなら、一番下の空の行や右端の空の列でもそこへ入れる。範囲なら値の入る行・列だけ
@@ -135,7 +137,11 @@ export function rowColumnActions(
     const target = single || selectedRows === 0 || selectedCols === 0 ? { ...range, rowEnd: range.rowStart + 1, colEnd: range.colStart + 1 } : dataRange;
     const r = await tableOp(engine.request({ type: "insertNow", tableId: activeTable.id, range: target, kind, now }));
     if (!r) return;
-    const done = kind === "date" ? msg.app.insertedToday(now.date) : msg.app.insertedNow(now.datetime);
+    const first = activeTable.columns[target.colStart];
+    const timeOnly = first?.type === "time" && activeTable.columns.slice(target.colStart, target.colEnd).every((col) => col.type === "time");
+    const done = kind === "date" ? msg.app.insertedToday(now.date)
+      : timeOnly ? msg.app.insertedTime(nowTimeFor(first.format, now))
+      : msg.app.insertedNow(now.datetime);
     setNotice(r.typeNotice ? msg.app.sentences(done, r.typeNotice) : done);
   };
 

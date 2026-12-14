@@ -1,7 +1,7 @@
 import { TYPE_LABELS, COLUMN_TYPES } from "../../shared/schema";
 import { Modal } from "../components/Modal";
 import { TypeIcon } from "../components/TypeIcon";
-import { typeIconLabel, type TypeIconKind } from "../../grid/paint/typeIcons";
+import { typeIconLabel } from "../../grid/paint/typeIcons";
 import { IS_MAC, SHORTCUTS, formatShortcut, type ShortcutId } from "../commands/shortcuts";
 import { canSaveToFiles } from "../files/localFile";
 import { guideFunctions, guideLookupTable, guideOperators, guideSampleRow, type GuideGroup } from "../../shared/formula/formulaGuide";
@@ -83,12 +83,11 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <h3>{h.typeIconsTitle}</h3>
         <p>{h.typeIconsText}</p>
         <ul className="type-legend" data-testid="type-legend">
-          {(["text", "number", "currency", "date", "datetime", "boolean", "choice", "auto", "formula"] as TypeIconKind[]).map((kind) => (
+          {([...COLUMN_TYPES, "auto", "formula"] as const).map((kind) => (
             <li key={kind}>
               <TypeIcon kind={kind} />
               <span>
                 {typeIconLabel(kind)}
-                {kind === "currency" && h.typeIconCurrency}
                 {kind === "formula" && h.typeIconFormula}
               </span>
             </li>
