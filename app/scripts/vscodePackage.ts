@@ -1,4 +1,4 @@
-// Frogel の VS Code 拡張（npm run vscode:package）を作る。
+// Bluut の VS Code 拡張（npm run vscode:package）を作る。
 // 1. 拡張（vite.vscode.config.ts）とマクロのコマンド（vite.cli.config.ts）をビルドする
 // 2. 拡張の宣言（package.json）・言葉（package.nls*.json）・README と、LICENSE・NOTICE・アイコン・コマンド（frogel.js）をまとめて、
 //    app/release/frogel-macro-<版>.vsix を作る（src/vscode/vsix.ts。依存は1つの .js にまとめてあるので、node_modules は入れない）

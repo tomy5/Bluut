@@ -248,7 +248,7 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
   const edits = await measureEdits(page, EDIT_COLUMN, 20);
 
   // 開いているテーブルを CSV に保存する（ダウンロードが始まるまで）
-  const saveFileAs = (format: "Frogel" | "Excel" | "CSV") => downloadAs(page, format, 120_000);
+  const saveFileAs = (format: "Bluut" | "Excel" | "CSV") => downloadAs(page, format, 120_000);
   const csvSaveStarted = Date.now();
   const csvDownload = await saveFileAs("CSV");
   const csvSaveSeconds = (Date.now() - csvSaveStarted) / 1000;
@@ -264,7 +264,7 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
 
   // 専用ファイル（.frogel）に保存し（ダウンロードが始まるまで。「保存」と同じ）、そのファイルを新しいブックとして開いて描けるまで
   const fileSaveStarted = Date.now();
-  const download = await saveFileAs("Frogel");
+  const download = await saveFileAs("Bluut");
   const fileSaveSeconds = (Date.now() - fileSaveStarted) / 1000;
   // ダウンロードの置き場のファイル名には拡張子がないので、名前を付けて置き直す
   const savedFile = "test-results/100万行.frogel";
@@ -310,7 +310,7 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
     scrollTransposedFast: transposedFast,
     scrollTransposedZoomedOut: transposedZoomedOut,
     edits,
-    /** 「ダウンロード」で形式を選んでから、ダウンロードが始まるまで（Frogel 形式は「保存」と同じ） */
+    /** 「ダウンロード」で形式を選んでから、ダウンロードが始まるまで（Bluut 形式は「保存」と同じ） */
     fileSaveSeconds,
     fileSizeMb: Number(fileSizeMb.toFixed(1)),
     csvSaveSeconds,

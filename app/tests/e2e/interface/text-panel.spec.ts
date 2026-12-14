@@ -174,6 +174,9 @@ test("書きかけの全文は、閉じる前に確定する", async ({ page }) 
 test("全文の入力中に右パネルをキーで閉じると、そのセルに確定して表に戻り、開き直すと編集結果を読める", async ({ page }) => {
   await clickCell(page, 1, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+p");
+  await expect(panelInput(page)).toHaveValue("短いメモ");
+  await panelInput(page).click();
+  await expect(panelInput(page)).toBeFocused();
   await panelInput(page).fill("追記前\n追記後");
   await page.keyboard.press("ControlOrMeta+Alt+Digit2");
   await expect(rightPanel(page)).toBeHidden();

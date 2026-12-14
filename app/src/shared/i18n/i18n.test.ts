@@ -25,6 +25,15 @@ function shape(value: unknown, path = ""): string[] {
 afterEach(() => setLocale("ja"));
 
 describe("画面の言葉", () => {
+  it("どの言語でもヘルプと履歴の製品名は Bluut と表示する", async () => {
+    for (const id of languages) {
+      await setLocale(id);
+      expect(msg.commands.about, id).toContain("Bluut");
+      expect(msg.help.aboutLead, id).toContain("Bluut");
+      expect(msg.snapshotDialog.appVersion("1.2.3"), id).toContain("Bluut");
+    }
+  });
+
   it("どの言語の表も、日本語の表と同じキーを持つ（型でも確かめているが、関数の引数の数も見る）", async () => {
     const scriptKeys = shape(scriptTexts());
     for (const id of translations) {

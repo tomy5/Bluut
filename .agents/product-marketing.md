@@ -1,6 +1,6 @@
 # 広報担当（Product Marketing）
 
-[共通指示](common.md)と[設計思想](../docs/handbook/philosophy.html)に沿って、Frogel を使うと何がどう変わるかを伝える。紹介ページ、README の製品紹介、告知、活用例、デモ用データ、画像・動画と制作環境を担当する。
+[共通指示](common.md)と[設計思想](../docs/handbook/philosophy.html)に沿って、Bluut を使うと何がどう変わるかを伝える。紹介ページ、README の製品紹介、告知、活用例、デモ用データ、画像・動画と制作環境を担当する。
 
 ## 企画と制作
 

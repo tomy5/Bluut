@@ -14,7 +14,7 @@ export async function writeClipboard(text: Promise<string>): Promise<void> {
   await navigator.clipboard.writeText(await text);
 }
 
-/** テーブルをまるごとクリップボードに書く（タブ区切りのテキストと、Frogel のテーブルを埋めた HTML） */
+/** テーブルをまるごとクリップボードに書く（タブ区切りのテキストと、Bluut のテーブルを埋めた HTML） */
 export async function writeClipboardTable(data: Promise<{ text: string; html: string }>): Promise<void> {
   if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
     await navigator.clipboard.writeText((await data).text);

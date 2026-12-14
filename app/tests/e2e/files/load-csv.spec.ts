@@ -84,7 +84,7 @@ test("壊れたCSVは、行番号付きの日本語のエラーを出し、今�
   await expect(alert).toBeHidden();
 });
 
-test("CSV・Excel・Frogel 以外のファイルは、ドロップしても開かずにエラーを出す", async ({ page }) => {
+test("CSV・Excel・Bluut 以外のファイルは、ドロップしても開かずにエラーを出す", async ({ page }) => {
   await openApp(page);
   await dropFile(page, { name: "memo.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
   await expect(page.getByRole("alert")).toContainText(

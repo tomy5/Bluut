@@ -126,7 +126,7 @@ describe("値を文字にする", () => {
   });
 });
 
-describe("Frogel が書き出した .xlsx を読み戻す", () => {
+describe("Bluut が書き出した .xlsx を読み戻す", () => {
   it("時刻は日付なしの数として保存し、時刻だけを表示する日時は日付も残す", async () => {
     const blob = new Blob(["時刻,日時\n00:00,2026-12-14 09:30\n23:59:59.999,2026-12-15 09:30\n"]);
     const { table } = await importCsv(blob, [{ type: "time" }, { type: "datetime" }], { id: "t1", name: "予定", ctx });

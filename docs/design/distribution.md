@@ -9,7 +9,7 @@
 | 種類 | 先 |
 | --- | --- |
 | アプリを配るための取得 | アプリを置いた場所と、同じオリジンだけ。index.html、assets/、fonts/、アイコン、theme.js、manifest.webmanifest、licenses.txt、sw.js |
-| 使う人が押したときだけの移動 | 紹介ページ、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Frogel のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、画面の言葉を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
+| 使う人が押したときだけの移動 | 紹介ページ、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Bluut のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、画面の言葉を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
 | 紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
 | ブックの中身を送る通信 | ない |
 
@@ -66,11 +66,11 @@ tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探�
 
 ### 相対パスでビルドする
 
-vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages の /frogel/ にも、社内の /tools/frogel/ のような途中のパスにも、そのまま置ける。
+vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages の /bluut/ にも、社内の /tools/frogel/ のような途中のパスにも、そのまま置ける。
 
 - index.html のアイコン・manifest・スクリプトは ./ から、CSS のフォントは ../fonts/ から、Worker は import.meta.url から読む
 - Service Worker は import.meta.env.BASE_URL で登録する。受け持つ範囲は、置いた場所になる
-- 紹介ページへのリンクは、https://tomy5.github.io/frogel/about/ の絶対アドレスにする。公開の場所のための宣伝のページで、開けなくてもアプリの動きには関わらないため
+- 紹介ページへのリンクは、https://tomy5.github.io/bluut/about/ の絶対アドレスにする。公開の場所のための宣伝のページで、開けなくてもアプリの動きには関わらないため
 
 ### 配布用の zip
 
@@ -82,7 +82,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### ハンドブックも公開の場所に載せる
 
-[ハンドブック](https://tomy5.github.io/frogel/docs/)は利用者や情報システム担当者に単独で共有できるよう、アプリとは別のパスに置く。
+[ハンドブック](https://tomy5.github.io/bluut/docs/)は利用者や情報システム担当者に単独で共有できるよう、アプリとは別のパスに置く。
 
 - 使い方は約3,000字を目安に、画面全体の写真1枚と基本操作に絞る
 - 設計思想には製品全体の原則を、設計書の各章には個別の仕様と理由を記載する
@@ -117,12 +117,12 @@ Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json �
 
 画面に React（MIT）、フォントに Noto Sans Mono（OFL 1.1）を使う。コードの解析と型検査には TypeScript 6（Apache-2.0）、マクロの実行には QuickJS とその WebAssembly 用ライブラリ（MIT）を使う。開発用の TypeScript 7 と区別するため、ブラウザ版は `typescript-browser` の名前で導入する。
 
-- ビルドのとき、vite.config.ts の licenses プラグインが package-lock.json から集めて、licenses.txt にする。「Frogel について」の「ライセンス」から、オフラインでも開ける
+- ビルドのとき、vite.config.ts の licenses プラグインが package-lock.json から集めて、licenses.txt にする。「Bluut について」の「ライセンス」から、オフラインでも開ける
 - NOTICE に同梱するソフトウェアとフォントの著作権表示をまとめる
 
 ### 開発にだけ使うもの
 
-MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightningcss は、Vite が CSS の処理に使う。配るものにも、Frogel のコードにも入らない。
+MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightningcss は、Vite が CSS の処理に使う。配るものにも、Bluut のコードにも入らない。
 
 `npm run licenses` が、配るアプリに入るものと、開発だけで使うものに分けて、一覧の表を出す。scripts/licenses.ts。
 
@@ -202,18 +202,17 @@ PWA は独立したウィンドウで開き、初回のキャッシュ作成後�
 
 ### manifest とアイコン
 
-manifest は public/manifest.webmanifest。PNG のアイコンは、`npm run icons` で SVG から作る。app/scripts/gen-icons.ts が、Playwright の Chromium で描く。
+manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen-icons.ts が Playwright の Chromium を使って各サイズの画像を書き出す。
 
 [Chrome 144 以降のアイコン更新](https://developer.chrome.com/blog/improvements-to-web-app-updates)に対応するため、ビルド時にアプリとファイルの各アイコンの URL に画像の SHA-256 の先頭12桁を付ける。画像が変わったときだけ URL が変わる。Service Worker はこの URL でも画像を取り置く。インストール済みのアプリでは、新しいアイコンの適用に利用者の確認が必要な場合がある。
 
 | アイコン | 元 | 使うところ |
 | --- | --- | --- |
-| アプリ | public/icon.svg | タブ・上の帯・紹介ページ。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
+| アプリ | public/icon.svg | タブ・紹介ページ・ハンドブック。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
 | ファイル | public/file-icon.svg | .frogel のファイル。256・512px の PNG を、file_handlers の icons に書く |
 
-- アプリのアイコンは、薄藤色（`#F0E9FF`）の角丸の正方形に、横にたなびく紫雲（`#6832BE`）を描く。明るい画面と暗い画面で同じ配色を使う
-- iPhone 用は OS が角を丸めるため、薄藤色の背景を正方形にする
-- ファイルのアイコンは、右上に折り目のある書類の形でアプリと区別する。配色と紫雲のモチーフは共通
+- アプリのアイコンは透明な背景にガクアジサイを描く。SVG は表示幅が 48px 以下のとき、中央の小花を減らし、外側の花の中心を丸で表す。iPhone 用のみ白地にする
+- ファイルは右上に折り目のある書類に蓮の葉と波紋を描く
 - Mac の Chrome では、ファイルのアイコンは使われない。Chrome が作るアプリの Info.plist に、書類のアイコンの指定がないため。Windows など、使う環境のために残す
 
 ### ダブルクリックで開く
@@ -232,7 +231,7 @@ app/src/pwa/sw.js を自作した。vite-plugin-pwa は使わない。ビルド�
 
 - 入れたときに、画面・計算エンジン・アイコンをすべて取り置く。1つでも取れなければ入れない
 - index.html はネットを先に、assets/ のファイルは取り置きを先に使う。assets/ は、名前に中身の印が付き、中身が変わらないため
-- ビルドが変われば sw.js も変わり、新しいバージョンに入れ替わる。消すのは、frogel- で始まる前のバージョンの取り置きだけ。同じ tomy5.github.io の、ほかのページの取り置きまで消さないため
+- ビルドの更新時は、キャッシュ名の先頭が `bluut-〈Service Worker のスコープURL〉::` と一致する旧版だけを削除する。同じオリジンにある別の設置先や改名前のアプリのキャッシュを残すため
 - 取り置きを探すときは、Vary を見ない。画面は crossorigin 付きで読み込むので、「Vary: Origin」で見つからなくなるのを防ぐ
 - 受け持つのは、アプリの画面への移動だけ。about/・docs/・images/・videos/・samples/ は扱わない。どのページへの移動も取り置くと、オフライン用の画面が紹介ページに置き換わるため
 - 開発中は登録しない

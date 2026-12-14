@@ -3,7 +3,7 @@
 //  - タブ区切りのテキスト（text/plain）：Excel・テキストエディタに貼ったときに使われる。1行目は列名、値は編集用の文字
 //    （数値は桁区切りなし、日付は 2026-12-07、真偽値は TRUE / FALSE、選択肢は名前）
 //  - HTML（text/html）：同じ中身の表。<table> の data-frogel に、テーブル1つ分の専用ファイル（.frogel）を base64 で埋める。
-//    Frogel に貼るときはこれを使い、型・書式・選択肢・値をそのまま戻す（読むときの確かめも .frogel と同じ）。
+//    Bluut に貼るときはこれを使い、型・書式・選択肢・値をそのまま戻す（読むときの確かめも .frogel と同じ）。
 //    アプリ専用の形式（web custom formats）は Chrome でしか渡せないが、HTML ならどのブラウザでも渡せる
 
 import { toTsv } from "../../../shared/tsv";
@@ -58,7 +58,7 @@ export async function tableToClipboard(table: Table, constants: readonly BookCon
 }
 
 /**
- * クリップボードの HTML に Frogel のテーブルが入っていれば、それを読んで返す（id は仮のもの）。入っていなければ null。
+ * クリップボードの HTML に Bluut のテーブルが入っていれば、それを読んで返す（id は仮のもの）。入っていなければ null。
  * 壊れていれば FileFormatError
  */
 export async function tableFromClipboardHtml(html: string): Promise<{ table: Table; constants: BookConstant[] } | null> {

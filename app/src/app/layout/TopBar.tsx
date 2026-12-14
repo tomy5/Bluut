@@ -48,10 +48,7 @@ export function TopBar({
 }) {
   return (
     <div className="topbar">
-      <h1 className="app-title">
-        <img className="app-icon" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={22} height={22} />
-        Frogel
-      </h1>
+      <h1 className="app-title">Bluut</h1>
       {book.named && (
         <span className="book-title" data-testid="book-name" title={`${book.name}\n${msg.app.bookName}`}>
           {book.name}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Frogel 設計思想</title>
+  <title>Bluut 設計思想</title>
   <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
   <link rel="stylesheet" href="handbook.css">
 </head>
@@ -11,7 +11,7 @@
   <!-- 大もとの考え方だけを載せる。1つ1つの決定とその理由は、設計書 docs/design/ のそれぞれの節に書く。
        操作の説明は index.html、企業向けの説明は enterprise.html。見た目は handbook.css -->
   <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
-  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span>Frogel 設計思想</span></header>
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span><strong class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</strong> 設計思想</span></header>
   <div class="layout">
     <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
       <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
@@ -30,14 +30,14 @@
       </ol>
     </nav>
     <main class="doc">
-        <h1 class="brand"><img src="../images/icon.svg" alt="" width="56" height="56">Frogel 設計思想</h1>
-        <p class="doc-lead">Frogel を作るうえでの、大もとの考え方です。操作のしかたは<a href="index.html">ハンドブック</a>へ。</p>
+        <h1><span class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</span> 設計思想</h1>
+        <p class="doc-lead">Bluut を作るうえでの、大もとの考え方です。操作のしかたは<a href="index.html">ハンドブック</a>へ。</p>
 
         <div class="decision" id="usable-over-capable">
           <p class="decision-title">できることより、使えることを大切にする</p>
           <p class="decision-why">理由：必要なときに見つけて正しく使えることが、機能の価値を決めるため</p>
           <p>どれだけ機能が多くても、覚えられず、見つけられず、正しく使える人が限られるなら、その機能に価値はありません。AI のおかげで、機能を作る手間は大きく減りました。けれども、使う人が覚える手間は減っていません。</p>
-          <p>Frogel では、複雑な処理はアプリが引き受け、使う人が覚えること、選ぶこと、迷うことを減らします。機能を減らすこと、操作を減らすこと、説明を要らなくすることも、進化だと考えています。</p>
+          <p>Bluut では、複雑な処理はアプリが引き受け、使う人が覚えること、選ぶこと、迷うことを減らします。機能を減らすこと、操作を減らすこと、説明を要らなくすることも、進化だと考えています。</p>
         </div>
         <div class="decision" id="no-excel-compat">
           <p class="decision-title">Excel との互換は目指さない</p>
@@ -60,8 +60,8 @@
           <p class="decision-title">100万行×20列でも待たせない</p>
           <p class="decision-why">理由：100万行でも引っかからずに動くことを、迷わず使えるための条件の1つと考えているため</p>
           <p>スクロールは常に60fps、再計算は200ms以内、並べ替えは500ms以内を目標にしています。表の中の操作は、どの形式から開いたブックでもこの目標を守ります。</p>
-          <p>ファイルの読み書きで速さの目標を置くのは、Frogel 形式（.frogel）だけです。CSV・Excel 形式などの読み書きの速さは、使う人が選んだファイルの形式によるものとし、秒数を詰めるより「止まらない」「進み具合を出す」「失敗したら必ず理由を返す」ことを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。速さはそれでも測って記録します。</p>
-          <p class="related">測った結果：<a href="https://github.com/tomy5/frogel/blob/main/docs/design/performance.md#性能の記録">設計書の「性能の記録」</a></p>
+          <p>ファイルの読み書きで速さの目標を置くのは、Bluut 形式（.frogel）だけです。CSV・Excel 形式などの読み書きの速さは、使う人が選んだファイルの形式によるものとし、秒数を詰めるより「止まらない」「進み具合を出す」「失敗したら必ず理由を返す」ことを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。速さはそれでも測って記録します。</p>
+          <p class="related">測った結果：<a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能の記録">設計書の「性能の記録」</a></p>
         </div>
     </main>
   </div>

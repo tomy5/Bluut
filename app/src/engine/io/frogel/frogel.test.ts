@@ -208,7 +208,7 @@ describe("専用ファイル（.frogel）", () => {
     expect(back.table(tableId).readRows(9_998, 2)).toEqual([["電話9998", "電話9999"]]);
   });
 
-  it("Frogel のファイルでないもの・新しい形式・壊れた値は、理由を返して開かない", async () => {
+  it("Bluut のファイルでないもの・新しい形式・壊れた値は、理由を返して開かない", async () => {
     const open = async (entries: { name: string; data: Uint8Array }[]) => {
       const file = await writeZip(entries);
       try {
@@ -224,16 +224,16 @@ describe("専用ファイル（.frogel）", () => {
     const numberColumn = { id: "c1", name: "金額", type: "number", format: {}, options: [], width: 120, encoding: "f64", files: { null: NULL_HASH, bin: BIN_HASH } };
 
     expect(await readFrogelInto(new Workbook(defaultContext), new Blob(["a,b\n1,2\n"])).catch((e: Error) => e.message)).toContain(
-      "Frogel のファイルとして読めません",
+      "Bluut のファイルとして読めません",
     );
-    expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Frogel のファイルではありません");
-    expect(await open([manifest({ format: "frogel", version: 7 })])).toContain("新しいバージョンの Frogel で保存されたファイルです");
+    expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Bluut のファイルではありません");
+    expect(await open([manifest({ format: "frogel", version: 7 })])).toContain("新しいバージョンの Bluut で保存されたファイルです");
     // コードの有無と形式番号が食い違うファイルを、コードを落として開かない。
     const scripts = { functions: "function TAX(n: number): number { return n / 10; }", macros: [] };
     expect(await open([manifest({ ...table([numberColumn]), scripts })])).toContain("コードの形式");
     expect(await open([manifest({ ...table([numberColumn]), version: 5 })])).toContain("コードの形式");
     // 前の形（日時が秒）のファイルは開かない（正式リリースまでは互換性を考えない）
-    expect(await open([manifest({ format: "frogel", version: 1 })])).toContain("前のバージョンの Frogel で保存したファイルです");
+    expect(await open([manifest({ format: "frogel", version: 1 })])).toContain("前のバージョンの Bluut で保存したファイルです");
     expect(await open([manifest(table([{ ...numberColumn, type: "money" }]))])).toBe("テーブル「表」の列「金額」の型が正しくありません");
     expect(await open([manifest(table([numberColumn, { ...numberColumn, id: "c2" }]))])).toBe("テーブル「表」に同じ名前の列があります");
     expect(await open([manifest(table([numberColumn]))])).toBe(`テーブル「表」の列「金額」のデータ blobs/${NULL_HASH} がありません`);

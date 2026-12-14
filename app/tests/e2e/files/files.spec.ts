@@ -23,8 +23,8 @@ test("「ダウンロード」で .frogel をダウンロードすると保存�
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
 
-  // マウスを当てると形式のメニューが出る。Frogel 形式は「保存」と同じ
-  const download = await downloadAs(page, "Frogel");
+  // マウスを当てると形式のメニューが出る。Bluut 形式は「保存」と同じ
+  const download = await downloadAs(page, "Bluut");
   expect(download.suggestedFilename()).toBe("sales-small.frogel");
   await expect(page.getByTestId("notice")).toHaveText("「sales-small.frogel」をダウンロードしました。ブラウザのダウンロードの一覧で、保存できたかを確かめてください");
   await expect(page.getByTestId("save-status")).toHaveText("保存済み");
@@ -79,7 +79,7 @@ test("「ダウンロード」にフォーカスを移すとメニューが出�
   await button.focus();
   await expect(menu).toBeVisible();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(menu.getByRole("menuitem")).toHaveText([/^Frogel 形式/, /^Excel 形式/, /^CSV 形式/, /^TSV 形式/]);
+  await expect(menu.getByRole("menuitem")).toHaveText([/^Bluut 形式/, /^Excel 形式/, /^CSV 形式/, /^TSV 形式/]);
 
   // ↓ でメニューへ。Esc でボタンへ戻り、メニューは閉じる
   await page.keyboard.press("ArrowDown");
@@ -128,7 +128,7 @@ for (const key of ["ControlOrMeta+Shift+KeyS", "ControlOrMeta+Alt+KeyS"]) {
     await page.keyboard.press(key);
     const menu = page.getByRole("menu", { name: "ダウンロードする形式" });
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole("menuitem", { name: /^Frogel 形式/ })).toBeFocused();
+    await expect(menu.getByRole("menuitem", { name: /^Bluut 形式/ })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(menu.getByRole("menuitem", { name: /^CSV 形式/ })).toBeFocused();
@@ -183,6 +183,6 @@ test("開けないファイルは、理由と選べるファイルを示す", as
   );
 
   await openFromFile(page, { name: "壊れた.frogel", mimeType: "application/zip", buffer: Buffer.from("これは ZIP ではない") });
-  await expect(page.getByRole("alert")).toContainText("「壊れた.frogel」を開けませんでした。Frogel のファイルとして読めません");
+  await expect(page.getByRole("alert")).toContainText("「壊れた.frogel」を開けませんでした。Bluut のファイルとして読めません");
   await expect(page.getByTestId("book-name")).toHaveCount(0);
 });

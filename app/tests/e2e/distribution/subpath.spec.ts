@@ -74,13 +74,15 @@ test("途中のパスに置いても、CSV を開き、フォント・アイコ�
 
   // 表の値のフォント（Noto Sans Mono）とアイコンが届く
   await expect.poll(() => page.evaluate(() => document.fonts.check('13px "Noto Sans Mono"'))).toBe(true);
-  expect(await page.locator("img.app-icon").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  const favicon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
+  expect(favicon).toBe(`${origin}${BASE}icon.svg`);
+  expect((await request.get(favicon)).headers()["content-type"]).toContain("image/svg+xml");
 
-  // ヘルプの「Frogel について」のライセンスの一覧は、同じ場所に一緒に載っているもの
+  // ヘルプの「Bluut について」のライセンスの一覧は、同じ場所に一緒に載っているもの
   // （紹介ページへのリンクは、公開の場所（GitHub Pages）の絶対アドレスのまま）
   await page.getByRole("tab", { name: "ヘルプ" }).click();
-  await page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name: "Frogel について" }).click();
-  const about = page.getByRole("dialog", { name: "Frogel について" });
+  await page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name: "Bluut について" }).click();
+  const about = page.getByRole("dialog", { name: "Bluut について" });
   const licenses = new URL((await about.locator('a[href*="licenses.txt"]').getAttribute("href"))!, page.url()).href;
   expect(licenses).toBe(`${origin}${BASE}licenses.txt`);
   expect((await request.get(licenses)).ok()).toBe(true);
@@ -96,7 +98,7 @@ test("途中のパスに置いても、一度開けばネットにつながっ�
   await expect
     .poll(() =>
       page.evaluate(async () => {
-        const name = (await caches.keys()).find((k) => k.startsWith("frogel-"));
+        const name = (await caches.keys()).find((k) => k.startsWith("bluut-"));
         const keys = name ? (await (await caches.open(name)).keys()).map((k) => new URL(k.url).pathname) : [];
         return !!navigator.serviceWorker.controller && keys.some((k) => k.endsWith(".wasm")) && keys.some((k) => /\/assets\/worker-.*\.js$/.test(k)) && keys.some((k) => k.endsWith(".woff2"));
       }),

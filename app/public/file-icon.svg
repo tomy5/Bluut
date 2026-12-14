@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Frogel (.frogel)">
-  <path fill="#F0E9FF" stroke="#6832BE" stroke-width="6" stroke-linejoin="round" d="M30 6H78L110 38V111Q110 122 98 122H30Q18 122 18 111V18Q18 6 30 6Z"/>
-  <path fill="#6832BE" d="M75 6L110 41H85Q75 41 75 31Z"/>
-  <g transform="translate(20 32) scale(.68)">
-    <path fill="#6832BE" d="M12 55A6 6 0 0 1 18 49H37C39 39 49 34 58 37C70 12 104 22 103 48C121 52 119 81 101 81H45A6 6 0 0 1 45 69H67A4 4 0 0 0 67 61H18A6 6 0 0 1 12 55Z"/>
-    <rect x="20" y="89" width="65" height="12" rx="6" fill="#6832BE"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bluut (.frogel)">
+  <path fill="#69305B" d="M30 4H78L112 38V112Q112 124 100 124H28Q16 124 16 112V16Q16 4 30 4Z"/>
+  <path fill="#FFE5BC" d="M78 4L112 38H86Q78 38 78 30Z"/>
+  <path fill="#30132C" d="M16 16Q16 4 30 4H52Q64 13 58 25L44 22L54 31Q41 42 16 43Z"/>
+  <path fill="none" stroke="#69305B" stroke-width="1.5" d="M16 23Q31 16 31 41M32 19Q33 11 39 4M35 19Q46 14 60 18M35 22L46 35"/>
+  <g fill="#FFE5BC">
+    <path d="M55 77C18 79 12 99 39 103C20 94 29 85 55 77ZM62 84C32 87 35 101 77 100C48 96 47 91 62 84ZM47 108C107 113 131 83 87 81C117 88 94 105 47 108ZM68 89Q77 96 86 88Q79 91 68 89Z"/>
+    <circle cx="80" cy="76" r="2.5"/>
+    <circle cx="86" cy="70" r="1.8"/>
   </g>
 </svg>

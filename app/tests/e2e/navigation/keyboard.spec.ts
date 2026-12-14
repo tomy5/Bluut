@@ -41,7 +41,7 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
       拡大: mod + "+", 縮小: mod + "-", "100%": mod + "0",
     },
     ヘルプ: {
-      "Frogel について": both + "4", 数式の書き方: both + "5", ショートカットキー: both + "6",
+      "Bluut について": both + "4", 数式の書き方: both + "5", ショートカットキー: both + "6",
       操作を探す: mod + "K", GitHub: both + "7", 不具合を報告: both + "8", バージョン: both + "9",
     },
   };
@@ -55,7 +55,7 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
       await expect(button, name).toHaveAttribute("title", key);
     }
   }
-  await expect(await ribbonButton(page, "保存")).toHaveAttribute("aria-description", "Frogel 形式のファイルをダウンロード");
+  await expect(await ribbonButton(page, "保存")).toHaveAttribute("aria-description", "Bluut 形式のファイルをダウンロード");
   await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
 });
 
@@ -127,7 +127,7 @@ test("直接保存できないときはショートカット一覧にもダウ�
   await (await ribbonButton(page, "ショートカットキー")).click();
   const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
   await expect(dialog.getByRole("row", { name: /^名前を付けて保存/ })).toHaveCount(0);
-  await expect(dialog.getByRole("row", { name: /^Frogel 形式のファイルをダウンロード/ })).toContainText(isMac ? "⌘S" : "Ctrl+S");
+  await expect(dialog.getByRole("row", { name: /^Bluut 形式のファイルをダウンロード/ })).toContainText(isMac ? "⌘S" : "Ctrl+S");
   const formats = dialog.getByRole("row", { name: /^ダウンロード/ });
   await expect(formats).toContainText(isMac ? "⌥⌘S" : "Ctrl+Alt+S");
   await expect(formats).toContainText(isMac ? "⇧⌘S" : "Ctrl+Shift+S");

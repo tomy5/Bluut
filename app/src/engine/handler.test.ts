@@ -251,7 +251,7 @@ describe("ブックと保存", () => {
     // 開けないファイルなら、今のブックのまま理由を返す
     expect(await send({ type: "openFile", file: csv("a,b\n"), fileName: "x.frogel" })).toMatchObject({
       ok: false,
-      message: expect.stringContaining("「x.frogel」を開けませんでした。Frogel のファイルとして読めません"),
+      message: expect.stringContaining("「x.frogel」を開けませんでした。Bluut のファイルとして読めません"),
     });
   });
 
@@ -362,7 +362,7 @@ describe("ブックのコードと履歴", () => {
     expect(opened.workbook.hasScripts).toBe(true);
     expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: false });
     for (const format of ["csv", "tsv", "xlsx"] as const) {
-      expect(await send({ type: "fileContent", format })).toMatchObject({ ok: false, message: expect.stringContaining("Frogel") });
+      expect(await send({ type: "fileContent", format })).toMatchObject({ ok: false, message: expect.stringContaining("Bluut") });
     }
     const past = await send({ type: "snapshotFile", snapshotNumber });
     if (!past.ok) throw new Error(past.message);
@@ -721,7 +721,7 @@ describe("テーブルのコピーと貼り付け", () => {
     });
   });
 
-  it("Frogel のテーブルでないときは、テキストを表として読む（1行目は列名、型は値から）。空なら理由を返す", async () => {
+  it("Bluut のテーブルでないときは、テキストを表として読む（1行目は列名、型は値から）。空なら理由を返す", async () => {
     const { send } = setup();
     const opened = await send({ type: "open" });
     const pasted = await send({ type: "pasteTable", afterTableId: null, html: "<table><tr><td>x</td></tr></table>", text: "日付\t金額\n2026/12/07\t100\n" });

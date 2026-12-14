@@ -143,7 +143,7 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 - Node は .ts の型を空白に置き換えて動かす。ソースマップなしで、ブレークポイントの行が合う
 - 通信を制限した子プロセスには VS Code の自動接続が使えない。NODE_OPTIONS は渡さず、指定ポートへのアタッチ構成を使う
 
-`init` は .vscode/launch.json も書く。作るのは frogelTypes.ts の launchJson で、あれば書き換えない。F5 で debug を動かす「Frogel：マクロをデバッグ」と、`--slow 800` の構成を入れる。コマンドのある app/ とブックの場所は、init のときの実パスを書く。
+`init` は .vscode/launch.json も書く。作るのは frogelTypes.ts の launchJson で、あれば書き換えない。F5 で debug を動かす「Bluut：マクロをデバッグ」と、`--slow 800` の構成を入れる。コマンドのある app/ とブックの場所は、init のときの実パスを書く。
 
 ## VS Code の拡張
 
@@ -156,12 +156,12 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 1. launch.json がなくても、開いているファイルが .ts なら、frogel の構成を補う。resolveDebugConfiguration
 2. ブックを選ぶ。bookPicker.ts
 3. `setup <フォルダ> <ブック>` で、型定義を書く。tsconfig.json・package.json は、なければ書く。VS Code の候補のもとになる
-4. 「Frogel マクロ」のターミナルに、コマンドの出力を流す。F5 は `debug`、Ctrl+F5 は `run`。launch.json に slow があれば --slow を付ける
+4. 「Bluut マクロ」のターミナルに、コマンドの出力を流す。F5 は `debug`、Ctrl+F5 は `run`。launch.json に slow があれば --slow を付ける
 5. F5 なら、127.0.0.1:9230 が開くのを待ち、node の「つなぐ」構成を vscode.debug.startDebugging で始める。frogel の構成は、undefined を返して終える
 
 - 2 からは resolveDebugConfigurationWithSubstitutedVariables で行う。ここで種類を node に変えて返すと、VS Code が node のデバッガーを用意しないまま始めようとして止まる
 - 型エラーなどでポートが開く前にコマンドが終了した場合は、ターミナルに出力した理由を確認するよう案内する
-- 初めてのフォルダに launch.json がなければ、Frogel の構成だけのものを書く。次からは、デバッガーの選択が出ない
+- 初めてのフォルダに launch.json がなければ、Bluut の構成だけのものを書く。次からは、デバッガーの選択が出ない
 
 ### ブックの一覧
 

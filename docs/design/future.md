@@ -2,7 +2,7 @@
 
 [設計書の目次へ](README.md#目次)
 
-今後追加する機能の設計方針と未決事項をまとめる。実装の順番と議論の経緯は[機能の索引](https://github.com/tomy5/frogel/discussions/100)を参照。
+今後追加する機能の設計方針と未決事項をまとめる。実装の順番と議論の経緯は[機能の索引](https://github.com/tomy5/bluut/discussions/100)を参照。
 
 ## 帳票とグラフ
 

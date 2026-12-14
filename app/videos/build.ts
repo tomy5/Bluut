@@ -73,7 +73,9 @@ async function synthesize(): Promise<void> {
   const queries: Record<string, Record<string, unknown>> = {};
   const kanas: Record<string, string> = {};
   for (const [key, text] of Object.entries(NARRATION)) {
-    const query = (await (await fetch(`${ENGINE}/audio_query?speaker=${SPEAKER}&text=${encodeURIComponent(text)}`, { method: "POST" })).json()) as Record<string, unknown> & { kana: string };
+    // 字幕の製品名は英字のまま、音声合成時だけ読みを指定する。
+    const spoken = text.replace(/Bluut */g, "ブルート");
+    const query = (await (await fetch(`${ENGINE}/audio_query?speaker=${SPEAKER}&text=${encodeURIComponent(spoken)}`, { method: "POST" })).json()) as Record<string, unknown> & { kana: string };
     queries[key] = query;
     kanas[key] = query.kana;
   }

@@ -1,12 +1,12 @@
-# Frogel（フローゲル）
+# Bluut
 
 型付きの列を持つテーブルを中心にした、ブラウザで動く表計算ソフト。どんなデータでも、速く・見やすく・壊さずに見られる。Excel に取って代わるのではなく、Excel と行き来しながら、Excel だとつらいところ（100万行の CSV、列の多いデータ、長い文章の混ざったデータ）を受け持つ。
 
-**アプリ：[https://tomy5.github.io/frogel/](https://tomy5.github.io/frogel/)**
+**アプリ：[https://tomy5.github.io/bluut/](https://tomy5.github.io/bluut/)**
 
-**紹介ページ：[https://tomy5.github.io/frogel/about/](https://tomy5.github.io/frogel/about/)**（英語版：[https://tomy5.github.io/frogel/about/en/](https://tomy5.github.io/frogel/about/en/)）
+**紹介ページ：[https://tomy5.github.io/bluut/about/](https://tomy5.github.io/bluut/about/)**（英語版：[https://tomy5.github.io/bluut/about/en/](https://tomy5.github.io/bluut/about/en/)）
 
-**ハンドブック：[https://tomy5.github.io/frogel/docs/](https://tomy5.github.io/frogel/docs/)**
+**ハンドブック：[https://tomy5.github.io/bluut/docs/](https://tomy5.github.io/bluut/docs/)**
 
 ブラウザの「インストール」でアプリとして入れられ、一度開けばオフラインでも使える。main に push すると GitHub Actions でビルドし、この URL に公開する。
 
@@ -18,7 +18,7 @@
 | --- | --- |
 | [README.md](README.md) | この案内 |
 | [docs/](docs/) | 使う人・開発する人に向けた文書と、技術の[設計書](docs/design/README.md)。中身は下の表にある |
-| [site/](site/) | 紹介ページの[日本語版](site/about/index.html)・[英語版](site/about/en/index.html)と[動画・表紙](site/videos/)。動画本体は [GitHub Releases](https://github.com/tomy5/frogel/releases/tag/media) で配布 |
+| [site/](site/) | 紹介ページの[日本語版](site/about/index.html)・[英語版](site/about/en/index.html)と[動画・表紙](site/videos/)。動画本体は [GitHub Releases](https://github.com/tomy5/bluut/releases/tag/media) で配布 |
 | [site/samples/](site/samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .frogel・マクロの例と、その開き方 |
 | [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンスの全文と、著作権の表示 |
 
@@ -27,7 +27,7 @@
 | 場所 | 中身 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 開発責任者と各担当の役割、並行作業の進め方、完了条件 |
-| [.claude/CLAUDE.md](.claude/CLAUDE.md) | Frogel 固有の設計方針と、実装・検証・文書管理・公開の決まり |
+| [.claude/CLAUDE.md](.claude/CLAUDE.md) | Bluut 固有の設計方針と、実装・検証・文書管理・公開の決まり |
 | [app/](app/README.md) | アプリのコード・テスト・設定 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | [.vscode/settings.json](.vscode/settings.json) | VS Code でリポジトリのルートフォルダを開くと、ビルド結果や大きなサンプルを検索対象から外す |
@@ -63,4 +63,4 @@ HTML の文書は、GitHub の上ではコードとして表示される。手�
 
 ## ライセンス
 
-Frogel はオープンソースとして、無料で公開しています。ライセンスは [Apache License 2.0](LICENSE) です。使う・変える・配ることができます。配るときは、ライセンスの全文と [NOTICE](NOTICE) の著作権の表示を残し、変えたところはその旨を書いてください。
+Bluut はオープンソースとして、無料で公開しています。ライセンスは [Apache License 2.0](LICENSE) です。使う・変える・配ることができます。配るときは、ライセンスの全文と [NOTICE](NOTICE) の著作権の表示を残し、変えたところはその旨を書いてください。

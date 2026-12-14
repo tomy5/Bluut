@@ -41,7 +41,7 @@ jobs:
       - run: gh release download media --pattern 'intro-*.mp4' --dir ../site/videos --clobber
         env:
           GH_TOKEN: ${{ github.token }}
-      # 相対パスでビルドするので、置く場所のパス（/frogel/）は渡さない。社内に置く zip と同じビルド
+      # 相対パスでビルドするので、置く場所のパス（/bluut/）は渡さない。社内に置く zip と同じビルド
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

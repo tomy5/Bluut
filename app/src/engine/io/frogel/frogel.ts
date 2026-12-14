@@ -80,7 +80,7 @@ export type FileConstant = { id: string; name: string; type: ConstantType; forma
 
 /**
  * 履歴の時点（ディスカッション #107）。名前を確定したときのテーブル・列・定数の定義で、列の中身はファイル名（SHA-256）で指す。
- * 時点の一覧は入れない。createdAt は残した日時（ISO 8601）、appVersion は残した Frogel のバージョン
+ * 時点の一覧は入れない。createdAt は残した日時（ISO 8601）、appVersion は残した Bluut のバージョン
  */
 /** 履歴の時点。number は 1 からの通し番号（消しても使い回さない）。memo は空なら書かない */
 export type FileSnapshot = { scripts?: BookScripts; number: number; memo?: string; createdAt: string; appVersion: string; tables: FileTable[]; constants?: FileConstant[] };

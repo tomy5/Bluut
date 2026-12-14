@@ -1,5 +1,5 @@
 // frogel-macro-api: 2
-// Frogel のマクロの API の型です。npm run macro -- types で作り直すので、書き換えないでください。
+// Bluut のマクロの API の型です。npm run macro -- types で作り直すので、書き換えないでください。
 
 declare module "frogel" {
   /** 日付。"2026-12-06" の形の文字。 */

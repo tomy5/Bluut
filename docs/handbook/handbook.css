@@ -42,10 +42,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .topbar, .toc-close { display: none; }
 /* 見出しと本文 */
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
-h1 { font-size: 34px; line-height: 1.4; margin: 0 0 14px; }
-/* 一番上の見出し：アプリのアイコンと名前を並べる */
-h1.brand { display: flex; align-items: center; gap: 14px; font-size: 40px; }
-h1.brand img { width: 56px; height: 56px; }
+h1 { font-size: 40px; line-height: 1.4; margin: 0 0 14px; }
+.brand { color: #082fd1; font-family: var(--sans); font-weight: 700; white-space: nowrap; }
+.brand img { width: 1.4em; height: 1.4em; margin-right: 0.25em; vertical-align: -0.31em; }
 .doc-lead { color: var(--muted); margin: 0 0 28px; }
 h2 { font-size: 28px; line-height: 1.45; margin: 0 0 12px; padding-top: 8px; }
 h3 { font-size: 22px; line-height: 1.5; margin: 44px 0 12px; }
@@ -104,9 +103,7 @@ figcaption { font-size: 13.5px; color: var(--faint); margin-top: 6px; text-align
   .doc { padding: 28px 20px 80px; margin: 0 auto; }
 }
 @media (max-width: 640px) {
-  h1 { font-size: 27px; }
-  h1.brand { font-size: 28px; gap: 10px; }
-  h1.brand img { width: 44px; height: 44px; }
+  h1 { font-size: clamp(20px, 6vw, 28px); }
   h2 { font-size: 24px; }
   h3 { font-size: 20px; margin-top: 36px; }
   hr { margin: 44px 0 32px; }

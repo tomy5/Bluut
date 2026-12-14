@@ -1,4 +1,4 @@
-// Frogel の VS Code 拡張の宣言（package.json）と、拡張の一覧・設定に出る言葉（package.nls*.json）を作る。
+// Bluut の VS Code 拡張の宣言（package.json）と、拡張の一覧・設定に出る言葉（package.nls*.json）を作る。
 // 言葉は i18n の表（msg.vscode）から作る（VS Code の nls は、既定が英語で、ほかの言語 を言語ごとのファイルに書く）。
 // scripts/vscodePackage.ts が、ビルドのときに使う
 
@@ -24,7 +24,7 @@ export function extensionManifest(version: string): Record<string, unknown> {
     version,
     publisher: "frogel",
     license: "Apache-2.0",
-    repository: { type: "git", url: "https://github.com/tomy5/frogel" },
+    repository: { type: "git", url: "https://github.com/tomy5/bluut" },
     icon: "icon.png",
     engines: { vscode: "^1.150.0" },
     categories: ["Debuggers", "Programming Languages"],
@@ -52,7 +52,7 @@ export function extensionManifest(version: string): Record<string, unknown> {
         },
       ],
       configuration: {
-        title: "Frogel",
+        title: "Bluut",
         properties: {
           // ここに書いたものは、権限を絞らずに動く。開いたフォルダの .vscode/settings.json で決められないよう、使う人の設定だけで効かせる
           "frogel.nodePath": { type: "string", scope: "machine", default: "", description: "%nodePathDescription%" },
@@ -83,24 +83,24 @@ export function extensionNls(): Record<string, Record<string, string>> {
 /** .vsix に入れる README（拡張の画面に出る） */
 export function extensionReadme(): string {
   return [
-    "# Frogel Macros",
+    "# Bluut Macros",
     "",
-    "Write Frogel macros in TypeScript and run them on a `.frogel` book with F5.",
+    "Write Bluut macros in TypeScript and run them on a `.frogel` book with F5.",
     "",
     "1. Open a folder, create `my-macro.ts` and write `import type { Book } from \"frogel\";` then `export default function (book: Book): void { … }`.",
-    "2. Press F5, then choose the book. The first time, choose “Frogel Macro” as the debugger. Types are checked first; breakpoints work, and a book open in Frogel in Chrome or Edge is reloaded after each step.",
+    "2. Press F5, then choose the book. The first time, choose “Bluut Macro” as the debugger. Types are checked first; breakpoints work, and a book open in Bluut in Chrome or Edge is reloaded after each step.",
     "3. Ctrl+F5 runs without the debugger.",
     "",
     "Requires Node 25 or later. Set `frogel.nodePath` in your user settings if `node` is not on the PATH. Workspace settings are ignored for it. Macros run without network access and can only write to the book.",
     "",
     "---",
     "",
-    "# Frogel マクロ",
+    "# Bluut マクロ",
     "",
-    "TypeScript で Frogel のマクロを書き、F5 で `.frogel` のブックに対して動かします。",
+    "TypeScript で Bluut のマクロを書き、F5 で `.frogel` のブックに対して動かします。",
     "",
     "1. フォルダを開いて `督促.ts` などを作り、`import type { Book } from \"frogel\";` と `export default function (book: Book): void { … }` を書きます。",
-    "2. F5 を押し、ブックを選びます。初めてのときは、デバッガーの選択で「Frogel マクロ」を選びます。型を確かめてから動き、ブレークポイントで止められます。Chrome・Edge の Frogel で開いているブックは、1手ごとに読み直されます。",
+    "2. F5 を押し、ブックを選びます。初めてのときは、デバッガーの選択で「Bluut マクロ」を選びます。型を確かめてから動き、ブレークポイントで止められます。Chrome・Edge の Bluut で開いているブックは、1手ごとに読み直されます。",
     "3. Ctrl+F5 では、デバッガーなしで動かします。",
     "",
     "Node 25 以上が要ります。PATH に node がなければ、ユーザー設定の `frogel.nodePath` に場所を書きます。ワークスペースの設定に書いても使われません。マクロは通信のできない環境で動き、書けるのはブックだけです。",

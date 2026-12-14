@@ -1,4 +1,4 @@
-// Frogel の Service Worker：一度開いたら、ネットにつながっていなくても開けるようにする（PWA）。
+// Bluut の Service Worker：一度開いたら、ネットにつながっていなくても開けるようにする（PWA）。
 //
 // ビルドのとき（vite.config.ts の serviceWorker プラグイン）に、下の PRECACHE と CACHE の印を
 // そのビルドのファイルの一覧と版に置き換えて dist/sw.js にする。ビルドが変われば sw.js の中身も変わるので、
@@ -10,8 +10,9 @@
 // - ブックのデータは IndexedDB にあり、ここでは扱わない
 
 const PRECACHE = __PRECACHE__;
-const CACHE = `frogel-${__VERSION__}`;
 const scope = self.registration.scope;
+const cachePrefix = `bluut-${scope}::`;
+const CACHE = cachePrefix + __VERSION__;
 const assetsPath = new URL("assets/", scope).pathname;
 const appPath = new URL(scope).pathname;
 /** 紹介ページ（about/）とハンドブック（docs/）、その写真（images/）と動画（videos/）、サンプル（samples/）。アプリではないので扱わない */
@@ -37,8 +38,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      // 消すのは前の版の Frogel の取り置きだけ。同じ場所（tomy5.github.io）のほかのページの取り置きには触れない
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("frogel-") && key !== CACHE).map((key) => caches.delete(key))))
+      // 消すのは前の版の Bluut の取り置きだけ。同じ場所（tomy5.github.io）のほかのページの取り置きには触れない
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(cachePrefix) && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });

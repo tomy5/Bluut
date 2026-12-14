@@ -122,7 +122,7 @@ export function MacroWindow() {
       link.onmessage = async ({ data }: MessageEvent<Reply>) => {
         if (data.type === "disconnect") return disconnect();
         if (data.type === "ready") {
-          document.title = msg.scripts.macros + " — " + data.title + " — Frogel";
+          document.title = msg.scripts.macros + " — " + data.title + " — Bluut";
           setScripts({ functions: "", macros: data.macros });
         } else if (data.type === "paused") {
           const proceed = await pending.current?.pause?.(data.state) ?? false;

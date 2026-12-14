@@ -227,7 +227,7 @@ export async function startFormulaColumn(page: Page) {
 }
 
 /** 「ダウンロード」にマウスを当てて出るメニューから形式を選ぶ。ダウンロードが始まるのを待つ */
-export async function downloadAs(page: Page, format: "Frogel" | "Excel" | "CSV" | "TSV", timeout?: number, name = "Book") {
+export async function downloadAs(page: Page, format: "Bluut" | "Excel" | "CSV" | "TSV", timeout?: number, name = "Book") {
   await (await ribbonButton(page, "ダウンロード")).hover();
   const downloading = page.waitForEvent("download", timeout === undefined ? {} : { timeout });
   await page.getByRole("menu", { name: "ダウンロードする形式" }).getByRole("menuitem", { name: new RegExp(`^${format} 形式`) }).click();

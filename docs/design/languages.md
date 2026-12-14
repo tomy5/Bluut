@@ -115,7 +115,7 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 
 ### ヘルプの文
 
-「Frogel について」「ショートカットキー」「数式の書き方」の文も、表の help・guide に置く。
+「Bluut について」「ショートカットキー」「数式の書き方」の文も、表の help・guide に置く。
 
 - 文の中の `` `…` `` をコード、`**…**` を太字、`++…++` をキー、`[文字](URL)` をリンクとして描く。app/src/app/components/RichText.tsx で、HTML としては読まない
 - キーの {mod} は、Mac で ⌘、ほかで Ctrl+ にする

@@ -57,9 +57,9 @@ test("アイコンを押すと型のメニューが出て、選ぶと型が変�
   await expect(page.getByTestId("type-menu")).toHaveCount(0);
 });
 
-test("ヘルプの「Frogel について」に、型のアイコンの一覧を載せる", async ({ page }) => {
+test("ヘルプの「Bluut について」に、型のアイコンの一覧を載せる", async ({ page }) => {
   await page.getByRole("tab", { name: "ヘルプ" }).click();
-  await page.getByRole("button", { name: "Frogel について" }).click();
+  await page.getByRole("button", { name: "Bluut について" }).click();
   await expect(page.getByTestId("type-legend").locator("li > span")).toHaveText([
     "テキスト",
     "数値",

@@ -86,7 +86,7 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
       await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
     }
     const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 7 })) }]);
-    await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Frogel で保存されたファイルです");
+    await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
   });
 
   it("3. 2つの時点を残して保存し開き直すと、一覧と中身が残る。時点は残したときの中身で固まる", async () => {

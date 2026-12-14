@@ -18,14 +18,15 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 ## 紹介ページ
 
-「ヘルプ」の「Frogel について」と README からリンクする。日本語版を基準に、[紹介ページの方針](../../.claude/CLAUDE.md#紹介ページ)に沿って英語版も更新する。
+「ヘルプ」の「Bluut について」と README からリンクする。日本語版を基準に、[紹介ページの方針](../../.claude/CLAUDE.md#紹介ページ)に沿って英語版も更新する。
 
-- 見た目は、日本語版と英語版で共通の site/about/site.css。ページの基本色は墨・紫 #763491・白
-- アイコンは app/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
+- 見た目は、日本語版と英語版で共通の site/about/site.css。白と淡い青を背景に、本文には濃紺、強調する見出しと主なボタンには「Bluut」と同じ青を使う。
+- 紹介ページとハンドブックの見出しは、ライトテーマのアプリ上部と同じ濃い青（`#082FD1`）で「Bluut」を表示する。
+- 紹介ページとハンドブックでは「Bluut」の左にガクアジサイを添える。見出しとタブのアイコンは app/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
 
 ### 公開の場所
 
-[日本語版](https://tomy5.github.io/frogel/about/)と[英語版](https://tomy5.github.io/frogel/about/en/)の公開パスは、[vite.config.ts](../../app/vite.config.ts) の `introSite` で設定する。
+[日本語版](https://tomy5.github.io/bluut/about/)と[英語版](https://tomy5.github.io/bluut/about/en/)の公開パスは、[vite.config.ts](../../app/vite.config.ts) の `introSite` で設定する。
 
 | リポジトリ内の配置 | ビルド先（`app/` 基準） |
 | --- | --- |
@@ -68,7 +69,7 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 
 ## 紹介動画
 
-紹介ページの日本語版と英語版の「強み」の節の下に、Frogel ならではの機能を見せる動画を載せている。
+紹介ページの日本語版と英語版の「強み」の節の下に、Bluut ならではの機能を見せる動画を載せている。
 
 | | 日本語版 | 英語版 |
 | --- | --- | --- |
@@ -89,7 +90,7 @@ app/ の中で `npm run docs:video` を流す。ffmpeg と、起動した VOICEV
 2. Playwright が videos/intro.spec.ts を流し、webm を録る。設定は videos/playwright.config.ts。大きさは 1280×720 で、日本語と英語の2つを撮る
 3. videos/build.ts が ffmpeg で頭を切り、日本語版には声を重ねて、mp4 と表紙の jpg にする。mp4 は H.264 の crf 24・25fps・faststart
 
-画面が変わって古くなったら撮り直す。フォントと文字の配置をそろえるため、撮影には同じ Mac を使う。
+アプリ名やアイコンを変更したら、`app/` で `npm run docs:screenshots` を実行し、ハンドブックと紹介ページで共用する画面写真も撮り直す。動画の表紙だけを先に確認する場合は `POSTER_ONLY=1 npx playwright test -c videos/playwright.config.ts` で日英の表紙を作れる。動画本体は更新されないため、公開前に上記の手順で撮り直す。フォントと文字の配置をそろえるため、撮影には同じ Mac を使う。
 
 ### 置き場
 
@@ -132,7 +133,7 @@ jpg は小さいので git に入れる。
 #### 冒頭と最後
 
 - 冒頭に、問い合わせの対応費用を計算するという目的を示す。
-- 最後は白い地の中央にアイコンと「Frogel」を大きく出し、ブラウザで無料で使えることを伝える。
+- 最後は白い地の中央にアイコンと「Bluut」を大きく出し、ブラウザで無料で使えることを伝える。
 - 日本語版だけ、一番下に小さくナレーションのクレジットを出す
 - URL は出さない。紹介ページの中で見る動画なので要らず、URL を変えても撮り直さずに済むため
 

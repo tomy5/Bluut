@@ -64,7 +64,7 @@ describe("テーブルのクリップボードの形", () => {
     expect(back!.readRows(0, back!.rowCount)).toEqual(table.readRows(0, table.rowCount));
   });
 
-  it("Frogel のテーブルが入っていない HTML なら null。壊れていれば理由を出して止める", async () => {
+  it("Bluut のテーブルが入っていない HTML なら null。壊れていれば理由を出して止める", async () => {
     expect(await tableFromClipboardHtml("")).toBeNull();
     expect(await tableFromClipboardHtml("<table><tr><td>1</td></tr></table>")).toBeNull();
     await expect(tableFromClipboardHtml('<table data-frogel="AAAA">')).rejects.toBeInstanceOf(FileFormatError);

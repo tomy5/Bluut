@@ -39,6 +39,7 @@
 :root {
   color-scheme: light;
   --surface: #ffffff;
+  --brand: #082fd1; /* public/icon.svg の中央の小花 */
   /** 青・赤のボタンの上の文字 */
   --on-accent: #ffffff;
   --text: #1f2328;
@@ -110,6 +111,7 @@
   --formula-string: #7ee787;
   --formula-number: #ffa657;
   --surface: #22272e;
+  --brand: #a5afff;
   --on-accent: #ffffff;
   --text: #dce3ea;
   --muted: #9198a1;
@@ -481,11 +483,10 @@ body,
 }
 
 .app-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0;
-  font-size: 16px;
+  color: var(--brand);
+  font-size: 19px;
+  line-height: 22px;
   font-weight: 700;
 }
 
@@ -2103,7 +2104,7 @@ body.resizing-panel {
   color: var(--strong-line);
 }
 
-/* ---- ヘルプ（「Frogel について」「ショートカットキー」） ---- */
+/* ---- ヘルプ（「Bluut について」「ショートカットキー」） ---- */
 
 .help {
   padding-bottom: 4px;

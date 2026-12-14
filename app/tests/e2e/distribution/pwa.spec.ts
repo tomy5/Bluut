@@ -12,7 +12,7 @@ test("アプリとしてインストールできる情報（manifest）とアイ
   expect(href).toBe("./manifest.webmanifest");
   type Icon = { src: string; sizes: string };
   const manifest = (await (await request.get(href!)).json()) as { icons: Icon[]; file_handlers: { icons?: Icon[] }[] };
-  expect(manifest).toMatchObject({ name: "Frogel", display: "standalone", start_url: "./" });
+  expect(manifest).toMatchObject({ name: "Bluut", short_name: "Bluut", display: "standalone", start_url: "./" });
   expect(manifest.icons.map((i) => i.sizes)).toEqual(["192x192", "512x512", "any"]);
   for (const icon of [...manifest.icons, ...manifest.file_handlers.flatMap((handler) => handler.icons ?? [])]) {
     const response = await request.get(`/${icon.src}`);
@@ -22,6 +22,21 @@ test("アプリとしてインストールできる情報（manifest）とアイ
   }
 });
 
+test("更新時に同じ場所の古いキャッシュだけを削除し、旧URLと別の設置先は残す", async ({ page }) => {
+  await page.goto("/licenses.txt");
+  const base = new URL("/", page.url()).href;
+  const other = ["frogel-previous", `bluut-${base}other/::previous`];
+  const old = `bluut-${base}::previous`;
+  await page.evaluate(async (keys) => {
+    for (const key of keys) await caches.open(key);
+  }, [...other, old]);
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const keys = await page.evaluate(() => caches.keys());
+  expect(keys).toEqual(expect.arrayContaining(other));
+  expect(keys).not.toContain(old);
+});
+
 test("一度開けば、ネットにつながっていなくても開いて使える", async ({ page, context }) => {
   await page.goto("/");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
@@ -29,8 +44,7 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   await expect
     .poll(() =>
       page.evaluate(async () => {
-        // 取り置きの名前は「frogel-（ビルドの版）」
-        const name = (await caches.keys()).find((k) => k.startsWith("frogel-"));
+        const name = (await caches.keys()).find((k) => k.startsWith("bluut-"));
         const keys = name ? await (await caches.open(name)).keys() : [];
         const names = keys.map((k) => new URL(k.url).pathname);
         return {
@@ -77,10 +91,24 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
 
   // 紹介ページの訪問数を数えるスクリプト（GoatCounter）は、テストでは読まない
   await page.route("https://gc.zgo.at/**", (route) => route.abort());
+  const appIcon = readFileSync("public/icon.svg", "utf8");
+  const checkBrand = async () => {
+    await expect(page).toHaveTitle(/Bluut/);
+    const brand = page.locator("h1 .brand, .site-header .brand");
+    await expect(brand).toContainText("Bluut");
+    await expect(brand).toHaveCSS("color", "rgb(8, 47, 209)");
+    const icon = brand.locator("img");
+    await expect(icon).toBeVisible();
+    const favicon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
+    await expect(icon).toHaveJSProperty("src", favicon);
+    await icon.evaluate((img: HTMLImageElement) => img.decode());
+    expect(await (await request.get(favicon)).text(), favicon).toBe(appIcon);
+  };
   await page.goto("/about/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("どんなデータも");
   // 日英どちらのページも、サブパスに配置できる相対パスで素材を参照する。
   const checkMedia = async (lang: "ja" | "en") => {
+    await checkBrand();
     const root = lang === "ja" ? "../" : "../../";
     for (const img of await page.locator("img").all()) {
       const src = (await img.getAttribute("src"))!;
@@ -99,7 +127,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   await checkMedia("ja");
   // アプリとサンプルへのリンクは公開した場所の URL（ファイルのまま開いても、手元のパスに飛ばない）。
   // 同じ中身がこのビルドの中にもあることを確かめる
-  const PUBLIC = "https://tomy5.github.io/frogel/";
+  const PUBLIC = "https://tomy5.github.io/bluut/";
   await expect(page.getByRole("link", { name: "アプリを開く" }).first()).toHaveAttribute("href", PUBLIC);
   // 2種類のリンクが同じデータを指し、従来の公開 URL で元ファイルを取得できることを確認する。
   // 取得先が誤っていても、開発サーバーが HTML を 200 で返すことがある。
@@ -136,8 +164,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     await expect(page.locator(".pages [aria-current]")).toHaveText(name);
     await expect(page.locator(`#${id}`)).toBeVisible();
     await expect(page.locator(".layout")).toHaveCSS("display", "grid");
-    const favicon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
-    expect((await request.get(favicon)).ok(), favicon).toBe(true);
+    await checkBrand();
     for (const img of await page.locator("img").all()) {
       const src = await img.evaluate((el: HTMLImageElement) => el.src);
       expect((await request.get(src)).ok(), src).toBe(true);
@@ -159,7 +186,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
 
   // 取り置いたアプリの画面は、アプリのまま（紹介ページで上書きしていない）
   const cached = await page.evaluate(async () => {
-    const name = (await caches.keys()).find((k) => k.startsWith("frogel-"));
+    const name = (await caches.keys()).find((k) => k.startsWith("bluut-"));
     const cache = await caches.open(name!);
     const keys = (await cache.keys()).map((k) => new URL(k.url).pathname);
     const top = await cache.match("/", { ignoreVary: true });
@@ -167,5 +194,5 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   });
   expect(cached.keys.some((k) => ["/about/", "/docs/", "/images/", "/videos/", "/samples/"].some((dir) => k.startsWith(dir)))).toBe(false);
   expect(cached.top).not.toContain("どんなデータも");
-  expect(cached.top).toContain("<title>Frogel</title>");
+  expect(cached.top).toContain("<title>Bluut</title>");
 });

@@ -1,5 +1,5 @@
 // 紹介ページに載せる紹介動画（日本語の画面と英語の画面。2分半ほど）。npm run docs:video で撮り直す。
-// 問い合わせの一覧（小さな CSV）を開き、Frogel ならではの機能を順に見せる：
+// 問い合わせの一覧（小さな CSV）を開き、Bluut ならではの機能を順に見せる：
 // ① 列ごとの型 ② 数式 ③ 定数 ④ 集計 ⑤ グループ化 ⑥ 全文のパネル ⑦ URL のデコード ⑧ 列の移動 ⑨ 行と列の入れ替え。字幕を重ねる。
 // 録画は Playwright の動画で、マウスの指先は映らないので、ページの上に丸い印を重ねて動きを見せる。
 // 撮れた動画は test-results/video/ に置き、videos/build.ts が頭の待ち時間を切って ../site/videos/intro-ja.mp4・intro-en.mp4 にする
@@ -27,7 +27,7 @@ const NAMES = {
 const CAPTIONS = {
   ja: NARRATION,
   en: {
-    title: "Calculate support costs with Frogel",
+    title: "Calculate support costs with Bluut",
     types: "① Every column has a type",
     typeIcons: "The icon left of the name shows the type. Click it to change the type",
     typeNumber: "“Minutes” is a number column. Type “30 min” into it and…",
@@ -58,7 +58,7 @@ const CAPTIONS = {
     transpose: "⑨ Swap rows and columns",
     transposeHow: "Swap rows and columns to read each record vertically in a read-only view",
     transposeNote: "Only the view changes, not the data. Click again to switch back",
-    save: "Save in Frogel format to keep your formulas and constants",
+    save: "Save in Bluut format to keep your formulas and constants",
     end: "Free. Nothing to install — just open it in your browser",
   },
 } as const;
@@ -90,8 +90,8 @@ async function addOverlay(page: Page) {
       icon.src = new URL("icon.svg", document.baseURI).href;
       Object.assign(icon.style, { width: "200px", height: "200px" });
       const name = document.createElement("div");
-      name.textContent = "Frogel";
-      Object.assign(name.style, { fontSize: "72px", fontWeight: "700", color: "#1a1a1a", letterSpacing: "0.01em" });
+      name.textContent = "Bluut";
+      Object.assign(name.style, { fontSize: "72px", fontWeight: "700", color: "#082fd1", letterSpacing: "0.01em" });
       const tagline = document.createElement("div");
       Object.assign(tagline.style, { fontSize: "28px", fontWeight: "500", color: "#5f6368" });
       const credit = document.createElement("div");
@@ -231,6 +231,10 @@ test("紹介動画", async ({ page }, info) => {
 
   // 題名
   await show("title", true);
+  if (process.env.POSTER_ONLY === "1") {
+    await page.screenshot({ path: `../site/videos/intro-${lang}.jpg`, quality: 94, animations: "disabled" });
+    return;
+  }
   await pause(3200);
   await hide();
   await pause(300);

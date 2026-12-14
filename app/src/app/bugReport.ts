@@ -4,7 +4,7 @@
 import { LOCALES, msg, type Locale } from "../shared/i18n";
 
 /** ソースコードを公開している GitHub のページ */
-export const GITHUB_URL = "https://github.com/tomy5/frogel";
+export const GITHUB_URL = "https://github.com/tomy5/bluut";
 
 export type BugReportInfo = {
   build: { version: string; commit: string; date: string };
@@ -26,7 +26,7 @@ export function bugReportUrl({ build, userAgent, locale }: BugReportInfo): strin
     "",
     `## ${b.environment}`,
     [
-      `- Frogel: ${build.version} (${[build.date, build.commit].filter(Boolean).join(", ")})`,
+      `- Bluut: ${build.version} (${[build.date, build.commit].filter(Boolean).join(", ")})`,
       `- ${b.browser}: ${userAgent}`,
       `- ${b.language}: ${LOCALES.find((l) => l.id === locale)?.name ?? locale}`,
     ].join("\n"),

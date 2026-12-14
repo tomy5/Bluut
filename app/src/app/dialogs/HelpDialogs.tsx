@@ -12,10 +12,10 @@ import { RichText } from "../components/RichText";
 export type HelpPage = "about" | "version" | "shortcuts" | "formula";
 
 /** 人に紹介するためのページ（site/about/。ビルドで about/ に載る。日本語の画面では日本語版、ほかの言語では英語版） */
-const INTRO_URL = "https://tomy5.github.io/frogel/about/";
+const INTRO_URL = "https://tomy5.github.io/bluut/about/";
 const introUrl = () => (locale === "ja" ? INTRO_URL : `${INTRO_URL}en/`);
 /** 変更の履歴（docs/CHANGELOG.md。GitHub で読める形で開く） */
-const CHANGELOG_URL = "https://github.com/tomy5/frogel/blob/main/docs/CHANGELOG.md";
+const CHANGELOG_URL = "https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md";
 
 /** キーの書き方の {mod} を、Mac では ⌘、ほかでは Ctrl+ にする */
 const withMod = (keys: string) => keys.replace("{mod}", IS_MAC ? "⌘" : "Ctrl+");
@@ -48,7 +48,7 @@ export function VersionDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** 「Frogel について」：このアプリの趣旨と目的、考え方 */
+/** 「Bluut について」：このアプリの趣旨と目的、考え方 */
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   const h = msg.help;
   const types = COLUMN_TYPES.map((t) => TYPE_LABELS[t]).join(h.typeSeparator);

@@ -131,7 +131,7 @@ src/engine/io/clipboard/tableClipboard.ts で、2つの形を入れる。
 | text/plain | タブ区切りのテキスト。1行目は列名、値は編集用の文字。タブ・改行・引用符を含む値は引用符で囲む |
 | text/html | 同じ中身の表。`<table data-frogel="…">` に、テーブル1つ分の .frogel を base64 で埋める |
 
-- Excel に貼ると、HTML の表として読まれる。Frogel に貼ると、埋めた .frogel から、型・書式・選択肢・値・並びをそのまま戻す。読むときの確かめは .frogel と同じ
+- Excel に貼ると、HTML の表として読まれる。Bluut に貼ると、埋めた .frogel から、型・書式・選択肢・値・並びをそのまま戻す。読むときの確かめは .frogel と同じ
 - アプリ専用の形式の web custom formats は、Chrome でしか渡せないので使わない。HTML なら Safari・Firefox でも渡せる
 - Chrome が HTML の属性を消さないことは、E2E で確かめる
 - 日付は、画面に合わせて ISO の形にする
@@ -147,7 +147,7 @@ src/engine/io/clipboard/tableClipboard.ts で、2つの形を入れる。
 
 一覧の項目の paste イベントで、text/html と text/plain を受け取る。navigator.clipboard.read の許可を求めずに済む。
 
-- HTML に Frogel のテーブルがあれば、フォーカスのあるテーブルのすぐ下に貼る。id は新しく付け、名前が重なれば「売上 (2)」にする。受け持つのは Workbook.pasteTable
+- HTML に Bluut のテーブルがあれば、フォーカスのあるテーブルのすぐ下に貼る。id は新しく付け、名前が重なれば「売上 (2)」にする。受け持つのは Workbook.pasteTable
 - なければ、文字の1行目を列名とした表として読む。型は、CSV を開くときと同じく値から決める。名前は「テーブルN」
 - 貼ったテーブルを開き、一覧のそのテーブルにフォーカスを置く。続けて貼れるようにするため
 - 1回の「元に戻す」で消える。空のテーブルを貼るだけなら、保存していない変更に数えない
@@ -558,7 +558,7 @@ src/engine/query/duplicates.ts の duplicatePositions が探し、行の削除�
 
 ## 健康診断
 
-列ごとに空欄や重複などの件数を調べ、該当する行を確認できるようにする。src/app/dialogs/DataCheckDialog.tsx が src/engine/query/dataCheck.ts の集計結果を表示する。[Discussion #81](https://github.com/tomy5/frogel/discussions/81) を参照。
+列ごとに空欄や重複などの件数を調べ、該当する行を確認できるようにする。src/app/dialogs/DataCheckDialog.tsx が src/engine/query/dataCheck.ts の集計結果を表示する。[Discussion #81](https://github.com/tomy5/bluut/discussions/81) を参照。
 
 - 表示中の行に値が1つもないときは「健康診断」を使えない
 - 置き場所は、リボンの「操作」タブの「重複を削除…」の隣と、「操作を探す」。読み取り専用のテーブルでも使える。入れ替えた表示のあいだは止める

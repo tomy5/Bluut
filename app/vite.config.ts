@@ -118,7 +118,7 @@ function contentSecurityPolicy(): Plugin {
 
 /**
  * 配るアプリに入るライブラリ（package-lock.json で開発用でないもの）のライセンスの全文を、licenses.txt にまとめる。
- * MIT・BSD などは、配るものに著作権の表示とライセンスの文を付ける決まりなので。ヘルプの「Frogel について」から開く
+ * MIT・BSD などは、配るものに著作権の表示とライセンスの文を付ける決まりなので。ヘルプの「Bluut について」から開く
  */
 function licensesText(): string {
   const lock = JSON.parse(readFileSync("package-lock.json", "utf-8")) as {
@@ -135,11 +135,11 @@ function licensesText(): string {
       return [`${path.slice("node_modules/".length)} ${info.version}（${info.license}）`, "=".repeat(60), ...texts].join("\n\n");
     });
   const head = [
-    "Frogel",
+    "Bluut",
     "Copyright 2026 tomy5",
     "Apache License 2.0 で公開しています（https://www.apache.org/licenses/LICENSE-2.0）。",
     "",
-    "Frogel には、次のライブラリとフォントが入っています。それぞれのライセンスの全文を載せます。",
+    "Bluut には、次のライブラリとフォントが入っています。それぞれのライセンスの全文を載せます。",
   ].join("\n");
   // アプリに入れたフォント（public/fonts）
   const fonts = [
@@ -197,7 +197,7 @@ function buildInfo() {
 
 export default defineConfig({
   define: { __APP_BUILD__: JSON.stringify(buildInfo()) },
-  // 置く場所のパスによらず動くよう、相対パスでビルドする（GitHub Pages の /frogel/ にも、社内のサーバーの
+  // 置く場所のパスによらず動くよう、相対パスでビルドする（GitHub Pages の /bluut/ にも、社内のサーバーの
   // /tools/frogel/ のような途中のパスにも、同じビルドをそのまま置ける。2026-12-10）
   base: "./",
   // licenses は serviceWorker より先に置く（licenses.txt も取り置く一覧に入れるため）

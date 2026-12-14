@@ -241,7 +241,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
   /** クイックアクセスツールバーに足す・外すメニュー */
   const [quickMenu, setQuickMenu] = useState<{ id: string; x: number; y: number; from: "ribbon" | "quick" } | null>(null);
-  /** ヘルプの画面（「Frogel について」「ショートカットキー」） */
+  /** ヘルプの画面（「Bluut について」「ショートカットキー」） */
   const [help, setHelp] = useState<HelpPage | null>(null);
   /** ヘルプを閉じる。セルに入力中なら、読んだあとすぐ続きを打てるよう入力欄に戻す（窓が閉じて、開く前のボタンにフォーカスを戻したあとに） */
   const closeHelp = () => {
@@ -296,7 +296,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const openFileInput = useRef<HTMLInputElement>(null);
   /**
    * ファイルの出し入れ（ブラウザごとの違いはこの中）。Chrome・Edge は手元のファイルに直接保存し、
-   * Safari・Firefox は、Frogel 形式（.frogel）のファイルをダウンロードする（ほかの形式も「ダウンロード」で作る）
+   * Safari・Firefox は、Bluut 形式（.frogel）のファイルをダウンロードする（ほかの形式も「ダウンロード」で作る）
    */
   const [access] = useState(() => browserFileAccess(() => openFileInput.current?.click()));
   const FILE_SAVE = access.canWriteInPlace;
@@ -679,7 +679,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   useEffect(() => {
     // 名前のないブック（新しいブック）は、アプリの名前だけ
-    document.title = book.named ? `${book.name} - Frogel` : "Frogel";
+    document.title = book.named ? `${book.name} - Bluut` : "Bluut";
   }, [book.name, book.named]);
 
   // ⌘O / Ctrl+O で「開く」：ファイルを選ぶ画面を出す（ブラウザの「ファイルを開く」は出さない）

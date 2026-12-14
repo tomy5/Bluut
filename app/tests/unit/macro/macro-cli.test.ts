@@ -267,11 +267,11 @@ export default function (book: Book): void {
     expect(out).not.toContain("himitsu");
   }, 30_000);
 
-  it("Frogel 形式でないブックは断る", () => {
+  it("Bluut 形式でないブックは断る", () => {
     writeFileSync(join(dir, "売上.csv"), "a\n1\n");
     const { code, out } = cli("run", "macros/例.ts", "売上.csv");
     expect(code).toBe(1);
-    expect(out).toContain("Frogel 形式ではありません");
+    expect(out).toContain("Bluut 形式ではありません");
   }, 30_000);
 
   it("ブックの表や列が変わったら、型定義を作り直すよう知らせる", async () => {
@@ -362,7 +362,7 @@ export default function (book: Book): void {
 
   it("init は VS Code の launch.json も書く（デバッグの構成と、つなぐポート）", () => {
     const launch = JSON.parse(readFileSync(join(dir, "macros", ".vscode", "launch.json"), "utf-8"));
-    expect(launch.compounds[0].name).toBe("Frogel：マクロをデバッグ");
+    expect(launch.compounds[0].name).toBe("Bluut：マクロをデバッグ");
     const attach = launch.configurations.find((c: { request: string }) => c.request === "attach");
     expect(attach.port).toBe(DEBUG_PORT);
     const start = launch.configurations.find((c: { runtimeArgs?: string[] }) => c.runtimeArgs?.includes("debug"));

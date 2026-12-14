@@ -43,7 +43,7 @@ test("履歴に残すと未保存になり、保存して開き直すと番号�
   const row = list.getByTestId("snapshot-1");
   await expect(row).toContainText("締め前");
   await expect(row).toContainText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
-  await expect(row).toContainText(/Frogel \d+\.\d+\.\d+/);
+  await expect(row).toContainText(/Bluut \d+\.\d+\.\d+/);
   // 「中身」の列は出さない
   await expect(list.getByRole("columnheader")).toHaveText(["番号", "残した日時", "メモ"]);
 

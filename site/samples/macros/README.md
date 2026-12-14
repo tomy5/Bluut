@@ -9,10 +9,10 @@
 ## 用意する
 
 1. Node 25 以上と、VS Code 1.150 以上を入れる
-2. [GitHub の Releases](https://github.com/tomy5/frogel/releases/latest) から `frogel-macro-（バージョン）.vsix` をダウンロードする
+2. [GitHub の Releases](https://github.com/tomy5/bluut/releases/latest) から `frogel-macro-（バージョン）.vsix` をダウンロードする
 3. VS Code の拡張機能の画面で、右上の「…」から「VSIX からのインストール…」を選び、ダウンロードしたファイルを指定する
 
-- 拡張は自動では新しくならない。Frogel が新しくなったら入れ直す
+- 拡張は自動では新しくならない。Bluut が新しくなったら入れ直す
 - Windows では、まだ動きを確かめていない
 - Node が見つからないと出たら、VS Code のユーザー設定の「frogel.nodePath」に Node の場所を書く。ワークスペースの設定に書いても使われない
 
@@ -25,7 +25,7 @@
    ```
 
 2. コピーしたフォルダを VS Code で開き、`01_督促リスト.ts` を開く
-3. F5 を押す。初めてのフォルダでは、デバッガーの選択で「Frogel マクロ」を選ぶ
+3. F5 を押す。初めてのフォルダでは、デバッガーの選択で「Bluut マクロ」を選ぶ
 4. ブックの一覧で、同じフォルダの `売上.frogel` を選ぶ
 5. アプリで `売上.frogel` を開き、「督促リスト」に7行入っていることを見る
 
@@ -92,7 +92,7 @@ export default function (book: Book): void {
 | --- | --- |
 | F5 | 1手ずつブックに書き戻しながら動く。行番号の左を押してブレークポイントを置くと止まり、F10 で1行ずつ進む |
 | Ctrl+F5 | 最後まで動いてから、1回だけ書き戻す。途中で失敗したら、ブックは変わらない |
-| もう一度 F5 を押すか、「Frogel マクロ」のターミナルを閉じる | 動いているマクロを止める |
+| もう一度 F5 を押すか、「Bluut マクロ」のターミナルを閉じる | 動いているマクロを止める |
 
 - アプリでブックを開いておくと、F5 のあいだ、画面が1手ずつ変わる
 - アプリで開いているブックは、場所をブラウザが教えないので、一覧に出ないことがある。「ほかのファイルを選ぶ…」から同じファイルを選ぶ
@@ -116,7 +116,7 @@ npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や�
 - `init` は、型定義・例のマクロ・VS Code の設定を書く。今ある設定は書き換えない
 - `run` は、型の誤りがあれば、場所と理由を出して動かさない。途中で失敗したら、ブックは変えない
 - `--slow` と `debug` は、1手ずつ書き戻す。動かす前の写しを `売上.before.frogel` に残し、最後まで動いたら消す。途中で止まったときは、写しを元の名前に戻す
-- デバッグは、`init` で作ったフォルダを VS Code で開き、「実行とデバッグ」の「Frogel：マクロをデバッグ」で F5 を押しても始められる
+- デバッグは、`init` で作ったフォルダを VS Code で開き、「実行とデバッグ」の「Bluut：マクロをデバッグ」で F5 を押しても始められる
 
 ## 例の中身
 
@@ -135,6 +135,6 @@ npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や�
 
 ## 例を作り直す
 
-Frogel を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
+Bluut を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
 
 マクロの `.ts` と、この README は手で書く。5つのマクロの結果は `tests/unit/macro/macro-cli.test.ts` が確かめる。

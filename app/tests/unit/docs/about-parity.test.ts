@@ -54,7 +54,7 @@ describe("紹介ページの日本語版と英語版が揃っている（日本�
   });
 
   it.each([["日本語", ja], ["英語", en]] as const)("%s版の「アプリで開く」とダウンロードは同じ4つの公開ファイルを指す", (_, html) => {
-    const base = "https://tomy5.github.io/frogel/";
+    const base = "https://tomy5.github.io/bluut/";
     const links = Array.from(html.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>/g), (m) => m[1]!);
     const open = links.filter((href) => href.startsWith(base + "?sample="));
     const download = links.filter((href) => href.startsWith(base + "samples/")).map(decodeURI);

@@ -5,10 +5,12 @@ test("空の表（1行1列）が開き、計算エンジンが起動する", asy
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Frogel" })).toBeVisible();
+  const title = page.getByRole("heading", { name: "Bluut" });
+  await expect(title).toBeVisible();
+  await expect(title.locator("img, svg")).toHaveCount(0);
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
-  // タブの名前は、名前のない新しいブックでは「Frogel」だけ（名前が付くと「ブックの名前 - Frogel」）
-  await expect(page).toHaveTitle("Frogel");
+  // タブの名前は、名前のない新しいブックでは「Bluut」だけ（名前が付くと「ブックの名前 - Bluut」）
+  await expect(page).toHaveTitle("Bluut");
   await expect(activeTable(page)).toHaveText("テーブル1");
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   await expect(page.getByRole("button", { name: "新しいテーブル" })).toBeEnabled();
@@ -60,7 +62,7 @@ test("リボンはタブ（ファイル／ホーム／操作／表示／ヘル�
       文章: ["全文"],
       表示倍率: ["拡大", "縮小", "100%"],
     },
-    ヘルプ: { ヘルプ: ["Frogel について", "数式の書き方", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
+    ヘルプ: { ヘルプ: ["Bluut について", "数式の書き方", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
   };
   const gridTop = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!.y;
   const top = await gridTop();
@@ -97,7 +99,7 @@ test("ヘルプの読むだけの窓は、外を押しても閉じる。中を�
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await page.getByRole("tab", { name: "ヘルプ" }).click();
   const ribbon = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
-  for (const name of ["Frogel について", "数式の書き方", "ショートカットキー", "バージョン"]) {
+  for (const name of ["Bluut について", "数式の書き方", "ショートカットキー", "バージョン"]) {
     await ribbon.getByRole("button", { name, exact: true }).click();
     const dialog = page.getByRole("dialog", { name });
     await expect(dialog).toBeVisible();
@@ -119,12 +121,12 @@ test("ヘルプのタブから、このアプリの趣旨とショートカッ�
   await ribbon.getByRole("button", { name: "バージョン", exact: true }).click();
   const version = page.getByRole("dialog", { name: "バージョン" });
   await expect(version.getByTestId("app-version")).toContainText(/^(\d+\.\d+\.\d+)(\1 のあとの変更を含むビルドです)?\d{4}-\d{2}-\d{2} にビルド(・コミット [0-9a-f]{7,})?変更の履歴$/);
-  await expect(version.getByRole("link", { name: "変更の履歴" })).toHaveAttribute("href", "https://github.com/tomy5/frogel/blob/main/docs/CHANGELOG.md");
+  await expect(version.getByRole("link", { name: "変更の履歴" })).toHaveAttribute("href", "https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md");
   await version.getByRole("button", { name: "閉じる" }).click();
   await expect(version).toBeHidden();
 
-  await ribbon.getByRole("button", { name: "Frogel について" }).click();
-  const about = page.getByRole("dialog", { name: "Frogel について" });
+  await ribbon.getByRole("button", { name: "Bluut について" }).click();
+  const about = page.getByRole("dialog", { name: "Bluut について" });
   await expect(about).toContainText("表のデータを正しく、速く扱うための表計算ソフトです");
   // バージョンは「バージョン」の画面だけに出す
   await expect(about.getByTestId("app-version")).toHaveCount(0);

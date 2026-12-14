@@ -1,10 +1,10 @@
-// Frogel の VS Code 拡張。マクロの .ts を開いて F5 を押すと、ブックを一覧から選び、型を確かめてから動かす。
+// Bluut の VS Code 拡張。マクロの .ts を開いて F5 を押すと、ブックを一覧から選び、型を確かめてから動かす。
 //
 // 流れ（デバッガーの種類 frogel の DebugConfigurationProvider）：
 //   1. launch.json がなくても、開いているファイルが .ts なら frogel の構成を補う
 //   2. ブックを選ぶ（このマクロで前に使ったもの・前に使ったもの・同じフォルダの .frogel・ほかのファイルを選ぶ…）
 //   3. マクロのフォルダに型定義を書く（拡張の中のコマンドの setup。VS Code で候補が出るように）
-//   4. 「Frogel マクロ」のターミナル（Pseudoterminal）に、拡張が起こしたコマンドの出力を流す。
+//   4. 「Bluut マクロ」のターミナル（Pseudoterminal）に、拡張が起こしたコマンドの出力を流す。
 //      F5 は debug（1手ずつ書き戻し、デバッガーの口 127.0.0.1:9230 を開いて待つ）、Ctrl+F5 は run（最後に1回書き戻す）
 //   5. F5 なら、口が開くのを待って、node のデバッガーの「つなぐ」構成を startDebugging で始める。
 //      frogel の構成そのものは何もせずに終える（変数を置き換えたあとの段階で種類を node に変えて返すと、
@@ -206,7 +206,7 @@ async function pickBook(program: string): Promise<string | null> {
   const uris = await vscode.window.showOpenDialog({
     canSelectMany: false,
     openLabel: msg.vscode.openLabel,
-    filters: { Frogel: ["frogel"] },
+    filters: { Bluut: ["frogel"] },
     defaultUri: vscode.Uri.file(folder),
   });
   return uris?.[0]?.fsPath ?? null;
@@ -218,7 +218,7 @@ function shortPath(path: string): string {
   return path === home || path.startsWith(home + "/") ? `~${path.slice(home.length)}` : path;
 }
 
-/** フォルダに launch.json がなければ、Frogel の構成だけのものを書く（次から F5 だけで動く。あれば書き換えない） */
+/** フォルダに launch.json がなければ、Bluut の構成だけのものを書く（次から F5 だけで動く。あれば書き換えない） */
 function writeLaunchJson(folder: vscode.WorkspaceFolder): void {
   const path = join(folder.uri.fsPath, ".vscode", "launch.json");
   if (existsSync(path)) return;
@@ -244,7 +244,7 @@ async function stopCurrent(): Promise<void> {
   }
 }
 
-/** 「Frogel マクロ」のターミナル。拡張が起こしたコマンドの出力を流す */
+/** 「Bluut マクロ」のターミナル。拡張が起こしたコマンドの出力を流す */
 async function macroTerminal(): Promise<{ session: Session; out: (text: string) => void }> {
   await stopCurrent();
   const write = new vscode.EventEmitter<string>();

@@ -9,7 +9,7 @@ export const SPEED = 1.045;
 export const INTONATION = 1.05;
 
 export const NARRATION = {
-  title: "フローゲルで、問い合わせの対応費用を計算します。",
+  title: "Bluut で、問い合わせの対応費用を計算します。",
   types: "まず、入力ミスを防ぎます。",
   typeIcons: "見出しのアイコンを押すと、列の型を確認できます。",
   typeNumber: "数値の列に「30分」と入力してみます。",
@@ -40,8 +40,8 @@ export const NARRATION = {
   transpose: "横に長い表を縦に読みます。",
   transposeHow: "行と列を入れ替えると、読み取り専用になります。",
   transposeNote: "もう一度押すと、元の表示に戻って編集できます。",
-  save: "数式や定数を残すには、フローゲル形式で保存します。",
-  end: "フローゲルはブラウザで無料で使えます。",
+  save: "数式や定数を残すには、Bluut 形式で保存します。",
+  end: "Bluut はブラウザで無料で使えます。",
 } as const;
 
 export type NarrationKey = keyof typeof NARRATION;
@@ -65,7 +65,7 @@ export const DICTIONARY: { surface: string; pronunciation: string; accentType: n
  * 読みの長音は VOICEVOX の書き方（「計」→ ケエ）に合わせる
  */
 export const READINGS: { surface: string; kana: string }[] = [
-  { surface: "フローゲル", kana: "フロオゲル" },
+  { surface: "Bluut", kana: "ブルウト" },
   { surface: "30分", kana: "サンジュップン" },
   { surface: "集計行", kana: "シュウケエギョウ" },
   { surface: "一行", kana: "イチギョウ" },
