@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures";
 import { clickCell } from "../helpers";
@@ -9,10 +10,16 @@ test("アプリとしてインストールできる情報（manifest）とアイ
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   // 置く場所のパスによらず動くよう、相対パス
   expect(href).toBe("./manifest.webmanifest");
-  const manifest = (await (await request.get(href!)).json()) as { name: string; display: string; start_url: string; icons: { src: string; sizes: string }[] };
+  type Icon = { src: string; sizes: string };
+  const manifest = (await (await request.get(href!)).json()) as { icons: Icon[]; file_handlers: { icons?: Icon[] }[] };
   expect(manifest).toMatchObject({ name: "Frogel", display: "standalone", start_url: "./" });
   expect(manifest.icons.map((i) => i.sizes)).toEqual(["192x192", "512x512", "any"]);
-  for (const icon of manifest.icons) expect((await request.get(`/${icon.src}`)).ok()).toBe(true);
+  for (const icon of [...manifest.icons, ...manifest.file_handlers.flatMap((handler) => handler.icons ?? [])]) {
+    const response = await request.get(`/${icon.src}`);
+    expect(response.ok(), icon.src).toBe(true);
+    const hash = createHash("sha256").update(await response.body()).digest("hex").slice(0, 12);
+    expect(icon.src).toMatch(new RegExp(`\\?v=${hash}$`));
+  }
 });
 
 test("一度開けば、ネットにつながっていなくても開いて使える", async ({ page, context }) => {
@@ -38,6 +45,11 @@ test("一度開けば、ネットにつながっていなくても開いて使�
     .toEqual({ controlled: true, page: true, app: true, engine: true, licenses: true });
 
   await context.setOffline(true);
+  const iconsAvailable = await page.evaluate(async () => {
+    const manifest = await (await fetch("./manifest.webmanifest")).json();
+    return Promise.all(manifest.icons.map(async ({ src }: { src: string }) => (await fetch(src)).ok));
+  });
+  expect(iconsAvailable).toEqual([true, true, true]);
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");

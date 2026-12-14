@@ -13,6 +13,7 @@ import { buildDate } from "./scripts/buildDate.ts";
  * 依存ライブラリ（vite-plugin-pwa など）を増やさないよう、ここで自前で行う
  */
 function serviceWorker(): Plugin {
+  const manifestName = "manifest.webmanifest";
   return {
     name: "frogel-service-worker",
     apply: "build",
@@ -22,7 +23,18 @@ function serviceWorker(): Plugin {
       const fromPublic = (readdirSync("public", { recursive: true }) as string[])
         .map((file) => file.split(sep).join("/"))
         .filter((file) => !file.split("/").some((part) => part.startsWith(".")) && statSync(`public/${file}`).isFile());
-      const files = [...new Set([...built, ...fromPublic])].sort();
+      // Chrome はインストール済みのアイコンを URL の変更で検知する。
+      // 画像が変わったときだけ URL を変え、オフラインでも同じ URL で取得できるようにする。
+      type Icon = { src: string };
+      const manifest: { icons: Icon[]; file_handlers: { icons?: Icon[] }[] } =
+        JSON.parse(readFileSync(join("public", manifestName), "utf8"));
+      const icons = [...manifest.icons, ...manifest.file_handlers.flatMap((handler) => handler.icons ?? [])];
+      for (const icon of icons) {
+        const hash = createHash("sha256").update(readFileSync(join("public", icon.src))).digest("hex").slice(0, 12);
+        icon.src += `?v=${hash}`;
+      }
+      this.emitFile({ type: "asset", fileName: manifestName, source: JSON.stringify(manifest, null, 2) });
+      const files = [...new Set([...built, ...fromPublic, ...icons.map((icon) => icon.src)])].sort();
       const version = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 12);
       // 印（__PRECACHE__・__VERSION__）は sw.js の中に1つずつだけ書く
       const source = readFileSync("src/pwa/sw.js", "utf-8")

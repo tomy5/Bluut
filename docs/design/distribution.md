@@ -204,6 +204,8 @@ PWA は独立したウィンドウで開き、初回のキャッシュ作成後�
 
 manifest は public/manifest.webmanifest。PNG のアイコンは、`npm run icons` で SVG から作る。app/scripts/gen-icons.ts が、Playwright の Chromium で描く。
 
+[Chrome 144 以降のアイコン更新](https://developer.chrome.com/blog/improvements-to-web-app-updates)に対応するため、ビルド時にアプリとファイルの各アイコンの URL に画像の SHA-256 の先頭12桁を付ける。画像が変わったときだけ URL が変わる。Service Worker はこの URL でも画像を取り置く。インストール済みのアプリでは、新しいアイコンの適用に利用者の確認が必要な場合がある。
+
 | アイコン | 元 | 使うところ |
 | --- | --- | --- |
 | アプリ | public/icon.svg | タブ・上の帯・紹介ページ。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
