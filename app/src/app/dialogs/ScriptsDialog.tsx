@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
-import type { BookScripts, MacroPause } from "../../shared/protocol";
+import type { BookScripts, MacroPause, MacroTarget } from "../../shared/protocol";
 import { message } from "../appText";
 import { Modal } from "../components/Modal";
 import { ScriptEditor } from "./ScriptEditor";
@@ -25,7 +25,7 @@ type Props = {
   mode: "functions" | "macros";
   scripts: BookScripts | undefined;
   onApply: (scripts: BookScripts, expectedMacros?: BookScripts["macros"]) => Promise<void>;
-  onRun: (name: string, breakpoints: number[], pause: (state: MacroPause) => Promise<boolean>, expectedMacros?: BookScripts["macros"]) => Promise<{ log: string; error?: string }>;
+  onRun: (target: MacroTarget, breakpoints: number[], pause: (state: MacroPause) => Promise<boolean>, expectedMacros?: BookScripts["macros"]) => Promise<{ log: string; error?: string }>;
   onClose: () => void;
 };
 
@@ -57,7 +57,8 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
   const feedback = useRef<HTMLDivElement>(null);
   const dirty = source !== initial || name !== (current?.name ?? "");
   const locked = pending || !!prompt || offline;
-  const canRun = macro && !locked && !dirty && !!current;
+  const draft = !current || dirty;
+  const canRun = macro && !locked && !!source.trim();
 
   function pause(state: MacroPause): Promise<boolean> {
     return new Promise((resolve) => {
@@ -147,9 +148,8 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
     setPending(true);
     try {
       if (action === "run") {
-        // 実行するのは、確認したブック内のコードだけ。書きかけのコードは送らない。
-        if (!current || dirty) return;
-        const result = await onRun(current.name, breakpoints, pause);
+        if (offline || prompt !== "run" || !source.trim()) return;
+        const result = await onRun(draft ? { source } : { name: current.name }, breakpoints, pause);
         setLog(result.log);
         if (result.error) setError(result.error);
         else setOutput(t.done);
@@ -273,7 +273,7 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
         </div>
       )}
       {prompt && <div ref={feedback} role="alert" className="script-confirm">
-        {prompt === "run" ? t.runWarning(name) : prompt === "remove" ? (macro ? t.removeMacro(name) : t.removeFunctions) : t.discardWarning}
+        {prompt === "run" ? t.runWarning(name.trim() || t.create, draft) : prompt === "remove" ? (macro ? t.removeMacro(name) : t.removeFunctions) : t.discardWarning}
       </div>}
       {pending && !paused && <div role="status">{t.pending}</div>}
       {error && !prompt && <div ref={feedback} role="alert" className="script-output field-error">{error}</div>}

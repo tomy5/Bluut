@@ -15,7 +15,7 @@ export default {
     functionTitle: "用 TypeScript 定义计算列中使用的函数",
     macroTitle: "编写 TypeScript 宏并在当前工作簿中运行",
     functionHint: "请指定参数和返回值的类型。可在计算列中使用 TAX([金额]) 这样的公式。",
-    macroHint: "先将名称和代码应用到工作簿，然后再运行。打开工作簿时不会自动运行宏。",
+    macroHint: "点击“运行”或按 F5 即可试运行正在编辑的代码。若要保存代码，请输入名称并将其应用到工作簿。打开工作簿时不会自动运行宏。",
     saveFormat: "请保存为 .frogel 格式以保留代码。打开文件需要支持自定义函数和宏的 Frogel 版本。",
     choose: "选择宏",
     create: "新建宏",
@@ -28,7 +28,8 @@ export default {
     confirmRemove: "确认删除",
     removeFunctions: "要删除此工作簿中的所有自定义函数吗？",
     removeMacro: (name: string) => `要删除宏“${name}”吗？`,
-    runWarning: (name: string) => `如果“${name}”更改了工作簿，您将无法撤销这些更改及之前的操作。请仅运行可信的代码。`,
+    runWarning: (name: string, draft: boolean) =>
+      (draft ? "将运行正在编辑的代码，但不会保存代码。" : "") + `如果“${name}”更改了工作簿，您将无法撤销这些更改及之前的操作。请仅运行可信的代码。`,
     discard: "放弃更改并关闭",
     discardWarning: "要放弃尚未应用到工作簿的更改吗？",
     pending: "正在处理…",

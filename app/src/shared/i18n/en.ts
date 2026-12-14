@@ -15,7 +15,7 @@ export default {
     functionTitle: "Define TypeScript functions for calculated columns",
     macroTitle: "Write TypeScript macros and run them in this workbook",
     functionHint: "Specify parameter and return types. Use a call such as TAX([Amount]) in a calculated column.",
-    macroHint: "Apply the name and code to this workbook before running. Macros never run automatically when you open a workbook.",
+    macroHint: "Use Run or F5 to try the current code. To keep it, enter a name and apply it to the workbook. Macros never run automatically when you open a workbook.",
     saveFormat: "Save as .frogel to keep the code. Opening the file requires a version of Frogel that supports custom functions and macros.",
     choose: "Choose a macro",
     create: "New macro",
@@ -28,7 +28,8 @@ export default {
     confirmRemove: "Confirm deletion",
     removeFunctions: "Delete all custom functions from this workbook?",
     removeMacro: (name: string) => `Delete the macro “${name}”?`,
-    runWarning: (name: string) => `If “${name}” changes this workbook, you cannot undo those changes or earlier edits. Only run code you trust.`,
+    runWarning: (name: string, draft: boolean) =>
+      (draft ? "The current code will run without being saved. " : "") + `If “${name}” changes this workbook, you cannot undo those changes or earlier edits. Only run code you trust.`,
     discard: "Discard and close",
     discardWarning: "Discard changes you have not applied to this workbook?",
     pending: "Working…",

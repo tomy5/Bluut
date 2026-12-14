@@ -299,6 +299,21 @@ describe("ブックのコードと履歴", () => {
     expect(await send({ type: "runMacro", name: macro.name, expectedMacros: [changed] })).toMatchObject({ ok: true, log: "変更済み" });
   });
 
+  it("下書きは実行時だけ使い、古い別窓や不正なコードからは実行しない", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const scripts = { functions: "", macros: [macro] };
+    expect(await send({ type: "setScripts", scripts })).toMatchObject({ ok: true });
+    const source = 'function main(book: Book): void { console.log("下書き"); }';
+    expect(await send({ type: "runMacro", source, expectedMacros: [] })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", source: "   " })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", source: "function main(" })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", source, expectedMacros: [macro] })).toMatchObject({
+      ok: true, log: "下書き", workbook: { scripts },
+    });
+    expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
+  });
+
   it("コードだけのブックでも履歴なしのコピーを開き直し、マクロを実行できる", async () => {
     const { send } = setup();
     await send({ type: "open" });

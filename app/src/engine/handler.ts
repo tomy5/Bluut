@@ -799,14 +799,13 @@ export function createEngine(options: EngineOptions = {}) {
         }
       }
       case "runMacro": {
-        if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
-          request.debug?.port.close();
-          return { ok: false, message: debugMessages().offline };
-        }
-        const macro = wb.scripts?.macros.find((m) => m.name === request.name);
-        if (!macro) return { ok: false, message: scriptMessages().missing };
         let failureLog = "";
         try {
+          if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
+            return { ok: false, message: debugMessages().offline };
+          }
+          const source = "source" in request ? request.source : wb.scripts?.macros.find((m) => m.name === request.name)?.source;
+          if (!source?.trim()) return { ok: false, message: scriptMessages().missing };
           const { runMacro } = await import("../macro/runtime");
           const copy = wb.macroCopy();
           let changed = false;
@@ -816,7 +815,7 @@ export function createEngine(options: EngineOptions = {}) {
             debug!.port.onmessage = (event) => resolve(event.data === true);
             debug!.port.postMessage(state);
           });
-          const log = await runMacro(copy, macro.source, () => { changed = true; }, debug && { lines: debug.lines, pause },
+          const log = await runMacro(copy, source, () => { changed = true; }, debug && { lines: debug.lines, pause },
             (text) => { failureLog = text; });
           if (changed) wb.applyMacro(copy);
           return { ok: true, workbook: wb.info(), log };

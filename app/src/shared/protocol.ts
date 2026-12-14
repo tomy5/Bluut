@@ -163,6 +163,8 @@ export const MAX_SNAPSHOT_MEMO = 100;
 export type SnapshotInfo = { number: number; memo: string; createdAt: string; appVersion: string };
 
 export type MacroPause = { log: string; line: number; variables: { name: string; value: string }[] };
+// 下書きは実行時だけ渡し、保存済みの同名マクロと区別する。
+export type MacroTarget = { name: string } | { source: string };
 export type BookScripts = { functions: string; macros: { name: string; source: string }[] };
 
 export type WorkbookInfo = {
@@ -381,7 +383,7 @@ export type EngineRequestBody =
   /** 定数を消す（計算列で使っていれば消さずに理由を返す） */
   | { type: "deleteConstant"; constantId: string }
   | { type: "setScripts"; scripts: BookScripts; expectedMacros?: BookScripts["macros"] }
-  | { type: "runMacro"; name: string; expectedMacros?: BookScripts["macros"]; debug?: { lines: number[]; port: MessagePort } }
+  | ({ type: "runMacro"; expectedMacros?: BookScripts["macros"]; debug?: { lines: number[]; port: MessagePort } } & MacroTarget)
   | { type: "setFrozen"; tableId: string; count: number }
   /** 行・列の縞模様のオン・オフ（渡した方だけ変える。見た目だけの設定） */
   | { type: "setStripes"; tableId: string; rows?: boolean; columns?: boolean }

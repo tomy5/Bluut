@@ -15,7 +15,7 @@ export default {
     functionTitle: "Définir des fonctions TypeScript pour les colonnes calculées",
     macroTitle: "Écrire des macros TypeScript et les exécuter dans ce classeur",
     functionHint: "Précisez les types des paramètres et du résultat. Appelez la fonction dans une colonne calculée, par exemple TAX([Montant]).",
-    macroHint: "Appliquez le nom et le code au classeur avant d’exécuter la macro. Les macros ne se lancent pas à l’ouverture du classeur.",
+    macroHint: "Cliquez sur Exécuter ou appuyez sur F5 pour tester le code. Pour le conserver, nommez la macro et appliquez-la au classeur. Les macros ne se lancent pas à l’ouverture du classeur.",
     saveFormat: "Enregistrez au format .frogel pour conserver le code. Pour ouvrir le fichier, utilisez une version de Frogel qui prend en charge les fonctions personnalisées et les macros.",
     choose: "Choisir une macro",
     create: "Nouvelle macro",
@@ -28,7 +28,8 @@ export default {
     confirmRemove: "Confirmer la suppression",
     removeFunctions: "Supprimer toutes les fonctions personnalisées de ce classeur ?",
     removeMacro: (name: string) => `Supprimer la macro « ${name} » ?`,
-    runWarning: (name: string) => `Si « ${name} » modifie ce classeur, vous ne pourrez annuler ni ces modifications ni les précédentes. N’exécutez que du code de confiance.`,
+    runWarning: (name: string, draft: boolean) =>
+      (draft ? "Le code en cours de modification sera exécuté sans être enregistré. " : "") + `Si « ${name} » modifie ce classeur, vous ne pourrez annuler ni ces modifications ni les précédentes. N’exécutez que du code de confiance.`,
     discard: "Abandonner et fermer",
     discardWarning: "Abandonner les modifications qui n’ont pas été appliquées au classeur ?",
     pending: "Traitement en cours…",

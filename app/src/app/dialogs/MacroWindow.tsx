@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { locale, msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
-import type { BookScripts, MacroPause } from "../../shared/protocol";
+import type { BookScripts, MacroPause, MacroTarget } from "../../shared/protocol";
 import { message } from "../appText";
 import { ScriptsDialog, type ScriptActions } from "./ScriptsDialog";
 
 type Macros = BookScripts["macros"];
-type Request = { type: "apply"; macros: Macros } | { type: "run"; name: string; lines: number[] }
+type Request = { type: "apply"; macros: Macros } | { type: "run"; target: MacroTarget; lines: number[] }
   | { type: "resume"; proceed: boolean } | { type: "close" };
 type Result = { log: string; error?: string };
 type Reply = { type: "ready"; macros: Macros; title: string } | { type: "disconnect" }
@@ -70,7 +70,7 @@ export function openMacroWindow(title: string, scripts: BookScripts | undefined,
         macros = data.macros;
         send({ type: "result", result: { log: "" } });
       } else {
-        const result = await actions.onRun(data.name, data.lines, (state) => new Promise<boolean>((resolve) => {
+        const result = await actions.onRun(data.target, data.lines, (state) => new Promise<boolean>((resolve) => {
           if (closed) return resolve(false);
           resume = resolve;
           send({ type: "paused", state });
@@ -162,7 +162,7 @@ export function MacroWindow() {
         if (result.error) throw new Error(result.error);
         setScripts(next);
       }}
-      onRun={(name, lines, pause) => request({ type: "run", name, lines }, pause)}
+      onRun={(target, lines, pause) => request({ type: "run", target, lines }, pause)}
       onClose={() => window.close()} />
   </div>;
 }

@@ -1094,7 +1094,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (!result.ok) throw new Error(result.message);
       apply(result.workbook);
     },
-    onRun: async (name, lines, pause, expectedMacros) => {
+    onRun: async (target, lines, pause, expectedMacros) => {
       const channel = lines.length ? new MessageChannel() : undefined;
       if (channel) {
         channel.port1.onmessage = async (event: MessageEvent<MacroPause>) => {
@@ -1102,7 +1102,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         };
       }
       try {
-        const result = await engine.request({ type: "runMacro", name, ...(expectedMacros && { expectedMacros }),
+        const result = await engine.request({ type: "runMacro", ...target, ...(expectedMacros && { expectedMacros }),
           ...(channel && { debug: { lines, port: channel.port2 } }) });
         if (!result.ok) return { log: result.log ?? "", error: result.message };
         apply(result.workbook);

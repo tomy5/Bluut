@@ -67,12 +67,59 @@ test("自作関数の分岐を計算列に適用し、保存後もコードと�
   await expect(dialog.getByTestId("script-source")).toHaveValue(tax);
 });
 
+test("名前のない下書きも F5 で確認し、取り消したときは実行せず、確認後だけ表を更新する", async ({ page }) => {
+  const dialog = await macroEditor(page);
+  const source = dialog.getByTestId("script-source");
+  const run = dialog.getByRole("button", { name: "実行", exact: true });
+  await source.fill("   ");
+  await expect(run).toBeDisabled();
+  await source.fill(double);
+  await expect(run).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "ブックに反映" })).toBeDisabled();
+  await source.press("F5");
+  await expect(dialog.getByRole("alert")).toContainText("元に戻せなくなります");
+  await dialog.getByRole("button", { name: "やめる" }).click();
+  await expect(source).toHaveValue(double);
+  await expect.poll(() => cellText(page, 0, 0)).toBe("129");
+
+  await source.press("F5");
+  await dialog.getByRole("button", { name: "実行する" }).click();
+  await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("258");
+  await expect(dialog.getByTestId("macro-name")).toHaveValue("");
+  await expect(source).toHaveValue(double);
+});
+
+test("実行ボタンは編集中のコードを確認後に動かし、ブックには実行結果と元のコードが残る", async ({ page }) => {
+  const dialog = await macroEditor(page);
+  await dialog.getByTestId("macro-name").fill("金額を更新");
+  await apply(dialog, double);
+  const triple = double.replace("n * 2", "n * 3");
+  await dialog.getByTestId("script-source").fill(triple);
+  await dialog.getByRole("button", { name: "実行", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("金額を更新");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("129");
+  await dialog.getByRole("button", { name: "実行する" }).click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("387");
+  await expect(dialog.getByTestId("script-source")).toHaveValue(triple);
+  await expect(dialog.getByRole("button", { name: "ブックに反映" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await Promise.all([
+    dialog.page().waitForEvent("close"),
+    dialog.getByRole("button", { name: "破棄して閉じる" }).click(),
+  ]);
+
+  await reopen(page);
+  await expect.poll(() => cellText(page, 0, 0)).toBe("387");
+  const reopened = await macroEditor(page);
+  await expect(reopened.getByTestId("macro-name")).toHaveValue("金額を更新");
+  await expect(reopened.getByTestId("script-source")).toHaveValue(double);
+});
+
 test("保存したマクロはブックを開いた時や確認を取り消した時には実行せず、明示的に実行すると更新する", async ({ page }) => {
   let dialog = await macroEditor(page);
   await expect(dialog.getByTestId("script-source")).toHaveValue(/^function main\(book: Book\): void/);
   await dialog.getByTestId("macro-name").fill("金額を倍にする");
-  await dialog.getByTestId("script-source").press("F5");
-  await expect(dialog.getByRole("alert")).toHaveCount(0);
   await apply(dialog, double);
   await closeMacro(dialog);
   await reopen(page);

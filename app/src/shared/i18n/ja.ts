@@ -16,7 +16,7 @@ export const ja = {
     functionTitle: "計算列で使う関数を TypeScript で定義する",
     macroTitle: "TypeScript でマクロを作成し、開いているブックで実行する",
     functionHint: "引数と戻り値の型を指定します。計算列の式から TAX([金額]) のように呼び出せます。",
-    macroHint: "名前とコードをブックに反映してから実行します。ブックを開いても自動では実行されません。",
+    macroHint: "編集中のコードは「実行」または F5 で試せます。コードを残すには名前を付けて「ブックに反映」を押してください。ブックを開いても自動では実行されません。",
     saveFormat: "コードを残すには .frogel 形式で保存してください。開くには自作関数とマクロに対応した Frogel が必要です。",
     choose: "マクロを選択",
     create: "新しいマクロ",
@@ -29,7 +29,8 @@ export const ja = {
     confirmRemove: "削除する",
     removeFunctions: "このブックの自作関数をすべて削除しますか？",
     removeMacro: (name: string) => `マクロ「${name}」を削除しますか？`,
-    runWarning: (name: string) => `「${name}」がブックを変更すると、その変更やそれまでの操作を元に戻せなくなります。信頼できるコードだけを実行してください。`,
+    runWarning: (name: string, draft: boolean) =>
+      (draft ? "編集中のコードを保存せずに実行します。" : "") + `「${name}」がブックを変更すると、その変更やそれまでの操作を元に戻せなくなります。信頼できるコードだけを実行してください。`,
     discard: "破棄して閉じる",
     discardWarning: "ブックに反映していない変更を破棄しますか？",
     pending: "処理中…",
