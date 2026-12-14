@@ -749,7 +749,6 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     newConstant: "Neue Konstante",
     newConstantTitle: "Neue Konstante\n\nEin Wert, der in Formeln als {name} verwendet wird",
     constantHint: (name: string) => `Schreiben Sie in Formeln {${name}}`,
-    emptyValue: "Kein Wert",
     replaceRejected: (count: string, first: string) => `${count} ${count === "1" ? "Die Zelle wurde nicht ersetzt, weil sie" : "Zellen wurden nicht ersetzt, weil sie"} würden nicht mit dem Spaltentyp übereinstimmen. Zuerst: ${first}`,
     replaced: (count: string) => `${count} ${count === "1" ? "Zelle" : "Zellen"} ersetzt`,
     replacedOne: "1 Zelle ersetzt",

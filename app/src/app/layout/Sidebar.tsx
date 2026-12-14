@@ -214,11 +214,11 @@ export function ConstantList({
           type="button"
           data-constant-id={c.id}
           className={`constant-item${openedId === c.id ? " active" : ""}`}
-          title={[msg.app.labeled(c.name, c.display === "" ? msg.app.emptyValue : c.display), msg.app.constantHint(c.name), c.memo].filter(Boolean).join("\n")}
+          title={[c.display ? msg.app.labeled(c.name, c.display) : c.name, msg.app.constantHint(c.name), c.memo].filter(Boolean).join("\n")}
           onClick={() => onOpen(c.id)}
         >
           <span className="constant-name">{c.name}</span>
-          <span className="constant-value">{c.display === "" ? msg.app.emptyValue : c.display}</span>
+          {c.display && <span className="constant-value">{c.display}</span>}
         </button>
       ))}
     </section>

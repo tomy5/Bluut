@@ -766,7 +766,6 @@ export const ja = {
     newConstant: "新しい定数",
     newConstantTitle: "新しい定数\n数式で {名前} と書いて使う値",
     constantHint: (name: string) => `数式では {${name}} と書きます`,
-    emptyValue: "値なし",
     replaceRejected: (count: string, first: string) => `${count}セルは型に合わないため置換しませんでした。最初は${first}`,
     replaced: (count: string) => `${count}セルを置換しました`,
     replacedOne: "1セルを置換しました",

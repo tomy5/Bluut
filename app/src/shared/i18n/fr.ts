@@ -743,7 +743,6 @@ export default {
     newConstant: "Nouvelle constante",
     newConstantTitle: "Nouvelle constante\nValeur utilisée dans les formules sous la forme {nom}",
     constantHint: (name: string) => `Dans les formules, écrivez {${name}}`,
-    emptyValue: "Sans valeur",
     replaceRejected: (count: string, first: string) => `${count} ${count === "1" ? "cellule non remplacée" : "cellules non remplacées"} : type incompatible avec la colonne. La première : ${first}`,
     replaced: (count: string) => `${count} ${count === "1" ? "cellule remplacée" : "cellules remplacées"}`,
     replacedOne: "1 cellule remplacée",

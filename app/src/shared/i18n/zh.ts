@@ -743,7 +743,6 @@ export default {
     newConstant: "新建常量",
     newConstantTitle: "新建常量\n在公式中写作 {名称} 使用的值",
     constantHint: (name: string) => `在公式中写作 {${name}}`,
-    emptyValue: "无值",
     replaceRejected: (count: string, first: string) => `${count} 个单元格与类型不符，未替换。第一个：${first}`,
     replaced: (count: string) => `已替换 ${count} 个单元格`,
     replacedOne: "已替换 1 个单元格",

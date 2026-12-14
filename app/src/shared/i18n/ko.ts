@@ -751,7 +751,6 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     newConstant: "새로운 상수",
     newConstantTitle: "새로운 상수\n\n기호식에서 {name}으로 사용되는 값",
     constantHint: (name: string) => `수식에 {${name}}을 적으세요.`,
-    emptyValue: "값 없음",
     replaceRejected: (count: string, first: string) => `열 형식에 맞지 않아 셀 ${count}개의 내용을 바꿀 수 없습니다. 첫 번째 오류: ${first}`,
     replaced: (count: string) => `셀 ${count}개의 내용을 바꿨습니다.`,
     replacedOne: "1개의 셀을 교체했습니다",

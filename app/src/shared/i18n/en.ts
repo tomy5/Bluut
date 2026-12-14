@@ -743,7 +743,6 @@ export default {
     newConstant: "New constant",
     newConstantTitle: "New constant\nA value used in formulas as {name}",
     constantHint: (name: string) => `In formulas, write {${name}}`,
-    emptyValue: "No value",
     replaceRejected: (count: string, first: string) => `${count} ${count === "1" ? "cell wasn’t replaced because it" : "cells weren’t replaced because they"} wouldn’t match the column type. First: ${first}`,
     replaced: (count: string) => `Replaced ${count} ${count === "1" ? "cell" : "cells"}`,
     replacedOne: "Replaced 1 cell",

@@ -28,6 +28,20 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
+test("値が空の定数は名前だけを表示し、0 は表示する", async ({ page }) => {
+  await page.getByRole("button", { name: "新しい定数" }).click();
+  const item = page.locator(".constant-item");
+  await expect(item).toHaveText("定数1");
+  await expect(item).toHaveAttribute("title", "定数1\n数式では {定数1} と書きます");
+  const value = field(page, "value");
+  await value.fill("0");
+  await value.press("Enter");
+  await expect(item.locator(".constant-value")).toHaveText("0");
+  await value.fill("");
+  await value.press("Enter");
+  await expect(item).toHaveText("定数1");
+});
+
 test("定数を足して数式で {名前} と使う。{ で候補が出て、値を変えると計算し直し、元に戻せる", async ({ page }) => {
   await addConstant(page, "税率", "0.1");
   // マウスを当てると、省略されていても名前と値の全文が読め、数式での書き方も分かる

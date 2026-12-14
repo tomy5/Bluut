@@ -751,7 +751,6 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     newConstant: "Nuova costante",
     newConstantTitle: "Nuova costante\n\nUn valore utilizzato nelle formule come {nome}",
     constantHint: (name: string) => `Nelle formule, scrivi {${name}}`,
-    emptyValue: "Nessun valore",
     replaceRejected: (count: string, first: string) => `Sostituzione non compatibile con il tipo di colonna in ${count} ${count === "1" ? "cella" : "celle"}. Primo caso: ${first}`,
     replaced: (count: string) => `${count === "1" ? "Sostituita 1 cella" : `Sostituite ${count} celle`}`,
     replacedOne: "Sostituita 1 cella",
