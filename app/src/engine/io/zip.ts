@@ -1,4 +1,4 @@
-// ZIP の読み書き（専用ファイル .frogel の入れ物）。
+// ZIP の読み書き（専用ファイル .bluut の入れ物）。
 // 圧縮はブラウザ標準の CompressionStream（deflate-raw）を使い、ライブラリには頼らない。
 // 扱うのは「格納（0）」と「deflate（8）」だけ。ZIP64・暗号化・複数ディスクは扱わない。
 
@@ -13,7 +13,7 @@ export class ZipError extends Error {}
 export type ZipEntryInput = { name: string; data: Uint8Array } | { name: string; chunks: () => AsyncIterable<Uint8Array> } | { name: string; packed: PackedBlob };
 
 /**
- * 圧縮し終えた中身（.frogel の履歴の時点が使う列の中身。ディスカッション #107）。
+ * 圧縮し終えた中身（.bluut の履歴の時点が使う列の中身。ディスカッション #107）。
  * ZIP から圧縮したまま取り出し、次の保存で圧縮し直さずにそのまま入れる。body は method が格納なら元のまま
  */
 export type PackedBlob = { readonly crc: number; readonly size: number; readonly method: number; readonly body: Uint8Array };

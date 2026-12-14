@@ -12,11 +12,11 @@ describe("readSampleParam", () => {
     expect(readSampleParam("https://example.com/frogel/?x=%ZZ&sample=a").cleaned).toBe("/frogel/?x=%ZZ");
   });
 
-  it("紹介ページの4つのサンプルを開ける。.frogel もそのまま開く", () => {
+  it("紹介ページの4つのサンプルを開ける。.bluut もそのまま開く", () => {
     const path = (name: string) => readSampleParam(`https://example.com/frogel/?sample=${name}`).path;
     expect(path("sales")).toBe("samples/01_売上_基本.csv");
     expect(path("long-text")).toBe("samples/14_長い文章.csv");
-    expect(path("formulas")).toBe("samples/15_数式.frogel");
+    expect(path("formulas")).toBe("samples/15_数式.bluut");
     expect(path("sales-100k")).toBe("samples/large/売上_10万行.csv");
   });
 

@@ -135,11 +135,7 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onLeave, fo
   };
   if (!column) {
     // 右端のいつも空いている列
-    return (
-      <aside ref={ref} className="column-panel" aria-label={msg.columnPanel.title} onKeyDown={onKeyDown}>
-        <p className="panel-note">{msg.columnPanel.blankColumn}</p>
-      </aside>
-    );
+    return <aside ref={ref} className="column-panel" aria-label={msg.columnPanel.title} onKeyDown={onKeyDown} />;
   }
   const undecided = table.undecided.includes(column.id);
   const showFormula = column.formula !== undefined || formulaFor === column.id;

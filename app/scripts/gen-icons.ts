@@ -1,5 +1,5 @@
 // アプリの SVG から、PWA 用の 192・512px と iPhone 用の 180px の PNG を作る。
-// public/file-icon.svg（.frogel のファイルのアイコン。manifest の file_handlers の icons）からは 256・512px を作る。
+// public/file-icon.svg（.bluut のファイルのアイコン。manifest の file_handlers の icons）からは 256・512px を作る。
 // アイコンの絵を変えたら npm run icons で作り直す。描くのは Playwright の Chromium（ブラウザと同じ描き方にするため）
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";

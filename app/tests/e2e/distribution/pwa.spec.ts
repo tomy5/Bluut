@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures";
-import { clickCell } from "../helpers";
+import { HEADER_HEIGHT, ROW_HEIGHT } from "../helpers";
 import { closeMacro, macroEditor, runWithF5 } from "../interface/macroEditor";
 import { readSampleParam } from "../../../src/app/files/sample";
 
@@ -68,7 +68,8 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   // 入力もできる（計算エンジンが動いている）
-  await clickCell(page, 0, 0, [120]);
+  // 公開版の起動ではテスト用の API を使わず、初期表示の先頭セルを押す。
+  await page.getByRole("grid", { name: "表" }).click({ position: { x: 80, y: HEADER_HEIGHT + ROW_HEIGHT / 2 } });
   await page.keyboard.type("1.5");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
@@ -134,7 +135,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   const samples = [
     ["sales", "csv/01_売上_基本.csv", "01_売上_基本.csv"],
     ["long-text", "csv/14_長い文章.csv", "14_長い文章.csv"],
-    ["formulas", "frogel/15_数式.frogel", "15_数式.frogel"],
+    ["formulas", "bluut/15_数式.bluut", "15_数式.bluut"],
     ["sales-100k", "large/売上_10万行.csv", "large/売上_10万行.csv"],
   ] as const;
   const checkLinks = async () => {

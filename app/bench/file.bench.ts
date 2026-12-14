@@ -7,7 +7,7 @@ import { writeCsv } from "../src/engine/io/csv/csvWriter";
 import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
 
-// 100万行×20列の専用ファイル（.frogel）の書き出しと読み込み、CSV・Excel 形式の書き出し（エンジン側だけ。画面を含む時間は bench:browser）
+// 100万行×20列の専用ファイル（.bluut）の書き出しと読み込み、CSV・Excel 形式の書き出し（エンジン側だけ。画面を含む時間は bench:browser）
 const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 
@@ -19,7 +19,7 @@ test.skipIf(!existsSync(FILE))("専用ファイル（100万行×20列）", async
   const wb = new Workbook(defaultContext);
   wb.addTable(table);
   const file = await writeFrogel(wb);
-  process.stdout.write(`\n.frogel の大きさ：${(file.size / 1024 / 1024).toFixed(1)}MB（CSV は ${(blob.size / 1024 / 1024).toFixed(1)}MB）\n`);
+  process.stdout.write(`\n.bluut の大きさ：${(file.size / 1024 / 1024).toFixed(1)}MB（CSV は ${(blob.size / 1024 / 1024).toFixed(1)}MB）\n`);
 
   await bench("ファイルに保存（ZIP を作る）", async () => {
     await writeFrogel(wb);
@@ -61,7 +61,7 @@ test.skipIf(!existsSync(FILE))("履歴を10件残した専用ファイル（100�
     if (i === 9) process.stdout.write(`10件目を残す時間：${((performance.now() - t0) / 1000).toFixed(2)}秒\n`);
   }
   const file = await writeFrogel(wb);
-  process.stdout.write(`.frogel の大きさ：履歴なし ${(plain.size / 1024 / 1024).toFixed(1)}MB、履歴10件 ${(file.size / 1024 / 1024).toFixed(1)}MB（履歴がメモリに持つ中身 ${(wb.info().snapshotBytes / 1024 / 1024).toFixed(1)}MB）\n`);
+  process.stdout.write(`.bluut の大きさ：履歴なし ${(plain.size / 1024 / 1024).toFixed(1)}MB、履歴10件 ${(file.size / 1024 / 1024).toFixed(1)}MB（履歴がメモリに持つ中身 ${(wb.info().snapshotBytes / 1024 / 1024).toFixed(1)}MB）\n`);
 
   await bench("履歴10件：ファイルに保存", async () => {
     await writeFrogel(wb);

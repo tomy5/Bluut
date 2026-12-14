@@ -1,8 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellHidden, cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
-
-// 列幅（支店・担当者は値が重なるので選択肢の列になる）
-const W = [120, 120, 120];
+import { cellHidden, cellText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 const BRANCHES = "支店,担当者,金額\n東京,佐藤,100\n東京,佐藤,200\n東京,鈴木,300\n大阪,鈴木,400\n大阪,鈴木,500\n";
 
@@ -18,7 +15,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   await waitForGridDrawn(page);
 
   // リボンの「表示」から、支店の列を隠す
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   const button = await ribbonButton(page, "グループ化");
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await button.click();
@@ -34,7 +31,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
 
   // 右クリックのメニューから、担当者の列も隠す。4行目の「鈴木」は支店が変わっても、担当者が上と同じなので隠す
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click(box.x + 48 + 120 + 60, box.y + 36, { button: "right" });
+  await page.mouse.click((await cellCenter(page, 0, 1)).x, box.y + 36, { button: "right" });
   const menu = page.getByRole("menu", { name: "列のメニュー" });
   const group = menu.getByRole("menuitem", { name: "グループ化" });
   await expect(group).toHaveAttribute("title", /^(⌥⌘9|Ctrl\+Alt\+9)$/);
@@ -43,12 +40,12 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
 
   // 選んだセルは、上書きする前に値が分かるように見せる
-  await clickCell(page, 1, 0, W);
+  await clickCell(page, 1, 0);
   expect(await cellHidden(page, 1, 0)).toBe(false);
   expect(await cellHidden(page, 2, 0)).toBe(true);
 
   // 「操作を探す」で、支店の列をやめる。担当者はそのまま
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("グループ化を解除");
   await page.keyboard.press("Enter");
@@ -59,7 +56,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
 
   // 列の設定のスイッチでも切り替えられ、保存して開き直しても残る
-  await page.mouse.click(box.x + 48 + 60, box.y + 22);
+  await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + 22);
   const toggle = page.getByRole("complementary", { name: "列の設定" }).getByRole("switch", { name: "グループ化" });
   await expect(toggle).not.toBeChecked();
   await expect(toggle).toHaveText("オフ");
@@ -86,7 +83,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
 test("「すべての列をグループ化」で、すべての列を一度に切り替える。一部の列だけオンなら、まずすべてをオンにする", async ({ page }) => {
   await importCsv(page, csv("支店別.csv", BRANCHES));
   await waitForGridDrawn(page);
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   // 支店の列だけオンにしておく
   await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
@@ -116,10 +113,10 @@ test("スクロールすると、まとまりの値は上の端に貼り付き�
   const rows = Array.from({ length: 300 }, (_, i) => `${i < 150 ? "東京" : "大阪"},${i + 1}`).join("\n");
   await importCsv(page, csv("支店別.csv", `支店,番号\n${rows}\n`));
   await waitForGridDrawn(page);
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => cellHidden(page, 1, 0)).toBe(true);
-  await clickCell(page, 0, 1, W);
+  await clickCell(page, 0, 1);
   const sticky = () => page.evaluate(() => window.__frogel!.grid!.stickyRepeat(0));
 
   // まとまりの途中：一番上にかかっている行（100行目）の値を、見出しのすぐ下（y = 48）に描く。その行の場所には描かない
@@ -144,7 +141,7 @@ test("「グループ化」は見た目だけの設定なので、閉じると�
   const status = page.getByTestId("save-status");
   await expect(status).toHaveAttribute("data-status", "saved");
 
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   await expect(status).toHaveAttribute("data-status", "unsaved");

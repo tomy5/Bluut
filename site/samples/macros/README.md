@@ -1,6 +1,6 @@
 # マクロの使い方と例
 
-「未入金の行を督促リストに写す」のような決まった手順を、TypeScript のマクロに書いて自動で行う。VS Code で書き、.frogel のブックに対して動かす。アプリの中からは動かせない。
+「未入金の行を督促リストに写す」のような決まった手順を、TypeScript のマクロに書いて自動で行う。VS Code で書き、.bluut のブックに対して動かす。アプリの中からは動かせない。
 
 このフォルダには、すぐ試せるブックと、5つのマクロが入っている。
 
@@ -26,8 +26,8 @@
 
 2. コピーしたフォルダを VS Code で開き、`01_督促リスト.ts` を開く
 3. F5 を押す。初めてのフォルダでは、デバッガーの選択で「Bluut マクロ」を選ぶ
-4. ブックの一覧で、同じフォルダの `売上.frogel` を選ぶ
-5. アプリで `売上.frogel` を開き、「督促リスト」に7行入っていることを見る
+4. ブックの一覧で、同じフォルダの `売上.bluut` を選ぶ
+5. アプリで `売上.bluut` を開き、「督促リスト」に7行入っていることを見る
 
 Chrome・Edge でブックを開いたまま動かすと、アプリが気づいて読み直す。アプリに保存していない変更があるときは読み直さず、そのことを知らせる。
 
@@ -106,23 +106,23 @@ F5 のあいだは、デバッガーをつなぐ口を開くので、同じパ�
 
 ```sh
 cd app
-npm run macro -- init ~/macros ~/macros/売上.frogel                 # マクロを書くフォルダを作る
-npm run macro -- run ~/macros/督促.ts ~/macros/売上.frogel          # 動かす
-npm run macro -- run ~/macros/督促.ts ~/macros/売上.frogel --slow 800  # 1手ごとに0.8秒待つ
-npm run macro -- debug ~/macros/督促.ts ~/macros/売上.frogel        # デバッガーを待つ
-npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や列を変えたあと、候補を作り直す
+npm run macro -- init ~/macros ~/macros/売上.bluut                 # マクロを書くフォルダを作る
+npm run macro -- run ~/macros/督促.ts ~/macros/売上.bluut          # 動かす
+npm run macro -- run ~/macros/督促.ts ~/macros/売上.bluut --slow 800  # 1手ごとに0.8秒待つ
+npm run macro -- debug ~/macros/督促.ts ~/macros/売上.bluut        # デバッガーを待つ
+npm run macro -- types ~/macros ~/macros/売上.bluut                # 表や列を変えたあと、候補を作り直す
 ```
 
 - `init` は、型定義・例のマクロ・VS Code の設定を書く。今ある設定は書き換えない
 - `run` は、型の誤りがあれば、場所と理由を出して動かさない。途中で失敗したら、ブックは変えない
-- `--slow` と `debug` は、1手ずつ書き戻す。動かす前の写しを `売上.before.frogel` に残し、最後まで動いたら消す。途中で止まったときは、写しを元の名前に戻す
+- `--slow` と `debug` は、1手ずつ書き戻す。動かす前の写しを `売上.before.bluut` に残し、最後まで動いたら消す。途中で止まったときは、写しを元の名前に戻す
 - デバッグは、`init` で作ったフォルダを VS Code で開き、「実行とデバッグ」の「Bluut：マクロをデバッグ」で F5 を押しても始められる
 
 ## 例の中身
 
 | ファイル | 内容 |
 | --- | --- |
-| 売上.frogel | 例のブック。「売上」（15行）と、マクロが書き込む空の「督促リスト」「支店別」 |
+| 売上.bluut | 例のブック。「売上」（15行）と、マクロが書き込む空の「督促リスト」「支店別」 |
 | 01_督促リスト.ts | 状態が「未入金」の行（7行）を、督促リストに期日の早い順で写す |
 | 02_税込を計算.ts | 金額から税込の金額を計算して「税込」の列に入れる。1円未満は切り捨て。ふつうは計算列で持つ値を、値として残したいときの例 |
 | 03_支店別の集計.ts | 支店ごとの件数と合計を「支店別」に、合計の大きい順で入れる（大阪 637,900・東京 388,100・福岡 146,300） |
@@ -135,6 +135,6 @@ npm run macro -- types ~/macros ~/macros/売上.frogel                # 表や�
 
 ## 例を作り直す
 
-Bluut を開発する人向け。`売上.frogel` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
+Bluut を開発する人向け。`売上.bluut` と型定義・設定のファイルは、手で直さず、`app/` の中で `npm run samples` を打って作り直す。元は `app/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
 
 マクロの `.ts` と、この README は手で書く。5つのマクロの結果は `tests/unit/macro/macro-cli.test.ts` が確かめる。

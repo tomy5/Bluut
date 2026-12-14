@@ -50,7 +50,7 @@ function serviceWorker(): Plugin {
 const INTRO_SAMPLES: readonly [string, string][] = [
   ["csv/01_売上_基本.csv", "01_売上_基本.csv"],
   ["csv/14_長い文章.csv", "14_長い文章.csv"],
-  ["frogel/15_数式.frogel", "15_数式.frogel"],
+  ["bluut/15_数式.bluut", "15_数式.bluut"],
   ["large/売上_10万行.csv", "large/売上_10万行.csv"],
 ];
 

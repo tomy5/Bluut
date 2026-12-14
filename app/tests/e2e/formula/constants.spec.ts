@@ -163,7 +163,7 @@ test("定数はブックといっしょに保存され、開き直すと戻る",
 test("既存の定数のメモは値を変更して保存し直しても一覧の説明に残る", async ({ page }) => {
   const constant = makeConstant("k1", "税率", "number", undefined, "2026年の消費税");
   const file = await writeFrogel({ tables: [], constants: [constant] });
-  await openSaved(page, { name: "税率.frogel", mimeType: "application/zip", buffer: Buffer.from(await file.arrayBuffer()) });
+  await openSaved(page, { name: "税率.bluut", mimeType: "application/zip", buffer: Buffer.from(await file.arrayBuffer()) });
   await page.locator(".constant-item").click();
   await expect(field(page, "memo")).toHaveCount(0);
   await field(page, "value").fill("0.1");

@@ -2,8 +2,9 @@
 // ブラウザごとの違い（手元のファイルに書けるか・ダウンロードか）は FileAccess（fileAccess.ts）が持つ。
 // 保存の流れ：上書きの確かめ → ほかで書き換えられていないかの確かめ → 裏で保存（上の帯に「保存中… 45%」）。
 // 保存中にもう一度頼まれたら、終わってから1回だけ続けて保存する。
-// 開いている .frogel は見張り、外（マクロなど）で書き換えられたら読み直す（保存していない変更があれば知らせるだけ）。
+// 開いている .bluut は見張り、外（マクロなど）で書き換えられたら読み直す（保存していない変更があれば知らせるだけ）。
 
+import type { ColumnMeta } from "../../shared/schema";
 import { locale, msg } from "../../shared/i18n";
 import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type WorkbookInfo } from "../../shared/protocol";
 import type { EngineClient, Progress } from "../engineClient";
@@ -85,6 +86,7 @@ export type BookFilesUi = {
   setSwitching(on: boolean): void;
   /** 10万字を超えるセルを切り詰めて開くか聞く */
   askTruncate(title: string, message: string, confirmLabel: string): Promise<boolean>;
+  fitWidth(meta: ColumnMeta, texts: readonly string[]): number;
   /** 開いたブックを表示する。keepView なら、開いていた表（名前で探す）・スクロールの位置・選んだセルをできるだけ残す（読み直し） */
   showBook(opened: OpenedBook, keepView?: boolean): void;
   /** CSV・Excel を開いたとき、表が描けるまでの時間を測り始める（startedAt は読み込みを始めた時刻） */
@@ -120,9 +122,9 @@ function isExcelFile(file: File): boolean {
   return /\.(xlsx|xlsm|xls)$/i.test(file.name);
 }
 
-/** 専用ファイル（.frogel） */
+/** 専用ファイル（.bluut） */
 function isFrogelFile(file: File): boolean {
-  return /\.frogel$/i.test(file.name);
+  return /\.bluut$/i.test(file.name);
 }
 
 export class BookFiles {
@@ -187,7 +189,7 @@ export class BookFiles {
   };
 
   /**
-   * インストールしたアプリで .frogel・CSV・TSV・Excel をダブルクリックして開いたファイルを受け取り始める（エンジンの準備ができてから1回だけ呼ぶ）。
+   * インストールしたアプリで .bluut・CSV・TSV・Excel をダブルクリックして開いたファイルを受け取り始める（エンジンの準備ができてから1回だけ呼ぶ）。
    * manifest の launch_handler を navigate-new にしてあるので、ダブルクリックのたびに新しい窓で開く
    */
   listenLaunch(): void {
@@ -251,7 +253,7 @@ export class BookFiles {
   };
 
   /**
-   * ファイルを読んで表示する（開く・読み直し）。kind が null なら .frogel。
+   * ファイルを読んで表示する（開く・読み直し）。kind が null なら .bluut。
    * reload なら、開いていた表・スクロールの位置・選んだセルを残し、真ん中の進み具合は出さない（1手ずつ書き戻すマクロで、画面がちらつかないように）
    */
   private async load(file: File, handle: FileSystemFileHandle | null, kind: "openCsv" | "openExcel" | null, reload = false): Promise<void> {
@@ -283,6 +285,17 @@ export class BookFiles {
         this.ui.error(r.message);
         return;
       }
+      if ("widthSamples" in r) {
+        const { widthSamples } = r;
+        const tables = r.workbook.tables.map((table, i) => ({
+          tableId: table.id,
+          widths: table.columns.map((column, j) => ({
+            columnId: column.id,
+            width: this.ui.fitWidth(column, widthSamples[i]![j]!),
+          })),
+        }));
+        r.workbook = (await engine.request({ type: "setImportWidths", tables })).workbook;
+      }
       this.ui.showBook(r, reload);
       // 手元のファイルに保存できるなら、開いたファイルを保存先として覚える（選ぶ画面を使わずに開いたときは、初めの保存で場所を選ぶ）
       this.bookOpened({
@@ -309,13 +322,13 @@ export class BookFiles {
   // ---- 外で変わったファイルの読み直し ----
 
   /**
-   * 開いている .frogel が外（マクロなど）で書き換えられていないか、1回確かめる。変わっていれば読み直す。
+   * 開いている .bluut が外（マクロなど）で書き換えられていないか、1回確かめる。変わっていれば読み直す。
    * 保存していない変更があれば読み直さず、1回だけ知らせる（保存すると外の変更は消える。「保存」のときにも確かめる）。
    * 保存・読み込み・入力の途中なら、何もしない（次に確かめるときにまた見る）
    */
   checkOutside = async (): Promise<void> => {
     const target = this.state.target;
-    if (!this.access.canWriteInPlace || !target?.handle || target.format !== "frogel" || target.lastModified === null) return;
+    if (!this.access.canWriteInPlace || !target?.handle || target.format !== "bluut" || target.lastModified === null) return;
     if (this.checkingOutside || this.isSaving || this.ui.isBusy() || this.ui.isInteracting()) return;
     this.checkingOutside = true;
     try {
@@ -338,7 +351,7 @@ export class BookFiles {
   };
 
   /**
-   * 開いている .frogel の見張りを始める。intervalMs ごとに確かめ、タブが隠れているあいだは確かめない（戻ったときにすぐ確かめる）。
+   * 開いている .bluut の見張りを始める。intervalMs ごとに確かめ、タブが隠れているあいだは確かめない（戻ったときにすぐ確かめる）。
    * FileSystemObserver のあるブラウザでは、変わったときにもすぐ確かめる。止める関数を返す
    */
   watchOutside(intervalMs = 500): () => void {
@@ -364,7 +377,7 @@ export class BookFiles {
     const observer = new Ctor(onChange);
     let watched: FileSystemFileHandle | null = null;
     const follow = () => {
-      const handle = this.state.target?.format === "frogel" ? (this.state.target.handle ?? null) : null;
+      const handle = this.state.target?.format === "bluut" ? (this.state.target.handle ?? null) : null;
       if (handle === watched) return;
       observer.disconnect();
       watched = handle;
@@ -418,7 +431,7 @@ export class BookFiles {
     }
     if (!this.access.canWriteInPlace) return this.downloadBook();
     const target = this.state.target;
-    if (this.ui.hasScripts?.() && target?.format !== "frogel") return this.saveAsFile();
+    if (this.ui.hasScripts?.() && target?.format !== "bluut") return this.saveAsFile();
     // 開いたファイルに上書きする（.xls・.xlsm には書けないので、保存先を選んでもらう）
     if (target?.handle && target.format !== null && target.format !== "xls") return this.writeBook({ ...target, handle: target.handle, format: target.format }, false);
     return this.saveAsFile();
@@ -494,7 +507,7 @@ export class BookFiles {
     this.saveExtraFile(this.ui.book().name, (engine, onProgress) => engine.request({ type: "copyWithoutHistory" }, onProgress));
 
   /**
-   * 今のブックとは別の .frogel を作って保存する。手元のファイルに保存できるブラウザでは、先に保存先を選ぶ
+   * 今のブックとは別の .bluut を作って保存する。手元のファイルに保存できるブラウザでは、先に保存先を選ぶ
    * （中身を作ってからだと、ブラウザが「押した直後」と見なさず、保存先を選ぶ窓を出せないことがあるため）。できなければダウンロードする
    */
   private async saveExtraFile(
@@ -511,13 +524,13 @@ export class BookFiles {
     let handle: FileSystemFileHandle | null = null;
     if (access.canWriteInPlace) {
       try {
-        handle = await access.pickToSave(`${suggested}.frogel`, "frogel");
+        handle = await access.pickToSave(`${suggested}.bluut`, "bluut");
       } catch (e) {
         this.ui.fail(e);
         return false;
       }
       if (!handle) return false;
-      if (formatOfName(handle.name) !== "frogel") {
+      if (formatOfName(handle.name) !== "bluut") {
         this.ui.error(msg.app.badExtension(handle.name));
         return false;
       }
@@ -568,7 +581,7 @@ export class BookFiles {
   }
 
   /**
-   * 手元のファイルに保存できないブラウザ（Safari・Firefox）の保存：Bluut 形式（.frogel）のファイルをダウンロードする。
+   * 手元のファイルに保存できないブラウザ（Safari・Firefox）の保存：Bluut 形式（.bluut）のファイルをダウンロードする。
    * ダウンロードできたかはページからは分からないので、作って渡せたら保存済みにする（決めた作り。2026-12-11）。
    * 保存済みにしないと、ダウンロードできたあとも閉じるたびに聞き続けることになるため。
    * 代わりに、知らせでブラウザのダウンロードの一覧を確かめるよう伝える
@@ -579,7 +592,7 @@ export class BookFiles {
     if (!(await this.ensureBookName())) return false;
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
     try {
-      const r = await engine.request({ type: "fileContent", format: "frogel" }, busyView.progress);
+      const r = await engine.request({ type: "fileContent", format: "bluut" }, busyView.progress);
       if (!r.ok) {
         this.ui.error(r.message);
         return false;
@@ -599,12 +612,12 @@ export class BookFiles {
     }
   }
 
-  /** 保存する場所・名前・形式を選んで、手元のファイルに保存する。初めは開いたときの形式（.xls・.xlsm なら .xlsx、新しいブックなら .frogel）を出す */
+  /** 保存する場所・名前・形式を選んで、手元のファイルに保存する。初めは開いたときの形式（.xls・.xlsm なら .xlsx、新しいブックなら .bluut）を出す */
   private async saveAsFile(): Promise<boolean> {
     const access = this.access;
     if (!access.canWriteInPlace) return false;
     const current = this.state.target?.format ?? null;
-    const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "frogel" : current === "xls" ? "xlsx" : current;
+    const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "bluut" : current === "xls" ? "xlsx" : current;
     let handle: FileSystemFileHandle | null;
     try {
       handle = await access.pickToSave(`${this.ui.book().name}.${preferred}`, preferred);
@@ -618,7 +631,7 @@ export class BookFiles {
       this.ui.error(msg.app.badExtension(handle.name));
       return false;
     }
-    if (this.ui.hasScripts?.() && format !== "frogel") {
+    if (this.ui.hasScripts?.() && format !== "bluut") {
       this.ui.error(msg.scripts.saveFormat);
       return false;
     }
@@ -639,7 +652,7 @@ export class BookFiles {
     const access = this.access;
     if (!engine || !access.canWriteInPlace) return false;
     const { handle, format } = target;
-    if (!isNew && !target.overwriteChecked && format !== "frogel") {
+    if (!isNew && !target.overwriteChecked && format !== "bluut") {
       // 元のフォントが今の言語で書き出すフォントでなければ、変えることと、その理由を書く
       const otherFont = format === "xlsx" && target.font !== null && !isRecommendedFont(target.font) ? target.font : null;
       const ok = await this.ui.confirm({
@@ -680,7 +693,7 @@ export class BookFiles {
         this.ui.setBook(done.book);
         // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
         this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
-        this.ui.notice(format === "frogel" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
+        this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
         return true;
       } catch (e) {
         if (e instanceof FileWriteError) this.ui.error(e.message);

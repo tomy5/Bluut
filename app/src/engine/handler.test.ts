@@ -217,9 +217,9 @@ describe("ブックと保存", () => {
     expect((await send({ type: "setBookName", name: " 12月/見積 " })).book).toEqual({ name: "12月/見積", named: true });
     const tableId = (await send({ type: "open" })).workbook.tables[0]!.id;
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "札幌" });
-    const saved = await send({ type: "fileContent", format: "frogel" });
+    const saved = await send({ type: "fileContent", format: "bluut" });
     if (!saved.ok) throw new Error(saved.message);
-    expect(saved.fileName).toBe("12月_見積.frogel");
+    expect(saved.fileName).toBe("12月_見積.bluut");
     expect((await send({ type: "newBook" })).book.named).toBe(false);
   });
 
@@ -230,11 +230,11 @@ describe("ブックと保存", () => {
     await importSales(send, undefined, "12月/売上?.csv");
     const saved = await send({ type: "saveFile" });
     if (!saved.ok) throw new Error(saved.message);
-    expect(saved.fileName).toBe("12月_売上_.frogel");
+    expect(saved.fileName).toBe("12月_売上_.bluut");
 
     await send({ type: "newBook" });
     events.length = 0;
-    const opened = await send({ type: "openFile", file: saved.file, fileName: "12月の売上.frogel" });
+    const opened = await send({ type: "openFile", file: saved.file, fileName: "12月の売上.bluut" });
     if (!opened.ok) throw new Error(opened.message);
     expect(opened.book).toEqual({ name: "12月の売上", named: true });
     expect(opened.workbook.tables.map((t) => [t.name, t.rowCount])).toEqual([["12月/売上?", 2]]);
@@ -249,9 +249,9 @@ describe("ブックと保存", () => {
     });
 
     // 開けないファイルなら、今のブックのまま理由を返す
-    expect(await send({ type: "openFile", file: csv("a,b\n"), fileName: "x.frogel" })).toMatchObject({
+    expect(await send({ type: "openFile", file: csv("a,b\n"), fileName: "x.bluut" })).toMatchObject({
       ok: false,
-      message: expect.stringContaining("「x.frogel」を開けませんでした。Bluut のファイルとして読めません"),
+      message: expect.stringContaining("「x.bluut」を開けませんでした。Bluut のファイルとして読めません"),
     });
   });
 
@@ -610,7 +610,7 @@ describe("空のテーブル・行・列と保存", () => {
     const { tableId } = await importSales(send, "A,B,C\n1,2,3\n", "数.csv");
     expect(await send({ type: "setFormula", tableId, columnId: "c2", formula: "1+2" })).toMatchObject({ ok: true });
     expect(await send({ type: "setFormula", tableId, columnId: "c3", formula: "[A]*2" })).toMatchObject({ ok: true });
-    const saved = await send({ type: "fileContent", format: "frogel" });
+    const saved = await send({ type: "fileContent", format: "bluut" });
     if (!saved.ok) throw new Error(saved.message);
     expect(await send({ type: "fileSaved", revision: saved.revision, name: "数" })).toMatchObject({ saved: true });
     events.length = 0;
@@ -625,7 +625,7 @@ describe("空のテーブル・行・列と保存", () => {
 
     // 計算列が入力の列から決まるだけなら、足した行は空のままなので数えない
     await send({ type: "setFormula", tableId, columnId: "c2", formula: null });
-    const again = await send({ type: "fileContent", format: "frogel" });
+    const again = await send({ type: "fileContent", format: "bluut" });
     if (!again.ok) throw new Error(again.message);
     await send({ type: "fileSaved", revision: again.revision, name: "数" });
     events.length = 0;
@@ -638,16 +638,30 @@ describe("空のテーブル・行・列と保存", () => {
     const opened = await send({ type: "open" });
     const tableId = opened.activeTableId!;
     expect(await send({ type: "setSummaryFormula", tableId, columnId: "c1", formula: "1+2" })).toMatchObject({ ok: true });
-    const file = await send({ type: "fileContent", format: "frogel" });
+    const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
-    const back = await send({ type: "openFile", file: file.file, fileName: "式.frogel" });
+    const back = await send({ type: "openFile", file: file.file, fileName: "式.bluut" });
     if (!back.ok) throw new Error(back.message);
     expect(back.workbook.blank).toBe(false);
     expect(back.workbook.tables[0]!.columns[0]!.summaryFormula).toBe("1+2");
     const reopened = back.activeTableId!;
     const columnId = back.workbook.tables[0]!.columns[0]!.id;
     expect(await send({ type: "setSummaryFormula", tableId: reopened, columnId, formula: null })).toMatchObject({ ok: true });
-    expect(await send({ type: "fileContent", format: "frogel" })).toEqual({ ok: false, message: nothingToSave() });
+    expect(await send({ type: "fileContent", format: "bluut" })).toEqual({ ok: false, message: nothingToSave() });
+  });
+
+  it("読み込み時の列幅は初期値とし、手動で幅を変えた時点で未保存にする", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    await send({ type: "open" });
+    const { tableId, result } = await importSales(send);
+    expect(result.widthSamples[0]![0]).toContain("東京");
+    events.length = 0;
+    const { workbook } = await send({ type: "setImportWidths", tables: [{ tableId, widths: [{ columnId: "c1", width: 200 }] }] });
+    expect(workbook.tables[0]!.columns[0]!.width).toBe(200);
+    expect(events).toEqual([]);
+    await send({ type: "setColumnWidths", tableId, widths: [{ columnId: "c1", width: 160 }] });
+    expect(events).toEqual([{ type: "saveStatus", status: "viewUnsaved" }]);
   });
 
   it("見た目の設定だけを変えたら viewUnsaved。同じ値に変えても知らせない。中身を変えれば unsaved、保存すれば saved", async () => {
@@ -672,7 +686,7 @@ describe("空のテーブル・行・列と保存", () => {
       { type: "saveStatus", status: "unsaved" },
       { type: "saveStatus", status: "viewUnsaved" },
     ]);
-    const file = await send({ type: "fileContent", format: "frogel" });
+    const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
     expect(await send({ type: "fileSaved", revision: file.revision, name: "売上" })).toMatchObject({ saved: true });
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
@@ -691,7 +705,7 @@ describe("空のテーブル・行・列と保存", () => {
     expect(await send({ type: "exportCsv", tableId: blankId })).toMatchObject({ ok: false });
     const file = await send({ type: "saveFile" });
     if (!file.ok) throw new Error(file.message);
-    const opened = await send({ type: "openFile", file: file.file, fileName: "売上.frogel" });
+    const opened = await send({ type: "openFile", file: file.file, fileName: "売上.bluut" });
     if (!opened.ok) throw new Error(opened.message);
     expect(opened.workbook.tables.map((t) => [t.name, t.rowCount, t.columns.length])).toEqual([["売上", 2, 2]]);
   });
@@ -844,7 +858,7 @@ describe("手元のファイルに保存する", () => {
     const xlsx = await send({ type: "fileContent", format: "xlsx" });
     if (!xlsx.ok) throw new Error(xlsx.message);
     expect(new Uint8Array(await xlsx.file.slice(0, 2).arrayBuffer())).toEqual(new Uint8Array([0x50, 0x4b]));
-    const frogel = await send({ type: "fileContent", format: "frogel" });
+    const frogel = await send({ type: "fileContent", format: "bluut" });
     if (!frogel.ok) throw new Error(frogel.message);
 
     const done = await send({ type: "fileSaved", revision: frogel.revision, name: "四半期" });
@@ -852,7 +866,7 @@ describe("手元のファイルに保存する", () => {
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
 
     // 書き出したものは開き直せる
-    const reopened = await send({ type: "openFile", file: frogel.file, fileName: "四半期.frogel" });
+    const reopened = await send({ type: "openFile", file: frogel.file, fileName: "四半期.bluut" });
     if (!reopened.ok) throw new Error(reopened.message);
     expect(reopened.workbook.tables.map((t) => [t.name, t.rowCount])).toEqual([["売上", 2]]);
   });
@@ -862,7 +876,7 @@ describe("手元のファイルに保存する", () => {
     const { send } = setup({ onEvent: (e) => events.push(e) });
     await send({ type: "open" });
     const { tableId } = await importSales(send);
-    const file = await send({ type: "fileContent", format: "frogel" });
+    const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
     await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "9" });
     expect(await send({ type: "fileSaved", revision: file.revision, name: "売上" })).toMatchObject({ ok: true, saved: false });
@@ -876,7 +890,7 @@ describe("手元のファイルに保存する", () => {
     const tableId = (await send({ type: "open" })).activeTableId!;
     const input = (value: string) => send({ type: "setCell", tableId, row: 0, columnId: "c1", input: value });
     const content = async () => {
-      const r = await send({ type: "fileContent", format: "frogel" });
+      const r = await send({ type: "fileContent", format: "bluut" });
       if (!r.ok) throw new Error(r.message);
       return r;
     };
@@ -899,7 +913,7 @@ describe("手元のファイルに保存する", () => {
     const { send } = setup();
     const tableId = (await send({ type: "open" })).activeTableId!;
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "42" });
-    const file = await send({ type: "fileContent", format: "frogel" });
+    const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "43" });
     await send({ type: "undo" });
@@ -911,24 +925,24 @@ describe("手元のファイルに保存する", () => {
     const { send } = setup({ onEvent: (e) => events.push(e) });
     const tableId = (await send({ type: "open" })).activeTableId!;
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "42" });
-    const file = await send({ type: "fileContent", format: "frogel" });
+    const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
     await send({ type: "fileSaved", revision: file.revision, name: "Book" });
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "43" });
-    await send({ type: "fileContent", format: "frogel" });
+    await send({ type: "fileContent", format: "bluut" });
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "unsaved" });
     await send({ type: "undo" });
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
   });
 
-  it("1,000列を超える CSV も、.frogel に保存して開き直せる", async () => {
+  it("1,000列を超える CSV も、.bluut に保存して開き直せる", async () => {
     const { send } = setup();
     await send({ type: "open" });
     const numbers = Array.from({ length: 1001 }, (_, i) => i + 1);
     await importSales(send, `${numbers.map((n) => `項目${n}`).join(",")}\n${numbers.join(",")}\n`);
-    const file = await send({ type: "fileContent", format: "frogel" });
+    const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
-    const back = await send({ type: "openFile", file: file.file, fileName: "横長.frogel" });
+    const back = await send({ type: "openFile", file: file.file, fileName: "横長.bluut" });
     if (!back.ok) throw new Error(back.message);
     expect(back.workbook.tables[0]!.columns).toHaveLength(1001);
   });
@@ -951,20 +965,20 @@ describe("手元のファイルに保存する", () => {
     await send({ type: "open" });
     const first = await send({ type: "addConstant" });
     expect(first.workbook.blank).toBe(true);
-    expect(await send({ type: "fileContent", format: "frogel" })).toEqual({ ok: false, message: nothingToSave() });
+    expect(await send({ type: "fileContent", format: "bluut" })).toEqual({ ok: false, message: nothingToSave() });
     await send({ type: "updateConstant", constantId: first.constantId, changes: { value: "0" } });
     await send({ type: "addConstant" });
     const point = await send({ type: "addSnapshot", memo: "確認", appVersion: "1.0.0" });
     if (!point.ok) throw new Error(point.message);
     expect(point.workbook.constants).toHaveLength(2);
     for (const result of [
-      await send({ type: "fileContent", format: "frogel" }),
+      await send({ type: "fileContent", format: "bluut" }),
       await send({ type: "saveFile" }),
       await send({ type: "copyWithoutHistory" }),
       await send({ type: "snapshotFile", snapshotNumber: 1 }),
     ]) {
       if (!result.ok) throw new Error(result.message);
-      const back = await setup().send({ type: "openFile", file: result.file, fileName: "定数.frogel" });
+      const back = await setup().send({ type: "openFile", file: result.file, fileName: "定数.bluut" });
       if (!back.ok) throw new Error(back.message);
       expect(back.workbook.constants).toMatchObject([{ name: "定数1", value: "0" }]);
     }
@@ -978,7 +992,7 @@ describe("手元のファイルに保存する", () => {
     for (const [format, label] of [["csv", "CSV"], ["tsv", "TSV"]] as const) {
       expect(await send({ type: "fileContent", format })).toEqual({ ok: false, message: msg.app.noTableFor(label) });
     }
-    expect(await send({ type: "fileContent", format: "frogel" })).toMatchObject({ ok: true });
+    expect(await send({ type: "fileContent", format: "bluut" })).toMatchObject({ ok: true });
   });
 });
 

@@ -1039,7 +1039,7 @@ describe("保存していない変更と、空のテーブル・行・列", () =
   });
 });
 
-describe("数式に関わる空の列を、.frogel に残す", () => {
+describe("数式に関わる空の列を、.bluut に残す", () => {
   const columnNames = (tables: { name: string; columns: { meta: { name: string } }[] }[]) => tables.map((t) => [t.name, t.columns.map((c) => c.meta.name)]);
 
   /** 空の列を足して、その名前を返す */

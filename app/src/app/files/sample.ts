@@ -7,7 +7,7 @@
 export const SAMPLES: Readonly<Record<string, string>> = {
   sales: "01_売上_基本.csv",
   "long-text": "14_長い文章.csv",
-  formulas: "15_数式.frogel",
+  formulas: "15_数式.bluut",
   "sales-100k": "large/売上_10万行.csv",
 };
 

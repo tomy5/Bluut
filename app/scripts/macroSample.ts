@@ -1,6 +1,6 @@
-// マクロを試すサンプル（site/samples/macros/）の、例のブック（売上.frogel）の中身
+// マクロを試すサンプル（site/samples/macros/）の、例のブック（売上.bluut）の中身
 //
-// .frogel は形式が変わると開けなくなるので、手で作らずここから作る。型定義（frogel.d.ts・book.d.ts）と
+// .bluut は形式が変わると開けなくなるので、手で作らずここから作る。型定義（frogel.d.ts・book.d.ts）と
 // VS Code 用の tsconfig.json・package.json も、npm run macro -- init と同じものをここから作る。
 //   作り直す：npm run samples
 //   今の版で開けて、型定義がブックと合っていることは tests/unit/samples/macroSample.test.ts が、
@@ -12,7 +12,7 @@ import { defaultContext } from "../src/engine/types/values";
 import { macroBook } from "../src/macro/api";
 
 export const MACRO_SAMPLE_DIR = "macros";
-export const MACRO_SAMPLE_BOOK = "売上.frogel";
+export const MACRO_SAMPLE_BOOK = "売上.bluut";
 /** 手で書いたマクロ（site/samples/macros/ に置く） */
 export const MACRO_SAMPLE_MACROS = ["01_督促リスト.ts", "02_税込を計算.ts", "03_支店別の集計.ts", "04_古い行を消す.ts", "05_電話番号をそろえる.ts"];
 

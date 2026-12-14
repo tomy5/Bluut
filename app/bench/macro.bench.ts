@@ -5,7 +5,7 @@ import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
 import { macroBook } from "../src/macro/api";
 
-// マクロの API で、100万行×20列の列をまとめて読み書きする時間（エンジン側だけ。.frogel を開く・書く時間は file.bench.ts で測る）
+// マクロの API で、100万行×20列の列をまとめて読み書きする時間（エンジン側だけ。.bluut を開く・書く時間は file.bench.ts で測る）
 const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 

@@ -183,7 +183,7 @@ describe("定数", () => {
     expect(editError(() => wb.updateConstant(due, { type: "choice" as never }))).toBe("定数には選べない型です");
   });
 
-  it(".frogel に保存して開くと、定数と、それを使う数式が戻る", async () => {
+  it(".bluut に保存して開くと、定数と、それを使う数式が戻る", async () => {
     const id = taxRate();
     wb.updateConstant(id, { memo: "2026年の税率" });
     wb.setFormula("t1", "c2", "[金額] * {税率}");

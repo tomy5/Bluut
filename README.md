@@ -19,7 +19,7 @@
 | [README.md](README.md) | この案内 |
 | [docs/](docs/) | 使う人・開発する人に向けた文書と、技術の[設計書](docs/design/README.md)。中身は下の表にある |
 | [site/](site/) | 紹介ページの[日本語版](site/about/index.html)・[英語版](site/about/en/index.html)と[動画・表紙](site/videos/)。動画本体は [GitHub Releases](https://github.com/tomy5/bluut/releases/tag/media) で配布 |
-| [site/samples/](site/samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .frogel・マクロの例と、その開き方 |
+| [site/samples/](site/samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .bluut・マクロの例と、その開き方 |
 | [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンスの全文と、著作権の表示 |
 
 ### 開発に使うもの

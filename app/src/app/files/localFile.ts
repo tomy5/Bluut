@@ -1,5 +1,5 @@
 // 手元のファイルへの保存（ブラウザの File System Access API）。
-// Chrome・Edge などにあり、Safari・Firefox にはない。ないブラウザでは、保存は .frogel のダウンロードにする。
+// Chrome・Edge などにあり、Safari・Firefox にはない。ないブラウザでは、保存は .bluut のダウンロードにする。
 // 開いたファイルの場所（FileSystemFileHandle）は、開いているあいだだけ覚える（最近使ったファイルの一覧は作らない）。
 
 import type { FileFormat } from "../../shared/protocol";
@@ -29,7 +29,7 @@ export function canSaveToFiles(): boolean {
 export type OpenedFormat = FileFormat | "xls";
 
 export const FORMAT_LABELS: Record<FileFormat, string> = {
-  get frogel() {
+  get bluut() {
     return msg.files.frogel;
   },
   get xlsx() {
@@ -43,8 +43,8 @@ export const FORMAT_LABELS: Record<FileFormat, string> = {
 export function formatOfName(name: string): OpenedFormat | null {
   const ext = /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase();
   switch (ext) {
-    case "frogel":
-      return "frogel";
+    case "bluut":
+      return "bluut";
     case "xlsx":
       return "xlsx";
     // .xlsm（マクロ付き）は .xlsx の形で上書きすると Excel で開けなくなり、マクロも消えるので、.xls と同じく上書きしない
@@ -61,7 +61,7 @@ export function formatOfName(name: string): OpenedFormat | null {
 }
 
 const SAVE_TYPES: Record<FileFormat, PickerType> = {
-  frogel: { get description() { return msg.files.frogel; }, accept: { "application/octet-stream": [".frogel"] } },
+  bluut: { get description() { return msg.files.frogel; }, accept: { "application/octet-stream": [".bluut"] } },
   xlsx: { get description() { return msg.files.xlsx; }, accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } },
   csv: { get description() { return msg.files.csv; }, accept: { "text/csv": [".csv"] } },
   tsv: { get description() { return msg.files.tsv; }, accept: { "text/tab-separated-values": [".tsv"] } },
@@ -73,7 +73,7 @@ const OPEN_TYPES: PickerType[] = [
       return msg.files.openable;
     },
     accept: {
-      "application/octet-stream": [".frogel"],
+      "application/octet-stream": [".bluut"],
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx", ".xlsm"],
       "application/vnd.ms-excel": [".xls"],
       "text/csv": [".csv"],
@@ -102,7 +102,7 @@ export async function pickFileToOpen(): Promise<{ file: File; handle: FileSystem
 
 /** 保存先を選ぶ。preferred の形式を最初に出す（ほかの形式も選べる）。やめたら null */
 export async function pickFileToSave(suggestedName: string, preferred: FileFormat): Promise<FileSystemFileHandle | null> {
-  const order: FileFormat[] = [preferred, ...(["frogel", "xlsx", "csv", "tsv"] as const).filter((f) => f !== preferred)];
+  const order: FileFormat[] = [preferred, ...(["bluut", "xlsx", "csv", "tsv"] as const).filter((f) => f !== preferred)];
   try {
     return await pickers().showSaveFilePicker({
       suggestedName,

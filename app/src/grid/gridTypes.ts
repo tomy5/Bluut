@@ -65,8 +65,8 @@ export interface GridActions {
   clearCells(tableId: string, range: CellRange): void;
   /** 選んだ範囲の値の続きを、その下から最後の行まで入れる（右下のつまみのダブルクリック） */
   fillDown?(tableId: string, range: CellRange): void;
-  /** 最後の行（か一番下の「＋」の行）で Enter を押した：行番号 at（表の終わり）に空の行を1行足す（選ぶのは GridView が先にする） */
-  appendRow?(tableId: string, at: number): void;
+  /** 末尾の＋、または最後の行での Enter。追加先の選択は GridView が先に行う */
+  append?(tableId: string, type: AppendButton, at: number): void;
   /** transposed なら、行と列を入れ替えた並び（見えているとおり）でクリップボードへ入れる */
   copyCells(tableId: string, range: CellRange, cut: boolean, transposed?: boolean): void;
   pasteCells(tableId: string, row: number, col: number, values: string[][]): void;
@@ -108,7 +108,10 @@ export interface GridActions {
   formulaTables?(): TableHint[];
 }
 
+export type AppendButton = "addRows" | "addColumns";
+
 export type Drag =
+  | { kind: "append"; button: AppendButton; tableId: string }
   | { kind: "scroll"; axis: "x" | "y"; pointerOffset: number }
   | { kind: "cells" }
   | { kind: "rows" }

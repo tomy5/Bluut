@@ -6,8 +6,8 @@ import type { ColumnMeta } from "../../shared/schema";
 import { moveTarget } from "../layout/geometry";
 import { FILL_HANDLE_SIZE, type Drag } from "../gridTypes";
 import { paintHeaders, paintSummary, paintSummaryLabel } from "./paintHeaders";
-import { drawCellValue, drawErrorMark, roundRect } from "./paintParts";
-import { fillHandleAt, isRepeatHidden, stickyRepeat, type PaintState } from "./paintState";
+import { drawAppendButton, drawCellValue, drawErrorMark, roundRect } from "./paintParts";
+import { fillHandleAt, isRepeatHidden, rowLabel, stickyRepeat, type PaintState } from "./paintState";
 import { paintTransposed } from "./paintTransposed";
 import { rangeOf } from "../layout/selection";
 import { theme } from "../theme";
@@ -64,10 +64,10 @@ export function paintGrid(ctx: CanvasRenderingContext2D, v: Readonly<PaintState>
   ctx.fillStyle = table.filter ? c.filteredRowNumber : c.muted;
   ctx.textAlign = "right";
   for (let r = rows.first; r < rows.last; r++) {
-    // 一番下の空の行は、番号の代わりに「+」
-    const number = table.filter ? v.cache.getRowNumber(r) : r + 1;
-    const label = r >= table.rowCount ? "+" : number === undefined ? "" : number.toLocaleString("ja-JP");
-    ctx.fillText(label, left - theme.cellPaddingX, v.layout.rowTop(r) + theme.rowHeight / 2);
+    const y = v.layout.rowTop(r) + theme.rowHeight / 2;
+    const label = rowLabel(v, r);
+    if (label === "+") drawAppendButton(ctx, left / 2, y, v.hoverButton === "addRows");
+    else ctx.fillText(label, left - theme.cellPaddingX, y);
   }
   ctx.restore();
 

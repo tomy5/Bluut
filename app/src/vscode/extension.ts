@@ -2,7 +2,7 @@
 //
 // 流れ（デバッガーの種類 frogel の DebugConfigurationProvider）：
 //   1. launch.json がなくても、開いているファイルが .ts なら frogel の構成を補う
-//   2. ブックを選ぶ（このマクロで前に使ったもの・前に使ったもの・同じフォルダの .frogel・ほかのファイルを選ぶ…）
+//   2. ブックを選ぶ（このマクロで前に使ったもの・前に使ったもの・同じフォルダの .bluut・ほかのファイルを選ぶ…）
 //   3. マクロのフォルダに型定義を書く（拡張の中のコマンドの setup。VS Code で候補が出るように）
 //   4. 「Bluut マクロ」のターミナル（Pseudoterminal）に、拡張が起こしたコマンドの出力を流す。
 //      F5 は debug（1手ずつ書き戻し、デバッガーの口 127.0.0.1:9230 を開いて待つ）、Ctrl+F5 は run（最後に1回書き戻す）
@@ -174,7 +174,7 @@ async function pickBook(program: string): Promise<string | null> {
   let inFolder: string[] = [];
   try {
     inFolder = readdirSync(folder)
-      .filter((name) => extname(name).toLowerCase() === ".frogel" && !name.endsWith(".before.frogel"))
+      .filter((name) => extname(name).toLowerCase() === ".bluut" && !name.endsWith(".before.bluut"))
       .sort()
       .map((name) => join(folder, name));
   } catch {
@@ -206,7 +206,7 @@ async function pickBook(program: string): Promise<string | null> {
   const uris = await vscode.window.showOpenDialog({
     canSelectMany: false,
     openLabel: msg.vscode.openLabel,
-    filters: { Bluut: ["frogel"] },
+    filters: { Bluut: ["bluut"] },
     defaultUri: vscode.Uri.file(folder),
   });
   return uris?.[0]?.fsPath ?? null;

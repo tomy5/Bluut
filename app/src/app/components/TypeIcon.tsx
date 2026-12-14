@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { COLUMN_TYPES, TYPE_LABELS, type ColumnMeta, type ColumnType, type CurrencyCode } from "../../shared/schema";
 import type { TypeChangePreview } from "../../shared/protocol";
-import { textIconSize, typeIconLabel, typeIconSpec, type TypeIconKind } from "../../grid/paint/typeIcons";
+import { typeIconLabel, typeIconSpec, type TypeIconKind } from "../../grid/paint/typeIcons";
 import { ActionButton } from "./ActionButton";
 import type { ConfirmRequest } from "./Modal";
 import { msg } from "../../shared/i18n";
@@ -13,6 +13,8 @@ const nf = new Intl.NumberFormat("ja-JP");
 
 export function TypeIcon({ kind, currency, size = 18 }: { kind: TypeIconKind; currency?: CurrencyCode; size?: number }) {
   const spec = typeIconSpec(kind, currency);
+  // 「自動」も他の型とラベルの開始位置をそろえる。
+  if (!spec) return <i aria-hidden="true" style={{ flex: `0 0 ${size}px` }} />;
   return (
     <svg
       className="type-icon"
@@ -27,26 +29,28 @@ export function TypeIcon({ kind, currency, size = 18 }: { kind: TypeIconKind; cu
       aria-hidden="true"
       focusable="false"
     >
-      {spec.kind === "path"
-        ? spec.paths.map((d) => <path key={d} d={d} />)
-        : spec.lines.map((line, i) => {
-            const fontSize = textIconSize(spec.lines);
-            return (
-              <text
-                key={line}
-                x={12}
-                y={12 + (i - (spec.lines.length - 1) / 2) * fontSize * 1.05}
-                fontSize={fontSize}
-                fontWeight={700}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fill="currentColor"
-                stroke="none"
-              >
-                {line}
-              </text>
-            );
-          })}
+      {spec.kind === "path" ? (
+        <>
+          {spec.paths.map((d) => <path key={d} d={d} />)}
+          {spec.filledPath && <path d={spec.filledPath} fill="currentColor" stroke="none" />}
+        </>
+      ) : (
+        <>
+          {spec.outline && <path d={spec.outline} />}
+          <text
+            x={12}
+            y={12}
+            fontSize={spec.fontSize}
+            fontWeight={700}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="currentColor"
+            stroke="none"
+          >
+            {spec.text}
+          </text>
+        </>
+      )}
     </svg>
   );
 }

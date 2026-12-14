@@ -378,14 +378,14 @@ export class Workbook {
     return this.constants.filter((c) => !this.isBlankConstant(c));
   }
 
-  /** ブックのすべてが空（保存するものがない）。数式に関わる空の列は .frogel に残すので、それがあれば空ではない */
+  /** ブックのすべてが空（保存するものがない）。数式に関わる空の列は .bluut に残すので、それがあれば空ではない */
   isBlank(): boolean {
     if (this.scripts || this.snapshots.length > 0 || !this.tables.every((t) => this.isBlankTable(t)) || this.constants.some((c) => !this.isBlankConstant(c))) return false;
     const kept = this.formulaColumns();
     return !this.tables.some((t) => t.columns.some((c) => kept.has(c)));
   }
 
-  /** 数式に関わる列：計算列・集計の式が使っている列と、集計の式を持つ列。空でも .frogel に残す（除くと、開き直したときに式が壊れる・消える） */
+  /** 数式に関わる列：計算列・集計の式が使っている列と、集計の式を持つ列。空でも .bluut に残す（除くと、開き直したときに式が壊れる・消える） */
   private formulaColumns(): Set<TableColumn> {
     const out = columnsUsedByFormulas(this.tables);
     for (const table of this.tables) for (const c of table.columns) if (c.meta.summaryFormula !== undefined) out.add(c);
@@ -407,7 +407,7 @@ export class Workbook {
   /**
    * ファイルに入れない、空のテーブル・行・列を探す。ブックのすべてが空なら、何も除かない（保存しないので）。
    * 残すテーブルの列がすべて空なら、左端の1列は残す（列のないテーブルは作れないので）。
-   * keepFormulaColumns：数式に関わる空の列を残す（formulaColumns）。数式も書く .frogel だけで使う
+   * keepFormulaColumns：数式に関わる空の列を残す（formulaColumns）。数式も書く .bluut だけで使う
    */
   findBlanks(keepFormulaColumns = false): Blanks {
     if (this.isBlank()) return { tables: [], inTables: [] };
@@ -1524,7 +1524,7 @@ export class Workbook {
   }
 
   /** 列の幅をまとめて変える。見た目だけの設定なので、読み取り専用のテーブルでも変えられ、元に戻す記録にも残さない */
-  setColumnWidths(tableId: string, widths: readonly ColumnWidth[]): void {
+  setColumnWidths(tableId: string, widths: readonly ColumnWidth[], initial = false): void {
     const table = this.table(tableId);
     let changed = false;
     for (const { columnId, width } of widths) {
@@ -1534,7 +1534,8 @@ export class Workbook {
       column.meta = { ...column.meta, width: clampWidth(width) };
       changed = true;
     }
-    if (changed) this.changedView();
+    // 読み込み時に決めた初期幅は利用者による表示変更に含めない。
+    if (changed && !initial) this.changedView();
   }
 
   previewTypeChange(tableId: string, columnId: string, type: ColumnType): TypeChangePreview {

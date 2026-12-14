@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
 import { SMALL_CSV, cellText, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
 
-const W = [120, 160, 160, 120];
+const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
 
-async function clickHeader(page: Page, col: number, widths = W) {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const left = widths.slice(0, col).reduce((a, b) => a + b, 0);
-  await page.mouse.click(box.x + 48 + left + widths[col]! / 2, box.y + 22);
+async function clickHeader(page: Page, col: number, action: "click" | "double" | "right" = "click") {
+  const rect = await headerRect(page, col);
+  const x = (rect.left + rect.right) / 2;
+  const y = rect.bottom - 14;
+  if (action === "double") await page.mouse.dblclick(x, y);
+  else await page.mouse.click(x, y, { button: action === "right" ? "right" : "left" });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -36,10 +38,20 @@ test("見出しを押すと列の設定が開き、列名を変えられる", as
   await expect(panel).toBeHidden();
 });
 
+test("右端の空欄では列の説明を出さず、入力後は追加した列の設定を表示する", async ({ page }) => {
+  await clickHeader(page, 0);
+  const panel = page.getByRole("complementary", { name: "列の設定" });
+  await clickCell(page, 0, 4);
+  await expect(panel).toBeEmpty();
+  await page.keyboard.type("123");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
+  await expect(panel.getByRole("radio", { checked: true })).toHaveAccessibleName("数値");
+});
+
 test("数値の列でも、列名を変える入力欄は左揃え", async ({ page }) => {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   // 4列目（金額）は数値の列で、値は右揃え
-  await page.mouse.dblclick(box.x + 48 + 120 + 160 + 160 + 60, box.y + 36);
+  await clickHeader(page, 3, "double");
   const input = page.getByRole("textbox", { name: "列名の変更" });
   await expect(input).toHaveValue("金額");
   await expect(input).toHaveCSS("text-align", "left");
@@ -47,20 +59,19 @@ test("数値の列でも、列名を変える入力欄は左揃え", async ({ pa
 });
 
 test("列の見出しをダブルクリックすると、その場で列名を変えられる。Esc でやめ、同じ名前なら理由を出す", async ({ page }) => {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const headerAt = (col: number) => ({ x: box.x + 48 + W.slice(0, col).reduce((a, b) => a + b, 0) + W[col]! / 2, y: box.y + 36 });
+  const header = await headerRect(page, 1);
   const input = page.getByRole("textbox", { name: "列名の変更" });
   const panelName = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "列名" });
 
   // ダブルクリックで、今の名前を選んだ入力欄が見出しの上に出る
-  await page.mouse.dblclick(headerAt(1).x, headerAt(1).y);
+  await clickHeader(page, 1, "double");
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("支店");
   const inputBox = (await input.boundingBox())!;
-  expect(inputBox.x).toBeGreaterThanOrEqual(box.x + 48 + 120 - 1);
-  expect(inputBox.x + inputBox.width).toBeLessThanOrEqual(box.x + 48 + 120 + 160 + 1);
-  expect(inputBox.y).toBeGreaterThan(box.y + 20);
-  expect(inputBox.y + inputBox.height).toBeLessThan(box.y + 48);
+  expect(inputBox.x).toBeGreaterThanOrEqual(header.left - 1);
+  expect(inputBox.x + inputBox.width).toBeLessThanOrEqual(header.right + 1);
+  expect(inputBox.y).toBeGreaterThan(header.top + 20);
+  expect(inputBox.y + inputBox.height).toBeLessThan(header.bottom);
   // 開いたときは全部を選ばず、カーソルは名前の右端。打った文字は後ろに足される
   await page.keyboard.type("A");
   await expect(input).toHaveValue("支店A");
@@ -72,14 +83,14 @@ test("列の見出しをダブルクリックすると、その場で列名を�
   await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /列の設定の変更/);
 
   // Esc でやめると、名前は変わらない
-  await page.mouse.dblclick(headerAt(1).x, headerAt(1).y);
+  await clickHeader(page, 1, "double");
   await page.keyboard.type("店舗");
   await page.keyboard.press("Escape");
   await expect(input).toBeHidden();
   await expect(panelName).toHaveValue("拠点");
 
   // ほかの列と同じ名前なら、理由を出して元の名前のまま
-  await page.mouse.dblclick(headerAt(1).x, headerAt(1).y);
+  await clickHeader(page, 1, "double");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("日付");
   await page.keyboard.press("Enter");
@@ -88,11 +99,10 @@ test("列の見出しをダブルクリックすると、その場で列名を�
 });
 
 test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を決めて隣の列の入力欄へ移る。最後の列で Tab を押すと列が増える", async ({ page }) => {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   const input = page.getByRole("textbox", { name: "列名の変更" });
 
   // 1列目から Tab で右隣へ。カーソルは名前の右端
-  await page.mouse.dblclick(box.x + 48 + 60, box.y + 36);
+  await clickHeader(page, 0, "double");
   await expect(input).toHaveValue("日付");
   await page.keyboard.press("Tab");
   await expect(input).toBeFocused();
@@ -140,7 +150,7 @@ test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を
 
   // 左端で Shift+Tab を押すと閉じる（足した列へ移ったときに右へスクロールしているので、左端へ戻してから）
   await page.getByRole("grid", { name: "表" }).press("Home");
-  await page.mouse.dblclick(box.x + 48 + 60, box.y + 36);
+  await clickHeader(page, 0, "double");
   await expect(input).toHaveValue("日付");
   await page.keyboard.press("Shift+Tab");
   await expect(input).toBeHidden();
@@ -149,8 +159,7 @@ test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を
 test("エラーは下の欄に出し、表をずらさない。「×」で閉じる", async ({ page }) => {
   const gridBox = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   const before = await gridBox();
-  const box = before;
-  await page.mouse.dblclick(box.x + 48 + 120 + 80, box.y + 36);
+  await clickHeader(page, 1, "double");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("日付");
   await page.keyboard.press("Enter");
@@ -166,8 +175,7 @@ test("エラーは下の欄に出し、表をずらさない。「×」で閉じ
 
 test("右クリックの「列名を変更」と、「操作を探す」からも列名を変えられる", async ({ page }) => {
   const input = page.getByRole("textbox", { name: "列名の変更" });
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click(box.x + 48 + 120 + 160 + 80, box.y + 36, { button: "right" });
+  await clickHeader(page, 2, "right");
   await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "列名を変更" }).click();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("商品");
@@ -179,7 +187,7 @@ test("右クリックの「列名を変更」と、「操作を探す」から�
   await expect(page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "列名" })).toHaveValue("品名");
 
   // 選んでいるセルの列の名前を、操作を探すから変える
-  await clickCell(page, 0, 3, W);
+  await clickCell(page, 0, 3);
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("列名を変更");
   await page.keyboard.press("Enter");
@@ -303,7 +311,7 @@ test("選択肢の色は、色の見本を押して選ぶ。キーボードで�
 });
 
 test("列の追加・固定・削除", async ({ page }) => {
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   await (await ribbonButton(page, "右に列を追加")).click();
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
   const panel = page.getByRole("complementary", { name: "列の設定" });
@@ -325,7 +333,7 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
   // 説明は、押すと何が起きるかだけ。オンでも変えない
   const tip = "左端から今の列までを固定する";
   const notice = page.getByTestId("notice");
-  await clickCell(page, 0, 1, W);
+  await clickCell(page, 0, 1);
   const button = await ribbonButton(page, "列を固定");
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await expect(button).toHaveAttribute("aria-description", tip);
@@ -333,7 +341,7 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
   await expect(notice).toHaveText("左から2列を固定しました");
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(button).toHaveAttribute("aria-description", tip);
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await button.click();
   await expect(notice).toHaveText("左から1列を固定しました");
@@ -342,7 +350,7 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
   await expect(button).toHaveAttribute("aria-pressed", "false");
 
   // 画面に入りきらないときは、いま固定できている列の数も知らせる
-  await page.setViewportSize({ width: 820, height: 620 });
+  await page.setViewportSize({ width: 720, height: 620 });
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   await button.click();
   await expect(notice).toHaveText(/^左から4列を固定しました。画面に入りきらないので、いま固定しているのは[123]列です$/);
@@ -355,11 +363,10 @@ test("固定した列の下に半分隠れた列でも、絞り込みの欄と�
   const names = Array.from({ length: 15 }, (_, i) => `項目${i + 1}`);
   await importCsv(page, csv("横長.csv", `${names.join(",")}\n${names.map((_, i) => i + 1).join(",")}\n`));
   await waitForGridDrawn(page);
-  const wide = names.map(() => 120);
-  await clickCell(page, 0, 1, wide);
+  await clickCell(page, 0, 1);
   await (await ribbonButton(page, "列を固定")).click();
   await expect(page.getByTestId("notice")).toHaveText("左から2列を固定しました");
-  await clickCell(page, 0, 2, wide);
+  await clickCell(page, 0, 2);
 
   const rectOf = (kind: "headerScreenRect" | "summaryScreenRect", col: number) => page.evaluate(([k, c]) => window.__frogel!.grid![k](c), [kind, col] as const);
   const frozenRight = (await rectOf("headerScreenRect", 1))!.right;
@@ -386,14 +393,19 @@ test("固定した列の下に半分隠れた列でも、絞り込みの欄と�
 });
 
 test("固定した列が画面に入りきらないときは、入りきる列までを固定し、ほかの列に入力できる", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 620 });
-  await clickCell(page, 0, 3, W);
+  await page.setViewportSize({ width: 1300, height: 620 });
+  await clickCell(page, 0, 3);
   await (await ribbonButton(page, "右に列を追加")).click();
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   const panel = page.getByRole("complementary", { name: "列の設定" });
+  // 右端の空欄とスクロールバーの分を確保すると、2列まで固定できる広さにする
+  await expect(panel).toBeVisible();
+  const third = await headerRect(page, 2);
+  const canvas = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const shrink = canvas.x + canvas.width - (third.left + third.right) / 2 - 120;
+  await page.setViewportSize({ width: 1300 - Math.round(shrink), height: 620 });
   await panel.getByRole("button", { name: "この列まで固定" }).click();
-  // 表の幅 580px に、3列目まで（440px）と残しておく 120px は入らない
   await expect(panel).toContainText("左から4列のうち、画面に収まる2列を固定中");
 
   // 固定していない列を選ぶと見えるところまでスクロールし、打っている文字がそのセルの場所に見える
@@ -449,11 +461,11 @@ test("テーブル名を変え、テーブルを削除して元に戻す", async
   await expect(page.getByRole("button", { name: /12月の売上$/ })).toBeVisible();
 });
 
-test("自動では保存せず、「保存」を押すと .frogel のファイルをダウンロードし、「開く」から開ける", async ({ page }) => {
+test("自動では保存せず、「保存」を押すと .bluut のファイルをダウンロードし、「開く」から開ける", async ({ page }) => {
   const status = page.getByTestId("save-status");
   // CSV を新しいブックとして開いただけでは、保存していない変更はない
   await expect(status).toBeEmpty();
-  await clickCell(page, 0, 1, W);
+  await clickCell(page, 0, 1);
   await page.keyboard.type("仙台");
   await page.keyboard.press("Enter");
   await expect(status).toHaveText("保存していない変更があります");
@@ -464,11 +476,11 @@ test("自動では保存せず、「保存」を押すと .frogel のファイ�
   await bookName.click();
   await expect(page.getByRole("textbox", { name: "ブック名の変更" })).toHaveCount(0);
   const first = await saveBook(page);
-  expect(first.name).toBe("sales-small.frogel");
+  expect(first.name).toBe("sales-small.bluut");
   await expect(status).toHaveText("保存済み");
 
   // 保存したあとの変更は、⌘S（Ctrl+S）でもう一度ダウンロードする。入力中のセルも確定してから保存する
-  await clickCell(page, 1, 1, W);
+  await clickCell(page, 1, 1);
   await page.keyboard.type("札幌");
   await expect(status).toHaveText("保存済み");
   const downloading = page.waitForEvent("download");
@@ -480,7 +492,7 @@ test("自動では保存せず、「保存」を押すと .frogel のファイ�
   const saved = { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: readFileSync(await download.path()) };
 
   // 保存しなかった変更は消える（ブラウザの再読み込みボタンでは、ブラウザが確かめる）
-  await clickCell(page, 2, 1, W);
+  await clickCell(page, 2, 1);
   await page.keyboard.type("那覇");
   await page.keyboard.press("Enter");
   await expect(status).toHaveText("保存していない変更があります");
@@ -504,12 +516,11 @@ test("自動では保存せず、「保存」を押すと .frogel のファイ�
 test("日時の列：時刻付きの CSV は日時の列になり、表示の形を変えられる。ミリ秒まで持てる。日付にすると時刻が消える数を確かめる", async ({ page }) => {
   await importCsv(page, csv("受付.csv", "受付日時,件名\n2026/12/5 9:05,問い合わせ\n2026-12-06 18:30:15,見積\n"));
   await waitForGridDrawn(page);
-  const widths = [160, 160];
   // 秒の入った値があるので、秒の見える形で開く
   await expect.poll(() => cellText(page, 0, 0)).toBe("2026-12-05 09:05:00");
   expect(await cellText(page, 1, 0)).toBe("2026-12-06 18:30:15");
 
-  await clickHeader(page, 0, widths);
+  await clickHeader(page, 0);
   const panel = page.getByRole("complementary", { name: "列の設定" });
   const type = panel.getByRole("radiogroup", { name: "型" });
   await expect(type.getByRole("radio", { checked: true })).toHaveAccessibleName("日時");
@@ -535,45 +546,45 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
   // 時刻だけにしても、値の日付は残る（入力を始めると全部の値が出る）
   await pattern.selectOption({ label: "09:30" });
   await expect.poll(() => cellText(page, 1, 0)).toBe("18:30");
-  await clickCell(page, 1, 0, widths);
+  await clickCell(page, 1, 0);
   await page.keyboard.press("F2");
   await expect(page.getByTestId("cell-editor")).toHaveValue("2026-12-06 18:30:15");
   await page.keyboard.press("Escape");
-  await clickHeader(page, 0, widths);
+  await clickHeader(page, 0);
   await pattern.selectOption({ label: "2026-12-05 09:30:15" });
 
   // 入力：時刻を書き換える。型に合わない値は理由を出す
-  await clickCell(page, 0, 0, widths);
+  await clickCell(page, 0, 0);
   await page.keyboard.type("2026/12/7 8:00");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 0)).toBe("2026-12-07 08:00:00");
-  await clickCell(page, 0, 0, widths);
+  await clickCell(page, 0, 0);
   await page.keyboard.type("あした");
   await page.keyboard.press("Enter");
   await expect(page.locator(".edit-error")).toContainText("日時として読めません：「あした」。例：2026/12/5 14:30");
   await page.keyboard.press("Escape");
 
   // ミリ秒：入れた値は残り、ミリ秒の形にすると見える。ミリ秒より細かい値は理由を出して止める
-  await clickCell(page, 1, 0, widths);
+  await clickCell(page, 1, 0);
   await page.keyboard.type("2026-12-06 18:30:15.25");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 1, 0)).toBe("2026-12-06 18:30:15");
-  await clickHeader(page, 0, widths);
+  await clickHeader(page, 0);
   await pattern.selectOption({ label: "2026-12-05 09:30:15.250" });
   await expect.poll(() => cellText(page, 1, 0)).toBe("2026-12-06 18:30:15.250");
   expect(await cellText(page, 0, 0)).toBe("2026-12-07 08:00:00.000");
-  await clickCell(page, 1, 0, widths);
+  await clickCell(page, 1, 0);
   await page.keyboard.press("F2");
   await expect(page.getByTestId("cell-editor")).toHaveValue("2026-12-06 18:30:15.250");
   await page.keyboard.press("Escape");
-  await clickCell(page, 1, 0, widths);
+  await clickCell(page, 1, 0);
   await page.keyboard.type("2026-12-06 18:30:15.2501");
   await page.keyboard.press("Enter");
   await expect(page.locator(".edit-error")).toContainText("日時はミリ秒までしか持てないため、入れられません");
   await page.keyboard.press("Escape");
 
   // 日付にする：時刻が消える行の数を先に知らせる
-  await clickHeader(page, 0, widths);
+  await clickHeader(page, 0);
   await type.getByRole("radio", { name: "日付", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("2行の値の時刻が消え、日付だけが残ります");
@@ -584,7 +595,7 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
 test("日時から時刻への変更は日付の消失を確認し、時刻の表示を変えてもミリ秒を保持する", async ({ page }) => {
   await importCsv(page, csv("受付.csv", "受付日時,件名\n2026-12-05 09:05:15.250,問い合わせ\n"));
   await waitForGridDrawn(page);
-  await clickHeader(page, 0, [160, 160]);
+  await clickHeader(page, 0);
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await panel.getByRole("radio", { name: "時刻", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "型の変更" });

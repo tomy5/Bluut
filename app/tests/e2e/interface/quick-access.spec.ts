@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { clickCell, openApp, ribbonButton } from "../helpers";
+import { openApp, ribbonButton } from "../helpers";
 
 // クイックアクセスツールバー（リボンの下のアイコンだけのボタン）と、リボンを隠す仕組み
 const bar = (page: Page) => page.getByRole("toolbar", { name: "クイックアクセスツールバー" });
@@ -150,7 +150,7 @@ test("隠しているときにタブを押すと重ねて出し、ボタンを�
 
   await page.getByRole("tab", { name: "ホーム" }).click();
   await expect(panel(page)).toBeVisible();
-  await clickCell(page, 2, 1, [120, 120, 120]);
+  await page.getByRole("grid", { name: "表" }).click({ position: { x: 200, y: 180 } });
   await expect(panel(page)).toBeHidden();
 });
 

@@ -5,9 +5,6 @@ import { SMALL_CSV, cellText, clickCell, downloadAs, importCsv, openApp, openSav
 // 通信しないことを見る。ページ・Worker・Service Worker の通信をすべて数える（ブラウザの中の blob: と data: は通信ではないので除く）。
 // 使う人がリンクを押して外のページへ移るのは、ここでは行わない（押したときだけの移動で、データは送らない）
 
-// sales-small.csv の列幅：日付（日付 120）、支店（テキスト 160）、商品（テキスト 160）、金額（数値 120）
-const W = [120, 160, 160, 120];
-
 test("CSV を開く・直す・探す・保存する・書き出す・開き直すあいだ、同じ場所以外へ通信しない", async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL!).origin;
   const requests: string[] = [];
@@ -24,7 +21,7 @@ test("CSV を開く・直す・探す・保存する・書き出す・開き直�
   await waitForGridDrawn(page);
 
   // セルを直す
-  await clickCell(page, 0, 1, W);
+  await clickCell(page, 0, 1);
   await page.keyboard.type("福岡");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 1)).toBe("福岡");
@@ -42,7 +39,7 @@ test("CSV を開く・直す・探す・保存する・書き出す・開き直�
   await expect(page.getByRole("dialog", { name: "Bluut について" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // 保存（.frogel のダウンロード）・CSV と Excel 形式の書き出し・保存したファイルを開き直す
+  // 保存（.bluut のダウンロード）・CSV と Excel 形式の書き出し・保存したファイルを開き直す
   const saved = await saveBook(page);
   await downloadAs(page, "CSV");
   await downloadAs(page, "Excel");

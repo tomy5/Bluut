@@ -141,7 +141,7 @@ tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 エンジン・UI・数式は同じビルドとして配布する。利用者が組み合わせを選ぶ必要がなく、不具合報告でもアプリのバージョンだけで構成を特定できる。
 
-[.frogel の形式番号](files.md#互換性)は保存する内容によって決まるため、アプリの「バージョン」画面には表示しない。対応していない形式のファイルを開くときはエラーで知らせる。
+[.bluut の形式番号](files.md#互換性)は保存する内容によって決まるため、アプリの「バージョン」画面には表示しない。対応していない形式のファイルを開くときはエラーで知らせる。
 
 ### アプリに埋める情報
 
@@ -192,7 +192,7 @@ GitHub Releases への配布物の登録は、明示的な公開指示がある�
 
 - 中身は、データの置き場所・通信・使い方の形・ブラウザごとの違い・社内のサーバーに置く・配布と更新・ライセンスと費用・続けていく体制
 - 紹介ページの「会社でも、安心して使える」と、.github/SECURITY.md からリンクする
-- 自動のテストは Chromium だけ、個人で開発、正式リリースまで .frogel の形が変わることがある、といった事実も書く
+- 自動のテストは Chromium だけ、個人で開発、正式リリースまで .bluut の形が変わることがある、といった事実も書く
 
 ## PWA
 
@@ -209,7 +209,7 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen
 | アイコン | 元 | 使うところ |
 | --- | --- | --- |
 | アプリ | public/icon.svg | タブ・紹介ページ・ハンドブック。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
-| ファイル | public/file-icon.svg | .frogel のファイル。256・512px の PNG を、file_handlers の icons に書く |
+| ファイル | public/file-icon.svg | .bluut のファイル。256・512px の PNG を、file_handlers の icons に書く |
 
 - アプリのアイコンは透明な背景にガクアジサイを描く。SVG は表示幅が 48px 以下のとき、中央の小花を減らし、外側の花の中心を丸で表す。iPhone 用のみ白地にする
 - ファイルは右上に折り目のある書類に蓮の葉と波紋を描く
@@ -217,7 +217,7 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen
 
 ### ダブルクリックで開く
 
-インストールしたアプリでは、.frogel のファイルをダブルクリックすると開く。manifest の file_handlers に書く。Safari・Firefox には launchQueue がないので、何もしない。
+インストールしたアプリでは、.bluut のファイルをダブルクリックすると開く。manifest の file_handlers に書く。Safari・Firefox には launchQueue がないので、何もしない。
 
 - CSV・TSV・Excel も書く。OS の既定のアプリは変わらず、「このアプリで開く」の候補に出るだけ。アイコンは付けない。既定のアプリにしたときに、Excel のファイルのアイコンまで変えないため
 - launch_handler の client_mode は navigate-new。ダブルクリックのたびに新しい窓で開き、開いている窓のブックを入れ替えない

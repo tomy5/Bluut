@@ -88,7 +88,7 @@ test("CSV・Excel・Bluut 以外のファイルは、ドロップしても開か
   await openApp(page);
   await dropFile(page, { name: "memo.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
   await expect(page.getByRole("alert")).toContainText(
-    "「memo.pdf」は開けません。.frogel・.xlsx・.xls・.csv・.tsv のどれかのファイルを選んでください",
+    "「memo.pdf」は開けません。.bluut・.xlsx・.xls・.csv・.tsv のどれかのファイルを選んでください",
   );
 });
 

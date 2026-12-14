@@ -102,7 +102,7 @@ describe("% の列", () => {
     expect(back.table.readRows(0, 2)).toEqual([["12.5%", "7.0%"]]);
   });
 
-  it("セルのバーの設定も .frogel に保存する", async () => {
+  it("セルのバーの設定も .bluut に保存する", async () => {
     const { wb, tableId, table } = percentTable("12.5%");
     const meta = table().columns[0]!.meta;
     wb.updateColumn(tableId, meta.id, { format: { ...meta.format, bar: true } });
@@ -111,7 +111,7 @@ describe("% の列", () => {
     expect(back.tables[0]!.columns[0]!.meta.format).toMatchObject({ percent: true, bar: true });
   });
 
-  it(".frogel に保存して開くと % のまま", async () => {
+  it(".bluut に保存して開くと % のまま", async () => {
     const { wb } = percentTable("12.5%");
     const back = new Workbook(defaultContext);
     await readFrogelInto(back, await writeFrogel(wb));

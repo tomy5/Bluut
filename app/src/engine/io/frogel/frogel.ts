@@ -1,4 +1,4 @@
-// 専用ファイル（.frogel）の書き出しと読み込み。
+// 専用ファイル（.bluut）の書き出しと読み込み。
 //
 // 中身は ZIP。行は表示順に並べ直して書く（消した行の跡は残さない）。
 //   manifest.json      形式のバージョンと、テーブル・列の定義（人が読めるテキスト）と、履歴の時点の一覧
@@ -47,7 +47,7 @@ export const FILE_FORMAT = "frogel";
 export const FILE_VERSION = 4;
 const SCRIPT_VERSION = 5;
 const TIME_VERSION = 6;
-export const FILE_EXTENSION = ".frogel";
+export const FILE_EXTENSION = ".bluut";
 export const MANIFEST_NAME = "manifest.json";
 
 /** 列の値の持ち方。計算列（formula）は値を書かず、開いたときに計算する */
@@ -163,7 +163,7 @@ function encodeColumn(table: Table, meta: ColumnMeta, data: Column, out: Part[])
   return "dict";
 }
 
-/** .frogel に書くもの。snapshots と、時点が使う中身 blobs は Workbook が持つ（なければ履歴なし） */
+/** .bluut に書くもの。snapshots と、時点が使う中身 blobs は Workbook が持つ（なければ履歴なし） */
 export type FrogelSource = Pick<Workbook, "tables"> & {
   scripts?: BookScripts | undefined;
   constants?: readonly BookConstant[];
@@ -305,7 +305,7 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
   return [{ name: MANIFEST_NAME, data: encoder.encode(JSON.stringify(manifest, null, 2)) }, ...[...blobs].map(([name, packed]) => ({ name: blobPath(name), packed }))];
 }
 
-/** ワークブックを .frogel の中身（ZIP）にする。履歴の時点も入れる */
+/** ワークブックを .bluut の中身（ZIP）にする。履歴の時点も入れる */
 export async function writeFrogel(source: FrogelSource, options: { now?: Date; onProgress?: ZipProgress } = {}): Promise<Blob> {
   const known = source.blobs ?? new Map<string, PackedBlob>();
   const book = await packBook(source, known, options.onProgress);
@@ -313,7 +313,7 @@ export async function writeFrogel(source: FrogelSource, options: { now?: Date; o
 }
 
 /**
- * ワークブックを .frogel の中身にする（待たずにその場で。マクロを1手ずつ書き戻すとき）。履歴の時点もそのまま写す。
+ * ワークブックを .bluut の中身にする（待たずにその場で。マクロを1手ずつ書き戻すとき）。履歴の時点もそのまま写す。
  * hash は SHA-256 の16進を返す関数。deflate を渡さなければ圧縮せずに入れる（今の読み込みでそのまま開ける）
  */
 export function writeFrogelSync(
@@ -325,7 +325,7 @@ export function writeFrogelSync(
   return writeZipSync(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
 }
 
-/** 履歴の1つの時点だけを、履歴を含まない .frogel にする（「別のブックとして保存」）。中身は圧縮し直さずに入れる */
+/** 履歴の1つの時点だけを、履歴を含まない .bluut にする（「別のブックとして保存」）。中身は圧縮し直さずに入れる */
 export async function writeSnapshotFile(snapshot: FileSnapshot, blobs: ReadonlyMap<string, PackedBlob>, options: { now?: Date } = {}): Promise<Blob> {
   const book: PackedBook = { ...(snapshot.scripts && { scripts: snapshot.scripts }), tables: snapshot.tables, constants: snapshot.constants ?? [], blobs: new Map() };
   for (const name of snapshotBlobNames([snapshot])) {
@@ -694,7 +694,7 @@ async function readColumn(zip: ZipReader, t: FileTable, meta: FileColumn): Promi
   return data;
 }
 
-/** .frogel を読み、ワークブックの中身をそれで置き換える */
+/** .bluut を読み、ワークブックの中身をそれで置き換える */
 /** onProgress には、読み終えた列の数と列の数を渡す */
 export async function readFrogelInto(wb: Workbook, file: Blob, onProgress?: ZipProgress): Promise<void> {
   if (!LITTLE_ENDIAN) throw new FileFormatError(msg.frogel.cantOpenEndian);

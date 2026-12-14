@@ -182,7 +182,7 @@ describe("集計行", () => {
     for (const [, type] of COLUMNS) expect(summaryKindsFor(type).length).toBeGreaterThan(0);
   });
 
-  it(".frogel に列ごとの集計を書いて読み戻す", async () => {
+  it(".bluut に列ごとの集計を書いて読み戻す", async () => {
     const { wb, t } = book();
     summarize(wb, t, "単価", "average");
     const back = new Workbook(defaultContext);

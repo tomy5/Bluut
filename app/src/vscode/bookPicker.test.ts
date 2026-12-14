@@ -6,35 +6,35 @@ const key = (p: string) => p.replace(/^\/link/, "/real");
 describe("マクロを動かすブックの一覧", () => {
   it("このマクロで前に使ったもの → 前に使ったもの（新しい順）→ 同じフォルダ、の順に、同じファイルは1回だけ出す", () => {
     const choices = bookChoices({
-      lastForMacro: "/real/b.frogel",
-      recent: ["/real/a.frogel", "/link/b.frogel", "/real/c.frogel"],
-      folder: ["/real/c.frogel", "/real/d.frogel"],
+      lastForMacro: "/real/b.bluut",
+      recent: ["/real/a.bluut", "/link/b.bluut", "/real/c.bluut"],
+      folder: ["/real/c.bluut", "/real/d.bluut"],
       exists: () => true,
       key,
     });
     expect(choices).toEqual([
-      { path: "/real/b.frogel", group: "last" },
-      { path: "/real/a.frogel", group: "recent" },
-      { path: "/real/c.frogel", group: "recent" },
-      { path: "/real/d.frogel", group: "folder" },
+      { path: "/real/b.bluut", group: "last" },
+      { path: "/real/a.bluut", group: "recent" },
+      { path: "/real/c.bluut", group: "recent" },
+      { path: "/real/d.bluut", group: "folder" },
     ]);
   });
 
   it("もうないファイルは出さない。前に使ったものがなければ、同じフォルダのものだけ", () => {
     const choices = bookChoices({
-      lastForMacro: "/real/gone.frogel",
-      recent: ["/real/gone.frogel"],
-      folder: ["/real/x.frogel"],
+      lastForMacro: "/real/gone.bluut",
+      recent: ["/real/gone.bluut"],
+      folder: ["/real/x.bluut"],
       exists: (p) => !p.includes("gone"),
       key,
     });
-    expect(choices).toEqual([{ path: "/real/x.frogel", group: "folder" }]);
+    expect(choices).toEqual([{ path: "/real/x.bluut", group: "folder" }]);
   });
 
   it("使ったブックを先頭に入れ直し、同じものは1つにして、決めた数まで覚える", () => {
-    expect(rememberBook(["/real/a.frogel", "/real/b.frogel"], "/link/b.frogel", key)).toEqual(["/link/b.frogel", "/real/a.frogel"]);
-    const many = Array.from({ length: RECENT_LIMIT + 3 }, (_, i) => `/real/${i}.frogel`);
-    expect(rememberBook(many, "/real/new.frogel", key)).toHaveLength(RECENT_LIMIT);
+    expect(rememberBook(["/real/a.bluut", "/real/b.bluut"], "/link/b.bluut", key)).toEqual(["/link/b.bluut", "/real/a.bluut"]);
+    const many = Array.from({ length: RECENT_LIMIT + 3 }, (_, i) => `/real/${i}.bluut`);
+    expect(rememberBook(many, "/real/new.bluut", key)).toHaveLength(RECENT_LIMIT);
   });
 
   it("Node の版を読む", () => {

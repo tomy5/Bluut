@@ -1,6 +1,6 @@
-// 計算列（数式）を試すサンプル（site/samples/frogel/15_数式.frogel）の中身
+// 計算列（数式）を試すサンプル（site/samples/bluut/15_数式.bluut）の中身
 //
-// .frogel は形式が変わると開けなくなるので、手で作らずここから作る。
+// .bluut は形式が変わると開けなくなるので、手で作らずここから作る。
 //   作り直す：npm run samples
 //   今の版で開けて、計算できない行がわざと入れた行だけであることは tests/unit/samples/formulaSample.test.ts が確かめる
 // データはすべて架空（メールは example.com）
@@ -11,7 +11,7 @@ export type SampleColumn = { name: string; type: ColumnType; width?: number};
 export type SampleFormula = { name: string; formula: string; width?: number; errors: number };
 export type SampleTable = { name: string; columns: SampleColumn[]; rows: string[][]; formulas: SampleFormula[] };
 
-export const FORMULA_SAMPLE_FILE = "15_数式.frogel";
+export const FORMULA_SAMPLE_FILE = "15_数式.bluut";
 
 export const FORMULA_SAMPLE: SampleTable[] = [
   {

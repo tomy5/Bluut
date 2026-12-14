@@ -9,7 +9,7 @@ export const ROW_HEIGHT = 28;
 
 /**
  * アプリを開く。初めは、手元のファイルに保存できないブラウザ（Safari・Firefox）と同じにする
- * （ファイルを選ぶ画面の関数を消し、保存は .frogel のダウンロードで確かめる）。
+ * （ファイルを選ぶ画面の関数を消し、保存は .bluut のダウンロードで確かめる）。
  * fileSave を付けると、Chrome のまま開く（選ぶ画面は、テストの中で置き換える）
  */
 export async function openApp(page: Page, { fileSave = false }: { fileSave?: boolean } = {}): Promise<void> {
@@ -113,23 +113,20 @@ export function selection(page: Page) {
   return page.evaluate(() => window.__frogel!.grid!.selection);
 }
 
-/** セルの中心の画面上の位置。widths は左からの列幅 */
-export async function cellCenter(page: Page, row: number, col: number, widths: number[]): Promise<{ x: number; y: number }> {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const rowNumberWidth = 48;
-  const left = widths.slice(0, col).reduce((a, b) => a + b, 0);
-  return {
-    x: box.x + rowNumberWidth + left + widths[col]! / 2,
-    y: box.y + HEADER_HEIGHT + row * ROW_HEIGHT + ROW_HEIGHT / 2,
-  };
+/** 自動調整・ズーム・スクロール後のセルの中心を使う。 */
+export async function cellCenter(page: Page, row: number, col: number, _widths?: number[]): Promise<{ x: number; y: number }> {
+  const box = await page.getByRole("grid", { name: "表" }).boundingBox();
+  const cell = await page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]);
+  if (!box || !cell) throw new Error(`セルが表示されていません。行 ${row + 1}、列 ${col + 1}`);
+  return { x: box.x + cell.x + cell.width / 2, y: box.y + cell.y + cell.height / 2 };
 }
 
-export async function clickCell(page: Page, row: number, col: number, widths: number[]): Promise<void> {
-  const { x, y } = await cellCenter(page, row, col, widths);
+export async function clickCell(page: Page, row: number, col: number, _widths?: number[]): Promise<void> {
+  const { x, y } = await cellCenter(page, row, col);
   await page.mouse.click(x, y);
 }
 
-/** 保存したファイル（手元のファイルに保存できないブラウザでは、「保存」で .frogel をダウンロードする） */
+/** 保存したファイル（手元のファイルに保存できないブラウザでは、「保存」で .bluut をダウンロードする） */
 export type SavedFile = { name: string; mimeType: string; buffer: Buffer };
 
 /**
@@ -146,7 +143,7 @@ export async function nameBookIfAsked<T>(page: Page, downloading: Promise<T>, na
   return downloading;
 }
 
-/** 上の「保存」を押す（.frogel のダウンロード）。名前のないブックなら name（初めは Book）を付ける。保存済みになるのを待ち、ダウンロードしたファイルを返す */
+/** 上の「保存」を押す（.bluut のダウンロード）。名前のないブックなら name（初めは Book）を付ける。保存済みになるのを待ち、ダウンロードしたファイルを返す */
 export async function saveBook(page: Page, name = "Book"): Promise<SavedFile> {
   const downloading = page.waitForEvent("download", { timeout: 120_000 });
   await (await ribbonButton(page, "保存")).click();
@@ -158,7 +155,7 @@ export async function saveBook(page: Page, name = "Book"): Promise<SavedFile> {
 /** 保存したファイルを「開く」で開き直す */
 export async function openSaved(page: Page, file: SavedFile): Promise<void> {
   await chooseFileToOpen(page, file);
-  await expect(page.getByTestId("book-name")).toHaveText(file.name.replace(/\.frogel$/, ""));
+  await expect(page.getByTestId("book-name")).toHaveText(file.name.replace(/\.bluut$/, ""));
 }
 
 /** リボンのボタンがあるタブ */

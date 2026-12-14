@@ -244,7 +244,7 @@ Workbook.getEditText が、計算列なら `=式` を返す。EditorHost.formula
 
 ### 保存と書き出し
 
-- .frogel には式だけを書く。列の encoding を "formula" にして、値は持たない。開いたら計算する
+- .bluut には式だけを書く。列の encoding を "formula" にして、値は持たない。開いたら計算する
 - Excel・CSV・TSV の書き出しとコピーでは、計算した値を書く
 
 ## 再計算
@@ -347,15 +347,15 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 ### サンプルと確かめ方
 
-site/samples/frogel/15_数式.frogel は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
+site/samples/bluut/15_数式.bluut は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
-- 中身は app/scripts/formulaSample.ts に書き、`npm run samples` で作る。.frogel の形が変わると開けなくなるので、手では作らない
+- 中身は app/scripts/formulaSample.ts に書き、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
 - tests/unit/samples/formulaSample.test.ts が、今のバージョンで開けて、作るときの中身と同じことを確かめる。差異があれば原因を調べ、サンプルの更新が必要な場合に再生成する
 
 | テスト | 確かめること |
 | --- | --- |
 | formula.test.ts | 解析・型・関数・空値 |
-| workbook-formula.test.ts | 付ける・元に戻す・再計算・止める操作・列名の変更・.frogel・セルの「=」 |
+| workbook-formula.test.ts | 付ける・元に戻す・再計算・止める操作・列名の変更・.bluut・セルの「=」 |
 | formulaComplete.test.ts・formulaHighlight.test.ts | 候補・列名を入れる場所・色分け |
 | E2E の formulas・formula-in-cell・formula-pick・formula-edit | 画面での動き |
 
@@ -388,7 +388,7 @@ schema.ts の summaryKindsFor・summaryLabel で決める。初めは「なし�
 
 - 列ごとの集計は ColumnMeta.summary に持ち、updateColumn の changes.summary で変える。null で外す
 - 型を変えて選べなくなった集計は、残したまま出さない。型を戻せば、また出る
-- .frogel には、列の summary を書く。SUMMARY_KINDS にない集計のファイルは開かない。前のバージョンの summaryRow は読み飛ばす
+- .bluut には、列の summary を書く。SUMMARY_KINDS にない集計のファイルは開かない。前のバージョンの summaryRow は読み飛ばす
 - Excel・CSV・TSV には書かない。データの行に混ぜないため
 
 ### 計算
@@ -609,5 +609,5 @@ recalc.ts の recalcBook が、計算列の参照を、テーブルをまたい�
 
 - 数式の書き方の「ほかのテーブル」に載せる。例は、guide.lookupTable の「価格表」から引く
 - サンプルの「受注」は、在庫から商品名と在庫数、社員名簿から担当者を引く。見つからない行も入れてある
-- 数式は文字のまま保存するので、.frogel の形は変わらない
+- 数式は文字のまま保存するので、.bluut の形は変わらない
 - 確かめるのは engine/formula/lookup.test.ts と tests/e2e/formula/table-lookup.spec.ts。速さは bench/formula.bench.ts で、8行の表と100万行の表から引くとき、EXISTS を測る

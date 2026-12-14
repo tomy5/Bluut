@@ -85,7 +85,7 @@ export function extensionReadme(): string {
   return [
     "# Bluut Macros",
     "",
-    "Write Bluut macros in TypeScript and run them on a `.frogel` book with F5.",
+    "Write Bluut macros in TypeScript and run them on a `.bluut` book with F5.",
     "",
     "1. Open a folder, create `my-macro.ts` and write `import type { Book } from \"frogel\";` then `export default function (book: Book): void { … }`.",
     "2. Press F5, then choose the book. The first time, choose “Bluut Macro” as the debugger. Types are checked first; breakpoints work, and a book open in Bluut in Chrome or Edge is reloaded after each step.",
@@ -97,7 +97,7 @@ export function extensionReadme(): string {
     "",
     "# Bluut マクロ",
     "",
-    "TypeScript で Bluut のマクロを書き、F5 で `.frogel` のブックに対して動かします。",
+    "TypeScript で Bluut のマクロを書き、F5 で `.bluut` のブックに対して動かします。",
     "",
     "1. フォルダを開いて `督促.ts` などを作り、`import type { Book } from \"frogel\";` と `export default function (book: Book): void { … }` を書きます。",
     "2. F5 を押し、ブックを選びます。初めてのときは、デバッガーの選択で「Bluut マクロ」を選びます。型を確かめてから動き、ブレークポイントで止められます。Chrome・Edge の Bluut で開いているブックは、1手ごとに読み直されます。",

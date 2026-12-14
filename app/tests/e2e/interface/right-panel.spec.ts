@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { cellText, cellCenter, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右パネルのタブ（ディスカッション #109）：「列の設定」「全文」を切り替える。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、タブも開閉も変えない。
 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
-const W = [160, 160, 120];
 const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短いメモ,5\n納品,"上\n中\n下",7\n';
 
 const grid = (page: Page) => page.getByRole("grid", { name: "表" });
@@ -20,7 +19,7 @@ const textPanel = (page: Page) => page.getByRole("complementary", { name: "全�
 /** 列の見出し（ヘッダーの高さ 48px の中ほど）を押す */
 async function clickHeader(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
-  const x = box.x + 48 + W.slice(0, col).reduce((a, b) => a + b, 0) + W[col]! / 2;
+  const { x } = await cellCenter(page, 0, col);
   await page.mouse.click(x, box.y + 34);
 }
 
@@ -35,7 +34,7 @@ test("初めは閉じている。列の見出しを押すと「列の設定」�
   await expect(strip(page).getByRole("button", { name: "右パネルを開く" })).toHaveAttribute("aria-expanded", "false");
   await expect(rightPanel(page)).toHaveCount(0);
   // テキストの列のセルを押しても、閉じたまま
-  await clickCell(page, 0, 1, W);
+  await clickCell(page, 0, 1);
   await expect(rightPanel(page)).toHaveCount(0);
 
   await clickHeader(page, 1);
@@ -59,17 +58,17 @@ test("初めは閉じている。列の見出しを押すと「列の設定」�
 test("テキストの列に移っても、選んでいたタブは変わらない。⌥⌘P では「全文」のタブで開く", async ({ page }) => {
   await clickHeader(page, 2);
   await expect(tab(page, "列の設定")).toHaveAttribute("aria-selected", "true");
-  await clickCell(page, 0, 1, W);
-  await clickCell(page, 1, 0, W);
+  await clickCell(page, 0, 1);
+  await clickCell(page, 1, 0);
   await expect(tab(page, "列の設定")).toHaveAttribute("aria-selected", "true");
   await expect(textPanel(page)).toHaveCount(0);
 
   // 「全文」のタブで、数値の列のセルも読むだけで見られる
   await tab(page, "全文").click();
-  await clickCell(page, 1, 2, W);
+  await clickCell(page, 1, 2);
   await expect(textInput(page)).toHaveValue("5");
   await expect(textInput(page)).toHaveAttribute("readonly", "");
-  await clickCell(page, 2, 1, W);
+  await clickCell(page, 2, 1);
   await expect(textInput(page)).toHaveValue("上\n中\n下");
 
   // 閉じてから ⌥⌘P を押すと、「全文」のタブで開く
@@ -119,7 +118,7 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
 });
 
 test("全文で書きかけのままタブを切り替えると、先にそのセルへ確定する。別のセルに移って戻っても、別のセルには入らない", async ({ page }) => {
-  await clickCell(page, 0, 1, W);
+  await clickCell(page, 0, 1);
   await page.keyboard.press("Alt+ControlOrMeta+p");
   await textInput(page).click();
   await textInput(page).fill("書きかけ");
@@ -127,7 +126,7 @@ test("全文で書きかけのままタブを切り替えると、先にその�
   await expect(tab(page, "列の設定")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => cellText(page, 0, 1)).toBe("書きかけ");
 
-  await clickCell(page, 1, 1, W);
+  await clickCell(page, 1, 1);
   await tab(page, "全文").click();
   await expect(textInput(page)).toHaveValue("短いメモ");
   expect(await cellText(page, 1, 1)).toBe("短いメモ");
@@ -166,7 +165,7 @@ test("定数の設定では通常のタブを隠す。セルを移っても残�
   await expect(panel.getByRole("tab")).toHaveCount(0);
   await expect(panel.getByRole("tabpanel")).toHaveCount(0);
 
-  await clickCell(page, 1, 1, W);
+  await clickCell(page, 1, 1);
   await expect(heading).toBeVisible();
   await back.click();
   await expect(tab(page, "列の設定")).toBeFocused();

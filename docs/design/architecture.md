@@ -65,7 +65,7 @@ flowchart LR
 | 機能 | 何を残すか | ブックを閉じた後 |
 | --- | --- | --- |
 | 元に戻す・やり直す | 直近の操作を取り消すための情報。上限は100件 | 引き継がない |
-| 履歴に残す | 利用者が指定した時点のブック。通し番号・日時・メモで識別する | `.frogel` に保存した時点を利用できる |
+| 履歴に残す | 利用者が指定した時点のブック。通し番号・日時・メモで識別する | `.bluut` に保存した時点を利用できる |
 
 履歴の内容は「残す」を押した時点で決まる。例えば数量が100のときに履歴を残し、200に変更して保存すると、履歴には100、現在の表には200が残る。
 
@@ -163,7 +163,7 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 `site/samples/csv/` の UTF-8 ファイルには、Excel での文字化けを防ぐため原則として BOM を付ける。例外は Shift_JIS の 05、BOM なしの読み込みを試す 06。[単体テスト](../../app/tests/unit/samples/samples.test.ts)で確認する。
 
-`site/samples/frogel/` の計算列のブックと `site/samples/macros/` のマクロ用ブックは `npm run samples` で生成する。計測用の大容量 CSV は `site/samples/large/` に置き、Git の管理対象から除外する。
+`site/samples/bluut/` の計算列のブックと `site/samples/macros/` のマクロ用ブックは `npm run samples` で生成する。計測用の大容量 CSV は `site/samples/large/` に置き、Git の管理対象から除外する。
 
 ## 今後の検討事項
 

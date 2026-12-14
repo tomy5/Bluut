@@ -159,7 +159,10 @@ test("紹介動画", async ({ page }, info) => {
   const cellBox = (row: number, col: number) => page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]);
   /** 列の見出しの右の境目をドラッグして、幅を width にする */
   const setWidth = async (col: number, width: number) => {
+    // 自動調整で右端が画面外に出た列も、境目が見える位置までスクロールする
+    await page.evaluate((col) => window.__frogel!.grid!.select({ anchor: { row: 0, col }, focus: { row: 0, col } }), col);
     const b = (await cellBox(0, col))!;
+    if (b.width === width) return;
     await page.mouse.move(box.x + b.x + b.width - 1, box.y + 20);
     await page.mouse.down();
     await page.mouse.move(box.x + b.x + width - 1, box.y + 20, { steps: 4 });

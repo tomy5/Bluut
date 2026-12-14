@@ -66,22 +66,22 @@ test("新しいブックは、初めの保存で保存先を選び、次から�
   await expect.poll(async () => (await fs(page)).savePickers.length).toBe(1);
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
 
-  await setFs(page, { nextSave: "売上.frogel" });
+  await setFs(page, { nextSave: "売上.bluut" });
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("「売上.frogel」に保存しました")).toBeVisible();
+  await expect(page.getByText("「売上.bluut」に保存しました")).toBeVisible();
   const pickers = (await fs(page)).savePickers;
-  expect(pickers.at(-1)).toEqual({ suggestedName: expect.stringMatching(/\.frogel$/), first: ".frogel" });
+  expect(pickers.at(-1)).toEqual({ suggestedName: expect.stringMatching(/\.bluut$/), first: ".bluut" });
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(page.getByTestId("book-name")).toHaveText("売上");
-  await expect(page.getByTestId("save-target")).toHaveText("売上.frogel");
-  const first = (await fs(page)).files["売上.frogel"]!;
+  await expect(page.getByTestId("save-target")).toHaveText("売上.bluut");
+  const first = (await fs(page)).files["売上.bluut"]!;
 
   // 2回目からは選ばずに上書きする（Bluut 形式なので確かめない）
   await typeFirstCell(page, "1500");
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   expect((await fs(page)).savePickers).toHaveLength(2);
-  expect((await fs(page)).files["売上.frogel"]!.lastModified).toBeGreaterThan(first.lastModified);
+  expect((await fs(page)).files["売上.bluut"]!.lastModified).toBeGreaterThan(first.lastModified);
 });
 
 test("開いた CSV には、初めの1回だけ確かめてから上書きする。ほかで書き換えられていたら確かめる", async ({ page }) => {
@@ -236,13 +236,13 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await typeFirstCell(page, "1");
   const busy = page.getByText(/に保存しています…/);
   // 新しいブックの初めの保存（保存先を選ぶ）も同じ：すぐ終われば真ん中の表示は出さない
-  await setFs(page, { nextSave: "裏.frogel", holdWrite: true });
+  await setFs(page, { nextSave: "裏.bluut", holdWrite: true });
   await page.keyboard.press("ControlOrMeta+s");
   await waitForWrite(page);
   await expect(status(page)).toHaveText("保存中…");
   await expect(busy).toHaveCount(0);
   await finishWrite(page);
-  await expect(page.getByText("「裏.frogel」に保存しました")).toBeVisible();
+  await expect(page.getByText("「裏.bluut」に保存しました")).toBeVisible();
   await expect(busy).toHaveCount(0);
   await expect(status(page)).toHaveAttribute("data-status", "saved");
 
@@ -260,11 +260,11 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await expect(editor).toHaveClass(/\bidle\b/);
   await expect(busy).toHaveCount(0);
   await finishWrite(page);
-  await expect(page.getByText("「裏.frogel」に保存しました")).toBeVisible();
+  await expect(page.getByText("「裏.bluut」に保存しました")).toBeVisible();
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   await expect(busy).toHaveCount(0);
   expect(await cellText(page, 1, 0)).toBe("3");
-  const before = (await savedBook(page, "裏.frogel")).tables[0]!;
+  const before = (await savedBook(page, "裏.bluut")).tables[0]!;
   expect(before.rowCount).toBe(1);
   expect(before.readRows(0, 1)).toEqual([["2"]]);
 
@@ -277,9 +277,9 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await expect(status(page)).toHaveText(/^保存中…/);
   await expect(busy).toHaveCount(0);
   await finishWrite(page);
-  await expect(page.getByText("「裏.frogel」に保存しました")).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText("「裏.bluut」に保存しました")).toBeVisible({ timeout: 5000 });
   await expect(status(page)).toHaveAttribute("data-status", "saved");
-  const after = (await savedBook(page, "裏.frogel")).tables[0]!;
+  const after = (await savedBook(page, "裏.bluut")).tables[0]!;
   expect(after.rowCount).toBe(2);
   expect(after.readRows(0, 2)).toEqual([["2", "3"]]);
 
@@ -298,11 +298,11 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
 
 test("裏で保存しているあいだは、ほかのファイルを開かずに理由を出す", async ({ page }) => {
   await typeFirstCell(page, "1");
-  await setFs(page, { nextSave: "裏.frogel" });
+  await setFs(page, { nextSave: "裏.bluut" });
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await typeFirstCell(page, "2");
-  await setFs(page, { holdWrite: true, nextOpen: "裏.frogel" });
+  await setFs(page, { holdWrite: true, nextOpen: "裏.bluut" });
   await page.keyboard.press("ControlOrMeta+s");
   await waitForWrite(page);
   await expect(status(page)).toHaveText("保存中…");
@@ -314,7 +314,7 @@ test("裏で保存しているあいだは、ほかのファイルを開かず�
 
 test("読み込み直す前に「保存する」を選び、保存しているあいだに値を変えたら、読み込み直さずに知らせる。もう一度保存すれば読み込み直す", async ({ page }) => {
   await typeFirstCell(page, "1");
-  await setFs(page, { nextSave: "裏.frogel", holdWrite: true });
+  await setFs(page, { nextSave: "裏.bluut", holdWrite: true });
   // ページの印。読み込み直すと消える
   await page.evaluate(() => ((window as unknown as { __before?: boolean }).__before = true));
   await page.keyboard.press("ControlOrMeta+r");
@@ -340,14 +340,14 @@ test("読み込み直す前に「保存する」を選び、保存している�
 });
 
 test("確定を待たずに ⌘S を押しても、確定し終えてから保存する（「型に合わない」とは出さない）", async ({ page }) => {
-  await setFs(page, { nextSave: "速い.frogel" });
+  await setFs(page, { nextSave: "速い.bluut" });
   const editor = page.getByTestId("cell-editor");
   await editor.focus();
   // Enter の確定がエンジンから返ってくる前に ⌘S を押す
   await page.keyboard.type("1200");
   await page.keyboard.press("Enter");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("「速い.frogel」に保存しました")).toBeVisible();
+  await expect(page.getByText("「速い.bluut」に保存しました")).toBeVisible();
   await expect(page.getByTestId("error")).toHaveCount(0);
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   // 入力中のまま ⌘S を押したときも、確定してから保存する
@@ -358,13 +358,13 @@ test("確定を待たずに ⌘S を押しても、確定し終えてから保�
   await expect.poll(() => cellText(page, 1, 0)).toBe("1500");
 });
 
-test("インストールしたアプリで .frogel をダブルクリックして開くと（file_handlers）、そのファイルを開き、⌘S でそのファイルに上書きする", async ({ page, request }) => {
+test("インストールしたアプリで .bluut をダブルクリックして開くと（file_handlers）、そのファイルを開き、⌘S でそのファイルに上書きする", async ({ page, request }) => {
   const manifest = (await (await request.get("/manifest.webmanifest")).json()) as {
     file_handlers: { accept: Record<string, string[]>; icons?: { src: string; sizes: string }[] }[];
     launch_handler: { client_mode: string };
   };
-  // .frogel のほかに、CSV・TSV・Excel も Bluut で開ける
-  expect(manifest.file_handlers.map((h) => Object.values(h.accept).flat())).toEqual([[".frogel"], [".csv", ".tsv", ".xlsx", ".xlsm", ".xls"]]);
+  // .bluut のほかに、CSV・TSV・Excel も Bluut で開ける
+  expect(manifest.file_handlers.map((h) => Object.values(h.accept).flat())).toEqual([[".bluut"], [".csv", ".tsv", ".xlsx", ".xlsm", ".xls"]]);
   // CSV・Excel にはアイコンを付けない（Bluut を既定のアプリにしても、Excel のファイルのアイコンを変えない）
   expect(manifest.file_handlers[1]!.icons).toBeUndefined();
   // ファイルのアイコン（書類の形に蓮の葉と波紋。アプリのアイコンとは別）
@@ -376,12 +376,12 @@ test("インストールしたアプリで .frogel をダブルクリックし�
 
   // 開くファイルを作る
   await typeFirstCell(page, "1200");
-  await setFs(page, { nextSave: "見積.frogel" });
+  await setFs(page, { nextSave: "見積.bluut" });
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
-  const saved = (await fs(page)).files["見積.frogel"]!;
+  const saved = (await fs(page)).files["見積.bluut"]!;
 
-  await launchFile(page, "見積.frogel", saved);
+  await launchFile(page, "見積.bluut", saved);
   await expect(page.getByTestId("book-name")).toHaveText("見積");
   await expect.poll(() => cellText(page, 0, 0)).toBe("1200");
 
@@ -389,9 +389,9 @@ test("インストールしたアプリで .frogel をダブルクリックし�
   await expect(page.getByTestId("cell-editor")).toBeFocused();
   await typeFirstCell(page, "1500");
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("「見積.frogel」に保存しました")).toBeVisible();
+  await expect(page.getByText("「見積.bluut」に保存しました")).toBeVisible();
   expect((await fs(page)).savePickers).toEqual([]);
-  expect((await fs(page)).files["見積.frogel"]!.lastModified).toBeGreaterThan(500);
+  expect((await fs(page)).files["見積.bluut"]!.lastModified).toBeGreaterThan(500);
 });
 
 test("インストールしたアプリで CSV をダブルクリックして開くと、そのファイルを開き、⌘S で初めの1回だけ確かめてから上書きする", async ({ page }) => {
@@ -408,7 +408,7 @@ test("インストールしたアプリで CSV をダブルクリックして開
   expect((await fs(page)).savePickers).toHaveLength(0);
 });
 
-/** 2つの表（売上・顧客）の .frogel を作る。売上の1行目の金額を amount にする */
+/** 2つの表（売上・顧客）の .bluut を作る。売上の1行目の金額を amount にする */
 async function twoTableBook(amount: number): Promise<number[]> {
   const wb = new Workbook(defaultContext);
   const book = macroBook(wb);
@@ -421,15 +421,15 @@ async function twoTableBook(amount: number): Promise<number[]> {
   return [...new Uint8Array(await (await writeFrogel(wb)).arrayBuffer())];
 }
 
-test("開いている .frogel がほかで書き換えられたら、開いていた表のまま読み直す。保存していない変更があれば読み直さずに知らせる", async ({ page }) => {
-  await openLocalFile(page, "売上.frogel", Buffer.from(await twoTableBook(1200)));
+test("開いている .bluut がほかで書き換えられたら、開いていた表のまま読み直す。保存していない変更があれば読み直さずに知らせる", async ({ page }) => {
+  await openLocalFile(page, "売上.bluut", Buffer.from(await twoTableBook(1200)));
   const tables = page.getByRole("navigation", { name: "テーブル" });
   await tables.getByRole("button", { name: "顧客" }).click();
   await expect(activeTable(page)).toHaveText("顧客");
 
   // マクロが売上の金額を書き換えた：顧客の表を開いたまま読み直し、売上の表を開くと新しい値になっている
-  await changeOutside(page, "売上.frogel", await twoTableBook(5000));
-  await expect(page.getByText("「売上.frogel」がほかで書き換えられたので、読み直しました")).toBeVisible();
+  await changeOutside(page, "売上.bluut", await twoTableBook(5000));
+  await expect(page.getByText("「売上.bluut」がほかで書き換えられたので、読み直しました")).toBeVisible();
   await expect(activeTable(page)).toHaveText("顧客");
   await tables.getByRole("button", { name: "売上" }).click();
   await waitForGridDrawn(page);
@@ -438,7 +438,7 @@ test("開いている .frogel がほかで書き換えられたら、開いて�
 
   // 保存していない変更があれば、読み直さずに知らせる（入力した値は残る）
   await typeFirstCell(page, "7");
-  await changeOutside(page, "売上.frogel", await twoTableBook(9000));
+  await changeOutside(page, "売上.bluut", await twoTableBook(9000));
   await expect(page.getByText("保存していない変更があるので読み直していません")).toBeVisible();
   await expect.poll(() => cellText(page, 0, 0)).toBe("7");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
@@ -446,10 +446,10 @@ test("開いている .frogel がほかで書き換えられたら、開いて�
 
 test("履歴を残したブックの保存に失敗しても、元のファイルと残した時点はそのまま。直してから保存すると時点も入る", async ({ page }) => {
   await typeFirstCell(page, "100");
-  await setFs(page, { nextSave: "履歴.frogel" });
+  await setFs(page, { nextSave: "履歴.bluut" });
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
-  const before = (await fs(page)).files["履歴.frogel"]!;
+  const before = (await fs(page)).files["履歴.bluut"]!;
 
   await (await ribbonButton(page, "履歴に残す")).click();
   const dialog = page.getByRole("dialog", { name: "履歴に残す" });
@@ -461,9 +461,9 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   // 書き込みに失敗する：理由を出し、未保存のまま。元のファイルは変わらない
   await setFs(page, { failWrite: true });
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByRole("alert")).toContainText("履歴.frogel");
+  await expect(page.getByRole("alert")).toContainText("履歴.bluut");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
-  expect((await fs(page)).files["履歴.frogel"]).toEqual(before);
+  expect((await fs(page)).files["履歴.bluut"]).toEqual(before);
   await (await ribbonButton(page, "履歴")).click();
   const list = page.getByRole("dialog", { name: "履歴" });
   await expect(list.getByTestId("snapshot-1")).toContainText("締め前");
@@ -475,7 +475,7 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(page.getByText("履歴 1 件も含めて保存しました", { exact: false })).toBeVisible();
-  const back = await savedBook(page, "履歴.frogel");
+  const back = await savedBook(page, "履歴.bluut");
   expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "締め前"]]);
   expect(back.table(back.tables[0]!.id).readRows(0, 1)).toEqual([["200"]]);
 });

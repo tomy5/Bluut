@@ -50,7 +50,7 @@ test("履歴に残すと未保存になり、保存して開き直すと番号�
   const downloading = page.waitForEvent("download");
   await row.getByRole("button", { name: "履歴 1 を別のブックとして保存" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("売上_履歴1.frogel");
+  expect(download.suggestedFilename()).toBe("売上_履歴1.bluut");
   await list.getByRole("button", { name: "閉じる" }).click();
   // 取り出しても、今のブックは保存済みのまま
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved");
@@ -140,12 +140,12 @@ test("履歴を含めずにコピーを保存すると、過去の時点にし�
   const downloading = page.waitForEvent("download");
   await (await ribbonButton(page, "履歴なしで保存")).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("名簿.frogel");
+  expect(download.suggestedFilename()).toBe("名簿.bluut");
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", before!);
   // 今のブックには保存していない変更があるので、保存してからコピーを開く（開くときに保存するかを聞かれないように）
   await saveBook(page, "名簿");
 
-  await chooseFileToOpen(page, { name: "コピー.frogel", mimeType: "application/octet-stream", buffer: readFileSync(await download.path()) });
+  await chooseFileToOpen(page, { name: "コピー.bluut", mimeType: "application/octet-stream", buffer: readFileSync(await download.path()) });
   await expect(page.getByTestId("book-name")).toHaveText("コピー");
   await expect.poll(() => cellText(page, 0, 0)).toBe("新住所");
   await (await ribbonButton(page, "履歴")).click();

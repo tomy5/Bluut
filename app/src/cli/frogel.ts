@@ -1,11 +1,11 @@
-// マクロのコマンド（ターミナルから使う）。VS Code で書いたマクロ（.ts）を、.frogel のブックに対して動かす。
+// マクロのコマンド（ターミナルから使う）。VS Code で書いたマクロ（.ts）を、.bluut のブックに対して動かす。
 //
-//   npm run macro -- init <フォルダ> <ブック.frogel>    マクロを書くフォルダを作る（型定義・tsconfig.json・例）
-//   npm run macro -- types <フォルダ> <ブック.frogel>   ブックの表・列の型（book.d.ts）を作り直す
-//   npm run macro -- run <マクロ.ts> <ブック.frogel>    型を確かめてから動かし、ブックに書き戻す
+//   npm run macro -- init <フォルダ> <ブック.bluut>    マクロを書くフォルダを作る（型定義・tsconfig.json・例）
+//   npm run macro -- types <フォルダ> <ブック.bluut>   ブックの表・列の型（book.d.ts）を作り直す
+//   npm run macro -- run <マクロ.ts> <ブック.bluut>    型を確かめてから動かし、ブックに書き戻す
 //     --slow <ミリ秒>                                   1手ごとに書き戻し、決めた時間だけ待つ
-//   npm run macro -- debug <マクロ.ts> <ブック.frogel>  1手ずつ書き戻しながら、VS Code のデバッガーがつながるのを待つ
-//   setup <フォルダ> <ブック.frogel>                     VS Code の拡張が使う。型定義を書き、tsconfig.json・package.json はなければ書く
+//   npm run macro -- debug <マクロ.ts> <ブック.bluut>  1手ずつ書き戻しながら、VS Code のデバッガーがつながるのを待つ
+//   setup <フォルダ> <ブック.bluut>                     VS Code の拡張が使う。型定義を書き、tsconfig.json・package.json はなければ書く
 //
 // 型の確かめに使う tsc は、FROGEL_TSC（tsc の .js の場所）で決められる（VS Code の拡張は、VS Code に入っている TypeScript を渡す）。
 // なければ app/node_modules の typescript を使う。
@@ -15,7 +15,7 @@
 // （通信・ほかのプロセス・ワーカーを使えず、書けるのは一時フォルダだけ。環境変数も要るものだけを渡す）、その中でマクロを動かす →
 // 最後まで動いたら、一時フォルダに書いたブックで元のファイルを置き換える。途中で止まったら元のファイルは変えない。
 // 1手ずつ（--slow・debug）のときは、ブックを変える操作のたびに子がブックへ直接書き戻す（アプリが読み直して、画面が1手ずつ変わる）。
-// 始める前に親が「<名前>.before.frogel」に写しを残し、最後まで動いたら消す。途中で止まったら写しを残して、戻し方を出す。
+// 始める前に親が「<名前>.before.bluut」に写しを残し、最後まで動いたら消す。途中で止まったら写しを残して、戻し方を出す。
 // debug は子に --allow-inspector と --inspect-brk を足す（デバッガーの口が開くので、デバッグのあいだは守りが弱くなる）。
 // Vite で dist-cli/frogel.js にまとめてから動かす（vite.cli.config.ts）
 
@@ -224,7 +224,7 @@ function tscPath(): string {
 /** 動かし方。once：最後に1回書き戻す（失敗したら変えない）。live：1手ずつ書き戻す（slow ミリ秒ずつ待つ。debug ならデバッガーを待つ） */
 type RunMode = { live: false } | { live: true; slow: number; debug: boolean };
 
-/** run・debug のうしろ（<マクロ.ts> <ブック.frogel> [--slow ミリ秒]）を読む */
+/** run・debug のうしろ（<マクロ.ts> <ブック.bluut> [--slow ミリ秒]）を読む */
 function runArgs(rest: string[], debug: boolean): { macro: string; book: string; mode: RunMode } {
   const plain: string[] = [];
   let slow: number | null = null;
@@ -359,7 +359,7 @@ async function run(macroArg: string, bookArg: string, mode: RunMode = { live: fa
     }
     // 同じフォルダに写してから置き換える（置き換えの途中で止まっても、元のファイルが半分にならないように）
     const next = `${book}.macro-${process.pid}`;
-    copyFileSync(join(work, "out.frogel"), next);
+    copyFileSync(join(work, "out.bluut"), next);
     renameSync(next, book);
     console.log(msg.macro.done(shown(book), stats.cellsChanged, stats.rowsAdded, stats.rowsDeleted, stats.tablesAdded, stats.sorted));
   } finally {
@@ -430,7 +430,7 @@ async function exec(macro: string, book: string, work: string, slow: number | nu
   }
   if (changed(stats)) {
     const blob = await writeFrogel(wb);
-    writeFileSync(join(work, "out.frogel"), new Uint8Array(await blob.arrayBuffer()));
+    writeFileSync(join(work, "out.bluut"), new Uint8Array(await blob.arrayBuffer()));
   }
   writeFileSync(join(work, "result.json"), JSON.stringify(stats));
 }

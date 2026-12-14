@@ -68,7 +68,7 @@ test("最後の行で Enter を押すと、空の行を1行足してそこへ移
   await expect(size).toHaveText("3行 × 2列");
 });
 
-test("一番下の「＋」の行で Enter を押しても、空の行を足す。Shift+Enter は足さずに上へ", async ({ page }) => {
+test("一番下の入力用の行で Enter を押しても、空の行を足す。Shift+Enter は足さずに上へ", async ({ page }) => {
   const size = page.getByTestId("table-size");
   await clickCell(page, 3, 0, W);
   await page.keyboard.press("Shift+Enter");

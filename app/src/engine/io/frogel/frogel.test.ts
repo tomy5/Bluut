@@ -33,7 +33,7 @@ async function roundTrip(wb: Workbook): Promise<Workbook> {
   return reopen(await writeFrogel(wb));
 }
 
-describe("専用ファイル（.frogel）", () => {
+describe("専用ファイル（.bluut）", () => {
   it("時刻の定数は形式6で書式ごと保存し、型と合わない値や形式番号を拒む", async () => {
     const { wb } = sample();
     const constant = makeConstant("k1", "終了", "time");

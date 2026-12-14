@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 50;
+export const ENGINE_PROTOCOL_VERSION = 51;
 
 // ---- 絞り込み ----
 
@@ -293,7 +293,7 @@ export type CellRange = { rowStart: number; rowEnd: number; colStart: number; co
 export type BookInfo = { name: string; named: boolean };
 
 /** 手元のファイルに保存できる形式 */
-export type FileFormat = "frogel" | "xlsx" | "csv" | "tsv";
+export type FileFormat = "bluut" | "xlsx" | "csv" | "tsv";
 
 /** Excel 形式に書き出すとき、Excel の決まりに合わせて変えた名前 */
 export type RenamedName = { kind: "sheet" | "table"; from: string; to: string };
@@ -374,6 +374,7 @@ export type EngineRequestBody =
   /** 列の中で、見た目の幅が広そうな値（幅を中身に合わせるときに、画面側で測る） */
   | { type: "widestTexts"; tableId: string; columnId: string }
   /** 列の幅をまとめて変える（なくなった列は飛ばす） */
+  | { type: "setImportWidths"; tables: { tableId: string; widths: ColumnWidth[] }[] }
   | { type: "setColumnWidths"; tableId: string; widths: ColumnWidth[] }
   | { type: "countChoiceUse"; tableId: string; columnId: string; optionId: number }
   /** 列の、選べる集計すべての結果（集計の一覧に、選んだら出る値を並べるため。絞り込み中は見えている行だけ） */
@@ -409,15 +410,15 @@ export type EngineRequestBody =
    */
   | { type: "pasteTable"; afterTableId: string | null; html: string; text: string; truncateLongText?: boolean }
   | { type: "newBook" }
-  /** 今のブックを専用ファイル（.frogel）の中身にする */
+  /** 今のブックを専用ファイル（.bluut）の中身にする */
   | { type: "saveFile" }
   /** 今の状態を、メモを添えて履歴に残す（ディスカッション #107・#116）。appVersion は残した Bluut のバージョン */
   | { type: "addSnapshot"; memo: string; appVersion: string }
   | { type: "setSnapshotMemo"; snapshotNumber: number; memo: string }
   | { type: "deleteSnapshot"; snapshotNumber: number }
-  /** 履歴の1つの時点だけを、履歴を含まない .frogel の中身にする（別のブックとして保存） */
+  /** 履歴の1つの時点だけを、履歴を含まない .bluut の中身にする（別のブックとして保存） */
   | { type: "snapshotFile"; snapshotNumber: number }
-  /** 今の状態だけを、履歴を含まない .frogel の中身にする（履歴を含めずにコピーを保存） */
+  /** 今の状態だけを、履歴を含まない .bluut の中身にする（履歴を含めずにコピーを保存） */
   | { type: "copyWithoutHistory" }
   /**
    * 手元のファイルに保存するための中身を作る（形式は保存先のファイルの拡張子）。CSV・TSV はテーブルが1つのときだけ。
@@ -478,12 +479,12 @@ export type EngineResultMap = {
    * 利用者が「切り詰めて開く」を選んだら truncateLongText を付けて頼み直す
    */
   openCsv:
-    | { ok: true; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; notice: string | null }
+    | { ok: true; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; widthSamples: string[][][]; notice: string | null }
     | { ok: false; message: string; needTruncate?: boolean };
   /** 結果は openCsv と同じ */
   /** font：開いたファイルの本文のフォントの名前（読めなければ null）。Excel 形式で保存するときは、いつも BIZ UDゴシックに変える（上書きの確認で知らせる） */
   openExcel:
-    | { ok: true; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; notice: string | null; font: string | null }
+    | { ok: true; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; widthSamples: string[][][]; notice: string | null; font: string | null }
     | { ok: false; message: string; needTruncate?: boolean };
   /**
    * columns[列][行]。表示用の文字列で、空値は空文字。
@@ -522,6 +523,7 @@ export type EngineResultMap = {
   moveColumns: { workbook: WorkbookInfo };
   updateColumn: EditResult;
   widestTexts: { texts: string[] };
+  setImportWidths: { workbook: WorkbookInfo };
   setColumnWidths: { workbook: WorkbookInfo };
   countChoiceUse: { count: number };
   summaryPreview: { results: Partial<Record<SummaryKind, SummaryResult>> };

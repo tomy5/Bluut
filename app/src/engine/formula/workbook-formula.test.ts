@@ -203,7 +203,7 @@ describe("計算列", () => {
     expect(shown("計")).toEqual(["4", "6", "10"]);
   });
 
-  it(".frogel には式だけを書き、開くと計算する", async () => {
+  it(".bluut には式だけを書き、開くと計算する", async () => {
     wb.setFormula("t1", "c4", "[単価] * [数量]");
     const file = await writeFrogel(wb);
     const next = new Workbook(ctx);

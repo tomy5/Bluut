@@ -248,6 +248,23 @@ describe("列の幅", () => {
 describe("押した場所", () => {
   const l = layoutOf({ rows: 5, frozen: 1 });
 
+  it("末尾の追加ボタンは行番号欄と列名欄だけ。入力セル・列番号欄・読み取り専用の表は対象外", () => {
+    const grid = layoutOf({ rows: 2 });
+    const t = table(2, 0, [120]);
+    grid.setTable(t);
+    const button = (x: number, y: number) => grid.appendButton(grid.hitTest(x, y, never), y);
+    const bottom = HEADER + ROW * 2.5;
+    const right = LEFT + 120 + GHOST_WIDTH / 2;
+    expect(button(LEFT / 2, bottom)).toBe("addRows");
+    expect(button(right, 34)).toBe("addColumns");
+    expect(button(right, 10)).toBeNull();
+    expect(button(LEFT + 10, bottom)).toBeNull();
+    expect(button(right, HEADER + 10)).toBeNull();
+    grid.setTable({ ...t, readOnly: true });
+    expect(button(LEFT / 2, bottom)).toBeNull();
+    expect(button(right, 34)).toBeNull();
+  });
+
   it("左上の角・行番号・見出し・境目・集計行・何もないところを見分ける", () => {
     expect(l.hitTest(10, 10, never)).toEqual({ kind: "corner" });
     expect(l.hitTest(10, HEADER + ROW * 2 + 5, never)).toEqual({ kind: "rowHeader", row: 2 });

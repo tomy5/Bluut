@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { chooseFileToOpen, csv, downloadAs, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // 列の右端のダブルクリックとリボンの「幅を合わせる」で、列の幅を中身（列名とすべての行の値）に合わせる。広すぎる列は 400px で止める
 const LONG = "とても長い説明の文です。".repeat(20);
@@ -7,11 +7,21 @@ const DATA = `記号,説明,数\nA,${LONG},1\nB,短い,22\n`;
 
 const widthOf = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c)!.width, col);
 
-/** 列 col の見出しの右端（列名の段の高さ）をダブルクリックする */
+const header = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+
+/** 自動調整後の幅を手動で変え、再度「幅を合わせる」ときに変化を確かめる */
+async function resize(page: Page, col: number, width: number) {
+  const { left, right, bottom } = await header(page, col);
+  await page.mouse.move(right, bottom - 14);
+  await page.mouse.down();
+  await page.mouse.move(left + width, bottom - 14, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => widthOf(page, col)).toBe(width);
+}
+
 async function dblclickEdge(page: Page, col: number) {
-  const canvas = (await page.locator("canvas").first().boundingBox())!;
-  const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
-  await page.mouse.dblclick(canvas.x + cell.x + cell.width, canvas.y + 36);
+  const { right, bottom } = await header(page, col);
+  await page.mouse.dblclick(right, bottom - 14);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -20,28 +30,61 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("列の右端をダブルクリックすると、列名と値がちょうど入る幅になる。長すぎる列は 400px で止める", async ({ page }) => {
-  // テキストの列は初め 160px。「記号」と1文字の値なら狭くなる
-  expect(await widthOf(page, 0)).toBe(160);
+test("CSV は開いた時点で列幅が調整され、手動で変えた後も右端のダブルクリックで同じ幅に戻る", async ({ page }) => {
+  const short = await widthOf(page, 0);
+  expect(short).toBeLessThan(120);
+  expect(short).toBeGreaterThanOrEqual(48);
+  expect(await widthOf(page, 1)).toBe(400);
+  await expect(page.getByTestId("save-status")).toBeEmpty();
+  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await resize(page, 0, 160);
+  await resize(page, 1, 160);
   await dblclickEdge(page, 0);
-  await expect.poll(() => widthOf(page, 0)).toBeLessThan(120);
-  expect(await widthOf(page, 0)).toBeGreaterThanOrEqual(48);
-  // 長い文の列は上限の 400px
+  await expect.poll(() => widthOf(page, 0)).toBe(short);
+  expect(await widthOf(page, 1)).toBe(160);
   await dblclickEdge(page, 1);
   await expect.poll(() => widthOf(page, 1)).toBe(400);
-  // 列名の入力欄は開かない
   await expect(page.getByRole("textbox", { name: "列名の変更" })).toHaveCount(0);
 });
 
+test("TSV は値より長い列名にも合わせ、Bluut 形式で保存した手動の列幅は開き直しても変えない", async ({ page }) => {
+  const name = "申し込みを受け付けた年月日";
+  await importCsv(page, csv("受付.tsv", `日付\t${name}\nA\tA\n`));
+  await waitForGridDrawn(page);
+  expect(await widthOf(page, 1)).toBeGreaterThanOrEqual(name.length * 13);
+  expect(await widthOf(page, 0)).toBeLessThan(120);
+  await resize(page, 0, 240);
+  await resize(page, 1, 100);
+  const saved = await saveBook(page);
+  await openApp(page);
+  await openSaved(page, saved);
+  await waitForGridDrawn(page);
+  expect(await widthOf(page, 0)).toBe(240);
+  expect(await widthOf(page, 1)).toBe(100);
+});
+
+test("Excel を開くと元の幅にかかわらず列名と値に合わせる", async ({ page }, testInfo) => {
+  await resize(page, 1, 160);
+  const path = testInfo.outputPath("列幅.xlsx");
+  await (await downloadAs(page, "Excel")).saveAs(path);
+  await openApp(page);
+  await chooseFileToOpen(page, path);
+  await expect(page.getByTestId("book-name")).toHaveText("列幅");
+  await waitForGridDrawn(page);
+  expect(await widthOf(page, 0)).toBeLessThan(120);
+  expect(await widthOf(page, 1)).toBe(400);
+});
+
 test("列を丸ごと選んでいるときは、選んだ列をそれぞれ合わせる", async ({ page }) => {
-  const canvas = (await page.locator("canvas").first().boundingBox())!;
-  const header = async (col: number) => {
-    const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
-    return { x: canvas.x + cell.x + cell.width / 2, y: canvas.y + 36 };
+  await resize(page, 0, 160);
+  await resize(page, 1, 160);
+  const center = async (col: number) => {
+    const { left, right, bottom } = await header(page, col);
+    return { x: (left + right) / 2, y: bottom - 14 };
   };
-  const a = await header(0);
+  const a = await center(0);
   await page.mouse.click(a.x, a.y);
-  const b = await header(1);
+  const b = await center(1);
   await page.keyboard.down("Shift");
   await page.mouse.click(b.x, b.y);
   await page.keyboard.up("Shift");
@@ -54,16 +97,21 @@ test("リボンの「幅を合わせる」：列を丸ごと選んでいなけ�
   const rows = Array.from({ length: 3000 }, (_, i) => `A,${i === 2800 ? "離れた行にある、少し長い値" : "短い"}`);
   await importCsv(page, csv("離れた行.csv", `記号,説明\n${rows.join("\n")}\n`));
   await waitForGridDrawn(page);
+  const fitted = await widthOf(page, 1);
+  expect(fitted).toBeGreaterThanOrEqual(169 + 20);
+  expect(fitted).toBeLessThan(220);
+  await resize(page, 0, 160);
+  await resize(page, 1, 120);
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
   await (await ribbonButton(page, "幅を合わせる")).click();
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を中身に合わせました");
   expect(await widthOf(page, 0)).toBeLessThan(120);
-  // 全角13字（169px）と左右の余白が入る幅
-  expect(await widthOf(page, 1)).toBeGreaterThanOrEqual(169 + 20);
-  expect(await widthOf(page, 1)).toBeLessThan(220);
+  expect(await widthOf(page, 1)).toBe(fitted);
 });
 
 test("リボンの「幅を合わせる」：列を丸ごと選んでいれば、その列だけを合わせる", async ({ page }) => {
+  await resize(page, 0, 160);
+  await resize(page, 1, 160);
   const before = await widthOf(page, 0);
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } }));
   await (await ribbonButton(page, "幅を合わせる")).click();
@@ -74,6 +122,7 @@ test("リボンの「幅を合わせる」：列を丸ごと選んでいれば�
 test("行が多い表では、時間がかかることを先に伝える。やめれば幅は変わらない", async ({ page }) => {
   await importCsv(page, csv("多い.csv", `記号,数\n${"A,1\n".repeat(1_000_000)}`));
   await waitForGridDrawn(page);
+  await resize(page, 0, 200);
   const before = await widthOf(page, 0);
   await (await ribbonButton(page, "幅を合わせる")).click();
   const dialog = page.getByRole("dialog", { name: "列の幅を中身に合わせますか？" });

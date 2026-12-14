@@ -9,7 +9,7 @@ describe("動かす前の写し", () => {
   let book: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "frogel-backup-test-"));
-    book = join(dir, "売上.frogel");
+    book = join(dir, "売上.bluut");
     writeFileSync(book, "今");
     writeFileSync(backupOf(book), "前");
   });
@@ -19,13 +19,13 @@ describe("動かす前の写し", () => {
     expect(hasBackup(book)).toBe(true);
     restoreBackup(book);
     expect(readFileSync(book, "utf-8")).toBe("前");
-    expect(readdirSync(dir)).toEqual(["売上.frogel"]);
+    expect(readdirSync(dir)).toEqual(["売上.bluut"]);
     expect(hasBackup(book)).toBe(false);
   });
 
   it("今の状態から続けるときは、ブックを変えずに写しだけを消す", () => {
     dropBackup(book);
     expect(readFileSync(book, "utf-8")).toBe("今");
-    expect(readdirSync(dir)).toEqual(["売上.frogel"]);
+    expect(readdirSync(dir)).toEqual(["売上.bluut"]);
   });
 });

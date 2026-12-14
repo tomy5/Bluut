@@ -1,10 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, selection, waitForGridDrawn } from "../helpers";
 
-// 列幅（商品はテキストなので広い）と、行番号の幅
-const W = [160, 120, 120];
-const LEFT = 48;
-
 const SALES = "商品,金額,日付\nりんご,100,2026-01-15\nみかん,200,2026-02-01\n";
 
 /** 1行目の値を左から（どの列がどこにあるかを見る） */
@@ -12,9 +8,8 @@ const firstRow = (page: Page) => Promise.all([0, 1, 2].map((c) => cellText(page,
 
 /** 見出しの、列 col の x の割合 at（0 は左端、1 は右端）の画面上の位置 */
 async function headerPoint(page: Page, col: number, at = 0.5): Promise<{ x: number; y: number }> {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const x = LEFT + W.slice(0, col).reduce((a, b) => a + b, 0) + W[col]! * at;
-  return { x: box.x + x, y: box.y + 36 };
+  const rect = await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+  return { x: rect.left + (rect.right - rect.left) * at, y: rect.bottom - 14 };
 }
 
 async function dragHeader(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
@@ -71,7 +66,7 @@ test("選んだ列の見出しを押して動かさずに離すと、その列�
 });
 
 test("ショートカットキーと右クリックのメニューで、列を左右へ移す。端では理由を出す", async ({ page }) => {
-  await clickCell(page, 0, 0, W);
+  await clickCell(page, 0, 0);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+ArrowRight");
   await expect.poll(() => firstRow(page)).toEqual(["100", "りんご", "2026-01-15"]);
   // 選択が移した先へ動いてから次を押す（先に押すと、前の位置の列を動かしてしまう）

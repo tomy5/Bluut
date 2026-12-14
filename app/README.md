@@ -29,13 +29,13 @@
 | `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
 | `npm run docs:video` | 紹介動画と表紙を `../site/videos/` に生成する（`videos/` と `videos/build.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
-| `npm run samples` | サンプルのブック（`../site/samples/frogel/`・`../site/samples/macros/`）を作り直す |
+| `npm run samples` | サンプルのブック（`../site/samples/bluut/`・`../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |
 | `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG を作り、アプリの SVG を紹介ページと文書にコピーする |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
-| `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/frogel.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.frogel>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.frogel>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.frogel>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Bluut：マクロをデバッグ」で F5）。Node 25 以上が要る |
+| `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/frogel.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.bluut>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.bluut>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.bluut>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Bluut：マクロをデバッグ」で F5）。Node 25 以上が要る |
 | `npm run vscode:package` | Bluut の VS Code 拡張を作る（`src/vscode/` と `dist-cli/frogel.js` を `dist-vscode/` に並べ、`release/frogel-macro-<バージョン>.vsix` にする）。入れ方は `code --install-extension release/frogel-macro-<バージョン>.vsix`。入れると、マクロの .ts を開いて F5 で動かせる |
 
 ### 変更に合わせた確認

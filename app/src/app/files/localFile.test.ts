@@ -5,7 +5,7 @@ import { FileWriteError, writeToFile } from "./localFile";
 function fakeHandle(original: string, fail: "write" | "close" | null) {
   const file = { content: original, aborted: false };
   const handle = {
-    name: "売上.frogel",
+    name: "売上.bluut",
     async getFile() {
       return { lastModified: 1 };
     },
@@ -45,7 +45,7 @@ describe("writeToFile", () => {
     const writing = writeToFile(handle, new Blob(["新しい中身"]));
     await expect(writing).rejects.toBeInstanceOf(FileWriteError);
     await expect(writing).rejects.toThrow(reason);
-    await expect(writing).rejects.toThrow("売上.frogel");
+    await expect(writing).rejects.toThrow("売上.bluut");
     expect(file).toEqual({ content: "前の中身", aborted: true });
   });
 

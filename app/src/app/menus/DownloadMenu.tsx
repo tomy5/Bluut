@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { msg } from "../../shared/i18n";
 import { ActionButton } from "../components/ActionButton";
 
-export type DownloadFormat = "frogel" | "xlsx" | "csv" | "tsv";
+export type DownloadFormat = "bluut" | "xlsx" | "csv" | "tsv";
 
 type Option = { format: DownloadFormat; title: string; detail: string; disabled: boolean };
 
@@ -54,7 +54,7 @@ export function DownloadMenu({
   const noTable = tableName === null ? msg.commands.reasons.noTable : null;
   const options: Option[] = [
     {
-      format: "frogel",
+      format: "bluut",
       title: msg.download.frogelTitle,
       detail: msg.download.frogelDetail(bookName),
       disabled: false,

@@ -3,7 +3,7 @@
 import { msg } from "../../shared/i18n";
 import type { CellRange } from "../../shared/protocol";
 import { TYPE_ICON_SPACE } from "../gridTypes";
-import { drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
+import { drawAppendButton, drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
 import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type PaintState } from "./paintState";
 import { FONT_FAMILY, theme } from "../theme";
 
@@ -38,11 +38,7 @@ export function paintHeaders(
       ctx.fillRect(x, 0, w, headerH);
     }
     if (!meta) {
-      // 右端の空の列は、番号を付けず、名前の代わりに「+」
-      ctx.font = theme.headerFont;
-      ctx.fillStyle = c.muted;
-      ctx.textAlign = "left";
-      ctx.fillText("+", x + theme.cellPaddingX, bandH + (headerH - bandH) / 2);
+      if (!table.readOnly) drawAppendButton(ctx, x + w / 2, (bandH + headerH) / 2, v.hoverButton === "addColumns");
       continue;
     }
     // 列番号（1から。Excel の A, B, C の代わり）

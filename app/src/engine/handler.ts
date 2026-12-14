@@ -38,6 +38,7 @@ import { ZipError } from "./io/zip";
 import type { BookConstant } from "./store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "./io/clipboard/tableClipboard";
 import type { Table } from "./store/table";
+import { widestTexts } from "./query/widest";
 import { defaultContext, fileContext } from "./types/values";
 import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";
 import { compileSearch } from "./search/matcher";
@@ -170,6 +171,11 @@ export function createEngine(options: EngineOptions = {}) {
     return base === "" ? NEW_BOOK_NAME : base;
   }
 
+  /** 表・列の順に幅の候補だけを渡し、画面のフォントで測る。 */
+  function importWidthSamples(book: Workbook): string[][][] {
+    return book.tables.map((table) => table.columns.map((column) => widestTexts(table, column)));
+  }
+
   /**
    * CSV・TSV を新しいブックとして開く。型は先頭の行から推測し、確かめる画面は出さない。
    * 推測した型に合わない値が後ろの行にあれば、値を消さないよう、その列をテキストの列にして読み直し、知らせる
@@ -188,8 +194,9 @@ export function createEngine(options: EngineOptions = {}) {
       const { table, notice } = loaded;
       const next = new Workbook(defaultContext);
       next.loadTables([table]);
+      const widthSamples = importWidthSamples(next);
       const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
-      return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), notice };
+      return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), widthSamples, notice };
     } catch (e) {
       if (!(e instanceof CsvLoadError)) throw e;
       return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
@@ -284,8 +291,9 @@ export function createEngine(options: EngineOptions = {}) {
       if (read.hiddenSheets > 0) list.push(msg.handler.hiddenSheets(count(read.hiddenSheets)));
       const opened = msg.handler.opened(fileName, tables.map((t) => msg.handler.quotedTable(t.name)).join(msg.handler.tableSeparator));
       const notice = list.length > 0 ? [opened, ...list].join(msg.handler.sentenceSeparator) : null;
+      const widthSamples = importWidthSamples(next);
       const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
-      return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), notice, font: read.font?.name ?? null };
+      return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), widthSamples, notice, font: read.font?.name ?? null };
     } catch (e) {
       if (e instanceof SpreadsheetError || e instanceof ZipError || e instanceof XmlError) return fail(e.message);
       throw e;
@@ -370,7 +378,7 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 履歴の1つの時点だけを、履歴を含まない .frogel にする。ファイル名は「ブックの名前_履歴3」 */
+  /** 履歴の1つの時点だけを、履歴を含まない .bluut にする。ファイル名は「ブックの名前_履歴3」 */
   async function snapshotFile(snapshotNumber: number): Promise<EngineResult> {
     try {
       const snapshot = wb.snapshotOf(snapshotNumber);
@@ -382,7 +390,7 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 今の状態だけを、履歴を含まない .frogel にする。過去の時点にしかない値は入らない（辞書も、使っている値だけを書く） */
+  /** 今の状態だけを、履歴を含まない .bluut にする。過去の時点にしかない値は入らない（辞書も、使っている値だけを書く） */
   async function copyWithoutHistory(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
@@ -413,14 +421,14 @@ export function createEngine(options: EngineOptions = {}) {
   /** 手元のファイルに保存する中身。空のテーブル・行・列は入れない（ダウンロードと同じ） */
   async function fileContent(format: FileFormat, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
-    if (format !== "frogel" && wb.hasScripts) {
+    if (format !== "bluut" && wb.hasScripts) {
       return { ok: false, message: scriptMessages().format };
     }
     const at = revision;
     // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの中身と同じ
     lastContent = { revision: at, wb, stamp: wb.contentStamp() };
-    // 数式も書くのは .frogel だけなので、数式が使う空の列を残すのも .frogel だけ
-    const tables = wb.tablesWithoutBlanks(format === "frogel");
+    // 数式も書くのは .bluut だけなので、数式が使う空の列を残すのも .bluut だけ
+    const tables = wb.tablesWithoutBlanks(format === "bluut");
     const fileName = `${safeFileName(bookName)}.${format}`;
     try {
       if (format === "csv" || format === "tsv") {
@@ -757,6 +765,9 @@ export function createEngine(options: EngineOptions = {}) {
         return { results: wb.summaryPreview(request.tableId, request.columnId) };
       case "widestTexts":
         return { texts: wb.widestTexts(request.tableId, request.columnId) };
+      case "setImportWidths":
+        for (const table of request.tables) wb.setColumnWidths(table.tableId, table.widths, true);
+        return { workbook: wb.info() };
       case "setColumnWidths":
         wb.setColumnWidths(request.tableId, request.widths);
         return { workbook: wb.info() };

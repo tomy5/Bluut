@@ -201,7 +201,7 @@ describe("集計行の集計の式", () => {
     expect(wb.info().tables[1]!.summary["c1"]).toEqual({ text: "3" });
   });
 
-  it(".frogel に保存して開き直しても同じ", async () => {
+  it(".bluut に保存して開き直しても同じ", async () => {
     wb.setSummaryFormula("t1", "c2", 'SUM([売上], [支店] = "東京")');
     wb.setFormula("t1", "c6", "[売上] / SUM([売上])");
     const back = new Workbook(ctx);

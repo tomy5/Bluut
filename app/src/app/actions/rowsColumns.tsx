@@ -1,7 +1,7 @@
 // 行・列を足す・消す・移すことと、選んだセルに入れること（今日の日付・続きを入れる・デコード・貼り付け）
 
 import type { ReactNode } from "react";
-import { single } from "../../grid/layout/selection";
+import type { AppendButton } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import { nowFor, nowTimeFor, type CellRange, type NowText } from "../../shared/protocol";
 import { MOD, nf, switchingMessage } from "../appText";
@@ -36,17 +36,17 @@ export function rowColumnActions(
   };
 
   /**
-   * 表の終わり（行番号 at）に空の行を1行足す（最後の行で Enter を押したとき）。足した行は元に戻すで消せる。
+   * 表の終わりに空の行か列を1つ足す。末尾の＋と最後の行での Enter で使う。
    * 選ぶのは GridView が先にしているので、足せなかったときだけ選び直す。続けて押したときも、頼んだ順に足す
    */
-  const appendRow = async (tableId: string, at: number) => {
-    const col = selection.anchor.col;
-    const back = () => void setTimeout(() => grid.current?.select(single(Math.max(0, (activeTable?.rowCount ?? 1) - 1), col)));
-    if (!engine || !activeTable || activeTable.id !== tableId || switching.current || lockedNotice()) {
+  const append = async (tableId: string, type: AppendButton, at: number) => {
+    if (!activeTable || activeTable.id !== tableId) return;
+    const back = () => setTimeout(() => grid.current?.select(selection));
+    if (!engine || switching.current || lockedNotice()) {
       back();
       return;
     }
-    const r = await tableOp(engine.request({ type: "addRows", tableId, at }));
+    const r = await tableOp(engine.request({ type, tableId, at }));
     if (!r) back();
   };
 
@@ -199,7 +199,7 @@ export function rowColumnActions(
   return {
     insertRows,
     deleteRows,
-    appendRow,
+    append,
     insertColumns,
     openFormulaEditor,
     dropColumns,

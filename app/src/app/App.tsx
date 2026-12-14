@@ -215,7 +215,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 選んだセルの続きを、最後の行まで入れる（右下のつまみのダブルクリックと ⌘D） */
   const fillDown = useRef<(tableId: string, range: CellRange) => Promise<void>>(async () => {});
   /** 最後の行で Enter を押したとき（App の state を見るので、描くたびに入れ替える） */
-  const appendRow = useRef<(tableId: string, at: number) => Promise<void>>(async () => {});
+  const append = useRef<GridActions["append"]>(undefined);
   const summaryClicked = useRef<(col: number) => void>(() => {});
   /** セルで数式を打つときの候補に出す定数（いつも最新のブックの定数） */
   const constantsRef = useRef<WorkbookInfo["constants"]>([]);
@@ -296,7 +296,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const openFileInput = useRef<HTMLInputElement>(null);
   /**
    * ファイルの出し入れ（ブラウザごとの違いはこの中）。Chrome・Edge は手元のファイルに直接保存し、
-   * Safari・Firefox は、Bluut 形式（.frogel）のファイルをダウンロードする（ほかの形式も「ダウンロード」で作る）
+   * Safari・Firefox は、Bluut 形式（.bluut）のファイルをダウンロードする（ほかの形式も「ダウンロード」で作る）
    */
   const [access] = useState(() => browserFileAccess(() => openFileInput.current?.click()));
   const FILE_SAVE = access.canWriteInPlace;
@@ -490,6 +490,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           switching.current = on;
         },
         askTruncate: (title, text, label) => askTruncate(title, text, label),
+        fitWidth: (meta, texts) => grid.current?.fitWidth(meta, texts) ?? meta.width,
         showBook: (opened, keepView) => showBookRef.current(opened, keepView),
         isEditing: () => !!grid.current?.isEditing,
         isInteracting: () => !!grid.current?.isEditing || document.querySelector("[role=dialog]") !== null,
@@ -506,7 +507,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const fileTarget = filesState.target;
   const downloaded = filesState.downloaded;
   const savingInBackground = filesState.saving;
-  // インストールしたアプリで .frogel をダブルクリックしたときのファイルは、エンジンの準備ができてから受け取る（それまではブラウザが預かる）
+  // インストールしたアプリで .bluut をダブルクリックしたときのファイルは、エンジンの準備ができてから受け取る（それまではブラウザが預かる）
   // 紹介ページの「アプリで開く」（?sample=）は、エンジンの準備ができてから1回だけ開く。?sample= はアドレスから消す
   const sampleRead = useRef(false);
   useEffect(() => {
@@ -518,7 +519,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     if (sample.cleaned !== null) history.replaceState(history.state, "", sample.cleaned);
     if (sample.path) void files.openSample(sample.path, location.href);
   }, [status.kind, files]);
-  // 開いている .frogel が外（マクロなど）で書き換えられたら読み直す（Chrome・Edge）
+  // 開いている .bluut が外（マクロなど）で書き換えられたら読み直す（Chrome・Edge）
   useEffect(() => {
     if (status.kind === "ready") return files.watchOutside();
   }, [status.kind, files]);
@@ -574,9 +575,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   // 閉じる前の確認は、中身の変更だけで出す。見た目の設定だけの変更（viewUnsaved）では出さない
   const hasUnsaved = save === "unsaved";
-  // 見た目の設定は、次の保存で .frogel に入るときだけ「未保存」と見せる。
-  // Chrome・Edge では開いた・保存したファイルが .frogel のとき、Safari・Firefox では保存がいつも .frogel のダウンロードなので、保存したことがあるとき
-  const viewKept = FILE_SAVE ? fileTarget?.format === "frogel" : fileTarget !== null || downloaded;
+  // 見た目の設定は、次の保存で .bluut に入るときだけ「未保存」と見せる。
+  // Chrome・Edge では開いた・保存したファイルが .bluut のとき、Safari・Firefox では保存がいつも .bluut のダウンロードなので、保存したことがあるとき
+  const viewKept = FILE_SAVE ? fileTarget?.format === "bluut" : fileTarget !== null || downloaded;
   const shownSave: SaveStatus = save === "viewUnsaved" ? (viewKept ? "unsaved" : "saved") : save;
   const hasUnsavedRef = useRef(hasUnsaved);
   hasUnsavedRef.current = hasUnsaved;
@@ -857,7 +858,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       readOnlyBlocked: () => setNotice(lockRef.current ?? transposedMessage()),
       formulaBlocked: (name) => setNotice(formulaCellMessage(name)),
       fillDown: (tableId, range) => void fillDown.current(tableId, range),
-      appendRow: (tableId, at) => void appendRow.current(tableId, at),
+      append: (tableId, type, at) => append.current?.(tableId, type, at),
       editInTextPanel: (draft) => {
         setPanelCollapsed(false);
         setSidePanel("text");
@@ -937,7 +938,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   startColumnRename.current = columnOps.startColumnRename;
   columnsDropped.current = rowColumns.dropColumns;
   fillDown.current = rowColumns.fillDown;
-  appendRow.current = rowColumns.appendRow;
+  append.current = rowColumns.append;
 
   const menuItems = gridMenu(ctx, { sorting, rowColumns, filtering, columnOps, fitting, startColumnRename: (col) => startColumnRename.current(col) });
 
@@ -1232,7 +1233,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                   tableName={activeTable?.name ?? null}
                   openNow={downloadOpen}
                   onOpened={() => setDownloadOpen(false)}
-                  onChoose={(format) => void (format === "frogel" ? saveNow() : saveToFile(format))}
+                  onChoose={(format) => void (format === "bluut" ? saveNow() : saveToFile(format))}
                 />
               )
             }
@@ -1246,7 +1247,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           <input
             ref={openFileInput}
             type="file"
-            accept=".frogel,.xlsx,.xlsm,.xls,.csv,.tsv,.txt,text/csv,text/tab-separated-values"
+            accept=".bluut,.xlsx,.xlsm,.xls,.csv,.tsv,.txt,text/csv,text/tab-separated-values"
             hidden
             data-testid="open-file-input"
             onChange={(e) => {

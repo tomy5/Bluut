@@ -8,7 +8,7 @@ import type { FilterButtonRect } from "../layout/GridLayout";
 import type { Rect } from "../layout/geometry";
 import { percentRatio } from "./percentBar";
 import { FONT_FAMILY, choiceColor, theme } from "../theme";
-import { textIconSize, typeIconSpec, type TypeIconKind } from "./typeIcons";
+import { typeIconSpec, type TypeIconKind } from "./typeIcons";
 
 /** 表の中で改行の代わりに出す印 */
 export const NEWLINE_MARK = "↵";
@@ -143,6 +143,28 @@ export function drawErrorMark(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fill();
 }
 
+/** 行・列の末尾の＋。見出しの中央に同じ大きさで描く。 */
+export function drawAppendButton(ctx: CanvasRenderingContext2D, x: number, y: number, hover: boolean): void {
+  const c = theme.colors;
+  ctx.save();
+  if (hover) {
+    ctx.fillStyle = c.headerButtonHover;
+    ctx.beginPath();
+    ctx.roundRect(x - 12, y - 12, 24, 24, 5);
+    ctx.fill();
+  }
+  ctx.strokeStyle = hover ? c.selectionLine : c.muted;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y);
+  ctx.lineTo(x + 7, y);
+  ctx.moveTo(x, y - 7);
+  ctx.lineTo(x, y + 7);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** 型のアイコン（形は typeIcons.ts）。マウスを乗せると背景を付け、押せることを見せる */
 export function drawTypeIcon(
   ctx: CanvasRenderingContext2D,
@@ -159,6 +181,7 @@ export function drawTypeIcon(
     ctx.fill();
   }
   const spec = typeIconSpec(kind, currency);
+  if (!spec) return;
   // 24×24 の枠で決めた形を、16px にして真ん中に置く
   const inner = 16;
   const scale = inner / 24;
@@ -167,18 +190,18 @@ export function drawTypeIcon(
   ctx.scale(scale, scale);
   ctx.strokeStyle = c.muted;
   ctx.fillStyle = c.muted;
+  ctx.lineWidth = 2;
   if (spec.kind === "path") {
-    ctx.lineWidth = 2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     for (const d of spec.paths) ctx.stroke(new Path2D(d));
+    if (spec.filledPath) ctx.fill(new Path2D(spec.filledPath));
   } else {
-    const size = textIconSize(spec.lines);
-    ctx.font = `700 ${size}px ${FONT_FAMILY}`;
+    if (spec.outline) ctx.stroke(new Path2D(spec.outline));
+    ctx.font = `700 ${spec.fontSize}px ${FONT_FAMILY}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const gap = size * 1.05;
-    spec.lines.forEach((line, i) => ctx.fillText(line, 12, 12 + (i - (spec.lines.length - 1) / 2) * gap));
+    ctx.fillText(spec.text, 12, 12);
   }
   ctx.restore();
 }

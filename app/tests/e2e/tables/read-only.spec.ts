@@ -105,7 +105,7 @@ test("読み取り専用のテーブルは、名前を変えられない（入�
   await expect(nameInput).toBeVisible();
 });
 
-test("読み取り専用の設定は .frogel に残り、開き直しても読み取り専用のまま", async ({ page }) => {
+test("読み取り専用の設定は .bluut に残り、開き直しても読み取り専用のまま", async ({ page }) => {
   await toggleReadOnly(page);
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "unsaved");
   const saved = await saveBook(page);

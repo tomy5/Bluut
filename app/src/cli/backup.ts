@@ -1,10 +1,10 @@
-// 1手ずつ動かすときの、動かす前の写し（同じフォルダの「<名前>.before.frogel」）。コマンドと VS Code の拡張の両方が使う
+// 1手ずつ動かすときの、動かす前の写し（同じフォルダの「<名前>.before.bluut」）。コマンドと VS Code の拡張の両方が使う
 
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 
 /** 写しの場所。book は、リンクをたどった本当の場所で渡す */
-export const backupOf = (book: string): string => join(dirname(book), `${basename(book, extname(book))}.before.frogel`);
+export const backupOf = (book: string): string => join(dirname(book), `${basename(book, extname(book))}.before.bluut`);
 
 export const hasBackup = (book: string): boolean => existsSync(backupOf(book));
 
