@@ -1,14 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
 import { activeTable, cellText, dropFile, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { grid, panel, formulaInput } from "./helpers";
 
 // ほかのテーブルから値を引く（LOOKUP・EXISTS）。サンプルの site/samples/frogel/15_数式.frogel の「受注」は、在庫と社員名簿から引く
 // 受注の列：受注番号・受注日・商品コード・数量・担当・商品名・在庫で足りるか・担当者・担当を確認
 
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
 const list = (page: Page) => page.getByRole("navigation", { name: "テーブル" });
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
 
 async function openTable(page: Page, name: string) {
   await list(page).getByRole("button", { name, exact: true }).click();

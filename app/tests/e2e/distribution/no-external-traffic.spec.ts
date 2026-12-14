@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { SMALL_CSV, cellText, clickCell, downloadAs, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
 
 // 「データを外へ送らない」ことの確かめ。ふだんの操作を一通り行うあいだ、アプリが同じ場所（オリジン）以外へ

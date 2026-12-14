@@ -1,11 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { panel } from "./helpers";
 
 // フェーズ3の仕上げ：関数の括弧の中で引数の説明を出す。計算できない行だけに絞り込む
 const DATA = "支店,金額\n東京,1200\n大阪,300\n東京,\n名古屋,500\n";
 const W = [120, 120];
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
 /** 列の設定の欄の引数の説明 */
 const hint = (page: Page) => panel(page).getByTestId("formula-hint");
 /** セルの入力欄の引数の説明 */

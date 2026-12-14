@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { chooseFileToOpen, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // テキストの列で、値の全体が Web のアドレスかメールアドレスのセルは、Ctrl+クリック（Mac は ⌘ でも）で開ける

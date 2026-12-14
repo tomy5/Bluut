@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, posix, relative } from "node:path";
+import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +11,7 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 /** 動画は git に入れず、公開版のビルドが Releases から取ってくるので、手元や CI にはないことがある */
-const NOT_IN_GIT = new Set(["intro-ja.mp4", "intro-en.mp4"].map((file) => join("site/videos", file)));
+const NOT_IN_GIT = new Set(["intro-ja.mp4", "intro-en.mp4"].map((file) => posix.join("site/videos", file)));
 
 /** 文書に書いた npm run のコマンドのうち、package.json にないもの */
 function missingScripts(file: string, text: string, scripts: readonly string[]): string[] {
@@ -59,7 +59,7 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
       if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return false; // https:・mailto:・data: など
       if (target === "#") return false;
       if (target.startsWith("#")) return !ids.has(decodeURIComponent(target.slice(1)));
-      const path = join(dirname(file), decodeURIComponent(target.replace(/[?#].*$/, "")));
+      const path = posix.join(posix.dirname(file), decodeURIComponent(target.replace(/[?#].*$/, "")));
       if (NOT_IN_GIT.has(path)) return false;
       const to = open(path);
       if (to === null) return true;
@@ -70,26 +70,25 @@ function brokenLinks(file: string, text: string, open: (path: string) => string 
 }
 
 const scriptsOf = (path: string) => Object.keys((JSON.parse(read(path)) as { scripts: Record<string, string> }).scripts);
-const SAMPLE_DOCS = ["site/samples/README.md", "site/samples/macros/README.md"];
-const HANDBOOK = ["docs/handbook/index.html", "docs/handbook/philosophy.html", "docs/handbook/enterprise.html"];
+/** 検査対象の追加漏れを避ける。リンクと同じ区切りで扱い、環境によらず同じ順で検査する。 */
+function documents(folder: string, extension = ".md") {
+  return readdirSync(join(ROOT, folder), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(extension))
+    .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .sort();
+}
+
 const DESIGN_INDEX = "docs/design/README.md";
-const DESIGN = readdirSync(join(ROOT, "docs/design"))
-  .filter((name) => name.endsWith(".md"))
-  .map((name) => `docs/design/${name}`);
-const MARKETING = readdirSync(join(ROOT, "docs/marketing"))
-  .filter((name) => name.endsWith(".md"))
-  .map((name) => `docs/marketing/${name}`);
-const KIT = readdirSync(join(ROOT, "docs/kit"), { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-  .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)));
-const AGENT_INSTRUCTIONS = readdirSync(join(ROOT, ".agents"), { withFileTypes: true })
-  .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-  .map((entry) => `.agents/${entry.name}`);
+const DESIGN = documents("docs/design");
+const COMMAND_DOCS = [
+  "README.md", "app/README.md", ".claude/CLAUDE.md",
+  ...documents("site/samples"), ...documents("docs/handbook", ".html"), ...DESIGN, ...documents("docs/marketing"),
+];
 const APP = scriptsOf("app/package.json");
 
 describe("文書に書いたコマンドがある", () => {
   // どの文書も、app/ の中で打つコマンドを書く
-  it.each(["README.md", "app/README.md", ...SAMPLE_DOCS, ".claude/CLAUDE.md", ...HANDBOOK, ...DESIGN, ...MARKETING])("%s のコマンドは、app/ の中で打てる", (file) => {
+  it.each(COMMAND_DOCS)("%s のコマンドは、app/ の中で打てる", (file) => {
     expect(missingScripts(file, read(file), APP)).toEqual([]);
   });
 
@@ -100,19 +99,13 @@ describe("文書に書いたコマンドがある", () => {
 
 describe("文書のリンクと画像の行き先がある", () => {
   it.each([
-    "README.md",
-    ".claude/CLAUDE.md",
+    ...COMMAND_DOCS,
     "AGENTS.md",
-    ...AGENT_INSTRUCTIONS,
-    "app/README.md",
-    ...DESIGN,
-    ...MARKETING,
-    ...SAMPLE_DOCS,
+    ...documents(".agents"),
+    ".github/SECURITY.md",
     "docs/CHANGELOG.md",
-    ...KIT,
-    ...HANDBOOK,
-    "site/about/index.html",
-    "site/about/en/index.html",
+    ...documents("docs/kit"),
+    ...documents("site/about", ".html"),
   ])("%s", (file) => {
     expect(brokenLinks(file, read(file), open)).toEqual([]);
   });

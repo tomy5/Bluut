@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { HEADER_HEIGHT } from "../helpers";
+import { expect, test } from "../fixtures";
+import { clickCell } from "../helpers";
+import { closeMacro, macroEditor, runWithF5 } from "../interface/macroEditor";
 import { readSampleParam } from "../../../src/app/files/sample";
 
 test("アプリとしてインストールできる情報（manifest）とアイコンがある", async ({ page, request }) => {
@@ -41,11 +42,19 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   // 入力もできる（計算エンジンが動いている）
-  const grid = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click(grid.x + 48 + 60, grid.y + HEADER_HEIGHT + 14);
+  await clickCell(page, 0, 0, [120]);
   await page.keyboard.type("1.5");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
+  // オフラインで初めてマクロを開き、別窓・型検査・実行環境も取り置きだけで使えることを確かめる。
+  const dialog = await macroEditor(page);
+  await dialog.getByTestId("macro-name").fill("オフライン確認");
+  await dialog.getByTestId("script-source").fill('function main(book: Book): void { console.log("表の数", book.tableNames.length); }');
+  await dialog.getByRole("button", { name: "ブックに反映" }).click();
+  await expect(dialog.getByRole("status")).toContainText("ブックに反映しました");
+  await runWithF5(dialog);
+  await expect(dialog.getByTestId("macro-console")).toContainText("表の数 1");
+  await closeMacro(dialog);
   await context.setOffline(false);
 });
 

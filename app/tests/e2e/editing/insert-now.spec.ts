@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 /** 今日の日付：Mac は ⌥⌘;、Windows・Linux は Ctrl+; */
@@ -53,6 +53,7 @@ test("入力中に押すと、カーソルの位置に差し込む。範囲を�
   await page.keyboard.press("Shift+ArrowUp");
   await page.keyboard.press(NOW);
   await expect.poll(() => cellText(page, 1, 1)).toBe("2026-12-06");
+  expect(await cellText(page, 0, 1)).toBe("2026-12-06");
 
   // テキストの列では入れずに、理由と代わりの方法を出す
   await clickCell(page, 0, 0, W);

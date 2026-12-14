@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { HEADER_HEIGHT, ROW_HEIGHT, SMALL_CSV, cellText, importCsv, openApp, selection, waitForGridDrawn } from "../helpers";
 
 // sales-small.csv の列幅

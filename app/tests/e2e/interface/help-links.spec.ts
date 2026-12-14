@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { importCsv, openApp, ribbonButton } from "../helpers";
 
 test("見出しのアプリ名の左にアイコンを出し、ヘルプの「GitHub」で GitHub のページを新しいタブで開く", async ({ page, context }) => {

@@ -1,36 +1,22 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../shared/schema";
-import { createColumn } from "./store/column";
-import { Table } from "./store/table";
+import { meta, testTable } from "../../tests/unit/engine/table";
+import type { Table } from "./store/table";
 import { HISTORY_LIMIT } from "./history";
 import { EditError, Workbook } from "./workbook";
 
 const ctx = () => ({ currentYear: 2026 });
 
-function meta(id: string, name: string, type: ColumnType, extra: Partial<ColumnMeta> = {}): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120, ...extra };
-}
-
 /** 商品（文字）・金額（金額）・状態（選択肢）の3列のテーブル */
 function sales(id = "t1"): Table {
-  const t = new Table(id, "売上");
   const options = [
     { id: 1, label: "未着手", color: "gray" as const },
     { id: 2, label: "完了", color: "green" as const },
   ];
-  const specs: [ColumnMeta, (number | string | null)[]][] = [
+  return testTable(id, "売上", [
     [meta("c1", "商品", "text"), ["りんご", "みかん", "ぶどう"]],
     [meta("c2", "金額", "currency"), [100, 200, null]],
     [meta("c3", "状態", "choice", { options }), [1, 2, 2]],
-  ];
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = 4;
-  t.resetOrder(3);
-  return t;
+  ]);
 }
 
 const cells = (wb: Workbook) => {
@@ -396,9 +382,11 @@ describe("列", () => {
   it("同じ位置へは移さず、記録も残さない。範囲の外は止める", () => {
     wb.moveColumns("t1", 1, 1, 1);
     expect(wb.info().undoLabel).toBeNull();
-    expect(() => wb.moveColumns("t1", 2, 2, 0)).toThrow();
-    expect(() => wb.moveColumns("t1", 0, 1, 3)).toThrow();
-    expect(() => wb.moveColumns("t1", 0, 0, 1)).toThrow();
+    expect(() => wb.moveColumns("t1", 2, 2, 0)).toThrow("移す列の範囲が正しくありません");
+    expect(() => wb.moveColumns("t1", 0, 1, 3)).toThrow("移す先の位置が正しくありません");
+    expect(() => wb.moveColumns("t1", 0, 0, 1)).toThrow("移す列の範囲が正しくありません");
+    expect(wb.table("t1").columns.map((c) => c.meta.id)).toEqual(["c1", "c2", "c3"]);
+    expect(wb.info().undoLabel).toBeNull();
   });
 
   it("固定する列の数は変えない（固定の範囲へ入れた列は固定され、外へ出した列は外れる）", () => {
@@ -619,7 +607,7 @@ describe("テーブルの移動", () => {
     wb.moveTable("t1", 0);
     expect(wb.info().tables.map((t) => t.id)).toEqual(["t1", a]);
     expect(() => wb.moveTable("t1", 2)).toThrow("移す先の位置が正しくありません");
-    expect(() => wb.moveTable("t1", -1)).toThrow();
+    expect(() => wb.moveTable("t1", -1)).toThrow("移す先の位置が正しくありません");
   });
 });
 
@@ -1157,19 +1145,10 @@ describe("URL のデコード", () => {
 describe("重複を削除", () => {
   /** 支店（文字）・金額（数値）の2列。2行目と4行目は1行目と同じ */
   function branches(): Table {
-    const t = new Table("d1", "支店");
-    const specs: [ColumnMeta, (number | string | null)[]][] = [
+    return testTable("d1", "支店", [
       [meta("c1", "支店", "text"), ["東京", "東京", "大阪", "東京", "大阪"]],
       [meta("c2", "金額", "number"), [100, 100, 300, 100, 400]],
-    ];
-    for (const [m, values] of specs) {
-      const data = createColumn(m.type);
-      values.forEach((v) => data.push(v));
-      t.columns.push({ meta: m, data });
-    }
-    t.nextColumnId = 3;
-    t.resetOrder(5);
-    return t;
+    ]);
   }
   const rows = () => {
     const t = wb.table("d1");

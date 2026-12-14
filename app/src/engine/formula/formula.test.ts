@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
 import { createColumn, type Column } from "../store/column";
-import { randomInt, seededRandom } from "../testing";
+import { randomInt, seededRandom } from "../../../tests/unit/engine/random";
 import { MS_PER_DAY, daysFromYmd, type CellRaw } from "../types/values";
 import { RowError, compileFormula, roundResult, typeName, type FormulaColumn } from "./compile";
 import { FormulaError, closeParens, parse, referencedNames, renameColumnInFormula } from "./parse";

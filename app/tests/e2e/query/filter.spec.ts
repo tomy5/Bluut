@@ -1,11 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellCenter, cellText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { cellCenter, columnText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 支店（文字）・金額（数値）
 const SALES = "支店,金額\n東京,1200\n大阪,300\n東京,800\n名古屋,500\n東京,200\n";
 const W = [120, 120];
 
-const column = (page: Page, col: number, rows: number) => Promise.all(Array.from({ length: rows }, (_, r) => cellText(page, r, col)));
 const rowLabels = (page: Page, rows: number) =>
   page.evaluate((n) => Array.from({ length: n }, (_, r) => window.__frogel!.grid!.rowLabel(r)), rows);
 
@@ -27,7 +26,7 @@ test("⇧⌘L の絞り込みで値を選ぶと、合う行だけを見せ、行
   await page.getByTestId("filter-apply").click();
   await expect(popover).toHaveCount(0);
   await expect(page.getByTestId("table-size")).toContainText("3 / 5行を表示");
-  await expect.poll(() => column(page, 1, 3)).toEqual(["1200", "800", "200"]);
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["1200", "800", "200"]);
   await expect.poll(() => rowLabels(page, 4)).toEqual(["1", "3", "5", "+"]);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(0))).toBe("on");
   // 見た目だけの操作なので、元に戻す対象にしない
@@ -56,7 +55,7 @@ test("見出しの絞り込みボタンから数値の範囲で絞り込み、�
   await page.getByTestId("filter-max").fill("1,000");
   await page.getByTestId("filter-max").press("Enter");
   await expect(page.getByTestId("table-size")).toContainText("2 / 5行を表示");
-  await expect.poll(() => column(page, 0, 2)).toEqual(["東京", "名古屋"]);
+  await expect.poll(() => columnText(page, 0, 2)).toEqual(["東京", "名古屋"]);
   await clickCell(page, 0, 0, W);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("on");
   // 同じボタンで欄を開き直すと、今の条件が入っている。「条件を消す」で戻る
@@ -75,7 +74,7 @@ test("右クリックの「この値で絞り込む」。直して条件に合�
   await clickCell(page, 1, 0, W);
   await page.keyboard.type("福岡");
   await page.keyboard.press("Enter");
-  await expect.poll(() => column(page, 0, 3)).toEqual(["東京", "福岡", "東京"]);
+  await expect.poll(() => columnText(page, 0, 3)).toEqual(["東京", "福岡", "東京"]);
   await expect(page.getByTestId("filter-stale")).toContainText("条件に合わない行が1行あります");
   await page.getByTestId("filter-reapply").click();
   await expect(page.getByTestId("table-size")).toContainText("2 / 5行を表示");
@@ -92,7 +91,7 @@ test("絞り込み中の貼り付け・行の削除は見えている行だけ�
   // 見えている 1〜3 行目の金額に貼る（隠れた 大阪・名古屋 の行には入らない）
   await clickCell(page, 0, 1, W);
   await page.evaluate(() => window.__frogel!.grid!.pasteText("1\n2\n3"));
-  await expect.poll(() => column(page, 1, 3)).toEqual(["1", "2", "3"]);
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["1", "2", "3"]);
   // 見えている 2 行目を消す
   await clickCell(page, 1, 0, W);
   await (await ribbonButton(page, "行を削除")).click();
@@ -101,8 +100,8 @@ test("絞り込み中の貼り付け・行の削除は見えている行だけ�
   await expect(page.getByTestId("find-filtered")).toHaveText("絞り込み中の行だけを探し、置き換えます");
   await page.getByTestId("find-input").press("Escape");
   await page.getByTestId("filter-clear-all").click();
-  await expect.poll(() => column(page, 0, 4)).toEqual(["東京", "大阪", "名古屋", "東京"]);
-  await expect.poll(() => column(page, 1, 4)).toEqual(["1", "300", "500", "3"]);
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["東京", "大阪", "名古屋", "東京"]);
+  await expect.poll(() => columnText(page, 1, 4)).toEqual(["1", "300", "500", "3"]);
 });
 
 test("ホームタブの「絞り込み」でも、選んだ列の絞り込みを開く", async ({ page }) => {

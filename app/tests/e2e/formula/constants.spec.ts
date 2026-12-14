@@ -1,14 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, csv, importCsv, newBookTab, openApp, openSaved, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { grid, panel, formulaInput } from "./helpers";
 
 // 定数：左の一覧の下に並べ、押すと右に「定数の設定」を開く。数式では {名前} で使う。
 // 名前を変えると使っている数式も書き換わり、値を変えると計算し直す。使っている定数は削除できない
 const DATA = "商品,単価\nりんご,100\nみかん,200\n";
 
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
 const constantPanel = (page: Page) => page.getByTestId("constant-panel");
-const columnPanel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => columnPanel(page).getByRole("textbox", { name: "数式" });
 const field = (page: Page, name: string) => constantPanel(page).locator(`[data-field=${name}]`);
 
 async function addConstant(page: Page, name: string, value: string) {
@@ -44,7 +42,7 @@ test("定数を足して数式で {名前} と使う。{ で候補が出て、�
   await formulaInput(page).press("Enter");
   await formulaInput(page).pressSequentially(")");
   await expect(formulaInput(page)).toHaveValue("[単価] * (1 + {税率})");
-  await expect(columnPanel(page).locator(".fx-constant")).toHaveText("{税率}");
+  await expect(panel(page).locator(".fx-constant")).toHaveText("{税率}");
   await formulaInput(page).press("ControlOrMeta+Enter");
   await expect.poll(() => cellText(page, 0, 1)).toBe("110");
 

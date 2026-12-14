@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript-browser";
 import { describe, expect, it } from "vitest";
 
 // .claude/CLAUDE.md の約束：src/engine は Web Worker で動くので、React や画面側のコードを import しない
@@ -16,11 +17,21 @@ function listSourceFiles(dir: string): string[] {
 }
 
 function importSpecifiers(source: string): string[] {
-  const pattern = /(?:import|export)[^'"]*?from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)/g;
-  return [...source.matchAll(pattern)].map((m) => m[1] ?? m[2] ?? "");
+  return ts.preProcessFile(source, true, true).importedFiles.map((entry) => entry.fileName);
 }
 
 describe("src/engine の依存", () => {
+  it("副作用だけの読み込み、型、再エクスポート、動的読み込みを拾い、コメントや文字列は無視する", () => {
+    expect(importSpecifiers(`
+      import "../app/setup";
+      import type { Component } from "react";
+      export * from "../grid/view";
+      const client = import("react-dom/client");
+      // import "react-dom";
+      const example = 'import React from "react"';
+    `)).toEqual(["../app/setup", "react", "../grid/view", "react-dom/client"]);
+  });
+
   it("React や画面側のモジュールを import していない", () => {
     const violations = listSourceFiles(ENGINE_DIR).flatMap((file) =>
       importSpecifiers(readFileSync(file, "utf8"))

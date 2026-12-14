@@ -6,6 +6,7 @@ import base from "./playwright.config";
 export default defineConfig({
   ...base,
   testDir: "tests/docs",
+  outputDir: "test-results/docs",
   fullyParallel: false,
   workers: 1,
   retries: 0,

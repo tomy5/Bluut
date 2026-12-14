@@ -2,7 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { build } from "vite";
 import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
 import { Workbook } from "../../../src/engine/workbook";
@@ -17,13 +17,11 @@ const CLI = join(APP, "dist-cli", "frogel.js");
 const ctx = () => ({ currentYear: 2026 });
 
 let dir: string;
+let initialBook: Uint8Array;
 
 beforeAll(async () => {
   await build({ configFile: join(APP, "vite.cli.config.ts"), root: APP, logLevel: "error" });
-}, 60_000);
-
-beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), "frogel-cli-test-"));
+  // 同じ入力を一度だけ作り、各ケースには独立したファイルを渡す。
   const wb = new Workbook(ctx);
   wb.addTableWithColumns("売上", [
     { name: "顧客", type: "text" },
@@ -40,7 +38,12 @@ beforeEach(async () => {
     { name: "顧客", type: "text" },
     { name: "金額", type: "currency" },
   ]);
-  writeFileSync(join(dir, "売上.frogel"), new Uint8Array(await (await writeFrogel(wb)).arrayBuffer()));
+  initialBook = new Uint8Array(await (await writeFrogel(wb)).arrayBuffer());
+}, 60_000);
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "frogel-cli-test-"));
+  writeFileSync(join(dir, "売上.frogel"), initialBook);
 });
 
 afterEach(() => {
@@ -57,7 +60,58 @@ function cliWith(extra: Record<string, string>, ...args: string[]): { code: numb
     env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja", ...extra },
     encoding: "utf-8",
   });
+  if (result.error) throw result.error;
+  if (result.signal) throw new Error(`CLI が ${result.signal} で終了しました。\n${result.stderr}`);
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
+}
+
+function initMacros() {
+  const { code, out } = cli("init", "macros", "売上.frogel");
+  expect(code, out).toBe(0);
+}
+
+/** 途中で検証に失敗しても、次のケースにプロセスやデバッガーのポートを残さない。 */
+async function withRunningCli(
+  args: string[],
+  check: (output: () => string) => Promise<void>,
+  completion: "stop" | "finish" = "stop",
+) {
+  const child = spawn(process.execPath, [CLI, ...args], {
+    cwd: APP,
+    env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja" },
+  });
+  let output = "";
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding("utf8").on("data", (text: string) => { output += text; });
+  }
+  const closed = new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  });
+  let code: number | null;
+  try {
+    await check(() => output);
+    if (completion === "finish") await closed;
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    code = await closed;
+  }
+  return { code, out: output };
+}
+
+const debugUrl = `http://127.0.0.1:${DEBUG_PORT}/json/list`;
+
+async function debuggerTarget(output: () => string): Promise<string> {
+  return vi.waitFor(async () => {
+    // このテストが起動したプロセスの準備完了を待つ。別のプロセスには接続しない。
+    const url = output().match(/Debugger listening on (ws:\/\/[^\s]+)/)?.[1];
+    expect(url, output()).toBeDefined();
+    const response = await fetch(debugUrl);
+    expect(response.ok).toBe(true);
+    const targets = await response.json() as { webSocketDebuggerUrl: string }[];
+    expect(targets.map((t) => t.webSocketDebuggerUrl)).toContain(url);
+    return url!;
+  }, { timeout: 20_000, interval: 100 });
 }
 
 async function open(): Promise<Workbook> {
@@ -70,10 +124,7 @@ async function open(): Promise<Workbook> {
 const write = (name: string, source: string) => writeFileSync(join(dir, "macros", name), source);
 
 describe("マクロのコマンド", () => {
-  beforeEach(() => {
-    const { code } = cli("init", "macros", "売上.frogel");
-    expect(code).toBe(0);
-  });
+  beforeEach(initMacros);
 
   it("init は型定義・tsconfig.json・package.json・例のマクロを書き、例は動く（変わらなければ書き戻さない）", () => {
     for (const name of ["frogel.d.ts", "book.d.ts", "tsconfig.json", "package.json", "例.ts"]) expect(existsSync(join(dir, "macros", name))).toBe(true);
@@ -235,9 +286,7 @@ export default function (book: Book): void {
 });
 
 describe("1手ずつ動かす（--slow・debug）", () => {
-  beforeEach(() => {
-    expect(cli("init", "macros", "売上.frogel").code).toBe(0);
-  });
+  beforeEach(initMacros);
 
   const backup = () => join(dir, "売上.before.frogel");
 
@@ -330,37 +379,24 @@ export default function (book: Book): void {
 }
 `,
     );
-    const child = spawn(process.execPath, [CLI, "debug", "macros/二手.ts", "売上.frogel"], {
-      cwd: APP,
-      env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja" },
-    });
-    let out = "";
-    child.stdout.on("data", (c: Buffer) => (out += c.toString("utf-8")));
-    child.stderr.on("data", (c: Buffer) => (out += c.toString("utf-8")));
-    const closed = new Promise<number | null>((done) => child.on("close", done));
-    try {
-      // 口が開くのを待つ
-      let targets: { webSocketDebuggerUrl: string }[] = [];
-      for (let i = 0; i < 200 && targets.length === 0; i++) {
-        targets = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`)
-          .then((r) => r.json() as Promise<{ webSocketDebuggerUrl: string }[]>)
-          .catch(() => []);
-        if (targets.length === 0) await new Promise((r) => setTimeout(r, 100));
-      }
-      expect(out).toContain("デバッガーを待っています");
-      expect(out).toContain("守りが弱くなります");
-      // 最初の行で止まっているので、ブックはまだ変わっていない
+    const { code, out } = await withRunningCli(["debug", "macros/二手.ts", "売上.frogel"], async (output) => {
+      const target = await debuggerTarget(output);
+      expect(output()).toContain("デバッガーを待っています");
+      expect(output()).toContain("守りが弱くなります");
       expect(macroBook(await open()).table("売上").column("金額").values()).toEqual([100, 200, 300]);
-      const ws = new WebSocket(targets[0]!.webSocketDebuggerUrl);
-      await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-      ws.send(JSON.stringify({ id: 1, method: "Runtime.runIfWaitingForDebugger" }));
-      // マクロが終わると、Node はデバッガーが離れるのを待つので、離れる
-      for (let i = 0; i < 300 && !out.includes("Waiting for the debugger to disconnect"); i++) await new Promise((r) => setTimeout(r, 100));
-      ws.close();
-      expect(await closed).toBe(0);
-    } finally {
-      child.kill();
-    }
+      const ws = new WebSocket(target);
+      try {
+        await new Promise<void>((resolve, reject) => {
+          ws.addEventListener("open", () => resolve(), { once: true });
+          ws.addEventListener("error", () => reject(new Error(output())), { once: true });
+        });
+        ws.send(JSON.stringify({ id: 1, method: "Runtime.runIfWaitingForDebugger" }));
+        await vi.waitFor(() => expect(output()).toContain("Waiting for the debugger to disconnect"), { timeout: 30_000, interval: 100 });
+      } finally {
+        ws.close();
+      }
+    }, "finish");
+    expect(code, out).toBe(0);
     expect(out).toContain("売上.frogel に書き戻しました");
     expect(macroBook(await open()).table("売上").column("金額").values()).toEqual([7, 8, 9]);
     expect(existsSync(backup())).toBe(false);
@@ -369,44 +405,27 @@ export default function (book: Book): void {
   // Windows には止める合図がない（拡張は taskkill で子ごと止める）
   it.skipIf(process.platform === "win32")("debug を途中で止めると、子のプロセスも止めてデバッガーの口を閉じる。変える前なら写しも残さない", async () => {
     write("待つ.ts", `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  book.table("売上").addRows(1);\n}\n`);
-    const child = spawn(process.execPath, [CLI, "debug", "macros/待つ.ts", "売上.frogel"], {
-      cwd: APP,
-      env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja" },
+    const { code, out } = await withRunningCli(["debug", "macros/待つ.ts", "売上.frogel"], async (output) => {
+      await debuggerTarget(output);
     });
-    const closed = new Promise<number | null>((done) => child.on("close", done));
-    const answers = () =>
-      fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`)
-        .then((r) => r.ok)
-        .catch(() => false);
-    let opened = false;
-    for (let i = 0; i < 200 && !opened; i++) {
-      opened = await answers();
-      if (!opened) await new Promise((r) => setTimeout(r, 100));
-    }
-    child.kill();
-    expect(await closed).toBe(1);
-    expect(opened).toBe(true);
-    expect(await answers()).toBe(false);
+    expect(code, out).toBe(1);
+    expect(await fetch(debugUrl).then((r) => r.ok, () => false)).toBe(false);
     expect(existsSync(backup())).toBe(false);
     expect(macroBook(await open()).table("売上").rowCount).toBe(3);
   }, 60_000);
 
   it.skipIf(process.platform === "win32")("1手書き戻したあとで止めると、動かす前の写しを残す", async () => {
     write("二手.ts", `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  book.table("売上").addRows(1);\n  book.table("売上").addRows(1);\n}\n`);
-    const child = spawn(process.execPath, [CLI, "run", "macros/二手.ts", "売上.frogel", "--slow", "60000"], {
-      cwd: APP,
-      env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja" },
+    const args = ["run", "macros/二手.ts", "売上.frogel", "--slow", "60000"];
+    const { code, out } = await withRunningCli(args, async () => {
+      await vi.waitFor(async () => {
+        expect(macroBook(await open()).table("売上").rowCount).toBe(4);
+      }, { timeout: 20_000, interval: 100 });
     });
-    const closed = new Promise<number | null>((done) => child.on("close", done));
-    let rows = 3;
-    for (let i = 0; i < 200 && rows === 3; i++) {
-      await new Promise((r) => setTimeout(r, 100));
-      rows = macroBook(await open()).table("売上").rowCount;
-    }
-    child.kill();
-    expect(await closed).toBe(1);
-    expect(rows).toBe(4);
+    expect(code, out).toBe(1);
     expect(existsSync(backup())).toBe(true);
+    expect(readFileSync(backup())).toEqual(Buffer.from(initialBook));
+    expect(macroBook(await open()).table("売上").rowCount).toBe(4);
   }, 60_000);
 });
 
@@ -424,19 +443,13 @@ describe("VS Code の拡張から使うもの（setup・FROGEL_TSC）", () => {
     expect(cli("setup", "macros", "売上.frogel").code).toBe(0);
     writeFileSync(join(dir, "macros", "誤り.ts"), `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  const n: number = "a";\n  void n; void book;\n}\n`);
     const tsc = join(APP, "node_modules", "typescript", "bin", "tsc");
-    const given = spawnSync(process.execPath, [CLI, "run", "macros/誤り.ts", "売上.frogel"], {
-      cwd: APP,
-      env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja", FROGEL_TSC: tsc },
-      encoding: "utf-8",
-    });
-    expect(`${given.stdout}${given.stderr}`).toContain("型の誤りがあるので、動かしません");
-    const missing = spawnSync(process.execPath, [CLI, "run", "macros/誤り.ts", "売上.frogel"], {
-      cwd: APP,
-      env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja", FROGEL_TSC: join(dir, "ない", "tsc") },
-      encoding: "utf-8",
-    });
-    expect(missing.status).toBe(1);
-    expect(`${missing.stdout}${missing.stderr}`).toContain("型を確かめる TypeScript");
+    const run = (path: string) => cliWith({ FROGEL_TSC: path }, "run", "macros/誤り.ts", "売上.frogel");
+    const given = run(tsc);
+    expect(given.code, given.out).toBe(1);
+    expect(given.out).toContain("型の誤りがあるので、動かしません");
+    const missing = run(join(dir, "ない", "tsc"));
+    expect(missing.code, missing.out).toBe(1);
+    expect(missing.out).toContain("型を確かめる TypeScript");
   }, 30_000);
 });
 

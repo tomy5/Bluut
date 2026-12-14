@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import { editError } from "../../../tests/unit/engine/formula";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
@@ -11,29 +12,16 @@ import { Workbook } from "../workbook";
 
 const ctx = () => ({ currentYear: 2026 });
 
-function meta(id: string, name: string, type: ColumnType): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120 };
-}
-
 /** 支店・売上（通貨）・数量・日付・済・結果（空の列）。4行目は売上が空 */
 function sales(): Table {
-  const t = new Table("t1", "売上");
-  const specs: [ColumnMeta, (number | string | null)[]][] = [
+  return testTable("t1", "売上", [
     [meta("c1", "支店", "text"), ["東京", "大阪", "東京", "大阪"]],
     [meta("c2", "売上", "currency"), [100, 300, 200, null]],
     [meta("c3", "数量", "number"), [1, 2, 3, 4]],
     [meta("c4", "日付", "date"), [20000, 20010, 20005, null]],
     [meta("c5", "済", "boolean"), [1, 0, 1, null]],
     [meta("c6", "結果", "text"), [null, null, null, null]],
-  ];
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = 7;
-  t.resetOrder(4);
-  return t;
+  ]);
 }
 
 let wb: Workbook;
@@ -111,15 +99,6 @@ describe("計算列の中の集計の関数", () => {
 
 describe("集計行の集計の式", () => {
   const summaryOf = (columnId: string) => wb.info().tables[0]!.summary[columnId];
-  const editError = (f: () => void) => {
-    try {
-      f();
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
-  };
-
   it("式の結果を列の書式で出す。一覧の集計とはどちらか1つ", () => {
     wb.updateColumn("t1", "c2", { summary: "sum" });
     wb.setSummaryFormula("t1", "c2", '=SUM([売上], [支店] = "東京")');

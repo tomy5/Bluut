@@ -2,6 +2,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, detectLocale, isDefaultColumnName, isDefaultTableName, locale, msg, setLocale } from ".";
 import { Workbook } from "../../engine/workbook";
 import { ja } from "./ja";
+import { scriptMessages } from "./bookScripts";
+import { functionErrors } from "./custom";
+import { debugMessages } from "./debug";
+import { runtimeMessages } from "./macroRuntime";
+
+// ブック内のコードに関する文言は msg とは別の表で管理している。
+const scriptTexts = () => ({
+  bookScripts: scriptMessages(), custom: functionErrors(), debug: debugMessages(), runtime: runtimeMessages(),
+});
+const languages = ["ja", "en", "zh", "fr"] as const;
 
 /** 表のキーを、入れ子もたどって並べる（関数は引数の数も） */
 function shape(value: unknown, path = ""): string[] {
@@ -14,16 +24,21 @@ afterEach(() => setLocale("ja"));
 
 describe("画面の言葉", () => {
   it("どの言語の表も、日本語の表と同じキーを持つ（型でも確かめているが、関数の引数の数も見る）", async () => {
+    const scriptKeys = shape(scriptTexts());
     for (const id of ["en", "zh", "fr"] as const) {
       await setLocale(id);
       expect(shape(msg), id).toEqual(shape(ja));
+      expect(shape(scriptTexts()), id).toEqual(scriptKeys);
     }
   });
 
   it("空の文言がない（数式の書き方の例の行で、わざと空にした値は除く）", async () => {
-    for (const id of ["ja", "en", "zh", "fr"] as const) {
+    for (const id of languages) {
       await setLocale(id);
-      const empty = shape(msg).filter((key) => !key.endsWith(")") && key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], msg) === "");
+      const empty: string[] = [];
+      const check = (text: string, path: string) => { if (!text.trim()) empty.push(path); };
+      eachText(msg, check, "", false);
+      eachText(scriptTexts(), check, "", false);
       expect(empty.filter((key) => !/^guide\.sample\.\d+\.value$/.test(key)), id).toEqual([]);
     }
   });
@@ -64,9 +79,10 @@ describe("画面の言葉", () => {
 const ALLOWED_PARENS = ["common.withKey", "find.previousTitle", "find.nextTitle", "find.closeTitle", "check.nestedRepeat"];
 
 /** 表の文言を1つずつ渡す。関数の文言は、文字として書いてある所だけにする */
-function eachText(value: unknown, visit: (text: string, path: string) => void, path = ""): void {
+function eachText(value: unknown, visit: (text: string, path: string) => void, path = "", includeFunctions = true): void {
+  if (!includeFunctions && typeof value === "function") return;
   if (typeof value === "object" && value !== null) {
-    for (const [k, v] of Object.entries(value)) eachText(v, visit, path ? `${path}.${k}` : k);
+    for (const [k, v] of Object.entries(value)) eachText(v, visit, path ? `${path}.${k}` : k, includeFunctions);
   } else visit(typeof value === "function" ? literalText(String(value)) : String(value), path);
 }
 
@@ -113,11 +129,13 @@ describe("括弧書きの説明", () => {
 
   it("画面の文言に、括弧書きの説明を足さない", async () => {
     const found: string[] = [];
-    for (const id of ["ja", "en", "zh", "fr"] as const) {
+    for (const id of languages) {
       await setLocale(id);
-      eachText(msg, (text, path) => {
+      const check = (text: string, path: string) => {
         if (!ALLOWED_PARENS.includes(path) && hasParens(text)) found.push(`${id}：${path}`);
-      });
+      };
+      eachText(msg, check);
+      eachText(scriptTexts(), check);
     }
     expect(found).toEqual([]);
   });
@@ -130,9 +148,11 @@ describe("定着した言葉", () => {
   it("日本語の画面の文言で、定着した言葉を別の言葉に置き換えない。操作を探すための言葉は除く", () => {
     expect(["新しい版があります", "じょうごを押す", "英語版もあります", "バージョン"].map(hasReplacedWord)).toEqual([true, true, false, false]);
     const found: string[] = [];
-    eachText(ja, (text, path) => {
+    const check = (text: string, path: string) => {
       if (!path.endsWith("Keywords") && hasReplacedWord(text)) found.push(path);
-    });
+    };
+    eachText(ja, check);
+    eachText(scriptTexts(), check);
     expect(found).toEqual([]);
   });
 });
@@ -141,8 +161,10 @@ describe("言語と Excel 形式のフォント", () => {
   it("日本語の画面では BIZ UDゴシック、ほかの言語では Noto Sans Mono で書き出す", async () => {
     const { recommendedFont } = await import("../../engine/io/excel/xlsx");
     expect(recommendedFont().name).toBe("BIZ UDゴシック");
-    await setLocale("en");
-    expect(recommendedFont()).toMatchObject({ name: "Noto Sans Mono", charset: 0 });
+    for (const id of ["en", "zh", "fr"] as const) {
+      await setLocale(id);
+      expect(recommendedFont(), id).toMatchObject({ name: "Noto Sans Mono", charset: 0 });
+    }
   });
 });
 

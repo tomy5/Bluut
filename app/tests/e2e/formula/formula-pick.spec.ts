@@ -1,30 +1,22 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, csv, importCsv, openApp, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { cellText, selection, startFormulaColumn } from "../helpers";
+import { grid, panel, formulaInput, editor, openSales, cellPoint } from "./helpers";
 
 // 数式を打っている途中に表の列を押すと、その列名が入る（Excel でセルを押すと A1 が入るのと同じ）
-const DATA = "商品,単価,数量\nりんご,100,3\nみかん,200,0\n";
-
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
-const editor = (page: Page) => page.getByTestId("cell-editor");
 
 /** セル（row が -1 なら見出し）を押す */
 async function press(page: Page, row: number, col: number) {
-  const box = (await grid(page).boundingBox())!;
   if (row < 0) {
     const r = (await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c), col))!;
     await page.mouse.click(r.left + 12, (r.top + r.bottom) / 2);
     return;
   }
-  const cell = (await page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]))!;
-  await page.mouse.click(box.x + cell.x + 12, box.y + cell.y + cell.height / 2);
+  const point = await cellPoint(page, row, col);
+  await page.mouse.click(point.x, point.y);
 }
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page);
-  await importCsv(page, csv("売上.csv", DATA));
-  await waitForGridDrawn(page);
+  await openSales(page);
 });
 
 test("列の設定の数式の欄：表の列を押すと列名が入り、選んだセルは動かない", async ({ page }) => {

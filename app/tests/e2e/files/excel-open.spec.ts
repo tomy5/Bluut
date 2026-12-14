@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { activeTable, cellText, chooseFileToOpen, downloadAs, dropFile, openApp, waitForGridDrawn } from "../helpers";
 
 test("Excel 形式（.xlsx）を「開く」とドロップで開ける。シートがテーブルになり、型も戻る", async ({ page }, testInfo) => {

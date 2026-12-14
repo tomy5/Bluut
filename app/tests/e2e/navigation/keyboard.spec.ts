@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { SMALL_CSV, activeTable, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // すべての操作をキーボードだけで行える：ショートカットキーと「操作を探す」（⌘K / Ctrl+K）

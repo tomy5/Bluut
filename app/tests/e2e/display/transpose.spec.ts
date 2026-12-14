@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
 
 // 行と列を入れ替えた表示：見せ方だけを変え、データは変えない。入れ替えたあいだは読み取りのみ

@@ -1,38 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import type { ColumnMeta } from "../../shared/schema";
 import type { ColumnFilter, FilterCondition } from "../../shared/protocol";
 import { createColumn } from "../store/column";
 import { filterFitsType, Table } from "../store/table";
 import { defaultContext } from "../types/values";
 import { conditionFromCell, countStale, filterValues, FilterError, matchRows, predicateForAll } from "./filter";
 
-function meta(id: string, name: string, type: ColumnType, extra: Partial<ColumnMeta> = {}): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120, ...extra };
-}
-
 /** 商品（文字）・金額（通貨）・状態（選択肢）・済（真偽値）・日付の5列、5行 */
 function sales(): Table {
-  const t = new Table("t1", "売上");
   const options = [
     { id: 1, label: "未着手", color: "gray" as const },
     { id: 2, label: "完了", color: "green" as const },
     { id: 3, label: "保留", color: "red" as const },
   ];
-  const specs: [ColumnMeta, (number | string | null)[]][] = [
+  return testTable("t1", "売上", [
     [meta("c1", "商品", "text"), ["りんごＡ", "みかん", null, "Apple", "りんご"]],
     [meta("c2", "金額", "currency"), [1200, 300, 1200.5, null, 800]],
     [meta("c3", "状態", "choice", { options }), [1, 2, 2, null, 1]],
     [meta("c4", "済", "boolean"), [1, 0, null, 1, 0]],
     [meta("c5", "日付", "date"), [20_428, null, null, 20_429, 20_430]],
-  ];
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = 6;
-  t.resetOrder(5);
-  return t;
+  ]);
 }
 
 const control = { shouldStop: () => false, pause: () => Promise.resolve() };

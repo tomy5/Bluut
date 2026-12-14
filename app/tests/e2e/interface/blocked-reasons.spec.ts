@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellCenter, cellText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 使えないボタンは、押しても操作をせず、理由を下の欄に出す。キーボードでも移れて、理由を読める

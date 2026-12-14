@@ -5,19 +5,8 @@ import { defaultContext } from "../../types/values";
 import { EditError, Workbook } from "../../workbook";
 import { FileFormatError, type FileTable, type PackedBook, packBook, readFrogelInto, writeFrogel, writeFrogelSync, writeSnapshotFile } from "./frogel";
 import { type PackedBlob, ZipReader, writeZip } from "../zip";
+import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/frogel";
 
-const text = (s: string) => new TextEncoder().encode(s);
-
-/** 待たずに書くときのハッシュの代わり：同じ中身には同じ名前を付ける（Node の crypto は、エンジンのテストでは使えないため） */
-function contentNames(): (data: Uint8Array) => string {
-  const names = new Map<string, string>();
-  return (data) => {
-    const key = Array.from(data).join(",");
-    let name = names.get(key);
-    if (!name) names.set(key, (name = (names.size + 1).toString(16).padStart(64, "0")));
-    return name;
-  };
-}
 const AT = "2026-12-13T09:30:15.000Z";
 
 /** 1列のテーブルを作り、上から値を入れる */
@@ -31,26 +20,15 @@ function book(values: string[]): { wb: Workbook; tableId: string; columnId: stri
 
 /** 今の状態を、メモを添えて履歴に残し、付いた番号を返す（handler の addSnapshot と同じ道） */
 async function keep(wb: Workbook, memo = ""): Promise<number> {
-  const packed = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs);
+  const packed = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, scripts: wb.scripts }, wb.blobs);
   return wb.addSnapshot(memo, packed, "0.5.0", AT);
 }
 
 /** 保存するときと同じものを書く */
 const save = (wb: Workbook) =>
-  writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs });
+  writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, scripts: wb.scripts, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs });
 
 const manifestOf = async (file: Blob) => JSON.parse(new TextDecoder().decode(await (await ZipReader.open(file)).read("manifest.json")));
-
-async function reopen(file: Blob): Promise<Workbook> {
-  const back = new Workbook(defaultContext);
-  await readFrogelInto(back, file);
-  return back;
-}
-
-const rowsOf = (wb: Workbook, tableId: string) => {
-  const t = wb.table(tableId);
-  return t.readRows(0, t.rowCount);
-};
 
 /** ZIP のすべての項目を、ほどいた文字として並べる（残っていてはいけない文字を探す） */
 async function allText(file: Blob): Promise<string> {
@@ -101,7 +79,7 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
     const { wb, tableId, columnId } = book(["100"]);
     const first = await keep(wb, "締め前");
     wb.setCell(tableId, 0, columnId, "200", false);
-    await keep(wb);
+    const second = await keep(wb);
     wb.setCell(tableId, 0, columnId, "300", false);
     const back = await reopen(await save(wb));
     expect(back.info().snapshots).toEqual([
@@ -109,6 +87,8 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
       { number: 2, memo: "", createdAt: AT, appVersion: "0.5.0" },
     ]);
     expect(rowsOf(back, tableId)).toEqual([["300"]]);
+    const later = await reopen(await writeSnapshotFile(back.snapshotOf(second), back.blobs));
+    expect(rowsOf(later, tableId)).toEqual([["200"]]);
     const taken = await reopen(await writeSnapshotFile(back.snapshotOf(first), back.blobs));
     expect(rowsOf(taken, tableId)).toEqual([["100"]]);
     expect(taken.snapshots).toEqual([]);
@@ -271,27 +251,19 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
     await keep(wb);
     await keep(wb);
     const zip = await ZipReader.open(await save(wb));
-    const rewrite = async (change: (manifest: { snapshots: { number: unknown }[] }) => void) => {
-      const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
-      change(manifest);
-      const entries: { name: string; data: Uint8Array }[] = [{ name: "manifest.json", data: text(JSON.stringify(manifest)) }];
-      for (const name of zip.names()) if (name !== "manifest.json") entries.push({ name, data: await zip.read(name) });
-      return writeZip(entries);
-    };
-    await expect(reopen(await rewrite((m) => (m.snapshots[1]!.number = 1)))).rejects.toThrow(FileFormatError);
-    await expect(reopen(await rewrite((m) => (m.snapshots[0]!.number = 0)))).rejects.toThrow(FileFormatError);
+    await expect(reopen(await rewriteManifest(zip, (m) => (m.snapshots![1]!.number = 1)))).rejects.toThrow(FileFormatError);
+    await expect(reopen(await rewriteManifest(zip, (m) => (m.snapshots![0]!.number = 0)))).rejects.toThrow(FileFormatError);
   });
 
   it("時点の中身が足りないファイルは、理由を返して開かず、今のブックはそのまま", async () => {
     const { wb, tableId } = book(["1"]);
     await keep(wb, "時点");
     const zip = await ZipReader.open(await save(wb));
-    const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
-    manifest.snapshots[0].tables[0].columns[0].files.null = "f".repeat(64);
-    const entries: { name: string; data: Uint8Array }[] = [{ name: "manifest.json", data: text(JSON.stringify(manifest)) }];
-    for (const name of zip.names()) if (name !== "manifest.json") entries.push({ name, data: await zip.read(name) });
+    const invalid = await rewriteManifest(zip, (m) => {
+      m.snapshots![0]!.tables[0]!.columns[0]!.files!.null = "f".repeat(64);
+    });
     const current = book(["今のブック"]);
-    await expect(readFrogelInto(current.wb, await writeZip(entries))).rejects.toThrow(FileFormatError);
+    await expect(readFrogelInto(current.wb, invalid)).rejects.toThrow(FileFormatError);
     expect(rowsOf(current.wb, tableId)).toEqual([["今のブック"]]);
     expect(current.wb.snapshots).toEqual([]);
   });

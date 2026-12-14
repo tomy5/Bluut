@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 列の右端のダブルクリックとリボンの「幅を合わせる」で、列の幅を中身（列名とすべての行の値）に合わせる。広すぎる列は 400px で止める

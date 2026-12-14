@@ -6,22 +6,10 @@ import { defaultContext } from "../../types/values";
 import { Workbook } from "../../workbook";
 import { FileFormatError, readFrogelInto, writeFrogel, writeFrogelSync } from "./frogel";
 import { ZipReader, writeZip } from "../zip";
+import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/frogel";
 
 /** 比べるときは、情報を作った順の番号（revision）を除く */
 const withoutRevision = (tables: TableInfo[]) => tables.map(({ revision: _revision, ...rest }) => rest);
-
-const text = (s: string) => new TextEncoder().encode(s);
-
-/** 待たずに書くときのハッシュの代わり：同じ中身には同じ名前を付ける（Node の crypto は、エンジンのテストでは使えないため） */
-function contentNames(): (data: Uint8Array) => string {
-  const names = new Map<string, string>();
-  return (data) => {
-    const key = Array.from(data).join(",");
-    let name = names.get(key);
-    if (!name) names.set(key, (name = (names.size + 1).toString(16).padStart(64, "0")));
-    return name;
-  };
-}
 
 /** テスト用のファイルで、列の中身を指す名前（形だけ SHA-256 に合わせる） */
 const NULL_HASH = "a".repeat(64);
@@ -42,15 +30,8 @@ function sample(): { wb: Workbook; tableId: string } {
 }
 
 async function roundTrip(wb: Workbook): Promise<Workbook> {
-  const back = new Workbook(defaultContext);
-  await readFrogelInto(back, await writeFrogel(wb));
-  return back;
+  return reopen(await writeFrogel(wb));
 }
-
-const rowsOf = (wb: Workbook, tableId: string) => {
-  const t = wb.table(tableId);
-  return t.readRows(0, t.rowCount);
-};
 
 describe("専用ファイル（.frogel）", () => {
   it("空の列を使う計算列は、開き直しても式と結果が変わらない", async () => {
@@ -134,11 +115,8 @@ describe("専用ファイル（.frogel）", () => {
     expect(back.table(tableId).columns.map((c) => !!c.meta.hideRepeats)).toEqual([true, false, false, false, false]);
 
     const zip = await ZipReader.open(await writeFrogel(wb));
-    const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
-    manifest.tables[0].columns[0].hideRepeats = "yes";
-    const entries: { name: string; data: Uint8Array }[] = [{ name: "manifest.json", data: text(JSON.stringify(manifest)) }];
-    for (const name of zip.names()) if (name !== "manifest.json") entries.push({ name, data: await zip.read(name) });
-    await expect(readFrogelInto(new Workbook(defaultContext), await writeZip(entries))).rejects.toThrow("の設定が正しくありません");
+    const invalid = await rewriteManifest(zip, (m) => Object.assign(m.tables[0]!.columns[0]!, { hideRepeats: "yes" }));
+    await expect(reopen(invalid)).rejects.toThrow("の設定が正しくありません");
   });
 
   it("行・列の縞模様の設定も書いて読み戻す。オフの縞は書かない", async () => {
@@ -165,24 +143,19 @@ describe("専用ファイル（.frogel）", () => {
 
     const file = await writeFrogel(wb);
     const zip = await ZipReader.open(file);
-    const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
-    manifest.tables[0].columns[0].format.datetimePattern = "HH";
-    const entries: { name: string; data: Uint8Array }[] = [{ name: "manifest.json", data: text(JSON.stringify(manifest)) }];
-    for (const name of zip.names()) if (name !== "manifest.json") entries.push({ name, data: await zip.read(name) });
-    await expect(readFrogelInto(new Workbook(defaultContext), await writeZip(entries))).rejects.toThrow("日時の形式が正しくありません");
+    const invalid = await rewriteManifest(zip, (m) => Object.assign(m.tables[0]!.columns[0]!.format, { datetimePattern: "HH" }));
+    await expect(reopen(invalid)).rejects.toThrow("日時の形式が正しくありません");
   });
 
   it("前の版の「年月日」の形の列は、ハイフン区切りにして開く（値はそのまま）", async () => {
     const { wb, tableId } = sample();
     const zip = await ZipReader.open(await writeFrogel(wb));
-    const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
-    // 3列目が日付の列
-    expect(manifest.tables[0].columns[2].type).toBe("date");
-    manifest.tables[0].columns[2].format.datePattern = "yyyy年M月d日";
-    const entries: { name: string; data: Uint8Array }[] = [{ name: "manifest.json", data: text(JSON.stringify(manifest)) }];
-    for (const name of zip.names()) if (name !== "manifest.json") entries.push({ name, data: await zip.read(name) });
-    const back = new Workbook(defaultContext);
-    await readFrogelInto(back, await writeZip(entries));
+    const legacy = await rewriteManifest(zip, (m) => {
+      const column = m.tables[0]!.columns[2]!;
+      expect(column.type).toBe("date");
+      Object.assign(column.format, { datePattern: "yyyy年M月d日" });
+    });
+    const back = await reopen(legacy);
     expect(back.table(tableId).columns[2]!.meta.format.datePattern).toBe("yyyy-MM-dd");
     expect(rowsOf(back, tableId)[2]).toEqual(["2026-12-01", "2026-12-02", "", "2026-12-04"]);
   });
@@ -216,11 +189,16 @@ describe("専用ファイル（.frogel）", () => {
   });
 
   it("Frogel のファイルでないもの・新しい形式・壊れた値は、理由を返して開かない", async () => {
-    const open = async (entries: { name: string; data: Uint8Array }[]) =>
-      readFrogelInto(new Workbook(defaultContext), await writeZip(entries)).then(
-        () => "開けた",
-        (e: unknown) => (e instanceof FileFormatError ? e.message : `想定外：${String(e)}`),
-      );
+    const open = async (entries: { name: string; data: Uint8Array }[]) => {
+      const file = await writeZip(entries);
+      try {
+        await reopen(file);
+      } catch (e) {
+        if (e instanceof FileFormatError) return e.message;
+        throw e;
+      }
+      throw new Error("不正なファイルを読み込めました");
+    };
     const manifest = (m: unknown) => ({ name: "manifest.json", data: text(JSON.stringify(m)) });
     const table = (columns: unknown[], rowCount = 1) => ({ format: "frogel", version: 4, byteOrder: "little", tables: [{ id: "t1", name: "表", rowCount, frozenColumns: 0, nextColumnId: 2, columns }] });
     const numberColumn = { id: "c1", name: "金額", type: "number", format: {}, options: [], width: 120, encoding: "f64", files: { null: NULL_HASH, bin: BIN_HASH } };
@@ -235,7 +213,7 @@ describe("専用ファイル（.frogel）", () => {
     expect(await open([manifest({ ...table([numberColumn]), scripts })])).toContain("コードの形式");
     expect(await open([manifest({ ...table([numberColumn]), version: 5 })])).toContain("コードの形式");
     // 前の形（日時が秒）のファイルは開かない（正式リリースまでは互換性を考えない）
-    expect(await open([manifest({ format: "frogel", version: 1 })])).not.toBe("開けた");
+    expect(await open([manifest({ format: "frogel", version: 1 })])).toContain("前のバージョンの Frogel で保存したファイルです");
     expect(await open([manifest(table([{ ...numberColumn, type: "money" }]))])).toBe("テーブル「表」の列「金額」の型が正しくありません");
     expect(await open([manifest(table([numberColumn, { ...numberColumn, id: "c2" }]))])).toBe("テーブル「表」に同じ名前の列があります");
     expect(await open([manifest(table([numberColumn]))])).toBe(`テーブル「表」の列「金額」のデータ blobs/${NULL_HASH} がありません`);
@@ -246,6 +224,23 @@ describe("専用ファイル（.frogel）", () => {
     expect(
       await open([manifest(table([numberColumn], 2)), { name: `blobs/${NULL_HASH}`, data: new Uint8Array(1) }, { name: `blobs/${BIN_HASH}`, data: new Uint8Array(8) }]),
     ).toBe("テーブル「表」の列「金額」の値のデータの大きさが合いません");
+  });
+
+  it("形式5の自作関数の構文が壊れていても、編集中の値と元に戻す履歴を保つ", async () => {
+    const zip = await ZipReader.open(await writeFrogel(sample().wb));
+    const invalid = await rewriteManifest(zip, (m) => {
+      m.version = 5;
+      m.scripts = { functions: "function BROKEN(", macros: [] };
+    });
+    const { wb, tableId } = sample();
+    wb.setCell(tableId, 0, "c1", "変更中", false);
+    const before = rowsOf(wb, tableId);
+    const progress: number[] = [];
+    await expect(readFrogelInto(wb, invalid, (done) => progress.push(done))).rejects.toThrow(FileFormatError);
+    expect(progress.at(-1)).toBe(5);
+    expect(rowsOf(wb, tableId)).toEqual(before);
+    wb.undo();
+    expect(rowsOf(wb, tableId)[0]![0]).toBe("東京");
   });
 
   it("読み込みに失敗したら、ワークブックの中身はそのまま", async () => {

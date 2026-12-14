@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { buildAtMidnight } from "./buildAtMidnight";
 
 test("UTC の大みそか 15 時にビルドすると「バージョン」に日本時間の元日が表示される", async ({ page }, testInfo) => {

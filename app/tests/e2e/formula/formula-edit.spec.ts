@@ -1,25 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { expect, test } from "../fixtures";
+import { cellText, startFormulaColumn } from "../helpers";
+import { grid, formulaInput, editor, openSales, cellPoint } from "./helpers";
 
 // 計算列の数式は、セルの上（ダブルクリック・F2・「=」から打つ）でも直せる。
 // 列の設定の数式の欄は、Enter で改行（字下げを引き継ぐ）、Tab・Shift+Tab で字下げ、⌘Enter で確定
-const DATA = "商品,単価,数量\nりんご,100,3\nみかん,200,0\n";
-
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
-const editor = (page: Page) => page.getByTestId("cell-editor");
-
-async function cellPoint(page: Page, row: number, col: number) {
-  const box = (await grid(page).boundingBox())!;
-  const cell = (await page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]))!;
-  return { x: box.x + cell.x + 12, y: box.y + cell.y + cell.height / 2 };
-}
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page);
-  await importCsv(page, csv("売上.csv", DATA));
-  await waitForGridDrawn(page);
+  await openSales(page);
   await grid(page).press("ArrowRight");
   await grid(page).press("ArrowRight");
   await startFormulaColumn(page);

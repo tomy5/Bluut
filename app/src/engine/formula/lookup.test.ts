@@ -1,42 +1,26 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
-import { createColumn } from "../store/column";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import { editError } from "../../../tests/unit/engine/formula";
 import { Table } from "../store/table";
-import { EditError, Workbook } from "../workbook";
+import { Workbook } from "../workbook";
 import { columnRefText, parse, referencedColumns, renameColumnInFormula, renameTableInFormula, tableRefText } from "./parse";
 
 // ほかのテーブルの値を引く LOOKUP・EXISTS と、テーブル名を付けて書く列（商品[単価]）
 
 const ctx = () => ({ currentYear: 2026 });
 
-function meta(id: string, name: string, type: ColumnType): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120 };
-}
-
-function table(id: string, name: string, columns: [ColumnMeta, (number | string | null)[]][]): Table {
-  const t = new Table(id, name);
-  for (const [m, values] of columns) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = columns.length + 1;
-  t.resetOrder(columns[0]![1].length);
-  return t;
-}
-
 /** 注文（商品コード・数量・計）と、商品（コード・単価・名前） */
 function book(): Workbook {
   const wb = new Workbook(ctx);
   wb.addTable(
-    table("t1", "注文", [
+    testTable("t1", "注文", [
       [meta("c1", "商品コード", "text"), ["A-1", "B-2", "Z-9", null]],
       [meta("c2", "数量", "number"), [3, 1, 2, 5]],
       [meta("c3", "計", "text"), [null, null, null, null]],
     ]),
   );
   wb.addTable(
-    table("t2", "商品", [
+    testTable("t2", "商品", [
       [meta("c1", "コード", "text"), ["A-1", "B-2", "C-3"]],
       [meta("c2", "単価", "currency"), [100, 250, 400]],
       [meta("c3", "名前", "text"), ["りんご", "みかん", "ぶどう"]],
@@ -56,15 +40,6 @@ const errorsOf = (tableId: string, name: string) => {
   const t = wb.table(tableId);
   const col = t.columns.findIndex((c) => c.meta.name === name);
   return t.errorMessages(0, t.rowCount)?.find((e) => e.col === col)?.messages;
-};
-const editError = (f: () => void) => {
-  try {
-    f();
-    return null;
-  } catch (e) {
-    if (e instanceof EditError) return e.message;
-    throw e;
-  }
 };
 
 beforeEach(() => {

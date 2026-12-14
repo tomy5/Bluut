@@ -1,13 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
-import { csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { startFormulaColumn } from "../helpers";
+import { panel, formulaInput, editor, openSales } from "./helpers";
 
 // 数式の入力欄では、列名・関数名・文字・数を色分けする（色を付けた文字を欄の上に重ね、欄の文字は透明にする）
-const DATA = "商品,単価,数量\nりんご,100,3\nみかん,200,0\n";
 const FORMULA = 'IF([単価] * [数量] >= 300, "大口", ROUND([単価], 0))';
-
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
-const editor = (page: Page) => page.getByTestId("cell-editor");
 
 /** 色分けした部分の「種類:文字」 */
 const parts = (page: Page, scope: "panel" | "cell") =>
@@ -31,9 +27,7 @@ const aligned = (page: Page, input: string, overlay: string) =>
   );
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page);
-  await importCsv(page, csv("売上.csv", DATA));
-  await waitForGridDrawn(page);
+  await openSales(page);
 });
 
 test("列の設定の数式の欄：打っているあいだも、欄から離れても色分けする", async ({ page }) => {

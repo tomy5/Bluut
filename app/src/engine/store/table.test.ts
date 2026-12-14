@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { meta } from "../../../tests/unit/engine/table";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
 import { daysFromYmd } from "../types/values";
 import { createColumn, type TextColumn } from "./column";
 import { Table } from "./table";
-
-function meta(id: string, name: string, type: ColumnType, extra: Partial<ColumnMeta> = {}): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120, ...extra };
-}
 
 /** 番号の列（スロット番号そのもの）を持つ n 行のテーブル */
 function numbered(n: number): Table {

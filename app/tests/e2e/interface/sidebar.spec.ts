@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, chooseFileToOpen, csv, HEADER_HEIGHT, importCsv, openApp, ribbonButton, ROW_HEIGHT, selection, waitForGridDrawn } from "../helpers";
 
 // 左パネル（テーブルと定数の一覧）の開閉（ディスカッション #109）。閉じると表が広がり、下の帯にテーブルの名前を出す。

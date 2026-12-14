@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 支店（テキスト）・金額（数値）・日付・済（真偽値）

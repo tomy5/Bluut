@@ -1,14 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { columnText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // 列幅（商品はテキストなので広い）
 const W = [160, 120, 120];
 
 // 商品（文字）・金額（数値）・日付。金額の5行目は空
 const SALES = "商品,金額,日付\n品10,300,2026/03/01\nりんご,100,2026/01/15\n品2,500,2025/12/31\nみかん,100,2026/02/01\nぶどう,,2026/04/01\n";
-
-/** 列 col の1〜5行目の表示 */
-const column = (page: Page, col: number) => Promise.all([0, 1, 2, 3, 4].map((r) => cellText(page, r, col)));
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -20,19 +17,19 @@ test("ショートカットキーの降順・昇順で、選んだ列の値で�
   await clickCell(page, 0, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyO");
   await expect(page.getByTestId("notice")).toHaveText("「金額」で降順に並べ替えました");
-  await expect.poll(() => column(page, 0)).toEqual(["品2", "品10", "りんご", "みかん", "ぶどう"]);
-  expect(await column(page, 1)).toEqual(["500", "300", "100", "100", ""]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["品2", "品10", "りんご", "みかん", "ぶどう"]);
+  expect(await columnText(page, 1, 5)).toEqual(["500", "300", "100", "100", ""]);
 
   // 昇順。同じ値（100）の行は今の順のまま、空のセルはやはり一番下
   await page.keyboard.press("ControlOrMeta+Alt+KeyO");
-  await expect.poll(() => column(page, 0)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
 
   // 元に戻すと、降順の結果、最初の順へ戻る
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.getByTestId("notice")).toHaveText("元に戻しました：「金額」で昇順に並べ替え");
-  await expect.poll(() => column(page, 0)).toEqual(["品2", "品10", "りんご", "みかん", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["品2", "品10", "りんご", "みかん", "ぶどう"]);
   await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => column(page, 0)).toEqual(["品10", "りんご", "品2", "みかん", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["品10", "りんご", "品2", "みかん", "ぶどう"]);
 });
 
 test("列の見出しの右クリックと、ショートカットキーで並べ替える。文字は数字を数として比べる", async ({ page }) => {
@@ -41,13 +38,13 @@ test("列の見出しの右クリックと、ショートカットキーで並�
   await page.mouse.click(box.x + 48 + 60, box.y + 36, { button: "right" });
   await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "昇順で並べ替え" }).click();
   // 「品2」は「品10」より前
-  await expect.poll(() => column(page, 0)).toEqual(["ぶどう", "みかん", "りんご", "品2", "品10"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["ぶどう", "みかん", "りんご", "品2", "品10"]);
 
   // 日付の列を ⇧⌥⌘O で降順（新しい順）に
   await clickCell(page, 0, 2, W);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyO");
   await expect(page.getByTestId("notice")).toHaveText("「日付」で降順に並べ替えました");
-  await expect.poll(() => column(page, 0)).toEqual(["ぶどう", "品10", "みかん", "りんご", "品2"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["ぶどう", "品10", "みかん", "りんご", "品2"]);
 });
 
 test("右端の空の列では並べ替えられず、理由を出す。並べ替えた順は保存して開き直しても残る", async ({ page }) => {
@@ -59,13 +56,13 @@ test("右端の空の列では並べ替えられず、理由を出す。並べ�
 
   await clickCell(page, 0, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+KeyO");
-  await expect.poll(() => column(page, 0)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
   const saved = await saveBook(page);
   // 新しいページで開き直す（「新規」は新しいタブで開くので、同じタブを読み込み直す）
   await openApp(page);
   await openSaved(page, saved);
   await waitForGridDrawn(page);
-  await expect.poll(() => column(page, 0)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
 });
 
 /** 見出しの並べ替えのボタンの中心（画面上の位置）。見えていなければ null */
@@ -92,7 +89,7 @@ test("見出しの並べ替えのボタン：最初は昇順、もう一度押�
   await expect(page.locator("canvas").first()).toHaveAttribute("title", "「金額」で昇順に並べ替え");
   await page.mouse.click(amount.x, amount.y);
   await expect(page.getByTestId("notice")).toHaveText("「金額」で昇順に並べ替えました");
-  await expect.poll(() => column(page, 0)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
   await expect.poll(() => buttonState(page, 1)).toBe("asc");
   // どの列で並べ替えたかが分かるよう、その列全体を選ぶ
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({ anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 } });
@@ -100,7 +97,7 @@ test("見出しの並べ替えのボタン：最初は昇順、もう一度押�
   await expect(page.getByRole("complementary", { name: "列の設定" })).toHaveCount(0);
 
   await page.mouse.click(amount.x, amount.y);
-  await expect.poll(() => column(page, 0)).toEqual(["品2", "品10", "りんご", "みかん", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["品2", "品10", "りんご", "みかん", "ぶどう"]);
   await expect.poll(() => buttonState(page, 1)).toBe("desc");
   await page.mouse.click(amount.x, amount.y);
   await expect.poll(() => buttonState(page, 1)).toBe("asc");
@@ -138,7 +135,7 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   await dialog.getByRole("button", { name: "並べ替える" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId("notice")).toHaveText("「金額」の昇順→「商品」の昇順で並べ替えました");
-  await expect.poll(() => column(page, 0)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
   // 見出しの三角に 1・2 の順番を添える
   expect(await page.evaluate(() => [window.__frogel!.grid!.sortButtonPosition(1), window.__frogel!.grid!.sortButtonPosition(0)])).toEqual([1, 2]);
   expect(await buttonState(page, 0)).toBe("asc");
@@ -154,12 +151,12 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   await expect(dialog.getByRole("button", { name: "並べる列を足す" })).toBeDisabled();
   await dialog.getByRole("listitem").nth(2).getByRole("button", { name: "この列を外す" }).click();
   await dialog.getByRole("button", { name: "並べ替える" }).click();
-  await expect.poll(() => column(page, 0)).toEqual(["ぶどう", "みかん", "りんご", "品2", "品10"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["ぶどう", "みかん", "りんご", "品2", "品10"]);
 
   // 元に戻すと前の並びと印に戻る
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.getByTestId("notice")).toHaveText("元に戻しました：「商品」の昇順→「金額」の昇順で並べ替え");
-  await expect.poll(() => column(page, 0)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
 
   // リボンの「ホーム」→「並べ替え」でも開ける
   await (await ribbonButton(page, "並べ替え")).click();
@@ -171,7 +168,7 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyS");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  expect(await column(page, 0)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
+  expect(await columnText(page, 0, 5)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
 });
 
 test("並べ替えは列番号の右端、絞り込みは列名の右端に上下に並ぶ", async ({ page }) => {

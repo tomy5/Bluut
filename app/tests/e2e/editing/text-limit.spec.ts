@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 1セルに入るテキストは10万字まで

@@ -1,47 +1,25 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import { editError } from "../../../tests/unit/engine/formula";
 import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
 import { tableFromClipboardHtml, tableToClipboard } from "../io/clipboard/tableClipboard";
-import { createColumn } from "../store/column";
-import { Table } from "../store/table";
-import { EditError, Workbook } from "../workbook";
+import type { Table } from "../store/table";
+import { Workbook } from "../workbook";
 import { parse, referencedConstants, renameConstantInFormula } from "./parse";
 
 // ブックの定数（{名前} で使う）
 const ctx = () => ({ currentYear: 2026 });
 
-function meta(id: string, name: string, type: ColumnType): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120 };
-}
-
 function table(id: string, name: string): Table {
-  const t = new Table(id, name);
-  const specs: [ColumnMeta, (number | string | null)[]][] = [
+  return testTable(id, name, [
     [meta("c1", "金額", "currency"), [1000, 2000, null]],
     [meta("c2", "計", "number"), [null, null, null]],
-  ];
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = 3;
-  t.resetOrder(3);
-  return t;
+  ]);
 }
 
 let wb: Workbook;
 const shown = (tableId: string, col: number) => wb.table(tableId).readRows(0, 3)[col]!;
 const formulaOf = (tableId: string) => wb.table(tableId).columns[1]!.meta.formula;
-const editError = (f: () => void) => {
-  try {
-    f();
-    return null;
-  } catch (e) {
-    if (e instanceof EditError) return e.message;
-    throw e;
-  }
-};
 const info = (name: string) => wb.info().constants.find((c) => c.name === name)!;
 
 /** 「税率」（数値 0.1）を作る */

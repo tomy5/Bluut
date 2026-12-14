@@ -1,29 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
-import { createColumn } from "../store/column";
-import { Table } from "../store/table";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import type { Table } from "../store/table";
 import { duplicatePositions } from "./duplicates";
-
-function meta(id: string, name: string, type: ColumnType): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120 };
-}
 
 /** 支店（文字）・金額（数値）・状態（選択肢の番号）の3列 */
 function table(rows: [string | null, number | null, number | null][]): Table {
-  const t = new Table("t1", "売上");
-  const specs: [ColumnMeta, (string | number | null)[]][] = [
+  return testTable("t1", "売上", [
     [meta("c1", "支店", "text"), rows.map((r) => r[0])],
     [meta("c2", "金額", "number"), rows.map((r) => r[1])],
     [meta("c3", "状態", "choice"), rows.map((r) => r[2])],
-  ];
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = 4;
-  t.resetOrder(rows.length);
-  return t;
+  ]);
 }
 
 const find = (t: Table, ids: string[]) =>

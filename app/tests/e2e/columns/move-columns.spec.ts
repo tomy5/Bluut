@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, selection, waitForGridDrawn } from "../helpers";
 
 // 列幅（商品はテキストなので広い）と、行番号の幅

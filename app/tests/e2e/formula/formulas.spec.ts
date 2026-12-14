@@ -1,19 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
-import { activeTable, cellText, csv, dropFile, importCsv, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, dropFile, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { panel, formulaInput, openSales, cellPoint } from "./helpers";
 
 // 計算列：列の設定で数式を書くと、その列のすべての行に同じ式がかかる
-const DATA = "商品,単価,数量\nりんご,100,3\nみかん,200,0\nぶどう,,2\n";
-
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
-
-async function cellPoint(page: Page, row: number, col: number): Promise<{ x: number; y: number }> {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const cell = await page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]);
-  expect(cell).not.toBeNull();
-  return { x: box.x + cell!.x + 20, y: box.y + cell!.y + cell!.height / 2 };
-}
 
 /** 右に列を足して型で「数式」を選び、数式を書いて確定する */
 async function addFormulaColumn(page: Page, formula: string): Promise<void> {
@@ -25,9 +15,7 @@ async function addFormulaColumn(page: Page, formula: string): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page);
-  await importCsv(page, csv("売上.csv", DATA));
-  await waitForGridDrawn(page);
+  await openSales(page, { blankPrice: true });
   // 一番右の列（数量）を選んでおく（計算列はその右に足す）
   await page.getByRole("grid", { name: "表" }).press("ArrowRight");
   await page.getByRole("grid", { name: "表" }).press("ArrowRight");
@@ -47,7 +35,7 @@ test("右に列を足して型で数式を選び、数式を書くと、すべ�
   expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).toBe("数式、結果は数値");
   await expect(panel(page).getByTestId("formula-error-count")).toContainText("1行は計算できません");
   // 印のセルにマウスを乗せると理由が出る
-  const p = await cellPoint(page, 2, 3);
+  const p = await cellPoint(page, 2, 3, 20);
   await page.mouse.move(p.x, p.y);
   await expect(page.getByRole("grid", { name: "表" })).toHaveAttribute("title", "計算できません：[単価] が空のため計算できません");
 });
@@ -56,7 +44,7 @@ test("使っている列の値を変えると計算し直す", async ({ page }) 
   await addFormulaColumn(page, "[単価] * [数量]");
   await expect.poll(() => cellText(page, 0, 3)).toBe("300");
   // ぶどうの単価を入れる
-  const p = await cellPoint(page, 2, 1);
+  const p = await cellPoint(page, 2, 1, 20);
   await page.mouse.click(p.x, p.y);
   await page.keyboard.type("50");
   await page.keyboard.press("Enter");
@@ -76,7 +64,7 @@ test("正しくない数式は、理由を出して付けない", async ({ page 
 test("計算列のセルに打とうとすると、入力を始めずに理由を出す", async ({ page }) => {
   await addFormulaColumn(page, "[数量] * 2");
   await expect.poll(() => cellText(page, 0, 3)).toBe("6");
-  const p = await cellPoint(page, 0, 3);
+  const p = await cellPoint(page, 0, 3, 20);
   await page.mouse.click(p.x, p.y);
   await page.keyboard.type("9");
   await expect(page.getByTestId("notice")).toContainText("数式で計算している列なので、セルの値は直接変えられません");

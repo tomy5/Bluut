@@ -52,6 +52,8 @@
 
 複数の機能にまたがるテストは `tests/unit/` から選ぶ。文書は `docs/`、構成・表示の共通ルール・集計は `architecture/`、配布物は `distribution/`、サンプルは `samples/`、マクロのコマンドは `macro/` にある。
 
+エンジンの単体テストで共用する表、数式エラー、保存ファイル、乱数の準備は `tests/unit/engine/` にまとめる。集計では単体テストに含まれる。
+
 画面の操作は `npx playwright test tests/e2e/files/` のようにフォルダを指定できる。複数の操作に関わる変更では、関連するフォルダを合わせて確認する。
 
 | 操作 | `tests/e2e/` 内の場所 |
@@ -64,6 +66,10 @@
 | 配布・オフライン・通信 | `distribution/` |
 
 基本操作を通して確認する `smoke.spec.ts`、共通の操作をまとめた `helpers.ts`、型定義の `global.d.ts` は `tests/e2e/` 直下にある。
+
+E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` を読み込む。別ウィンドウを含め、未処理の例外があるとテストは失敗する。数式の操作には `formula/helpers.ts`、保存先と書き込みの制御には `files/fakeFs.ts`、マクロの別窓には `interface/macroEditor.ts` を使える。
+
+実行時はポート 4173 を空けておく。毎回ビルドした内容を専用のサーバーで確認する。失敗の再現には、例えば `npx playwright test local-save.spec.ts --repeat-each=3 --trace retain-on-failure` を使う。失敗時の記録は `test-results/e2e/` に残る。
 
 ### 計測用のデータ
 

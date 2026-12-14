@@ -1,26 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import type { ColumnMeta } from "../../shared/schema";
 import type { ColumnFilter } from "../../shared/protocol";
-import { createColumn, DICT_MIN_SIZE_TO_GIVE_UP, TextColumn } from "../store/column";
-import { Table } from "../store/table";
+import { DICT_MIN_SIZE_TO_GIVE_UP, TextColumn } from "../store/column";
+import type { Table } from "../store/table";
 import { defaultContext } from "../types/values";
 import { checkTable, hasEdgeSpace, markDuplicates, visibleSlots } from "./dataCheck";
 import { matchRows, predicateForAll } from "./filter";
 
-function meta(id: string, name: string, type: ColumnType, extra: Partial<ColumnMeta> = {}): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120, ...extra };
-}
-
 function table(specs: [ColumnMeta, (number | string | null)[]][]): Table {
-  const t = new Table("t1", "表");
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = specs.length + 1;
-  t.resetOrder(specs[0]![1].length);
-  return t;
+  return testTable("t1", "表", specs);
 }
 
 const control = { shouldStop: () => false, pause: () => Promise.resolve() };

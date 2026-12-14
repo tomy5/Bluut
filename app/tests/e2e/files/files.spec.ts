@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
 import { ZipReader } from "../../../src/engine/io/zip";
 import { SMALL_CSV, cellText, clickCell, importCsv, openApp, activeTable, downloadAs, nameBookIfAsked, ribbonButton } from "../helpers";

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右パネルのタブ（ディスカッション #109）：「列の設定」「全文」と、定数を開いているあいだの「定数」を上のタブで切り替える。
@@ -146,7 +146,7 @@ test("タブは ← → で移って選べ、選んでいるタブが読み上�
   await expect(tab(page, "列の設定")).toHaveAttribute("aria-selected", "true");
 
   // 列の設定の中で Esc を押すと、表に戻る。パネルは開いたまま
-  await columnPanel(page).getByRole("textbox").first().focus();
+  await columnPanel(page).getByRole("textbox", { name: "列名" }).focus();
   await page.keyboard.press("Escape");
   await expect(columnPanel(page)).toBeVisible();
   // 表にフォーカスが戻り、↓ で選択が動く

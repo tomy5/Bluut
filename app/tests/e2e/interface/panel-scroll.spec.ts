@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 右のパネルを開け閉めしても、表が左右に動かない（閉じて広くなったら、右に空いた分は空白で見せる）

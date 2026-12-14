@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { HEADER_HEIGHT, SMALL_CSV, cellCenter, cellText, clickCell, csv, importCsv, openApp, selection, waitForGridDrawn, ribbonButton } from "../helpers";
 
 // sales-small.csv の列幅：日付（日付 120）、支店（テキスト 160）、商品（テキスト 160）、金額（数値 120）

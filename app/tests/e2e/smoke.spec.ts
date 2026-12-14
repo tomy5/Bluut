@@ -1,9 +1,7 @@
-import { expect, test } from "@playwright/test";
-import { activeTable, ribbonButton, startFormulaColumn } from "./helpers";
+import { expect, test } from "./fixtures";
+import { activeTable, ribbonButton } from "./helpers";
 
 test("空の表（1行1列）が開き、計算エンジンが起動する", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("/");
 
@@ -15,7 +13,6 @@ test("空の表（1行1列）が開き、計算エンジンが起動する", asy
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   await expect(page.getByRole("button", { name: "新しいテーブル" })).toBeEnabled();
   await expect((await ribbonButton(page, "開く"))).toBeEnabled();
-  expect(errors).toEqual([]);
 });
 
 test("タブのアイコン（アマガエルの影絵）が読める", async ({ page, request }) => {

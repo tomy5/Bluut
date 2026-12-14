@@ -32,17 +32,30 @@ function fakeHandle(original: string, fail: "write" | "close" | null) {
 describe("writeToFile", () => {
   it("書けたら中身を入れ替える", async () => {
     const { file, handle } = fakeHandle("前の中身", null);
-    await writeToFile(handle, new Blob(["新しい中身"]));
+    expect(await writeToFile(handle, new Blob(["新しい中身"]))).toBe(1);
     expect(file.content).toBe("新しい中身");
     expect(file.aborted).toBe(false);
   });
 
-  it("書く途中で失敗したら abort() し、元の中身を残して理由を返す", async () => {
-    for (const fail of ["write", "close"] as const) {
-      const { file, handle } = fakeHandle("前の中身", fail);
-      await expect(writeToFile(handle, new Blob(["新しい中身"]))).rejects.toBeInstanceOf(FileWriteError);
-      expect(file.content).toBe("前の中身");
-      expect(file.aborted).toBe(true);
-    }
+  it.each([
+    ["write", "ディスクの空きが足りない"],
+    ["close", "closed"],
+  ] as const)("%s の失敗時は abort して元の中身と理由を保つ", async (fail, reason) => {
+    const { file, handle } = fakeHandle("前の中身", fail);
+    const writing = writeToFile(handle, new Blob(["新しい中身"]));
+    await expect(writing).rejects.toBeInstanceOf(FileWriteError);
+    await expect(writing).rejects.toThrow(reason);
+    await expect(writing).rejects.toThrow("売上.frogel");
+    expect(file).toEqual({ content: "前の中身", aborted: true });
+  });
+
+  it("書き込み許可を得られなければ、元の中身を保って知らせる", async () => {
+    const { file, handle } = fakeHandle("前の中身", null);
+    const denied = Object.assign(handle, {
+      queryPermission: async () => "prompt",
+      requestPermission: async () => "denied",
+    });
+    await expect(writeToFile(denied, new Blob(["新しい中身"]))).rejects.toThrow("書き込む許可がありません");
+    expect(file).toEqual({ content: "前の中身", aborted: false });
   });
 });

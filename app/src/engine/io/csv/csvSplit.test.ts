@@ -1,6 +1,6 @@
 // 同じファイルなら、どこで分かれて読まれても同じ結果になること（文字コード・区切り文字・値・エラー）を確かめる。
 import { describe, expect, it } from "vitest";
-import { randomInt, randomText, seededRandom, splitBlob } from "../../testing";
+import { randomInt, randomText, seededRandom, splitBlob } from "../../../../tests/unit/engine/random";
 import { READ_BLOCK_BYTES, importCsv, previewCsv, type DelimiterChoice } from "./csvLoader";
 
 const ctx = { currentYear: 2026 };

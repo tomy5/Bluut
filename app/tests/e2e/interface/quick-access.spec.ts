@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { clickCell, openApp, ribbonButton } from "../helpers";
 
 // クイックアクセスツールバー（リボンの下のアイコンだけのボタン）と、リボンを隠す仕組み

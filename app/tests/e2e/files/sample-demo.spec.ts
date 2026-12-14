@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, waitForGridDrawn, withoutFilePickers } from "../helpers";
 
 // 紹介ページの「アプリで開く」（?sample=）。本物の10万行は大きいので、取ってくる先を小さな CSV に置き換えて確かめる

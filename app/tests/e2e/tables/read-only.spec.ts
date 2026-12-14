@@ -1,12 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
-import { activeTable, cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { activeTable, cellText, columnText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // テーブルを読み取り専用にすると、値・行・列を変える操作を止める（意図しない変更や削除を防ぐ）。いつでも解除できる
 const DATA = "支店,金額\n東京,1200\n大阪,300\n東京,800\n";
 const W = [120, 120];
 const MESSAGE = "「売上」は読み取り専用なので変更できません。左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください";
 
-const column = (page: Page, col: number, rows: number) => Promise.all(Array.from({ length: rows }, (_, r) => cellText(page, r, col)));
 const notice = (page: Page) => page.getByTestId("notice");
 const list = (page: Page) => page.getByRole("navigation", { name: "テーブル" });
 
@@ -37,7 +36,7 @@ test("一覧の右クリックで読み取り専用にすると、入力・Delet
   await page.evaluate(() => window.__frogel!.grid!.pasteText("9"));
   await page.keyboard.press("ControlOrMeta+Alt+KeyO");
   await expect(notice(page)).toContainText("読み取り専用なので変更できません");
-  expect(await column(page, 1, 3)).toEqual(["1200", "300", "800"]);
+  expect(await columnText(page, 1, 3)).toEqual(["1200", "300", "800"]);
   // 行の追加はボタンが押せない
   await expect(await ribbonButton(page, "下に行を追加")).toBeDisabled();
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");

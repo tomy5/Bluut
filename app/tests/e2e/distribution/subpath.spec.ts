@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { SMALL_CSV, cellText, chooseFileToOpen, waitForGridDrawn, withoutFilePickers } from "../helpers";
 
 // 社内のサーバーの途中のパス（https://intra.example.co.jp/tools/frogel/ のような所）に、ビルドしたファイル（dist/）を
@@ -17,6 +17,7 @@ const MIME: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".wasm": "application/wasm",
   ".woff2": "font/woff2",
   ".webmanifest": "application/manifest+json",
   ".txt": "text/plain; charset=utf-8",
@@ -97,7 +98,7 @@ test("途中のパスに置いても、一度開けばネットにつながっ�
       page.evaluate(async () => {
         const name = (await caches.keys()).find((k) => k.startsWith("frogel-"));
         const keys = name ? (await (await caches.open(name)).keys()).map((k) => new URL(k.url).pathname) : [];
-        return !!navigator.serviceWorker.controller && keys.some((k) => /\/assets\/worker-.*\.js$/.test(k)) && keys.some((k) => k.endsWith(".woff2"));
+        return !!navigator.serviceWorker.controller && keys.some((k) => k.endsWith(".wasm")) && keys.some((k) => /\/assets\/worker-.*\.js$/.test(k)) && keys.some((k) => k.endsWith(".woff2"));
       }),
     )
     .toBe(true);

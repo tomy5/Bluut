@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { cellText, newBookTab, openApp } from "../helpers";
 
 test("起動したら、セルを押さずにすぐ1つ目のセルに打てる", async ({ page }) => {

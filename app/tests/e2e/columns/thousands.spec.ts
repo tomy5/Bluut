@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 数値の列は、初めは 3桁ごとに区切らない（年の 2026 が 2,026 にならないように）。ホームタブの「桁区切り」で付け外しする

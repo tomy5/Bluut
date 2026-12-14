@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { closeMacro, macroEditor, runWithF5 } from "./macroEditor";
 
 const tax = `function TAX(amount: number): number {
   if (amount < 0) return 0;
@@ -23,21 +24,6 @@ test.beforeEach(async ({ page }) => {
 async function functionEditor(page: Page) {
   await (await ribbonButton(page, "自作関数")).click();
   return page.getByRole("dialog", { name: "自作関数", exact: true });
-}
-
-async function macroEditor(page: Page) {
-  const button = await ribbonButton(page, "マクロ");
-  const [popup] = await Promise.all([page.context().waitForEvent("page"), button.click()]);
-  const dialog = popup.getByRole("dialog", { name: "マクロ", exact: true });
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-async function closeMacro(dialog: Locator) {
-  await Promise.all([
-    dialog.page().waitForEvent("close"),
-    dialog.getByRole("button", { name: "閉じる" }).click(),
-  ]);
 }
 
 async function apply(dialog: Locator, source: string) {
@@ -100,9 +86,9 @@ test("保存したマクロはブックを開いた時や確認を取り消し�
   await dialog.getByRole("button", { name: "やめる" }).click();
   await expect.poll(() => cellText(page, 0, 0)).toBe("129");
 
-  await dialog.getByTestId("script-source").press("F5");
-  await dialog.getByRole("button", { name: "実行する" }).click();
+  await runWithF5(dialog);
   await expect(dialog.getByRole("status")).toContainText("更新完了");
+  await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
   await closeMacro(dialog);
   await expect.poll(() => cellText(page, 0, 0)).toBe("258");
   await expect.poll(() => cellText(page, 1, 0)).toBe("-40");
@@ -116,6 +102,7 @@ test("マクロが途中で失敗した場合は書き換えを反映しない",
   await dialog.getByRole("button", { name: "実行する" }).click();
   await expect(dialog.getByRole("alert")).toContainText("中止");
   await expect(dialog.getByTestId("macro-console")).toContainText("失敗直前");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("-20");
   await closeMacro(dialog);
   await expect.poll(() => cellText(page, 0, 0)).toBe("129");
 });
@@ -141,15 +128,17 @@ test("行番号でブレークポイントを切り替え、実行前のロー�
   await line.click();
   await expect(line).toHaveAttribute("aria-pressed", "false");
   await line.click();
-  await dialog.getByTestId("script-source").press("F5");
-  await dialog.getByRole("button", { name: "実行する" }).click();
+  await runWithF5(dialog);
   const watch = dialog.getByTestId("macro-watch");
-  await expect(watch).toContainText("amount");
-  await expect(watch).toContainText("258");
+  await expect(line).toHaveAttribute("aria-current", "step");
+  await expect(watch.getByRole("term").filter({ hasText: /^amount$/ })).toBeVisible();
+  await expect(watch.getByRole("definition").filter({ hasText: /^258$/ })).toBeVisible();
   await expect(dialog.getByTestId("macro-console")).toContainText("開始 258");
+  await expect(dialog.getByRole("button", { name: "再開", exact: true })).toHaveAttribute("aria-keyshortcuts", "F5");
   await dialog.page().keyboard.press("F5");
   await expect(watch).toBeHidden();
   await expect(dialog.getByRole("status")).toContainText("更新完了 259");
+  await expect(dialog.getByTestId("macro-console")).toContainText("開始 258 更新完了 259");
   await closeMacro(dialog);
   await expect.poll(() => cellText(page, 0, 0)).toBe("259");
 });
@@ -157,10 +146,10 @@ test("行番号でブレークポイントを切り替え、実行前のロー�
 test("金額を書き換えた後のブレークポイントで中止するとブックの値は変わらない", async ({ page }) => {
   const dialog = await debugMacro(page);
   await dialog.getByTestId("breakpoint-5").click();
-  await dialog.getByTestId("script-source").press("F5");
-  await dialog.getByRole("button", { name: "実行する" }).click();
+  await runWithF5(dialog);
   const watch = dialog.getByTestId("macro-watch");
-  await expect(watch).toContainText("259");
+  await expect(dialog.getByTestId("breakpoint-5")).toHaveAttribute("aria-current", "step");
+  await expect(watch.getByRole("definition").filter({ hasText: /^259$/ })).toBeVisible();
   await dialog.getByRole("button", { name: "中止" }).click();
   await expect(dialog.getByRole("alert")).toContainText("中止");
   await expect(dialog.getByTestId("macro-console")).toContainText("開始 258");
@@ -185,9 +174,9 @@ test("マクロの下書きを残して親の表を編集し、同じ窓から�
   await expect(dialog.getByTestId("script-source")).toHaveValue(double);
   await dialog.getByRole("button", { name: "ブックに反映" }).click();
   await expect(dialog.getByRole("status")).toContainText("ブックに反映しました。");
-  await dialog.getByTestId("script-source").press("F5");
-  await dialog.getByRole("button", { name: "実行する" }).click();
+  await runWithF5(dialog);
   await expect(dialog.getByRole("status")).toContainText("更新完了");
+  await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
   await expect.poll(() => cellText(page, 0, 0)).toBe("300");
   expect(context.pages()).toHaveLength(2);
   await closeMacro(dialog);
@@ -199,9 +188,9 @@ test("ポップアップを拒否した場合は親画面のダイアログで�
   const dialog = page.getByRole("dialog", { name: "マクロ", exact: true });
   await dialog.getByTestId("macro-name").fill("金額を倍にする");
   await apply(dialog, double);
-  await dialog.getByTestId("script-source").press("F5");
-  await dialog.getByRole("button", { name: "実行する" }).click();
+  await runWithF5(dialog);
   await expect(dialog.getByRole("status")).toContainText("更新完了");
+  await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(dialog).toBeHidden();
   expect(context.pages()).toHaveLength(1);

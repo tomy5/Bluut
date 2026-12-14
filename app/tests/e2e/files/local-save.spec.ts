@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { importCsv, previewCsv } from "../../../src/engine/io/csv/csvLoader";
 import { writeXlsx } from "../../../src/engine/io/excel/xlsx";
 import { readXlsx } from "../../../src/engine/io/excel/xlsxReader";
@@ -7,75 +7,7 @@ import { Workbook } from "../../../src/engine/workbook";
 import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
 import { macroBook } from "../../../src/macro/api";
 import { activeTable, cellText, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
-
-// 手元のファイルへの保存（Chrome・Edge）。ファイルを選ぶ画面は、メモリの中の偽物のファイルに置き換える。
-// window.__fs.files：名前 → 中身と最終更新の時刻。__fs.nextSave / nextOpen：次に選ぶファイルの名前（null はキャンセル）。
-// __fs.savePickers：保存先を選ぶ画面に渡した設定
-
-type FakeFs = {
-  files: Record<string, { bytes: number[]; lastModified: number }>;
-  nextSave: string | null;
-  nextOpen: string | null;
-  savePickers: { suggestedName: string; first: string }[];
-  /** 書き込みの最後（close）にかける時間（Chrome の書き込みの確かめのまね） */
-  closeDelay?: number;
-  /** 書き込みを終えた回数 */
-  writes?: number;
-  /** true なら、書き込みの最後でディスクがいっぱいとして失敗する（元のファイルは変えない） */
-  failWrite?: boolean;
-};
-
-async function installFakeFs(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const fs: FakeFs = { files: {}, nextSave: null, nextOpen: null, savePickers: [] };
-    (window as unknown as { __fs: FakeFs }).__fs = fs;
-    let clock = 1_000_000;
-    const handle = (name: string) => ({
-      kind: "file",
-      name,
-      async getFile() {
-        const f = fs.files[name];
-        if (!f) throw new DOMException("なし", "NotFoundError");
-        return new File([new Uint8Array(f.bytes)], name, { lastModified: f.lastModified });
-      },
-      async queryPermission() {
-        return "granted";
-      },
-      async createWritable() {
-        let data: Blob = new Blob([]);
-        return {
-          async write(blob: Blob) {
-            data = blob;
-          },
-          async close() {
-            await new Promise((r) => setTimeout(r, fs.closeDelay ?? 0));
-            if (fs.failWrite) throw new DOMException("いっぱい", "QuotaExceededError");
-            fs.files[name] = { bytes: [...new Uint8Array(await data.arrayBuffer())], lastModified: ++clock };
-            fs.writes = (fs.writes ?? 0) + 1;
-          },
-        };
-      },
-    });
-    const abort = () => new DOMException("キャンセル", "AbortError");
-    const w = window as unknown as Record<string, unknown>;
-    // ファイルの場所を作る（インストールしたアプリでダブルクリックして開いたときのまね）
-    w["__fsHandle"] = handle;
-    w["showSaveFilePicker"] = async (options: { suggestedName: string; types: { accept: Record<string, string[]> }[] }) => {
-      fs.savePickers.push({ suggestedName: options.suggestedName, first: Object.values(options.types[0]!.accept)[0]![0]! });
-      if (fs.nextSave === null) throw abort();
-      return handle(fs.nextSave);
-    };
-    w["showOpenFilePicker"] = async () => {
-      if (fs.nextOpen === null) throw abort();
-      return [handle(fs.nextOpen)];
-    };
-  });
-}
-
-const fs = (page: Page) => page.evaluate(() => (window as unknown as { __fs: FakeFs }).__fs);
-const setFs = (page: Page, patch: Partial<FakeFs>) =>
-  page.evaluate((p) => Object.assign((window as unknown as { __fs: FakeFs }).__fs, p), patch);
-const fileText = async (page: Page, name: string) => Buffer.from((await fs(page)).files[name]!.bytes).toString("utf8");
+import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
 /** ファイル（中身は文字かバイト）を置き、「開く」で選ぶ */
 async function openLocalFile(page: Page, name: string, content: string | Buffer) {
@@ -107,9 +39,17 @@ async function typeFirstCell(page: Page, value: string) {
   await page.keyboard.press("ArrowUp");
 }
 
+async function savedBook(page: Page, name: string) {
+  const book = new Workbook(defaultContext);
+  const file = (await fs(page)).files[name]!;
+  await readFrogelInto(book, new Blob([new Uint8Array(file.bytes)]));
+  return book;
+}
+
 const status = (page: Page) => page.getByTestId("save-status");
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.install();
   await installFakeFs(page);
   await openApp(page, { fileSave: true });
 });
@@ -129,8 +69,7 @@ test("新しいブックは、初めの保存で保存先を選び、次から�
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByText("「売上.frogel」に保存しました")).toBeVisible();
   const pickers = (await fs(page)).savePickers;
-  expect(pickers.at(-1)).toEqual({ suggestedName: pickers.at(-1)!.suggestedName, first: ".frogel" });
-  expect(pickers.at(-1)!.suggestedName).toMatch(/\.frogel$/);
+  expect(pickers.at(-1)).toEqual({ suggestedName: expect.stringMatching(/\.frogel$/), first: ".frogel" });
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(page.getByTestId("book-name")).toHaveText("売上");
   await expect(page.getByTestId("save-target")).toHaveText("売上.frogel");
@@ -296,17 +235,21 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await typeFirstCell(page, "1");
   const busy = page.getByText(/に保存しています…/);
   // 新しいブックの初めの保存（保存先を選ぶ）も同じ：すぐ終われば真ん中の表示は出さない
-  await setFs(page, { nextSave: "裏.frogel", closeDelay: 300 });
+  await setFs(page, { nextSave: "裏.frogel", holdWrite: true });
   await page.keyboard.press("ControlOrMeta+s");
+  await waitForWrite(page);
   await expect(status(page)).toHaveText("保存中…");
+  await expect(busy).toHaveCount(0);
+  await finishWrite(page);
   await expect(page.getByText("「裏.frogel」に保存しました")).toBeVisible();
   await expect(busy).toHaveCount(0);
   await expect(status(page)).toHaveAttribute("data-status", "saved");
 
   // すぐ終わる保存：表を覆う表示は出さず、上の帯だけ「保存中…」
   await typeFirstCell(page, "2");
-  await setFs(page, { closeDelay: 300 });
+  await setFs(page, { holdWrite: true });
   await page.keyboard.press("ControlOrMeta+s");
+  await waitForWrite(page);
   await expect(status(page)).toHaveText("保存中…");
   // 保存中も入力できる。その入力は今回の保存には入らず、終わったら「保存していない変更があります」
   const editor = page.getByTestId("cell-editor");
@@ -314,29 +257,42 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await page.keyboard.type("3");
   await page.keyboard.press("Enter");
   await expect(editor).toHaveClass(/\bidle\b/);
+  await expect(busy).toHaveCount(0);
+  await finishWrite(page);
   await expect(page.getByText("「裏.frogel」に保存しました")).toBeVisible();
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   await expect(busy).toHaveCount(0);
   expect(await cellText(page, 1, 0)).toBe("3");
+  const before = (await savedBook(page, "裏.frogel")).tables[0]!;
+  expect(before.rowCount).toBe(1);
+  expect(before.readRows(0, 1)).toEqual([["2"]]);
 
   // 時間のかかる保存：0.5秒を過ぎても表の真ん中には出さず、上の帯の「保存中…」のまま。保存中に何回押しても、終わってから1回だけ続けて保存する
-  await setFs(page, { closeDelay: 1200, writes: 0 });
+  await setFs(page, { holdWrite: true, writes: 0 });
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveText(/^保存中…/);
-  await page.waitForTimeout(800);
+  await waitForWrite(page);
+  await page.clock.fastForward(800);
   await expect(status(page)).toHaveText(/^保存中…/);
   await expect(busy).toHaveCount(0);
+  await finishWrite(page);
   await expect(page.getByText("「裏.frogel」に保存しました")).toBeVisible({ timeout: 5000 });
   await expect(status(page)).toHaveAttribute("data-status", "saved");
-  await setFs(page, { closeDelay: 300, writes: 0 });
+  const after = (await savedBook(page, "裏.frogel")).tables[0]!;
+  expect(after.rowCount).toBe(2);
+  expect(after.readRows(0, 2)).toEqual([["2", "3"]]);
+
+  await setFs(page, { holdWrite: true, writes: 0 });
   await typeFirstCell(page, "4");
   await page.keyboard.press("ControlOrMeta+s");
+  await waitForWrite(page);
   await page.keyboard.press("ControlOrMeta+s");
   await page.keyboard.press("ControlOrMeta+s");
+  await finishWrite(page);
   await expect.poll(async () => (await fs(page)).writes, { timeout: 5000 }).toBe(2);
-  await page.waitForTimeout(500);
-  expect((await fs(page)).writes).toBe(2);
   await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await page.clock.fastForward(500);
+  expect((await fs(page)).writes).toBe(2);
 });
 
 test("裏で保存しているあいだは、ほかのファイルを開かずに理由を出す", async ({ page }) => {
@@ -345,32 +301,36 @@ test("裏で保存しているあいだは、ほかのファイルを開かず�
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await typeFirstCell(page, "2");
-  await setFs(page, { closeDelay: 1500, nextOpen: "裏.frogel" });
+  await setFs(page, { holdWrite: true, nextOpen: "裏.frogel" });
   await page.keyboard.press("ControlOrMeta+s");
+  await waitForWrite(page);
   await expect(status(page)).toHaveText("保存中…");
   await (await ribbonButton(page, "開く")).click();
   await expect(page.getByTestId("error")).toContainText("保存しているところです。保存が終わってから、もう一度開いてください");
+  await finishWrite(page);
   await expect(status(page)).toHaveAttribute("data-status", "saved", { timeout: 5000 });
 });
 
 test("読み込み直す前に「保存する」を選び、保存しているあいだに値を変えたら、読み込み直さずに知らせる。もう一度保存すれば読み込み直す", async ({ page }) => {
   await typeFirstCell(page, "1");
-  await setFs(page, { nextSave: "裏.frogel", closeDelay: 1500 });
+  await setFs(page, { nextSave: "裏.frogel", holdWrite: true });
   // ページの印。読み込み直すと消える
   await page.evaluate(() => ((window as unknown as { __before?: boolean }).__before = true));
   await page.keyboard.press("ControlOrMeta+r");
   await page.getByRole("dialog").getByRole("button", { name: "保存する" }).click();
+  await waitForWrite(page);
   await expect(status(page)).toHaveText("保存中…");
   const editor = page.getByTestId("cell-editor");
   await editor.focus();
   await page.keyboard.type("2");
   await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("2");
+  await finishWrite(page);
   await expect(page.getByTestId("error")).toContainText("保存しているあいだに加えた変更は、まだ保存していません", { timeout: 5000 });
   expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBe(true);
   expect(await cellText(page, 0, 0)).toBe("2");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
 
-  await setFs(page, { closeDelay: 0 });
   await page.keyboard.press("ControlOrMeta+r");
   const reloaded = page.waitForEvent("load");
   await page.getByRole("dialog").getByRole("button", { name: "保存する" }).click();
@@ -420,28 +380,8 @@ test("インストールしたアプリで .frogel をダブルクリックし�
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   const saved = (await fs(page)).files["見積.frogel"]!;
 
-  // ブラウザの launchQueue のまね。受け取り手（setConsumer）が決まるまでファイルを預かる
-  await page.addInitScript(() => {
-    const w = window as unknown as { __launchConsumer?: (params: { files: unknown[] }) => void };
-    // Chromium にはもともと launchQueue があるので、置き換える
-    Object.defineProperty(window, "launchQueue", {
-      configurable: true,
-      value: { setConsumer: (c: (params: { files: unknown[] }) => void) => (w.__launchConsumer = c) },
-    });
-  });
-  await page.reload();
-  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
-  // エンジンの準備ができてから受け取り始める
-  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __launchConsumer?: unknown }).__launchConsumer)).toBe("function");
-  await page.evaluate((file) => {
-    const w = window as unknown as { __fs: FakeFs; __fsHandle: (name: string) => unknown; __launchConsumer: (params: { files: unknown[] }) => void };
-    w.__fs.files["見積.frogel"] = file;
-    w.__launchConsumer({ files: [w.__fsHandle("見積.frogel")] });
-  }, saved);
-  await expect(page.getByText("「見積.frogel」を開きました")).toBeVisible();
+  await launchFile(page, "見積.frogel", saved);
   await expect(page.getByTestId("book-name")).toHaveText("見積");
-  await expect(page.getByTestId("save-target")).toHaveText("見積.frogel");
-  await waitForGridDrawn(page);
   await expect.poll(() => cellText(page, 0, 0)).toBe("1200");
 
   // 開いたファイルに、選ばずに上書きする
@@ -454,24 +394,7 @@ test("インストールしたアプリで .frogel をダブルクリックし�
 });
 
 test("インストールしたアプリで CSV をダブルクリックして開くと、そのファイルを開き、⌘S で初めの1回だけ確かめてから上書きする", async ({ page }) => {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __launchConsumer?: (params: { files: unknown[] }) => void };
-    Object.defineProperty(window, "launchQueue", {
-      configurable: true,
-      value: { setConsumer: (c: (params: { files: unknown[] }) => void) => (w.__launchConsumer = c) },
-    });
-  });
-  await page.reload();
-  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
-  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __launchConsumer?: unknown }).__launchConsumer)).toBe("function");
-  await page.evaluate(() => {
-    const w = window as unknown as { __fs: FakeFs; __fsHandle: (name: string) => unknown; __launchConsumer: (params: { files: unknown[] }) => void };
-    w.__fs.files["売上.csv"] = { bytes: [...new TextEncoder().encode("支店,金額\n東京,1200\n")], lastModified: 1 };
-    w.__launchConsumer({ files: [w.__fsHandle("売上.csv")] });
-  });
-  await expect(page.getByText("「売上.csv」を開きました")).toBeVisible();
-  await expect(page.getByTestId("save-target")).toHaveText("売上.csv");
-  await waitForGridDrawn(page);
+  await launchFile(page, "売上.csv", { bytes: [...Buffer.from("支店,金額\n東京,1200\n")], lastModified: 1 });
   await expect.poll(() => cellText(page, 0, 1)).toBe("1200");
 
   await typeFirstCell(page, "福岡");
@@ -496,16 +419,6 @@ async function twoTableBook(amount: number): Promise<number[]> {
   customers.column("名前").setValues(["山田"]);
   return [...new Uint8Array(await (await writeFrogel(wb)).arrayBuffer())];
 }
-
-/** ほかのアプリ（マクロなど）で書き換えたことにする（中身を置き換え、最終更新の時刻を進める） */
-const changeOutside = (page: Page, name: string, bytes: number[]) =>
-  page.evaluate(
-    ({ name, bytes }) => {
-      const fs = (window as unknown as { __fs: FakeFs }).__fs;
-      fs.files[name] = { bytes, lastModified: fs.files[name]!.lastModified + 1000 };
-    },
-    { name, bytes },
-  );
 
 test("開いている .frogel がほかで書き換えられたら、開いていた表のまま読み直す。保存していない変更があれば読み直さずに知らせる", async ({ page }) => {
   await openLocalFile(page, "売上.frogel", Buffer.from(await twoTableBook(1200)));
@@ -561,9 +474,7 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(page.getByText("履歴 1 件も含めて保存しました", { exact: false })).toBeVisible();
-  const bytes = Buffer.from((await fs(page)).files["履歴.frogel"]!.bytes);
-  const back = new Workbook(defaultContext);
-  await readFrogelInto(back, new Blob([bytes]));
+  const back = await savedBook(page, "履歴.frogel");
   expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "締め前"]]);
   expect(back.table(back.tables[0]!.id).readRows(0, 1)).toEqual([["200"]]);
 });

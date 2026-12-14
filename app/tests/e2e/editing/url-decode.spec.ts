@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, chooseFileToOpen, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // http・https のアドレスの %xx（日本語などの部分だけ）を読める形に戻す。右クリックと「操作を探す」から
 const DATA = [
@@ -11,7 +11,7 @@ const DATA = [
 ].join("\n");
 const W = [120, 120];
 
-const urls = (page: Page) => Promise.all([0, 1, 2, 3].map((r) => cellText(page, r, 1)));
+const urls = (page: Page) => columnText(page, 1, 4);
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);

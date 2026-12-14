@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, chooseFileToOpen, clickCell, openApp, openSaved, ribbonButton, saveBook } from "../helpers";
 
 // 履歴の時点（ディスカッション #107・#116）：1からの番号とメモを付けて残し、保存して開き直しても一覧に出る。
@@ -28,7 +28,7 @@ async function keepSnapshot(page: Page, memo: string, number: number) {
 }
 
 test("履歴に残すと未保存になり、保存して開き直すと番号とメモと日時が一覧に出る。時点は別のブックとして取り出せる", async ({ page }) => {
-  const errors = await openApp(page);
+  await openApp(page);
   await typeCell(page, "100");
   await saveBook(page, "売上");
   await keepSnapshot(page, "締め前", 1);
@@ -58,11 +58,10 @@ test("履歴に残すと未保存になり、保存して開き直すと番号�
   await chooseFileToOpen(page, { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: readFileSync(await download.path()) });
   await expect(page.getByTestId("book-name")).toHaveText("売上_履歴1");
   await expect.poll(() => cellText(page, 0, 0)).toBe("100");
-  expect(errors).toEqual([]);
 });
 
 test("一覧は新しい順。メモの変更と削除は ⌘Z で戻せ、消した番号は使い回さない", async ({ page }) => {
-  const errors = await openApp(page);
+  await openApp(page);
   await typeCell(page, "1");
   await keepSnapshot(page, "一つ目", 1);
   await keepSnapshot(page, "", 2);
@@ -98,13 +97,10 @@ test("一覧は新しい順。メモの変更と削除は ⌘Z で戻せ、消�
 
   // 2 を消しても、次は 3
   await keepSnapshot(page, "", 3);
-  expect(errors).toEqual([]);
 });
 
 test("窓が狭く、メモが長く、言葉がフランス語でも、横に動かさずに3つの操作に届く", async ({ page }) => {
   await page.setViewportSize({ width: 560, height: 800 });
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/?debug&lang=fr");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   // 空のブックは残せないので、値を1つ入れる
@@ -131,11 +127,10 @@ test("窓が狭く、メモが長く、言葉がフランス語でも、横に�
     expect(button.x).toBeGreaterThanOrEqual(box.x);
     expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
   }
-  expect(errors).toEqual([]);
 });
 
 test("履歴を含めずにコピーを保存すると、過去の時点にしかない値は入らず、今のブックの保存の状態も変わらない", async ({ page }) => {
-  const errors = await openApp(page);
+  await openApp(page);
   await typeCell(page, "旧住所");
   await saveBook(page, "名簿");
   await keepSnapshot(page, "引っ越し前", 1);
@@ -155,5 +150,4 @@ test("履歴を含めずにコピーを保存すると、過去の時点にし�
   await expect.poll(() => cellText(page, 0, 0)).toBe("新住所");
   await (await ribbonButton(page, "履歴")).click();
   await expect(page.getByRole("dialog", { name: "履歴" }).getByText("まだ履歴はありません", { exact: false })).toBeVisible();
-  expect(errors).toEqual([]);
 });

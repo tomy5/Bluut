@@ -15,7 +15,7 @@ import type { Delimiter } from "./io/csv/csvTokenizer";
 import { createColumn } from "./store/column";
 import type { CellRaw } from "./types/values";
 import { Table } from "./store/table";
-import { randomInt, randomText, seededRandom } from "./testing";
+import { randomInt, randomText, seededRandom } from "../../tests/unit/engine/random";
 import { defaultContext } from "./types/values";
 import { Workbook } from "./workbook";
 

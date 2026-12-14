@@ -1,12 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { cellText, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { panel, formulaInput } from "./helpers";
 
 // REPLACE は文字で探して置き換える。数式の文字の中では、改行を \n（¥n でも）と書ける
 // メモの列：Windows の改行（CR+LF）と、LF だけの改行が混ざっている
 const DATA = '番号,メモ\r\n1,"1行目\r\n2行目"\r\n2,"a\nb\nc"\r\n';
-
-const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);

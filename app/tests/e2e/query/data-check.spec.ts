@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 健康診断（ディスカッション #81）：列ごとに数を数えて並べ、0 でない数を押すと、その列をその条件で絞り込む。

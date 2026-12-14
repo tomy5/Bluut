@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { activeTable, openApp, ribbonButton } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { activeTable, openApp } from "../helpers";
 
 const list = (page: Page) => page.getByRole("navigation", { name: "テーブル" });
 const names = (page: Page) => list(page).locator(".table-name").allTextContents();

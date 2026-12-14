@@ -1,18 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, chooseFileToOpen, csv, importCsv, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { cellText, chooseFileToOpen, csv, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { editor, openSales } from "./helpers";
 
 // セルで「=」から打つと計算列になる（型がまだ決まっていない空の列だけ）。打っているあいだは列名・関数名の候補を出す
-const DATA = "商品,単価,数量\nりんご,100,3\nみかん,200,0\nぶどう,,2\n";
 
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
-const editor = (page: Page) => page.getByTestId("cell-editor");
 const assist = (page: Page) => page.getByTestId("formula-assist");
 const suggestions = (page: Page) => page.getByRole("listbox", { name: "数式の候補" }).getByRole("option");
 
 test.beforeEach(async ({ page }) => {
-  await openApp(page);
-  await importCsv(page, csv("売上.csv", DATA));
-  await waitForGridDrawn(page);
+  await openSales(page, { blankPrice: true });
 });
 
 /** 列 col の1行目を選ぶ */

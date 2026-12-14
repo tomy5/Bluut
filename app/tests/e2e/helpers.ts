@@ -7,26 +7,25 @@ export const SMALL_CSV = "tests/fixtures/sales-small.csv";
 export const HEADER_HEIGHT = 48;
 export const ROW_HEIGHT = 28;
 
-/** アプリを開き、計算エンジンの起動を待つ。ページのエラーを集める */
 /**
  * アプリを開く。初めは、手元のファイルに保存できないブラウザ（Safari・Firefox）と同じにする
  * （ファイルを選ぶ画面の関数を消し、保存は .frogel のダウンロードで確かめる）。
  * fileSave を付けると、Chrome のまま開く（選ぶ画面は、テストの中で置き換える）
  */
-export async function openApp(page: Page, { fileSave = false }: { fileSave?: boolean } = {}): Promise<string[]> {
+export async function openApp(page: Page, { fileSave = false }: { fileSave?: boolean } = {}): Promise<void> {
   if (!fileSave) await withoutFilePickers(page);
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/?debug");
+  await waitForStartup(page);
+}
+
+async function waitForStartup(page: Page) {
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   // 最初の表が描けるまで待つ（描く前にセルを押すと、入力が表に届かないことがある）
   await waitForGridDrawn(page);
   // 起動したら表にフォーカスが移る（次のフレームで移すので、その前にキーを押すと、開いた欄のフォーカスを奪われることがある）
   await expect(page.getByTestId("cell-editor")).toBeFocused();
-  return errors;
 }
 
-/** ファイルを選ぶ画面の関数を消し、手元のファイルに保存できないブラウザ（Safari・Firefox）と同じにする。開く前に呼ぶ */
 /**
  * 「新規」を押し、新しいタブで開いたページを返す（起動して表が描けるまで待つ）。
  * 新しいタブでもファイルを選ぶ画面を使わないよう、先にブラウザ全体に設定しておく
@@ -34,11 +33,11 @@ export async function openApp(page: Page, { fileSave = false }: { fileSave?: boo
 export async function newBookTab(page: Page): Promise<Page> {
   await withoutFilePickers(page.context());
   const [tab] = await Promise.all([page.context().waitForEvent("page"), (await ribbonButton(page, "新規")).click()]);
-  await expect(tab.locator('[data-engine-status="ready"]')).toBeAttached();
-  await waitForGridDrawn(tab);
+  await waitForStartup(tab);
   return tab;
 }
 
+/** ファイルを選ぶ画面の関数を消し、手元のファイルに保存できないブラウザ（Safari・Firefox）と同じにする。開く前に呼ぶ */
 export async function withoutFilePickers(page: Page | BrowserContext): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;
@@ -50,7 +49,7 @@ export async function withoutFilePickers(page: Page | BrowserContext): Promise<v
   });
 }
 
-type FileInput = string | { name: string; mimeType: string; buffer: Buffer };
+type FileInput = string | SavedFile;
 
 /** 「開く」でファイルを選んだことにする（新しいブックとして開く） */
 export async function chooseFileToOpen(page: Page, file: FileInput): Promise<void> {
@@ -58,7 +57,7 @@ export async function chooseFileToOpen(page: Page, file: FileInput): Promise<voi
 }
 
 /** ファイルを表の上にドロップする（「開く」から選んだときと同じく、新しいブックとして開く） */
-export async function dropFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer } | string): Promise<void> {
+export async function dropFile(page: Page, file: FileInput): Promise<void> {
   const f = typeof file === "string" ? { name: file.split("/").at(-1)!, mimeType: "text/csv", buffer: readFileSync(file) } : file;
   const dataTransfer = await page.evaluateHandle(
     ({ name, mimeType, bytes }) => {
@@ -84,7 +83,7 @@ export async function importCsv(page: Page, file: FileInput): Promise<void> {
   await expect(activeTable(page)).toHaveText(name);
 }
 
-export function csv(name: string, text: string): { name: string; mimeType: string; buffer: Buffer } {
+export function csv(name: string, text: string): SavedFile {
   return { name, mimeType: "text/csv", buffer: Buffer.from(text) };
 }
 
@@ -95,6 +94,14 @@ export async function waitForGridDrawn(page: Page): Promise<void> {
 
 export function cellText(page: Page, row: number, col: number): Promise<string | undefined> {
   return page.evaluate(([r, c]) => window.__frogel!.grid!.cellText(r!, c!), [row, col]);
+}
+
+/** 1回の描画状態から列を読み取る。並べ替えや絞り込みの前後の値を混ぜない。 */
+export function columnText(page: Page, col: number, rows: number) {
+  return page.evaluate(({ col, rows }) => {
+    const grid = window.__frogel!.grid!;
+    return Array.from({ length: rows }, (_, row) => grid.cellText(row, col));
+  }, { col, rows });
 }
 
 /** 「グループ化」で、そのセルの値を描いていないか */
@@ -205,7 +212,9 @@ const RIBBON_TAB: Record<string, string> = {
 
 /** リボンのボタン。そのボタンのあるタブを開いてから返す（「2行を削除」などの削除は行と列） */
 export async function ribbonButton(page: Page, name: string) {
-  await page.getByRole("tab", { name: RIBBON_TAB[name] ?? (name.endsWith("を削除") ? "操作" : "") }).click();
+  const tab = RIBBON_TAB[name] ?? (name.endsWith("を削除") ? "操作" : undefined);
+  if (!tab) throw new Error(`リボンのタブが未登録です。ボタン名「${name}」`);
+  await page.getByRole("tab", { name: tab, exact: true }).click();
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });
 }
 

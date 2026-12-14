@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, chooseFileToOpen, clickCell, nameBookIfAsked, newBookTab, openApp, openSaved, saveBook, ribbonButton } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { cellText, chooseFileToOpen, clickCell, nameBookIfAsked, newBookTab, openApp, saveBook, ribbonButton } from "../helpers";
 
 const W = [120, 120];
 

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { cellText, columnText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 支店（文字）・金額（数値）・メモ（文字）
 const SALES = "支店,金額,メモ\n東京,1200,Tokyo\n大阪,300,\n東京,1200.5,東京駅\n名古屋,800,ＴＯＫＹＯ行き\n";
@@ -7,8 +7,6 @@ const W = [120, 120, 160];
 
 /** 選んでいるセル */
 const selected = (page: Page) => page.evaluate(() => window.__frogel!.grid!.selection.anchor);
-
-const column = (page: Page, col: number) => Promise.all([0, 1, 2, 3].map((r) => cellText(page, r, col)));
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -82,19 +80,19 @@ test("置換：今のセルを置き換えて次へ。すべて置換は 1 回�
   await replace.fill("札幌");
   await replace.press("Enter");
   await expect(page.getByTestId("notice")).toHaveText("1セルを置換しました");
-  await expect.poll(() => column(page, 0)).toEqual(["札幌", "大阪", "東京", "名古屋"]);
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["札幌", "大阪", "東京", "名古屋"]);
   // 置き換えたセルの次の見つけたセルへ移る
   await expect(page.getByTestId("find-count")).toHaveText("1 / 2件");
   expect(await selected(page)).toEqual({ row: 2, col: 0 });
 
   await page.getByTestId("replace-all").click();
   await expect(page.getByTestId("notice")).toHaveText("2セルを置換しました");
-  await expect.poll(() => column(page, 2)).toEqual(["Tokyo", "", "札幌駅", "ＴＯＫＹＯ行き"]);
+  await expect.poll(() => columnText(page, 2, 4)).toEqual(["Tokyo", "", "札幌駅", "ＴＯＫＹＯ行き"]);
   await expect(page.getByTestId("find-count")).toHaveText("見つかりません");
   await page.getByTestId("find-input").press("Escape");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.getByTestId("notice")).toHaveText("元に戻しました：すべて置換");
-  await expect.poll(() => column(page, 0)).toEqual(["札幌", "大阪", "東京", "名古屋"]);
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["札幌", "大阪", "東京", "名古屋"]);
 
   // 数値の列を文字に置き換えようとしても、型に合わないので置換しない
   await page.keyboard.press("ControlOrMeta+Alt+f");
@@ -102,7 +100,7 @@ test("置換：今のセルを置き換えて次へ。すべて置換は 1 回�
   await page.getByTestId("replace-input").fill("千二百");
   await page.getByTestId("replace-all").click();
   await expect(page.getByTestId("error")).toContainText("2セルは型に合わないため置換しませんでした");
-  await expect.poll(() => column(page, 1)).toEqual(["1200.0", "300.0", "1200.5", "800.0"]);
+  await expect.poll(() => columnText(page, 1, 4)).toEqual(["1200.0", "300.0", "1200.5", "800.0"]);
 });
 
 test("探す文字を打った直後（結果が届く前）は、置換のボタンを押せない。Ctrl+Enter は結果を待ってから置き換える", async ({ page }) => {
@@ -120,7 +118,7 @@ test("探す文字を打った直後（結果が届く前）は、置換のボ�
   await page.getByTestId("find-input").fill("名古屋");
   await replace.press("ControlOrMeta+Enter");
   await expect(page.getByTestId("notice")).toHaveText("1セルを置換しました");
-  await expect.poll(() => column(page, 0)).toEqual(["東京", "大阪", "東京", "札幌"]);
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["東京", "大阪", "東京", "札幌"]);
 });
 
 test("置換のショートカットを2回押すと、置換の段を閉じて検索欄に戻る。もう一度押すとまた開く", async ({ page }) => {

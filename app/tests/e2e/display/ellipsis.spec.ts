@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 列の幅に入りきらない文字は、入るところまで見せて最後を「…」にする（値は変えない）

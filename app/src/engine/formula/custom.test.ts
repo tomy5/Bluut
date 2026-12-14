@@ -40,6 +40,19 @@ describe("ブックの自作関数", () => {
     expect(compileFormula("RATIO(12, 3)", env).evaluate(0)).toBe(4);
   });
 
+  it("関数は32個、引数は16個、ソースは32,768文字まで登録できる", async () => {
+    const definitions = Array.from({ length: 33 }, (_, i) => `function CUSTOM_${i}(): number { return ${i}; }`);
+    expect((await compileFunctions(definitions.slice(0, 32).join("\n"))).size).toBe(32);
+    await expect(compileFunctions(definitions.join("\n"))).rejects.toThrow(FormulaError);
+
+    const define = (count: number) => {
+      const args = Array.from({ length: count }, (_, i) => `arg${i}: number`);
+      return `function FIRST_ARG(${args.join(", ")}): number { return arg0; }`;
+    };
+    expect((await compileFunctions(define(16).padEnd(32_768))).size).toBe(1);
+    await expect(compileFunctions(define(17))).rejects.toThrow(FormulaError);
+  });
+
   it.each([
     "function SUM(n: number): number { return n; }",
     "function A(): number { return 1; } function a(): number { return 2; }",

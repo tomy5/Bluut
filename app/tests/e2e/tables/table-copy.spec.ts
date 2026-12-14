@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { SMALL_CSV, activeTable, cellText, importCsv, newBookTab, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page, context }) => {

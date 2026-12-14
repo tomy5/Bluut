@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset["theme"]);

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cellText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { expect, test, type Page } from "../fixtures";
+import { columnText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 重複を削除：比べる列を選び、消す行の数を見てから、今の並びで一番上の行を残して消す。元に戻すで戻る
 const DATA = "支店,金額\n東京,100\n東京,100\n大阪,300\n東京,100\n大阪,400\n";
@@ -34,11 +34,11 @@ test("比べる列を選ぶと消す行の数が出る。削除すると一番�
   await expect(dialog(page)).toBeHidden();
   await expect(size(page)).toHaveText("3行 × 2列");
   await expect(page.getByTestId("notice")).toHaveText("重複している 2 行を削除しました");
-  await expect.poll(() => Promise.all([0, 1, 2].map((r) => cellText(page, r, 0)))).toEqual(["東京", "大阪", "大阪"]);
+  await expect.poll(() => columnText(page, 0, 3)).toEqual(["東京", "大阪", "大阪"]);
 
   await page.keyboard.press("ControlOrMeta+KeyZ");
   await expect(size(page)).toHaveText("5行 × 2列");
-  await expect.poll(() => Promise.all([0, 1, 2, 3].map((r) => cellText(page, r, 0)))).toEqual(["東京", "東京", "大阪", "東京"]);
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["東京", "東京", "大阪", "東京"]);
 });
 
 test("重複がなければ、そう出して削除できない", async ({ page }) => {

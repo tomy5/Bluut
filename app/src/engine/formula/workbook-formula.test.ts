@@ -1,33 +1,20 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
+import { meta, testTable } from "../../../tests/unit/engine/table";
+import { editError } from "../../../tests/unit/engine/formula";
 import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
-import { createColumn } from "../store/column";
-import { Table } from "../store/table";
-import { EditError, formulaInCellMessage, Workbook } from "../workbook";
+import type { Table } from "../store/table";
+import { formulaInCellMessage, Workbook } from "../workbook";
 
 const ctx = () => ({ currentYear: 2026 });
 
-function meta(id: string, name: string, type: ColumnType, extra: Partial<ColumnMeta> = {}): ColumnMeta {
-  return { id, name, type, format: { ...DEFAULT_FORMAT }, options: [], width: 120, ...extra };
-}
-
 /** 商品・単価（通貨）・数量・計（空の列）の4列 */
 function sales(): Table {
-  const t = new Table("t1", "売上");
-  const specs: [ColumnMeta, (number | string | null)[]][] = [
+  return testTable("t1", "売上", [
     [meta("c1", "商品", "text"), ["りんご", "みかん", "ぶどう"]],
     [meta("c2", "単価", "currency"), [100, 200, null]],
     [meta("c3", "数量", "number"), [3, 0, 2]],
     [meta("c4", "計", "text"), ["x", null, null]],
-  ];
-  for (const [m, values] of specs) {
-    const data = createColumn(m.type);
-    values.forEach((v) => data.push(v));
-    t.columns.push({ meta: m, data });
-  }
-  t.nextColumnId = 5;
-  t.resetOrder(3);
-  return t;
+  ]);
 }
 
 let wb: Workbook;
@@ -35,15 +22,6 @@ const t = () => wb.table("t1");
 const col = (name: string) => t().columns.find((c) => c.meta.name === name)!;
 const shown = (name: string) => t().readRows(0, t().rowCount)[t().columns.indexOf(col(name))]!;
 const errorsOf = (name: string) => t().errorMessages(0, t().rowCount)?.find((e) => e.col === t().columns.indexOf(col(name)))?.messages;
-const editError = (f: () => void) => {
-  try {
-    f();
-    return null;
-  } catch (e) {
-    if (e instanceof EditError) return e.message;
-    throw e;
-  }
-};
 
 beforeEach(() => {
   wb = new Workbook(ctx);

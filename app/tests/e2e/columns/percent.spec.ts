@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 数値の列の「% で表示」：値はそのままで 12.5% と見せる。% の列で「10」と打つと 10%

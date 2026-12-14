@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
 import { SMALL_CSV, cellText, csv, dropFile, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 test("「開く」で CSV を選ぶと、型を値から推測して、確かめる画面を出さずに新しいブックとして開く", async ({ page }) => {
-  const errors = await openApp(page);
+  await openApp(page);
   await importCsv(page, SMALL_CSV);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "テーブル" }).getByRole("button")).toHaveText([/sales-small$/]);
@@ -15,7 +15,6 @@ test("「開く」で CSV を選ぶと、型を値から推測して、確かめ
   expect(await cellText(page, 0, 3)).toBe("9600");
   await expect(page.getByTestId("load-time")).toBeVisible();
   await waitForGridDrawn(page);
-  expect(errors).toEqual([]);
 });
 
 test("推測した型に合わない値が後ろの行にあれば、値を消さずにテキストの列にして知らせる。型は利用者が直す", async ({ page }) => {
