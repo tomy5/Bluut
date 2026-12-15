@@ -47,6 +47,25 @@ describe("計算列の中の集計の関数", () => {
     expect(errorsOf("結果")).toEqual([null, null, null, "[売上] が空のため計算できません"]);
   });
 
+  it("式で参照していない列でも、末尾の空行に値を入れると集計範囲が広がる", () => {
+    wb.addRows("t1", 4, 2);
+    expect(result("COUNT(1)")).toEqual(Array(6).fill("4"));
+    wb.setCell("t1", 5, "c1", "東京");
+    expect(shown("結果")).toEqual(Array(6).fill("6"));
+    wb.undo();
+    expect(shown("結果")).toEqual(Array(6).fill("4"));
+    wb.redo();
+    expect(shown("結果")).toEqual(Array(6).fill("6"));
+  });
+
+  it("条件列だけを編集したときも集計の対象が変わる", () => {
+    expect(result('SUM([数量], [支店] = "東京")')).toEqual(Array(4).fill("4"));
+    wb.setCell("t1", 1, "c1", "東京");
+    expect(shown("結果")).toEqual(Array(4).fill("6"));
+    wb.undo();
+    expect(shown("結果")).toEqual(Array(4).fill("4"));
+  });
+
   it("条件を2つ目に書く。空の値は飛ばす", () => {
     expect(result('SUM([売上], [支店] = "東京")')).toEqual(["¥300", "¥300", "¥300", "¥300"]);
     expect(result("COUNT([売上])")).toEqual(["3", "3", "3", "3"]);

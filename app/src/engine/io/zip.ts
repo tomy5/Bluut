@@ -335,6 +335,11 @@ export class ZipReader {
     return [...this.entries.keys()];
   }
 
+  /** 同時に読み込む項目の選定用。実際のサイズと CRC は読み出し時にも確認する。 */
+  uncompressedSize(name: string): number {
+    return this.entries.get(name)?.size ?? 0;
+  }
+
   /** 項目の圧縮した大きさ（読み込みの進み具合に使う）。なければ 0 */
   compressedSize(name: string): number {
     return this.entries.get(name)?.compressedSize ?? 0;

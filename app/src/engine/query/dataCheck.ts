@@ -55,10 +55,53 @@ export function markDuplicates(column: TableColumn, slots: ArrayLike<number>, sl
     }
     return marks;
   }
-  // 数値・通貨・日付・日時・選択肢・真偽値：値を写して並べ、同じ値が隣にあるかを二分探索で見る（Map より軽い）
-  const values = (data as TypedColumn).values;
+  numericDuplicates(data as TypedColumn, slots, marks);
+  return marks;
+}
+
+/** 診断時は件数だけを返し、絞り込み時は該当スロットにも印を付ける。 */
+function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks?: Uint8Array): number {
+  const values = data.values;
+  let count = 0;
   let n = 0;
-  for (let i = 0; i < slots.length; i++) if (!data.isNull(slots[i]!)) n++;
+  let min = Infinity;
+  let max = -Infinity;
+  let integers = true;
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i]!;
+    if (data.isNull(slot)) continue;
+    const v = values[slot]!;
+    n++;
+    if (!Number.isSafeInteger(v)) integers = false;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  if (n < 2) return 0;
+  // 日付・選択肢・連番などの狭い整数範囲は、最初のスロット + 1 を直接引く。
+  // 一時配列は下の並べ替え用と同じバイト数までに抑える。
+  if (integers && max - min < 2 * n) {
+    const first = new Uint32Array(max - min + 1);
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i]!;
+      if (data.isNull(slot)) continue;
+      const key = values[slot]! - min;
+      const previous = first[key]!;
+      if (previous === 0) first[key] = slot + 1;
+      else {
+        // 2件目を見つけたときだけ、1件目も数える。
+        if (previous !== 0xffffffff) {
+          count++;
+          if (marks) marks[previous - 1] = 1;
+          first[key] = 0xffffffff;
+        }
+        count++;
+        if (marks) marks[slot] = 1;
+      }
+    }
+    return count;
+  }
+
+  // 小数や値の幅が広い列は並べ替え、同じ値が隣にあるかを二分探索で見る。
   const sorted = new Float64Array(n);
   n = 0;
   for (let i = 0; i < slots.length; i++) {
@@ -66,6 +109,13 @@ export function markDuplicates(column: TableColumn, slots: ArrayLike<number>, sl
     if (!data.isNull(slot)) sorted[n++] = values[slot]!;
   }
   sorted.sort();
+  if (!marks) {
+    // 数えるだけなら元のスロットへの照合は不要。
+    for (let i = 0; i < n; i++) {
+      if (sorted[i] === sorted[i - 1] || sorted[i] === sorted[i + 1]) count++;
+    }
+    return count;
+  }
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i]!;
     if (data.isNull(slot)) continue;
@@ -78,9 +128,12 @@ export function markDuplicates(column: TableColumn, slots: ArrayLike<number>, sl
       if (sorted[mid]! < v) lo = mid + 1;
       else hi = mid;
     }
-    if (sorted[lo + 1] === v) marks[slot] = 1;
+    if (sorted[lo + 1] === v) {
+      marks[slot] = 1;
+      count++;
+    }
   }
-  return marks;
+  return count;
 }
 
 /** 前後に空白がある値か、を照らし合わせる関数（テキストの列。辞書化した列は、違う値ごとに一度だけ調べる） */
@@ -108,9 +161,13 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
   const { meta, data } = column;
   let empty = 0;
   for (let i = 0; i < slots.length; i++) if (data.isNull(slots[i]!)) empty++;
-  const marks = markDuplicates(column, slots, table.slotCount);
   let duplicated = 0;
-  for (let i = 0; i < slots.length; i++) duplicated += marks[slots[i]!]!;
+  if (data instanceof TextColumn) {
+    const marks = markDuplicates(column, slots, table.slotCount);
+    for (let i = 0; i < slots.length; i++) duplicated += marks[slots[i]!]!;
+  } else {
+    duplicated = numericDuplicates(data as TypedColumn, slots);
+  }
   let errors: number | null = null;
   if (meta.formula !== undefined) {
     errors = 0;

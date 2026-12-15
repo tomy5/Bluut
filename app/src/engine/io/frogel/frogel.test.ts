@@ -34,6 +34,31 @@ async function roundTrip(wb: Workbook): Promise<Workbook> {
 }
 
 describe("専用ファイル（.bluut）", () => {
+  it("再保存では同じ部品だけを再利用し、通常保存と同じ内容にする", async () => {
+    const { wb, tableId } = sample();
+    const cache = new Map<string, import("../zip").PackedBlob>();
+    const now = new Date(2026, 0, 1);
+    await writeFrogel(wb, { cache, now });
+    const before = new Map(cache);
+    wb.setCell(tableId, 0, wb.table(tableId).columns[0]!.meta.id, "京都");
+    const file = await writeFrogel(wb, { cache, now });
+    expect([...before].some(([key, part]) => cache.get(key) === part)).toBe(true);
+    expect([...before.keys()].some((key) => !cache.has(key))).toBe(true);
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(await (await writeFrogel(wb, { now })).arrayBuffer()));
+    expect(rowsOf(await reopen(file), tableId)).toEqual(rowsOf(wb, tableId));
+  });
+
+  it("同じ空行を持つ列を復元しても、空セルの変更は他の列に影響しない", async () => {
+    const { wb, tableId } = sample();
+    const back = await roundTrip(wb);
+    const [first, , third] = back.table(tableId).columns;
+    expect(first!.data.isNull(2)).toBe(true);
+    expect(third!.data.isNull(2)).toBe(true);
+    back.setCell(tableId, 2, first!.meta.id, "大阪");
+    expect(first!.data.isNull(2)).toBe(false);
+    expect(third!.data.isNull(2)).toBe(true);
+  });
+
   it("時刻の定数は形式6で書式ごと保存し、型と合わない値や形式番号を拒む", async () => {
     const { wb } = sample();
     const constant = makeConstant("k1", "終了", "time");

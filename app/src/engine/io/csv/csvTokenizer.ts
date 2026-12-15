@@ -125,7 +125,8 @@ export class CsvTokenizer {
           }
         }
       } else {
-        let j = i;
+        // 前のかたまりで調べた引用符なしの項目は、続きから区切りを探す。
+        let j = i === 0 ? this.leftover.length : i;
         while (j < n) {
           const c = buf.charCodeAt(j);
           if (c === SEP || c === CR || c === LF) break;

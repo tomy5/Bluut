@@ -34,7 +34,7 @@ import { importNotices, type ImportNoticePart } from "./io/importNotices";
 import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "./io/csv/csvLoader";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
 import { FILE_EXTENSION, FileFormatError, packBook, readFrogelInto, writeFrogel, writeSnapshotFile } from "./io/frogel/frogel";
-import { ZipError } from "./io/zip";
+import { ZipError, type PackedBlob } from "./io/zip";
 import type { BookConstant } from "./store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "./io/clipboard/tableClipboard";
 import type { Table } from "./store/table";
@@ -91,6 +91,7 @@ const MAX_BOOK_NAME = 100;
 export function createEngine(options: EngineOptions = {}) {
   /** 開いているブックの中身 */
   let wb = new Workbook(defaultContext);
+  let saveCache = new Map<string, PackedBlob>();
   /** 開いているブックの名前（開いたファイル・保存したファイルの名前から拡張子を除いたもの） */
   let bookName = NEW_BOOK_NAME;
   /** ブックに名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。付いていなければ上の帯に名前を出さない */
@@ -130,6 +131,7 @@ export function createEngine(options: EngineOptions = {}) {
    */
   function switchBook(next: Workbook, name: string, named: boolean): string | null {
     wb = next;
+    saveCache = new Map();
     bookName = name;
     bookNamed = named;
     // 計算列は式だけを保存しているので、開いたら計算する（TODAY() も今日の日付になる）
@@ -410,7 +412,7 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress });
+      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -449,7 +451,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
         return { ok: true, file, fileName, revision: at, renamed };
       }
-      return { ok: true, file: await writeFrogel({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress }), fileName, revision: at, renamed: [] };
+      return { ok: true, file: await writeFrogel({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache }), fileName, revision: at, renamed: [] };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };

@@ -27,6 +27,8 @@ export const MAX_QUERY_LENGTH = 1000;
 
 /** 全角の英数字・記号と全角の空白を半角にする（1文字を1文字に） */
 export function foldWidth(text: string): string {
+  // 長い本文は変換対象がある場合だけ1文字ずつ処理する。
+  if (text.length > 16 && !/[\uff01-\uff5e\u3000]/.test(text)) return text;
   let out: string[] | null = null;
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);

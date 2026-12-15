@@ -8,8 +8,7 @@ import { createColumn } from "../src/engine/store/column";
 import { DEFAULT_FORMAT } from "../src/shared/schema";
 
 // 100万行×20列での計算列の再計算。目標は 200ms 以内（エンジン側だけの時間）。
-// 値を1つ変えると、テーブルの計算列をすべて計算し直す（今は全行。変わった行だけにする工夫はまだ）。
-// 1回に「値を変える」と「元に戻す」の2回の再計算が入るので、再計算1回はおよそ半分
+// 1セルの変更と取り消しを1組で測る。行内で完結する式と全行を使う集計の差を見る。
 const FILE = "../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };
 
@@ -28,6 +27,7 @@ test.skipIf(!existsSync(FILE))("計算列の再計算（100万行×20列）", as
     ["文字をつなぐ", '[支店] & "-" & [担当者]'],
     ["日付の差", 'DATEDIFF([日付], [納期], "day")'],
     // 集計の関数：列全体を1回なめてから、行ごとに割る
+    ["合計", "SUM([金額])"],
     ["構成比", "[金額] / SUM([金額])"],
     ["条件付きの件数", "COUNT([金額] >= 10000)"],
   ];
@@ -36,6 +36,7 @@ test.skipIf(!existsSync(FILE))("計算列の再計算（100万行×20列）", as
     wb.setFormula("t1", idOf("メモ"), formula);
     const col = formula.includes("[単価]") ? "単価" : formula.includes("[金額]") ? "金額" : formula.includes("[支店]") ? "支店" : "納期";
     const value = col === "単価" ? "300" : col === "金額" ? "20000" : col === "支店" ? "福岡" : "2025-03-01";
+    await bench(`全行再計算：${label}`, () => wb.recalc()).run({ ...once, iterations: 3, warmupIterations: 1 });
     await bench(`${label}：${formula}`, () => {
       wb.setCell("t1", 0, idOf(col), value);
       wb.undo();
@@ -83,7 +84,14 @@ test.skipIf(!existsSync(FILE))("LOOKUP の再計算（100万行×20列）", asyn
   ];
   for (const [label, formula] of formulas) {
     wb.setFormula("t1", idOf("メモ"), formula);
-    await bench(`${label}：${formula}`, () => {
+    await bench(`全行再計算：${label}`, () => wb.recalc()).run({ ...once, iterations: 3, warmupIterations: 1 });
+    if (formula.includes("[支店]")) {
+      await bench("検索元の支店を変更して戻す", () => {
+        wb.setCell("t1", 0, idOf("支店"), "福岡");
+        wb.undo();
+      }).run({ ...once, iterations: 3, warmupIterations: 1 });
+    }
+    await bench(`参照外の単価を変更して戻す：${label}`, () => {
       wb.setCell("t1", 0, idOf("単価"), "300");
       wb.undo();
     }).run({ ...once, iterations: 3, warmupIterations: 1 });

@@ -369,8 +369,12 @@ async function* sheetXml(
         skipped = false;
       }
       chunk += "</row>";
+      if (chunk.length >= 256 * 1024) {
+        yield encoder.encode(chunk);
+        chunk = "";
+      }
     }
-    yield encoder.encode(chunk);
+    if (chunk) yield encoder.encode(chunk);
     progress(end - start);
     // 進み具合を画面へ送れるよう、ときどき処理を譲る
     await new Promise((resolve) => setTimeout(resolve, 0));

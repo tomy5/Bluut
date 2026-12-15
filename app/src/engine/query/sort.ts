@@ -67,10 +67,26 @@ function columnRanks(order: Uint32Array, n: number, meta: ColumnMeta, data: Colu
   const values = (data as TypedColumn).values;
   const raw = new Float64Array(n);
   const empty = new Uint8Array(n);
+  let min = Infinity;
+  let max = -Infinity;
+  let integers = true;
   for (let i = 0; i < n; i++) {
     const slot = order[i]!;
-    if (data.isNull(slot)) empty[i] = 1;
-    else raw[i] = desc ? -values[slot]! : values[slot]!;
+    if (data.isNull(slot)) {
+      empty[i] = 1;
+      continue;
+    }
+    const v = desc ? -values[slot]! : values[slot]!;
+    raw[i] = v;
+    if (!Number.isSafeInteger(v)) integers = false;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  // 日付・真偽値など、小さな範囲の整数は最小値との差をそのまま順位にできる。
+  if (integers && min <= max && max - min < n) {
+    const count = max - min + 1;
+    for (let i = 0; i < n; i++) raw[i] = empty[i] ? count : raw[i]! - min;
+    return { ranks: raw, max: count };
   }
   return denseRanks(raw, empty, n);
 }
@@ -177,6 +193,25 @@ function combine(a: Ranks, b: Ranks, n: number): Ranks {
 
 /** 順位の小さい順の位置。同じ順位は位置の順（安定） */
 function sortPositions({ ranks, max }: Ranks, n: number): Uint32Array {
+  // 順位の範囲が行数以下なら、件数から各順位の書き込み位置を決める。
+  // 元の位置を先頭から入れることで、同順位の順序を保つ。
+  if (max <= n) {
+    const next = new Uint32Array(max + 1);
+    for (let i = 0; i < n; i++) next[ranks[i]!]!++;
+    let offset = 0;
+    for (let r = 0; r <= max; r++) {
+      const count = next[r]!;
+      next[r] = offset;
+      offset += count;
+    }
+    const positions = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      const rank = ranks[i]!;
+      positions[next[rank]!] = i;
+      next[rank]!++;
+    }
+    return positions;
+  }
   if (n <= POSITION_BITS && max < RANK_LIMIT) {
     // 順位と位置を1つの数に詰め、比べる関数なしの数の並べ替え（速い）にする
     const packed = new Float64Array(n);

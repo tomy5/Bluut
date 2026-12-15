@@ -18,10 +18,12 @@ import { msg } from "../../../shared/i18n";
 const ATTRIBUTE = "data-frogel";
 
 function escapeHtml(text: string): string {
+  if (!/[&<>"]/.test(text)) return text;
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 function toBase64(bytes: Uint8Array): string {
+  if ("toBase64" in bytes && typeof bytes.toBase64 === "function") return bytes.toBase64();
   let binary = "";
   const CHUNK = 0x8000;
   for (let i = 0; i < bytes.length; i += CHUNK) binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
@@ -29,6 +31,7 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+  if ("fromBase64" in Uint8Array && typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(text);
   const binary = atob(text);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -38,21 +41,37 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 /** テーブルの全部の行（絞り込みで隠れた行も）を、表示順にクリップボードの2つの形にする */
 export async function tableToClipboard(table: Table, constants: readonly BookConstant[] = []): Promise<{ text: string; html: string }> {
   const names = table.columns.map((c) => c.meta.name);
+  const text: string[] = [];
   const rows: string[][] = [names];
   const html: string[] = [];
   html.push(`<tr>${names.map((n) => `<th>${escapeHtml(n)}</th>`).join("")}</tr>`);
+  const cells = new Array<string>(table.columns.length);
   for (let r = 0; r < table.rowCount; r++) {
     const slot = table.slot(r);
-    const line = table.columns.map(({ meta, data }) => (data.isNull(slot) ? "" : editText(meta, data.get(slot))));
+    const line = new Array<string>(table.columns.length);
+    for (let c = 0; c < table.columns.length; c++) {
+      const { meta, data } = table.columns[c]!;
+      const value = data.isNull(slot) ? "" : editText(meta, data.get(slot));
+      line[c] = value;
+      cells[c] = escapeHtml(value);
+    }
     rows.push(line);
-    html.push(`<tr>${line.map((v) => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`);
+    html.push(cells.length ? `<tr><td>${cells.join("</td><td>")}</td></tr>` : "<tr></tr>");
+    // 全セルの文字列を残さない。途中の区切りには空の配列を足し、
+    // toTsv が末尾の空セル1つを保護する改行を途中で加えないようにする。
+    if (rows.length >= 1024 && r + 1 < table.rowCount) {
+      rows.push([]);
+      text.push(toTsv(rows));
+      rows.length = 0;
+    }
   }
+  text.push(toTsv(rows));
   // 計算列で使っている定数も一緒に持っていく（貼り付け先のブックになければ足す）
   const used = new Set(table.columns.flatMap((c) => formulasOf(c.meta).flatMap((f) => referencedConstants(f.source))));
   const file = await writeFrogel({ tables: [table], constants: constants.filter((c) => used.has(c.meta.name)) });
   const payload = toBase64(new Uint8Array(await file.arrayBuffer()));
   return {
-    text: toTsv(rows),
+    text: text.join(""),
     html: `<meta charset="utf-8"><table ${ATTRIBUTE}="${payload}">${html.join("")}</table>`,
   };
 }

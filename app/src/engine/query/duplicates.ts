@@ -20,11 +20,16 @@ export function duplicatePositions(
   const blank = new Uint8Array(n).fill(1);
   const ordered = [...columns.filter((c) => c.type !== "text"), ...columns.filter((c) => c.type === "text")];
   // 行ごとの、比べる列の値の組の番号（前の列まで）
-  let group = new Float64Array(n);
-  let groups = 1;
-  for (const column of ordered) {
+  // 最初の列は値の番号がそのまま組の番号になる。0 は空のセル用。
+  const firstColumn = ordered[0]!;
+  const initial = valueIds(order, n, firstColumn.type, firstColumn.data, blank);
+  if (initial.count - 1 === n) return [];
+  const group = initial.ids;
+  let groups = initial.count;
+  for (let c = 1; c < ordered.length; c++) {
+    const column = ordered[c]!;
     const ids = valueIds(order, n, column.type, column.data, blank);
-    const next = new Float64Array(n);
+    if (ids.count - 1 === n) return [];
     const seen = new Map<number, number>();
     const width = ids.count + 1;
     for (let i = 0; i < n; i++) {
@@ -34,9 +39,8 @@ export function duplicatePositions(
         id = seen.size;
         seen.set(key, id);
       }
-      next[i] = id;
+      group[i] = id;
     }
-    group = next;
     groups = seen.size;
     // どの行もほかの行と違う：重複はない（残りの列を見ないので blank は途中までだが、重複がなければ要らない）
     if (groups === n) return [];

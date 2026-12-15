@@ -203,6 +203,46 @@ describe("計算列", () => {
     expect(shown("計")).toEqual(["4", "6", "10"]);
   });
 
+  it("並べ替え後の編集、取り消し、やり直しで、該当行の連鎖した計算結果とエラー件数が一致する", () => {
+    wb.setFormula("t1", "c4", "[単価] * [数量]");
+    wb.setFormula("t1", "c1", "[計] * 2");
+    wb.sortRows("t1", [{ columnId: "c3", direction: "asc" }]);
+    const check = (fixed: boolean) => {
+      expect(shown("計")).toEqual(["¥0", fixed ? "¥100" : "", "¥300"]);
+      expect(shown("商品")).toEqual(["¥0", fixed ? "¥200" : "", "¥600"]);
+      expect(wb.info().tables[0]!.formulaErrors).toEqual(fixed ? undefined : { c4: 1, c1: 1 });
+    };
+    check(false);
+    wb.setCell("t1", 1, "c2", "50");
+    check(true);
+    wb.undo();
+    check(false);
+    wb.redo();
+    check(true);
+  });
+
+  it("行ごとの計算を集計する列は、1セルの編集と取り消し・やり直しで全行が更新される", () => {
+    wb.setFormula("t1", "c4", "[数量] * 2");
+    wb.setFormula("t1", "c1", "SUM([計])");
+    wb.setCell("t1", 1, "c3", "4");
+    expect(shown("商品")).toEqual(["18", "18", "18"]);
+    wb.undo();
+    expect(shown("商品")).toEqual(["10", "10", "10"]);
+    wb.redo();
+    expect(shown("商品")).toEqual(["18", "18", "18"]);
+  });
+
+  it("集計列を参照する通常の式でも、編集していない行まで計算し直す", () => {
+    wb.setFormula("t1", "c4", "SUM([数量])");
+    wb.setFormula("t1", "c1", "[計] + [数量]");
+    wb.setCell("t1", 0, "c3", "1");
+    expect(shown("商品")).toEqual(["4", "3", "5"]);
+    wb.undo();
+    expect(shown("商品")).toEqual(["8", "5", "7"]);
+    wb.redo();
+    expect(shown("商品")).toEqual(["4", "3", "5"]);
+  });
+
   it(".bluut には式だけを書き、開くと計算する", async () => {
     wb.setFormula("t1", "c4", "[単価] * [数量]");
     const file = await writeFrogel(wb);

@@ -10,6 +10,8 @@ export type Command = {
    * こういう操作だけなら「保存していない変更」に数えない
    */
   neutral?: boolean;
+  /** 既存の1セルだけを編集した場合の物理行。並べ替え・絞り込み後の表示位置とは異なる。 */
+  cellEdit?: { slot: number; columnId: string; blankChanged: boolean };
 };
 
 export const HISTORY_LIMIT = 100;

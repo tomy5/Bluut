@@ -119,6 +119,19 @@ describe("LOOKUP", () => {
     expect(shown("t1", "計")[0]).toBe("¥100");
   });
 
+  it("同じ商品を複数行で引くと、商品の名前やコードの編集がすべての注文に反映される", () => {
+    wb.setCell("t1", 3, "c1", "B-2");
+    wb.setFormula("t1", "c3", 'LOOKUP([商品コード], 商品[コード], 商品[名前], "なし")');
+    wb.setCell("t1", 0, "c1", "B-2");
+    expect(shown("t1", "計")).toEqual(["みかん", "みかん", "なし", "みかん"]);
+    wb.setCell("t2", 1, "c3", "温州みかん");
+    expect(shown("t1", "計")).toEqual(["温州みかん", "温州みかん", "なし", "温州みかん"]);
+    wb.setCell("t2", 1, "c1", "Z-9");
+    expect(shown("t1", "計")).toEqual(["なし", "なし", "温州みかん", "なし"]);
+    wb.undo();
+    expect(shown("t1", "計")).toEqual(["温州みかん", "温州みかん", "なし", "温州みかん"]);
+  });
+
   it("値から行への表を取っておいても、引いた先の行を消す・足す・並べ替える・元に戻すと計算し直す", () => {
     wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード], 商品[名前], \"なし\")");
     expect(shown("t1", "計").slice(0, 3)).toEqual(["りんご", "みかん", "なし"]);
@@ -289,6 +302,13 @@ describe("テーブルをまたぐ参照と、名前の変更・削除", () => {
     wb.setFormula("t2", out, "LOOKUP([" + cols("t2")[3]!.meta.name + "], 商品[コード], 商品[名前])");
     expect(shown("t2", cols("t2")[4]!.meta.name)).toEqual(["みかん", "ぶどう", "りんご"]);
     expect(editError(() => wb.setFormula("t2", out, "LOOKUP([コード], 商品[コード], 商品[" + cols("t2")[4]!.meta.name + "])"))).toBe("数式の中で、この列自身は使えません");
-    void up;
+    wb.setCell("t2", 2, up, "B-2");
+    expect(shown("t2", cols("t2")[4]!.meta.name)).toEqual(["みかん", "ぶどう", "みかん"]);
+    wb.setCell("t2", 1, "c3", "温州みかん");
+    expect(shown("t2", cols("t2")[4]!.meta.name)).toEqual(["温州みかん", "ぶどう", "温州みかん"]);
+    wb.setCell("t2", 1, "c1", "D-4");
+    expect(shown("t2", cols("t2")[4]!.meta.name)).toEqual(["", "ぶどう", ""]);
+    wb.undo();
+    expect(shown("t2", cols("t2")[4]!.meta.name)).toEqual(["温州みかん", "ぶどう", "温州みかん"]);
   });
 });

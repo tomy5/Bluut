@@ -25,6 +25,15 @@ test.skipIf(!existsSync(FILE))("専用ファイル（100万行×20列）", async
     await writeFrogel(wb);
   }).run({ ...once, iterations: 3, warmupIterations: 1 });
 
+  const cache = new Map<string, import("../src/engine/io/zip").PackedBlob>();
+  const amount = table.columns.find((c) => c.meta.name === "金額")!;
+  let amountValue = 10000;
+  await bench("金額を1セル編集して再保存", async () => {
+    wb.setCell("t1", 0, amount.meta.id, String(++amountValue));
+    await writeFrogel(wb, { cache });
+    wb.undo();
+  }).run({ ...once, iterations: 3, warmupIterations: 1 });
+
   await bench("ファイルから開く", async () => {
     await readFrogelInto(new Workbook(defaultContext), file);
   }).run({ ...once, iterations: 3, warmupIterations: 1 });

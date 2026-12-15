@@ -17,7 +17,7 @@
 
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
-import { editText, partsFromDatetime, ymdFromDays } from "../types/values";
+import { editText, MS_PER_DAY, partsFromDatetime, ymdFromDays } from "../types/values";
 import { MAX_FIND_RESULTS } from "../../shared/protocol";
 import { foldWidth, type SearchOptions } from "./matcher";
 import { msg } from "../../shared/i18n";
@@ -98,7 +98,7 @@ function dayFormatter(): (days: number) => string {
   };
 }
 
-function sourceOf({ meta, data }: TableColumn): ColumnSource {
+function sourceOf({ meta, data }: TableColumn, options: SearchOptions): ColumnSource {
   if (data instanceof TextColumn && data.encoding === "dict") {
     const text = data;
     return { kind: "domain", values: [...text.dictionary()], code: (slot) => (text.isNull(slot) ? -1 : text.code(slot)) };
@@ -117,6 +117,23 @@ function sourceOf({ meta, data }: TableColumn): ColumnSource {
     return { kind: "domain", values: ["FALSE", "TRUE"], code: (slot) => (data.isNull(slot) ? -1 : values[slot]!) };
   }
   const values = (data as TypedColumn).values;
+  // 通常の日付・日時には数字が5桁連続する部分がない。ファイル由来の
+  // 範囲外の年やミリ秒未満の値は、通常どおり編集文字で確認する。
+  if ((meta.type === "date" || meta.type === "datetime") && !options.regex && /[0-9]{5}/.test(foldWidth(options.query))) {
+    const unit = meta.type === "date" ? MS_PER_DAY : 1;
+    const from = Date.UTC(1000, 0, 1) / unit;
+    const to = Date.UTC(10000, 0, 1) / unit;
+    return {
+      kind: "rows",
+      chars: meta.type === "date" ? "0123456789-" : "0123456789-:. ",
+      shape: "date",
+      text: (slot) => {
+        const v = values[slot]!;
+        if (data.isNull(slot) || (v >= from && v < to && Number.isInteger(v))) return null;
+        return editText(meta, v);
+      },
+    };
+  }
   if (meta.type === "date") {
     const day = dayFormatter();
     return { kind: "rows", text: (slot) => (data.isNull(slot) ? null : day(values[slot]!)), chars: "0123456789-", shape: "date" };
@@ -136,7 +153,29 @@ function sourceOf({ meta, data }: TableColumn): ColumnSource {
       shape: "date",
     };
   }
+  if (data instanceof TextColumn) {
+    return { kind: "rows", text: (slot) => data.isNull(slot) ? null : data.get(slot), chars: null };
+  }
   const numeric = meta.type === "number" || meta.type === "currency";
+  // 数字だけを探すとき、桁数が足りない整数を文字に変換しない。
+  // ％表示、小数、指数表記になり得る16桁以上の数は通常の変換を通す。
+  if (numeric && !meta.format.percent && !options.regex) {
+    const digits = foldWidth(options.query);
+    if (/^[0-9]{2,}$/.test(digits)) {
+      const min = 10 ** Math.min(digits.length - 1, 15);
+      return {
+        kind: "rows",
+        chars: "0123456789-.%e",
+        shape: "number",
+        text: (slot) => {
+          if (data.isNull(slot)) return null;
+          const v = values[slot]!;
+          if (Number.isInteger(v) && Math.abs(v) < min) return null;
+          return editText(meta, v);
+        },
+      };
+    }
+  }
   return {
     kind: "rows",
     text: (slot) => (data.isNull(slot) ? null : editText(meta, data.get(slot))),
@@ -162,7 +201,7 @@ function columnQuery(source: ColumnSource, options: SearchOptions): SearchOption
 
 /** テーブルの col 列目で探す文字（1つのセルの置換で使う）。その列に当たる所がありえなければ "skip" */
 export function columnQueryAt(table: Table, col: number, options: SearchOptions): SearchOptions | "skip" {
-  return columnQuery(sourceOf(table.columns[col]!), options);
+  return columnQuery(sourceOf(table.columns[col]!, options), options);
 }
 
 /**
@@ -170,7 +209,13 @@ export function columnQueryAt(table: Table, col: number, options: SearchOptions)
  * 探す文字にその列に出てこない字があれば "skip"（その列は探さない）。正規表現なら null（いつもの照らし合わせ）
  */
 function plainMatch(source: ColumnSource, options: SearchOptions): "skip" | ((text: string) => boolean) | null {
-  if (options.regex || source.kind !== "rows" || source.chars === null) return null;
+  if (options.regex || source.kind !== "rows") return null;
+  if (source.chars === null) {
+    // 数字だけなら大文字小文字の区別はなく、全角数字を含む本文だけ変換すればよい。
+    const digits = foldWidth(options.query);
+    if (!/^[0-9]+$/.test(digits)) return null;
+    return (text) => text.includes(digits) || (/[０-９]/.test(text) && foldWidth(text).includes(digits));
+  }
   const query = columnQuery(source, options);
   if (query === "skip") return "skip";
   const needle = foldWidth(query.query);
@@ -227,16 +272,18 @@ export async function findInTable(
   start?: FindStart,
 ): Promise<FoundCells | null> {
   const step = pacer(control);
-  const columns = table.columns.map(sourceOf);
+  const columns = table.columns.map((column) => sourceOf(column, options));
   const plain = columns.map((source) => plainMatch(source, options));
   const domainHits: (Uint8Array | null)[] = [];
-  for (const source of columns) {
+  for (const [col, source] of columns.entries()) {
     if (source.kind !== "domain") {
       domainHits.push(null);
       continue;
     }
     const hits = await testDomain(source.values, runner, options, step);
     if (!hits) return null;
+    // 辞書に一致する値がなければ行ごとの照合を省く。
+    if (!hits.includes(1)) plain[col] = "skip";
     domainHits.push(hits);
   }
   const width = columns.length;
@@ -249,6 +296,8 @@ export async function findInTable(
     const end = Math.min(rowCount, first + BLOCK_ROWS);
     const keys: number[] = [];
     for (let c = 0; c < width; c++) {
+      const match = plain[c];
+      if (match === "skip") continue;
       const source = columns[c]!;
       if (source.kind === "domain") {
         const hits = domainHits[c]!;
@@ -258,8 +307,6 @@ export async function findInTable(
         }
         continue;
       }
-      const match = plain[c];
-      if (match === "skip") continue;
       if (match) {
         for (let r = first; r < end; r++) {
           const text = source.text(table.viewSlot(r));
@@ -364,7 +411,7 @@ export async function replacementsInTable(
   const total = rowCount * table.columns.length;
   let done = 0;
   for (let c = 0; c < table.columns.length; c++) {
-    const source = sourceOf(table.columns[c]!);
+    const source = sourceOf(table.columns[c]!, options);
     // 探す文字に出てこない字がある数値・日付の列は、置き換える所がない。表示の形（1,200）は編集用の形に直して探す
     const query = columnQuery(source, options);
     if (query === "skip") {
@@ -380,6 +427,11 @@ export async function replacementsInTable(
         const replaced = await runner.replace(options, replacement, part);
         for (let k = 0; k < part.length; k++) next.push(part[k] === "" || replaced[k] === part[k] ? null : replaced[k]!);
         if (await step()) return null;
+      }
+      if (next.every((value) => value === null)) {
+        done += rowCount;
+        control.onProgress?.(done, total);
+        continue;
       }
       for (let r = 0; r < rowCount; r++) {
         const code = source.code(table.viewSlot(r));

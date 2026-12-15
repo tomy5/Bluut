@@ -127,6 +127,18 @@ describe("縞模様", () => {
 });
 
 describe("貼り付け", () => {
+  it("同じ文字が続いても列ごとに解釈し、無効な値は件数と最初の位置を返す", () => {
+    const before = cells(wb);
+    const result = wb.pasteCells("t1", 0, 0, [["100", "100", "完了"], ["100", "未定", "完了"], ["100", "未定"]]);
+    expect(result).toMatchObject({ applied: 7, rejected: 2, firstError: "2行目の「金額」：金額として読めません：「未定」" });
+    const after = [["100", "100", "100"], ["¥100", "¥200", ""], ["完了", "完了", ""]];
+    expect(cells(wb)).toEqual(after);
+    wb.undo();
+    expect(cells(wb)).toEqual(before);
+    wb.redo();
+    expect(cells(wb)).toEqual(after);
+  });
+
   it("合わない値は入れずに数え、はみ出した行と列は足す", () => {
     const r = wb.pasteCells("t1", 2, 0, [
       ["メロン", "300", "完了", "12"],

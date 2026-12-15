@@ -16,6 +16,15 @@ function tableOf(rows: string[][]): { wb: Workbook; tableId: string } {
 }
 
 describe("CSV の書き出し", () => {
+  it("長い行を分けて書き出しても改行・引用符・絵文字と進捗を保つ", async () => {
+    const long = "あ".repeat(65535) + '🐸,"';
+    const { wb, tableId } = tableOf([["本文"], [long], ["次の行"]]);
+    const progress: number[] = [];
+    const file = await writeCsv(wb.table(tableId), (done) => progress.push(done));
+    expect(await file.text()).toBe('本文\r\n"' + long + '""\r\n次の行\r\n');
+    expect(progress).toEqual([2]);
+  });
+
   it("時刻は分表示でも秒・ミリ秒を失わずに書き出し、読み戻す", async () => {
     const { wb, tableId } = tableOf([["開始"], ["00:00"], ["12:34:56"], ["23:59:59.999"]]);
     const table = wb.table(tableId);

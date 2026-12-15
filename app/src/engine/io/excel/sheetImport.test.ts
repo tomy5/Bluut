@@ -418,6 +418,16 @@ describe("いろいろな .xlsx を読む", () => {
     });
   });
 
+  it("同じ属性のセルが並ぶ途中で参照先を指定しても、その次の列から読み続ける", async () => {
+    const sheet =
+      `<worksheet><sheetData>` +
+      `<row><c t="inlineStr"><is><t>甲</t></is></c><c t="inlineStr"><is><t>乙</t></is></c><c t="inlineStr"><is><t>丙</t></is></c><c t="inlineStr"><is><t>丁</t></is></c></row>` +
+      `<row><c><v>1</v></c><c r='C2'><v>3</v></c><c><v>4</v></c></row>` +
+      `<row><c/><c><v>6</v></c><c/><c><v>8</v></c></row></sheetData></worksheet>`;
+    const { sheets } = await readXlsx(await makeXlsx(workbookFiles([{ name: "S", xml: sheet }])));
+    expect(shape(tablesOf(sheets)[0]!).rows).toEqual([["1", ""], ["", "6"], ["3", ""], ["4", "8"]]);
+  });
+
   it("数と文字が混ざった列は、CSV と同じ決まりでテキストにする", async () => {
     const sheet =
       `<worksheet><sheetData>` +

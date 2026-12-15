@@ -228,17 +228,38 @@ export async function packBook(
   source: Pick<FrogelSource, "tables" | "constants" | "scripts">,
   known: ReadonlyMap<string, PackedBlob> = new Map(),
   onProgress?: ZipProgress,
+  previous?: ReadonlyMap<string, PackedBlob>,
 ): Promise<PackedBook> {
   const { tables, constants, parts } = describeBook(source);
   const total = parts.reduce((n, p) => n + p.part.data.length, 0);
   let done = 0;
   const blobs = new Map<string, PackedBlob>();
-  for (const { column, part } of parts) {
-    const hash = await sha256(part.data);
-    column.files![part.kind] = hash;
-    if (!blobs.has(hash)) blobs.set(hash, known.get(hash) ?? (await packBytes(part.data)));
-    done += part.data.length;
+  // ハッシュと圧縮の同時処理量を制限する。単独で上限を超える部品は1件ずつ扱う。
+  for (let start = 0; start < parts.length;) {
+    let end = start;
+    let bytes = 0;
+    while (end < parts.length && end - start < 8) {
+      const size = parts[end]!.part.data.length;
+      if (end > start && bytes + size > 24 * 1024 * 1024) break;
+      bytes += size;
+      end++;
+    }
+    const batch = parts.slice(start, end);
+    const hashes = await Promise.all(batch.map(({ part }) => sha256(part.data)));
+    const pending = new Map<string, Promise<PackedBlob>>();
+    for (const [i, { column, part }] of batch.entries()) {
+      const hash = hashes[i]!;
+      column.files![part.kind] = hash;
+      if (blobs.has(hash) || pending.has(hash)) continue;
+      pending.set(hash, Promise.resolve(known.get(hash) ?? previous?.get(hash) ?? packBytes(part.data)));
+    }
+    // 圧縮の完了順に依存せず、従来と同じ順序で ZIP に格納する。
+    const packed = await Promise.all(pending.values());
+    let i = 0;
+    for (const hash of pending.keys()) blobs.set(hash, packed[i++]!);
+    done += bytes;
     onProgress?.(done, total);
+    start = end;
   }
   return { tables, constants, blobs, ...(source.scripts && { scripts: source.scripts }) };
 }
@@ -306,10 +327,21 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
 }
 
 /** ワークブックを .bluut の中身（ZIP）にする。履歴の時点も入れる */
-export async function writeFrogel(source: FrogelSource, options: { now?: Date; onProgress?: ZipProgress } = {}): Promise<Blob> {
+export async function writeFrogel(source: FrogelSource, options: { now?: Date; onProgress?: ZipProgress; cache?: Map<string, PackedBlob> } = {}): Promise<Blob> {
   const known = source.blobs ?? new Map<string, PackedBlob>();
-  const book = await packBook(source, known, options.onProgress);
-  return writeZip(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
+  const book = await packBook(source, known, options.onProgress, options.cache);
+  const file = await writeZip(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
+  // 履歴と独立した直近1回の保存用。現在の内容に含まれない部品は持ち越さない。
+  if (options.cache) {
+    options.cache.clear();
+    let remaining = 64 * 1024 * 1024;
+    for (const [hash, part] of book.blobs) {
+      if (known.has(hash) || part.body.length > remaining) continue;
+      options.cache.set(hash, part);
+      remaining -= part.body.length;
+    }
+  }
+  return file;
 }
 
 /**
@@ -636,7 +668,7 @@ function parseStrings(bytes: Uint8Array, where: string): string[] {
 }
 
 /** 1列を読む。値が型の決まりに合うかも確かめる（手で直したファイルなどで、壊れた値を入れないため） */
-async function readColumn(zip: ZipReader, t: FileTable, meta: FileColumn): Promise<Column> {
+async function readColumn(zip: ZipReader, t: FileTable, meta: FileColumn, nullMasks: Map<string, Promise<Uint8Array>>): Promise<Column> {
   const where = msg.frogel.columnNamed(t.name, meta.name);
   const n = t.rowCount;
   // 計算列は空の列にしておき、開いたあとに計算する
@@ -650,7 +682,11 @@ async function readColumn(zip: ZipReader, t: FileTable, meta: FileColumn): Promi
     if (!zip.has(name)) throw new FileFormatError(msg.frogel.dataMissing(where, name));
     return zip.read(name);
   };
-  const nulls = await read("null");
+  // 空セルの位置が同じ列は同じ圧縮データを使う。loadNullBytes が列ごとに複製する。
+  const key = meta.files?.null ?? "";
+  const mask = nullMasks.get(key) ?? read("null");
+  nullMasks.set(key, mask);
+  const nulls = await mask;
   if (nulls.length !== (n + 7) >>> 3) throw new FileFormatError(msg.frogel.nullSizeMismatch(where));
   const isNull = (r: number) => (nulls[r >>> 3]! & (1 << (r & 7))) !== 0;
   const data = createColumn(meta.type);
@@ -724,11 +760,29 @@ export async function readFrogelInto(wb: Workbook, file: Blob, onProgress?: ZipP
       table.columnStripes = t.columnStripes === true;
       table.readOnly = t.readOnly === true;
       table.nextColumnId = t.nextColumnId;
-      for (const meta of t.columns) {
-        // 中身の名前（files）は、ファイルの中だけで使う。列の情報には持ち込まない
-        const { encoding: _, files: _files, ...columnMeta } = meta;
-        table.columns.push({ meta: columnMeta, data: await readColumn(zip, t, meta) });
-        onProgress?.(++columnsRead, columnCount);
+      const nullMasks = new Map<string, Promise<Uint8Array>>();
+      // 圧縮された列の読み出しを重ねる。大きな列を同時に展開し過ぎないよう最大4列に絞る。
+      for (let i = 0; i < t.columns.length;) {
+        let end = i;
+        let bytes = 0;
+        while (end < t.columns.length && end - i < 4) {
+          const files = t.columns[end]!.files ?? {};
+          const size = Object.values(files).reduce((sum, hash) => sum + zip.uncompressedSize(blobPath(hash)), 0);
+          if (end > i && bytes + size > 24 * 1024 * 1024) break;
+          bytes += size;
+          end++;
+        }
+        const columns = await Promise.allSettled(t.columns.slice(i, end).map(async (meta) => {
+          const { encoding: _, files: _files, ...columnMeta } = meta;
+          return { meta: columnMeta, data: await readColumn(zip, t, meta, nullMasks) };
+        }));
+        i = end;
+        for (const column of columns) {
+          // 展開の完了順にかかわらず列順と最初に報告するエラーを保つ。
+          if (column.status === "rejected") throw column.reason;
+          table.columns.push(column.value);
+          onProgress?.(++columnsRead, columnCount);
+        }
       }
       table.resetOrder(t.rowCount);
       tables.push(table);

@@ -65,10 +65,20 @@ export class XmlScanner {
       const gt = s.indexOf(">", lt + 1);
       if (gt < 0) break;
       if (next === 0x2f /* / */) {
-        h.close(localName(s.slice(lt + 2, gt).trim()));
+        const name = s[lt + 2];
+        h.close(gt === lt + 3 && (name === "v" || name === "c") ? name : localName(s.slice(lt + 2, gt).trim()));
       } else {
         const selfClosing = s.charCodeAt(gt - 1) === 0x2f;
-        const inner = s.slice(lt + 1, selfClosing ? gt - 1 : gt);
+        const end = selfClosing ? gt - 1 : gt;
+        // 頻出する <c> と <v> は属性・名前空間の解析を省く。
+        if (end === lt + 2 && (next === 0x63 || next === 0x76)) {
+          const name = s[lt + 1]!;
+          h.open(name, "", selfClosing);
+          if (selfClosing) h.close(name);
+          pos = gt + 1;
+          continue;
+        }
+        const inner = s.slice(lt + 1, end);
         let nameEnd = 0;
         while (nameEnd < inner.length && !isSpace(inner.charCodeAt(nameEnd))) nameEnd++;
         const name = localName(inner.slice(0, nameEnd));

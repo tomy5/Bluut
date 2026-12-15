@@ -1,7 +1,6 @@
 // テーブルの計算列を計算する。
 // 計算列（meta.formula のある列）は、ほかの列と同じく型付きの列に値を持ち、行ごとのエラーの理由を別に持つ。
-// 値を変える操作のあと（Workbook.changed）に、ブックの計算列をすべて計算し直す（まず動くものとして全行。
-// 値が変わらない行は書かないので、保存が要る印も付かない）。計算列が計算列を使うときは、使われる方を先に計算する
+// 既存セルだけの変更では行内で完結する計算をその行に限定する。依存先を先に計算する
 // （LOOKUP・EXISTS でほかのテーブルの列を使うときも同じ。テーブルをまたいで順を決める）。
 
 import { MAX_TEXT_LENGTH } from "../../shared/textLimit";
@@ -234,10 +233,33 @@ function order(tables: readonly Table[]): { table: Table; column: TableColumn }[
   return out;
 }
 
-/** ブックの計算列をすべて計算する（テーブルをまたいで、使われる方を先に）。計算列がなければ何もしない */
-export function recalcBook(tables: readonly Table[], today: number, constants: FormulaConstants = []): void {
+type CellEdit = { table: Table; columnId: string; slot: number; blankChanged: boolean };
+type Scope = "row" | "all";
+
+/** 変更の範囲を依存先から順に伝える。変更のない列は記録しない。 */
+export function recalcBook(tables: readonly Table[], today: number, constants: FormulaConstants = [], edit?: CellEdit): void {
   if (!tables.some((t) => t.columns.some((c) => c.meta.formula !== undefined))) return;
-  for (const { table, column } of order(tables)) recalcColumn(table, column, today, constants, tables);
+  const changes = new Map<string, Scope>();
+  if (edit) changes.set(tableRefKey(edit.table.id, edit.columnId), "row");
+  for (const { table, column } of order(tables)) {
+    const scope = recalcColumn(table, column, today, constants, tables, edit, changes);
+    if (edit && scope) changes.set(keyOf(table, column), scope);
+  }
+}
+
+function affectedRows(table: Table, formula: Compiled, changes: ReadonlyMap<string, Scope>, edit: CellEdit): Scope | undefined {
+  if (formula.volatile || formula.hasCustom) return "all";
+  // 直接参照していない列でも、末尾の空行が増減すると集計対象が変わる。
+  if (formula.hasAggregate && table === edit.table && edit.blankChanged) return "all";
+  for (const key of formula.tableRefs) if (changes.has(key)) return "all";
+  let scope: Scope | undefined;
+  for (const id of formula.refs) {
+    const source = changes.get(tableRefKey(table.id, id));
+    if (!source) continue;
+    if (source === "all" || formula.hasAggregate || formula.lookupTargets.has(id)) return "all";
+    scope = "row";
+  }
+  return scope;
 }
 
 /** テーブルの計算列をすべて計算する。計算列がなければ何もしない */
@@ -245,11 +267,12 @@ export function recalcTable(table: Table, today: number, constants: FormulaConst
   recalcBook([table], today, constants);
 }
 
-function recalcColumn(table: Table, column: TableColumn, today: number, constants: FormulaConstants, tables: readonly Table[]): void {
+function recalcColumn(table: Table, column: TableColumn, today: number, constants: FormulaConstants, tables: readonly Table[],
+  edit: CellEdit | undefined, changes: ReadonlyMap<string, Scope>): Scope | undefined {
   const n = table.rowCount;
   const messages: string[] = [];
   const index = new Map<string, number>();
-  const at = new Uint32Array(Math.max(table.slotCount, column.data.length, 1));
+  let at: Uint32Array | undefined;
   let count = 0;
   const fail = (slot: number, message: string) => {
     let i = index.get(message);
@@ -258,6 +281,7 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
       i = messages.length;
       index.set(message, i);
     }
+    at ??= new Uint32Array(Math.max(table.slotCount, column.data.length, 1));
     at[slot] = i;
     count++;
   };
@@ -276,6 +300,7 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
     const shape = columnShapeOf(compiled.type);
     const meta = column.meta;
     if (meta.type !== shape.type || (shape.currency && meta.format.currency !== shape.currency)) {
+      edit = undefined;
       column.meta = { ...meta, type: shape.type, format: { ...meta.format, ...(shape.currency && { currency: shape.currency }) } };
       if (meta.type !== shape.type) {
         column.data = createColumn(shape.type);
@@ -287,8 +312,27 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
   const data = column.data;
   data.ensureLength(table.slotCount);
   const type = column.meta.type;
-  for (let r = 0; r < n; r++) {
-    const slot = table.slot(r);
+  let scope = edit && compiled ? affectedRows(table, compiled, changes, edit) : "all";
+  if (!scope) return undefined;
+  if (column.errors) scope = "all";
+  const partial = scope === "row";
+  const slots = partial ? Uint32Array.of(edit!.slot) : table.order;
+  const rows = partial ? 1 : n;
+
+  // 集計関数だけの式は結果の丸めも一度で済む。エラーは通常の経路で行ごとに記録する。
+  if (compiled?.aggregateOnly && rows > 0) {
+    const result = compiled.evaluate(slots[0]!);
+    if (typeof result === "number" || result === null) {
+      for (let r = 0; r < rows; r++) {
+        const slot = slots[r]!;
+        if (data.value(slot) !== result) data.set(slot, result);
+      }
+      column.errors = undefined;
+      return scope;
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    const slot = slots[r]!;
     let raw: CellRaw | null;
     if (!compiled) {
       fail(slot, problem!);
@@ -314,5 +358,6 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
     const before = data.isNull(slot) ? null : data.get(slot);
     if (before !== raw) data.set(slot, raw);
   }
-  column.errors = count > 0 ? { at, messages, count } : undefined;
+  column.errors = at ? { at, messages, count } : undefined;
+  return scope;
 }

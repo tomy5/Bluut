@@ -100,6 +100,11 @@ export type Compiled = {
   tableRefs: Set<string>;
   /** TODAY() を使うか（日付が変わると値が変わる） */
   volatile: boolean;
+  /** 自テーブルの検索先。検索元と異なり、1セルの変更が複数の行に影響する。 */
+  lookupTargets: Set<string>;
+  hasAggregate: boolean;
+  aggregateOnly: boolean;
+  hasCustom: boolean;
 };
 
 const NUMBER: ValueType = { kind: "number" };
@@ -236,6 +241,10 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
   const constRefs = new Set<string>();
   const tableRefs = new Set<string>();
   let volatile = false;
+  const lookupTargets = new Set<string>();
+  let hasAggregate = false;
+  let aggregateOnly = false;
+  let hasCustom = false;
   /** いま集計の関数の括弧の中にいるか（中では [列名] が列全体の値になる） */
   let aggregateDepth = 0;
 
@@ -518,10 +527,13 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     const n0 = node.args.length;
     // MIN・MAX は、引数が1つ（MIN([単価])）か、2つ目が条件（MAX([単価], [支店] = "東京")）なら集計。値を並べたら行ごとの関数
     if (AGGREGATES.has(name) || ((name === "MIN" || name === "MAX") && (n0 === 1 || (n0 === 2 && aggregateDepth === 0 && aggregateArgs(node).length === 2 && lastIsCondition)))) {
+      hasAggregate = true;
+      aggregateOnly = node === tree;
       return aggregate(node);
     }
     const custom = env.customFunctions?.get(name);
     if (custom) {
+      hasCustom = true;
       if (n0 !== custom.params.length) {
         throw new FormulaError(msg.formulaCheck.argCount(name, msg.formulaCheck.wantExact(custom.params.length), n0, custom.signature), node.at);
       }
@@ -667,8 +679,10 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     if (!table) throw new FormulaError(msg.formulaCheck.noSuchTable(arg.table), arg.at);
     const column = table.column(arg.name);
     if (!column) throw new FormulaError(msg.formulaCheck.noSuchTableColumn(table.name, arg.name), arg.at);
-    if (table.own) refs.add(column.meta.id);
-    else tableRefs.add(tableRefKey(table.id, column.meta.id));
+    if (table.own) {
+      refs.add(column.meta.id);
+      lookupTargets.add(column.meta.id);
+    } else tableRefs.add(tableRefKey(table.id, column.meta.id));
     return { table, column, name: arg.name };
   };
 
@@ -752,7 +766,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
         // 計算した数で探すときは、列に入れる値と同じく有効数字15桁に丸める
         const v = typeof found === "number" ? roundResult(found) : found;
         if (!index) build();
-        const count = dups!.get(v);
+        const count = dups!.size ? dups!.get(v) : undefined;
         if (count !== undefined) return new RowError(msg.formulaCheck.lookupDuplicate(target.name, key.name, textOf(vt, v), count.toLocaleString("ja-JP")));
         const slot = index!.get(v);
         if (slot === undefined) return fallback ? fallback.e(s) : new RowError(msg.formulaCheck.lookupNotFound(target.name, key.name, textOf(vt, v)));
@@ -771,7 +785,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
           return typeof v === "number" ? roundResult(v) : v;
         }
       : root;
-  return { type: result.type, evaluate, refs, constRefs, tableRefs, volatile };
+  return { type: result.type, evaluate, refs, constRefs, tableRefs, volatile, lookupTargets, hasAggregate, aggregateOnly, hasCustom };
 }
 
 // ---- LOOKUP・EXISTS の値から行への表 ----

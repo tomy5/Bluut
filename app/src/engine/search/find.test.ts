@@ -48,6 +48,31 @@ describe("findInTable", () => {
     expect((await find(t, "a"))!.cells).toEqual([[0, 0], [1, 3], [3, 0]]);
   });
 
+  it("ファイル由来の5桁の年は日付と日時のどちらでも検索対象に残す", async () => {
+    const ms = Date.UTC(10000, 0, 1);
+    const table = testTable("t1", "一覧", [
+      [meta("c1", "日付", "date"), [ms / 86_400_000]],
+      [meta("c2", "日時", "datetime"), [ms]],
+    ]);
+    expect((await find(table, "10000"))!.cells).toEqual([[0, 0], [0, 1]]);
+  });
+
+  it("長い数字は編集用の文字に合わせ、小数・負数・％・全角や日付の年も探せる", async () => {
+    const percent = meta("c2", "率", "number");
+    percent.format.percent = true;
+    const t = testTable("t1", "一覧", [
+      [meta("c1", "値", "number"), [99, -100, 0.1001, null]],
+      [percent, [1, 0, null, 0]],
+      [meta("c3", "日付", "date"), [20_428, null, null, null]],
+    ]);
+    expect((await find(t, "１００"))!.cells).toEqual([[0, 1], [1, 0], [2, 0]]);
+    expect((await find(t, "2025"))!.cells).toEqual([[0, 2]]);
+    expect((await find(t, "20251"))!.cells).toEqual([]);
+    expect((await find(t, "2025-12-06"))!.cells).toEqual([[0, 2]]);
+    const edits = await replacementsInTable(t, { query: "100", regex: false }, "50", new LocalRunner(), control());
+    expect(edits?.map((e) => e.text)).toEqual(["-50", "0.501", "50%"]);
+  });
+
   it("並べ替えたあとの表示順で探す", async () => {
     const t = sales();
     t.setOrder(Uint32Array.from([3, 2, 1, 0]));

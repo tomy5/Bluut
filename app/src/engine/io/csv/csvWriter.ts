@@ -19,7 +19,7 @@ export { plainNumber };
 
 export const CSV_BOM = "﻿";
 
-/** 一度にバイト列にする行数 */
+/** 進み具合を知らせて処理を譲る行数 */
 const ROWS_PER_PART = 16_384;
 
 const NEEDS_QUOTE: Record<Delimiter, RegExp> = { ",": /[",\r\n]/, "\t": /["\t\r\n]/ };
@@ -124,8 +124,13 @@ export async function writeCsv(table: Table, onProgress?: CsvProgress, delimiter
         chunk += datas[c]!.isNull(slot) ? empty : writers[c]!(slot) || empty;
         chunk += c === lastCol ? "\r\n" : delimiter;
       }
+      // 連結した文字列が大きくなる前に、行の境界で UTF-8 に変換する。
+      if (chunk.length >= 64 * 1024) {
+        parts.push(encoder.encode(chunk));
+        chunk = "";
+      }
     }
-    parts.push(encoder.encode(chunk));
+    if (chunk) parts.push(encoder.encode(chunk));
     onProgress?.(end, total);
     // 進み具合を画面へ送れるよう、ときどき処理を譲る
     await new Promise((resolve) => setTimeout(resolve, 0));

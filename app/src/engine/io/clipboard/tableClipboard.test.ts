@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { meta, testTable } from "../../../../tests/unit/engine/table";
 import { defaultContext } from "../../types/values";
 import { Workbook } from "../../workbook";
 import { FileFormatError } from "../frogel/frogel";
@@ -42,6 +43,13 @@ describe("テーブルのクリップボードの形", () => {
     expect(html).toContain("<td>大阪\tタブ</td>");
   });
 
+  it("1列の表で分割位置と末尾が空でも余分な行を作らない", async () => {
+    const values = Array.from({ length: 1025 }, (_, i) => i === 1022 || i === 1024 ? null : String(i));
+    const table = testTable("t1", "一覧", [[meta("c1", "項目", "text"), values]]);
+    const { text } = await tableToClipboard(table);
+    expect(text).toBe(["項目", ...values, ""].join("\n"));
+  });
+
   it("HTML の文字は逃がす（< > & \" をそのまま書かない）", async () => {
     const wb = new Workbook(defaultContext);
     const tableId = wb.createTable();
@@ -62,6 +70,16 @@ describe("テーブルのクリップボードの形", () => {
     const metas = (t: typeof table) => t.columns.map(({ meta: { autoType, ...rest } }) => ({ ...rest, autoType: autoType === true }));
     expect(metas(back!)).toEqual(metas(table));
     expect(back!.readRows(0, back!.rowCount)).toEqual(table.readRows(0, table.rowCount));
+  });
+
+  it("1列だけの表でも、絞り込みで隠れた行と末尾の空行を含めてコピーする", async () => {
+    const table = testTable("t1", "一覧", [[meta("c1", "項目&A", "text"), ["表示", '非表示"🐸"\n続き', null]]]);
+    table.setFilter([{ columnId: "c1", condition: { kind: "equals", text: "表示" } }], new Uint8Array([1, 0, 0]));
+    const { text, html } = await tableToClipboard(table);
+    expect(text).toBe('項目&A\n表示\n"非表示""🐸""\n続き"\n\n');
+    expect(html).toContain("<tr><th>項目&amp;A</th></tr><tr><td>表示</td></tr><tr><td>非表示&quot;🐸&quot;\n続き</td></tr><tr><td></td></tr>");
+    const back = await tableFromClipboardHtml(html);
+    expect(back?.table.readRows(0, 3)).toEqual([["表示", '非表示"🐸"\n続き', ""]]);
   });
 
   it("Bluut のテーブルが入っていない HTML なら null。壊れていれば理由を出して止める", async () => {

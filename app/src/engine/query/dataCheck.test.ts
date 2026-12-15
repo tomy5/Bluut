@@ -24,6 +24,15 @@ describe("前後の空白", () => {
 });
 
 describe("重複する値", () => {
+  it("負数・0・飛び離れた数値・小数で診断件数と絞り込みの位置が一致する", async () => {
+    for (const v of [-2, -0.5, -1e12]) {
+      const t = table([[meta("c1", "値", "number"), [v, null, v, -0, 1, v, 0, null]]]);
+      const slots = visibleSlots(t);
+      expect(marked(markDuplicates(t.columns[0]!, slots, t.slotCount), 8)).toEqual([1, 0, 1, 1, 0, 1, 1, 0]);
+      expect((await checkTable(t, control))?.[0]).toMatchObject({ empty: 2, duplicated: 5 });
+    }
+  });
+
   it("辞書の列：1件目も含めて印を付け、空のセルには付けない。大文字と小文字、前後の空白を区別する", () => {
     const t = table([[meta("c1", "コード", "text"), ["A", "a", "A", null, null, "A ", "B"]]]);
     expect((t.columns[0]!.data as TextColumn).encoding).toBe("dict");

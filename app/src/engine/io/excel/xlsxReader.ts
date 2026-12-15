@@ -254,6 +254,9 @@ export function toFont(f: Partial<ExcelFont> | undefined): ExcelFont | null {
 // ---- シート ----
 
 class SheetHandler implements XmlHandler {
+  // 座標を省いた連続セルは同じ属性が何度も現れる。シートを越えて保持しない。
+  private readonly cellFormats = new Map<string, { type: string; style: number }>();
+
   private row = -1;
   private col = -1;
   private type = "";
@@ -287,14 +290,24 @@ class SheetHandler implements XmlHandler {
         return;
       }
       case "c": {
-        const ref = attr(attrs, "r");
-        const pos = ref ? parseCellRef(ref) : null;
-        if (pos) {
-          this.row = pos[0];
-          this.col = pos[1];
-        } else this.col++;
-        this.type = attr(attrs, "t") ?? "n";
-        this.style = Number(attr(attrs, "s") ?? 0);
+        const cached = this.cellFormats.get(attrs);
+        if (cached) {
+          this.col++;
+          this.type = cached.type;
+          this.style = cached.style;
+        } else {
+          const ref = attr(attrs, "r");
+          const pos = ref ? parseCellRef(ref) : null;
+          if (pos) {
+            this.row = pos[0];
+            this.col = pos[1];
+          } else this.col++;
+          this.type = attr(attrs, "t") ?? "n";
+          this.style = Number(attr(attrs, "s") ?? 0);
+          if (ref === null && this.cellFormats.size < 64 && attrs.length <= 64) {
+            this.cellFormats.set(attrs, { type: this.type, style: this.style });
+          }
+        }
         this.hasFormula = false;
         this.value = "";
         this.inlineText = "";

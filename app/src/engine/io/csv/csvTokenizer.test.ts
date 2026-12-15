@@ -34,6 +34,10 @@ function expectAllSplits(input: string, expected: string[][], delimiter: Delimit
 }
 
 describe("CsvTokenizer", () => {
+  it("複数のブロックにまたがる項目とその次の項目、改行のない最終項目を保つ", () => {
+    expect(tokenize(["a,12", "", "34", "56,ab", "c\r", "\nd", "ef"])).toEqual([["a", "123456", "abc"], ["def"]]);
+  });
+
   it("TSV はタブで区切り、カンマは値の一部。引用符で囲んだタブ・改行も読める。終わりのタブは空の項目", () => {
     expectAllSplits('a\tb,c\t"x\ty"\r\n1\t"2\n3"\t\r\n', [
       ["a", "b,c", "x\ty"],

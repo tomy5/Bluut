@@ -76,14 +76,15 @@ class Skipped {
   private tooLong = 0;
   private firstTooLong: string | null = null;
 
-  /** where：「3行目の「メモ」」 */
-  add(parsed: { message: string; tooLong?: number }, where: string): void {
+  add(parsed: { message: string; tooLong?: number }, table: Table, row: number, name: string): void {
+    // 行番号の整形は最初のエラーを表示するときだけ行う。
+    const where = () => msg.workbook.cellAt((table.viewPosition(row) + 1).toLocaleString("ja-JP"), name);
     if (parsed.tooLong !== undefined) {
       this.tooLong++;
-      this.firstTooLong ??= msg.workbook.tooLongAt(where, parsed.tooLong.toLocaleString("ja-JP"));
+      this.firstTooLong ??= msg.workbook.tooLongAt(where(), parsed.tooLong.toLocaleString("ja-JP"));
     } else {
       this.rejected++;
-      this.firstError ??= msg.workbook.errorAt(where, parsed.message);
+      this.firstError ??= msg.workbook.errorAt(where(), parsed.message);
     }
   }
 
@@ -486,16 +487,18 @@ export class Workbook {
   }
 
   /** 保存されていない変更があることを知らせる */
-  changed(): void {
-    this.recalc();
+  changed(command?: Command): void {
+    this.recalc(command);
     this.onChange?.();
   }
 
   /** 計算列をすべて計算し直す（値を変える操作のあと・開いたあと）。計算列がなければ何もしない */
-  recalc(): void {
+  recalc(command?: Command): void {
     const today = todayDays();
     for (const table of this.tables) table.customFunctions = this.functions;
-    recalcBook(this.tables, today, this.constants);
+    const table = command && this.commandTables.get(command)?.[0];
+    const edit = table && command?.cellEdit ? { table, ...command.cellEdit } : undefined;
+    recalcBook(this.tables, today, this.constants, edit);
   }
 
   /**
@@ -505,7 +508,7 @@ export class Workbook {
   private commit(command: Command, table: Table | readonly Table[] | null = null, neutralAfterRecalc?: () => boolean): void {
     if (table) this.commandTables.set(command, table instanceof Table ? [table] : table);
     this.history.push(command);
-    this.recalc();
+    this.recalc(command);
     if (neutralAfterRecalc) command.neutral = neutralAfterRecalc();
     this.onChange?.();
   }
@@ -874,9 +877,15 @@ export class Workbook {
       }
       if (!parsed.ok) throw new EditError(parsed.message, parsed.notInChoices);
       const changes = new CellChanges(table);
-      changes.record(column.data, table.viewSlot(row), parsed.value);
+      const slot = table.viewSlot(row);
+      changes.record(column.data, slot, parsed.value);
       steps.push(changes);
-      this.commit({ label: msg.history.editCells, ...combine(steps) }, table);
+      const command: Command = { label: msg.history.editCells, ...combine(steps) };
+      // 行・列の追加、型や選択肢の変更を伴う場合は、取り消し時も全行を計算する。
+      if (steps.length === 1) {
+        command.cellEdit = { slot, columnId: column.meta.id, blankChanged: (changes.before[0] === null) !== (parsed.value === null) };
+      }
+      this.commit(command, table);
       return { col, typeNotice: typeNotice(decided ? [decided.decided] : []) };
     } catch (e) {
       combine(steps).undo();
@@ -947,25 +956,32 @@ export class Workbook {
     if (rowsAdded > 0) steps.push(this.insertRowsStep(table, table.rowCount, rowsAdded));
     const decided: Decided[] = [];
     for (let j = 0; j < width; j++) {
-      const d = this.decideTypeStep(table, table.columns[col + j]!, values.map((line) => line[j] ?? ""));
+      const column = table.columns[col + j]!;
+      if (!column.meta.autoType) continue;
+      const d = this.decideTypeStep(table, column, values.map((line) => line[j] ?? ""));
       if (!d) continue;
       if (d.step) steps.push(d.step);
       decided.push(d.decided);
     }
     const changes = new CellChanges(table);
     const skipped = new Skipped();
+    // 同じ日付や金額が続くとき、同じ列の直前の解析結果だけを再利用する。
+    const previous = new Array<ReturnType<typeof parseInput>>(width);
     for (let i = 0; i < values.length; i++) {
       const slot = table.viewSlot(row + i);
       const line = values[i]!;
       for (let j = 0; j < width; j++) {
         const { meta, data } = table.columns[col + j]!;
         if (meta.formula !== undefined) {
-          skipped.add({ message: formulaCellMessage(meta.name) }, msg.workbook.cellAt((table.viewPosition(row + i) + 1).toLocaleString("ja-JP"), meta.name));
+          skipped.add({ message: formulaCellMessage(meta.name) }, table, row + i, meta.name);
           continue;
         }
-        const parsed = parseInput(meta, line[j] ?? "", ctx);
+        const input = line[j] ?? "";
+        const parsed = i > 0 && input === (values[i - 1]![j] ?? "")
+          ? previous[j]!
+          : (previous[j] = parseInput(meta, input, ctx));
         if (!parsed.ok) {
-          skipped.add(parsed, msg.workbook.cellAt((table.viewPosition(row + i) + 1).toLocaleString("ja-JP"), meta.name));
+          skipped.add(parsed, table, row + i, meta.name);
           continue;
         }
         changes.record(data, slot, parsed.value);
@@ -993,12 +1009,12 @@ export class Workbook {
       const column = table.columns[col];
       if (!column || row < 0 || row >= table.viewCount()) continue;
       if (column.meta.formula !== undefined) {
-        skipped.add({ message: formulaCellMessage(column.meta.name) }, msg.workbook.cellAt((table.viewPosition(row) + 1).toLocaleString("ja-JP"), column.meta.name));
+        skipped.add({ message: formulaCellMessage(column.meta.name) }, table, row, column.meta.name);
         continue;
       }
       const parsed = parseInput(column.meta, text, ctx);
       if (!parsed.ok) {
-        skipped.add(parsed, msg.workbook.cellAt((table.viewPosition(row) + 1).toLocaleString("ja-JP"), column.meta.name));
+        skipped.add(parsed, table, row, column.meta.name);
         continue;
       }
       changes.record(column.data, table.viewSlot(row), parsed.value);
@@ -2152,14 +2168,14 @@ export class Workbook {
   undo(): string | null {
     this.checkHistory(this.history.nextUndo, "undo");
     const command = this.history.undo();
-    if (command) this.changed();
+    if (command) this.changed(command);
     return command?.label ?? null;
   }
 
   redo(): string | null {
     this.checkHistory(this.history.nextRedo, "redo");
     const command = this.history.redo();
-    if (command) this.changed();
+    if (command) this.changed(command);
     return command?.label ?? null;
   }
 
