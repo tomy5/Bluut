@@ -16,7 +16,7 @@ export const ENGINE_PROTOCOL_VERSION = 51;
  * 1つの列の絞り込みの条件。文字は編集用の文字（数値は 1200、日付は 2026-12-06、選択肢は名前、真偽値は TRUE / FALSE）
  * - contains・notContains・equals：テキストの列。大文字・小文字、全角・半角は区別しない（検索と同じ）。含まないは空のセルも見せる
  * - range：数値・通貨・日付・日時の列。min 以上 max 以下（"" なら端なし）。空のセルは見せない
- * - values：テキスト・選択肢・真偽値の列。values のどれかと同じ値の行（empty なら空のセルも）
+ * - values：テキスト・選択肢・真偽値・日付・日時の列。日時は日単位で比べる。values のどれかと同じ値の行（empty なら空のセルも）
  * - empty・notEmpty：すべての型
  * - edgeSpace：テキストの列。先頭か末尾に空白（半角・全角の空白、タブ、改行）がある値。空白だけの値も入る
  * - duplicated：すべての型。ほかの列の条件を通った行の中で、同じ値がほかの行にもある行。空のセルは入らない
@@ -56,10 +56,10 @@ export type DataCheckResult =
 
 export type ColumnFilter = { columnId: string; condition: FilterCondition };
 
-/** 値の一覧で絞り込むときに出す、違う値の数の上限（超えたら一覧を出さず、文字の条件だけにする） */
+/** テキスト・日付・日時の一覧に出す異なる値の数の上限。空のセルは数えない */
 export const MAX_FILTER_VALUES = 1000;
 
-/** 列の違う値と、それぞれの行数（絞り込む前の全部の行で数える）。多い順 */
+/** 列の違う値と、それぞれの行数（絞り込む前の全部の行で数える）。日付・日時は日ごとに古い順、テキストは件数の多い順 */
 export type FilterValuesResult =
   | { ok: true; values: { value: string; count: number }[]; empty: number }
   /** 違う値が多すぎる（MAX_FILTER_VALUES を超える）か、値の一覧で絞り込めない型 */

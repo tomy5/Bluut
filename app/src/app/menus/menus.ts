@@ -8,7 +8,6 @@ import type { columnActions } from "../actions/columns";
 import type { filterActions } from "../actions/filter";
 import type { fitColumnActions } from "../actions/fitColumns";
 import type { rowColumnActions } from "../actions/rowsColumns";
-import type { sortDuplicateActions } from "../actions/sortDuplicates";
 import type { tableActions } from "../actions/tables";
 import { many } from "../appText";
 import type { MenuItem } from "./ContextMenu";
@@ -19,41 +18,30 @@ import { SHORTCUTS, formatShortcut } from "../commands/shortcuts";
 export function gridMenu(
   ctx: ActionContext,
   {
-    sorting,
     rowColumns,
     filtering,
     columnOps,
     fitting,
-    startColumnRename,
   }: {
-    sorting: ReturnType<typeof sortDuplicateActions>;
     rowColumns: ReturnType<typeof rowColumnActions>;
     filtering: ReturnType<typeof filterActions>;
     columnOps: ReturnType<typeof columnActions>;
     fitting: ReturnType<typeof fitColumnActions>;
-    startColumnRename: (col: number) => void;
   },
 ) {
-  const { grid, activeTable, lockMessage, selection, activeCol, selectedRows, selectedCols, canDeleteRows, canDeleteColumns, selectedColumnIds, setPanelOpen } = ctx;
-  const { sortRows, openSortDialog } = sorting;
-  const { insertRows, deleteRows, insertColumns, deleteColumns, moveSelectedColumns, moveLeftReason, moveRightReason, decodeUrls, pasteFromClipboard } = rowColumns;
-  const { openFilter, filterByCell, clearFilter } = filtering;
+  const { activeTable, lockMessage, selection, activeCol, selectedRows, selectedCols, canDeleteRows, canDeleteColumns, selectedColumnIds } = ctx;
+  const { insertRows, deleteRows, insertColumns, deleteColumns, decodeUrls } = rowColumns;
+  const { filterByCell, clearFilter } = filtering;
   const { toggleHideRepeats } = columnOps;
 
   /** 右クリックのメニュー。値を変えられないテーブルでは、見る・選ぶ・見た目を変える項目のほかは選べなくし、理由を付ける */
   const menuItems = (kind: ContextMenuKind): MenuItem[] => {
     const items = allMenuItems(kind);
     if (!lockMessage) return items;
-    const allowed = new Set([msg.commands.copy, msg.commands.filterByCell, msg.commands.filter, msg.app.clearFilterMenu, msg.commands.hideRepeats, msg.commands.showRepeats, ...(ctx.activeTable?.readOnly ? [msg.commands.fitColumns] : [])]);
+    const allowed = new Set([msg.commands.filterByCell, msg.app.clearFilterMenu, msg.commands.hideRepeats, msg.commands.showRepeats, ...(ctx.activeTable?.readOnly ? [msg.commands.fitColumns] : [])]);
     return items.map((item) => (item.kind === "item" && !allowed.has(item.label) ? { ...item, reason: item.reason ?? lockMessage } : item));
   };
   const allMenuItems = (kind: ContextMenuKind): MenuItem[] => {
-    const clipboard: MenuItem[] = [
-      { kind: "item", label: msg.commands.cut, shortcut: formatShortcut(SHORTCUTS.cut), onSelect: () => grid.current?.copySelection(true) },
-      { kind: "item", label: msg.commands.copy, shortcut: formatShortcut(SHORTCUTS.copy), onSelect: () => grid.current?.copySelection(false) },
-      { kind: "item", label: msg.commands.paste, shortcut: formatShortcut(SHORTCUTS.paste), onSelect: pasteFromClipboard },
-      { kind: "separator" },
-    ];
     const rowItems: MenuItem[] = [
       { kind: "item", label: msg.app.insertRowAbove, shortcut: formatShortcut(SHORTCUTS.addRowsAbove), onSelect: () => void insertRows(true) },
       { kind: "item", label: msg.app.insertRowBelow, shortcut: formatShortcut(SHORTCUTS.addRows), onSelect: () => void insertRows(false) },
@@ -87,12 +75,11 @@ export function gridMenu(
       : [];
     switch (kind) {
       case "row":
-        return [...clipboard, ...rowItems, { kind: "separator" }, deleteRowItem];
+        return [...rowItems, { kind: "separator" }, deleteRowItem];
       case "column":
         return [
-          ...clipboard,
           ...columnItems,
-          { kind: "item", label: msg.commands.renameColumn, reason: onEmptyColumn ? WHY.renameSelect : null, onSelect: () => startColumnRename(activeCol) },
+          { kind: "separator" },
           {
             kind: "item",
             label: activeTable?.columns[activeCol]?.hideRepeats ? msg.commands.showRepeats : msg.commands.hideRepeats,
@@ -101,23 +88,12 @@ export function gridMenu(
             onSelect: () => void toggleHideRepeats(),
           },
           { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: selectedCols === 0 ? WHY.fitSelect : null, onSelect: fitting.fitSelectedColumns },
-          { kind: "item", label: msg.commands.columnSettings, shortcut: formatShortcut(SHORTCUTS.columnSettings), reason: selectedCols === 0 ? WHY.settingsSelect : null, onSelect: () => setPanelOpen(true) },
           decodeItem,
-          { kind: "separator" },
-          { kind: "item", label: msg.app.moveColumnLeft, shortcut: formatShortcut(SHORTCUTS.moveColumnsLeft), reason: moveLeftReason, onSelect: () => moveSelectedColumns(-1) },
-          { kind: "item", label: msg.app.moveColumnRight, shortcut: formatShortcut(SHORTCUTS.moveColumnsRight), reason: moveRightReason, onSelect: () => moveSelectedColumns(1) },
-          { kind: "separator" },
-          { kind: "item", label: msg.commands.sortAscending, shortcut: formatShortcut(SHORTCUTS.sortAscending), reason: onEmptyColumn ? WHY.sortSelect : null, onSelect: () => void sortRows("asc") },
-          { kind: "item", label: msg.commands.sortDescending, shortcut: formatShortcut(SHORTCUTS.sortDescending), reason: onEmptyColumn ? WHY.sortSelect : null, onSelect: () => void sortRows("desc") },
-          { kind: "item", label: msg.commands.sortMulti, shortcut: formatShortcut(SHORTCUTS.sortMulti), reason: (activeTable?.columns.length ?? 0) === 0 ? WHY.noColumnsToSort : null, onSelect: () => openSortDialog() },
-          { kind: "item", label: msg.commands.filter, shortcut: formatShortcut(SHORTCUTS.filter), reason: onEmptyColumn ? WHY.filterSelectColumn : null, onSelect: () => openFilter() },
-          ...filterOffItems,
           { kind: "separator" },
           deleteColumnItem,
         ];
       case "cell":
         return [
-          ...clipboard,
           { kind: "item", label: msg.commands.filterByCell, reason: onEmptyColumn || selection.anchor.row >= (activeTable?.rowCount ?? 0) ? WHY.filterSelectCell : null, onSelect: () => void filterByCell() },
           ...filterOffItems,
           decodeItem,

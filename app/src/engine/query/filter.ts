@@ -16,7 +16,7 @@ import {
 } from "../../shared/protocol";
 import { TextColumn, type TypedColumn } from "../store/column";
 import { filterFitsType, type Table, type TableColumn } from "../store/table";
-import { editText, parseInput, type ParseContext } from "../types/values";
+import { editText, isoDate, MS_PER_DAY, parseInput, parseYmdAscii, type ParseContext } from "../types/values";
 import { compileSearch, foldWidth } from "../search/matcher";
 import { BLOCK_ROWS, type JobControl } from "../search/find";
 import { TYPE_LABELS } from "../../shared/schema";
@@ -112,10 +112,18 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
         }
         return (slot) => (text.isNull(slot) ? empty : wanted.has(text.get(slot)));
       }
-      // 選択肢・真偽値：番号ごとに見せるかを決めておく
+      // 選択肢・真偽値・日付・日時は、選んだ値を一度だけ内部の数値に直しておく
       const values = (data as TypedColumn).values;
       const keys = new Set<number>();
-      if (meta.type === "choice") {
+      if (meta.type === "date" || meta.type === "datetime") {
+        for (const value of wanted) {
+          const days = parseYmdAscii(value, 0, value.length);
+          if (days != null) keys.add(days);
+        }
+        if (meta.type === "datetime") {
+          return (slot) => data.isNull(slot) ? empty : keys.has(Math.floor(values[slot]! / MS_PER_DAY));
+        }
+      } else if (meta.type === "choice") {
         for (const o of meta.options) if (wanted.has(o.label)) keys.add(o.id);
       } else {
         if (wanted.has("TRUE")) keys.add(1);
@@ -197,7 +205,7 @@ export function countStale(table: Table, ctx: ParseContext): number {
 }
 
 /**
- * 値の一覧で絞り込むための、列の違う値と行数（絞り込む前の全部の行で数える。多い順、同じ数なら値の順）。
+ * 値の一覧で絞り込むための、列の違う値と行数（絞り込む前の全部の行で数える）。
  * 違う値が MAX_FILTER_VALUES を超えたら数えるのをやめる
  */
 export function filterValues(table: Table, column: TableColumn): FilterValuesResult {
@@ -220,11 +228,22 @@ export function filterValues(table: Table, column: TableColumn): FilterValuesRes
     }
   } else {
     const byKey = new Map<number, number>();
+    const isDate = meta.type === "date" || meta.type === "datetime";
     const values = (data as TypedColumn).values;
     for (let r = 0; r < table.rowCount; r++) {
       const slot = table.order[r]!;
       if (data.isNull(slot)) empty++;
-      else byKey.set(values[slot]!, (byKey.get(values[slot]!) ?? 0) + 1);
+      else {
+        // 1970年より前の日時も当日の午前0時に切り下げる。
+        const key = meta.type === "datetime" ? Math.floor(values[slot]! / MS_PER_DAY) : values[slot]!;
+        byKey.set(key, (byKey.get(key) ?? 0) + 1);
+        if (isDate && byKey.size > MAX_FILTER_VALUES) return { ok: false };
+      }
+    }
+    if (isDate) {
+      // 列の表示が年月だけでも、日付を区別できるよう年・月・日をすべて返す。
+      const dates = [...byKey].sort(([a], [b]) => a - b);
+      return { ok: true, values: dates.map(([days, count]) => ({ value: isoDate(days), count })), empty };
     }
     // 選択肢は選択肢の並び順で、使っていない選択肢も 0 行として出す
     if (meta.type === "choice") {
@@ -244,6 +263,7 @@ export function conditionFromCell(table: Table, column: TableColumn, slot: numbe
   const { meta, data } = column;
   if (data.isNull(slot)) return { kind: "empty" };
   const text = editText(meta, data.get(slot));
-  if (filterFitsType("values", meta.type)) return { kind: "values", values: [text], empty: false };
-  return { kind: "range", min: text, max: text };
+  // セルからの絞り込みでは日時の時刻まで一致させる。日付の候補数が上限を超えても範囲で開き直せる。
+  if (filterFitsType("range", meta.type)) return { kind: "range", min: text, max: text };
+  return { kind: "values", values: [text], empty: false };
 }

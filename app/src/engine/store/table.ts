@@ -37,7 +37,7 @@ export function filterFitsType(kind: ColumnFilter["condition"]["kind"], type: Co
     case "range":
       return type === "number" || type === "currency" || type === "date" || type === "datetime" || type === "time";
     case "values":
-      return type === "text" || type === "choice" || type === "boolean";
+      return type === "text" || type === "choice" || type === "boolean" || type === "date" || type === "datetime";
     case "edgeSpace":
       return type === "text";
     case "empty":

@@ -3,7 +3,8 @@
 // 型ごとの条件：
 // - テキスト：値を選ぶ（違う値が多すぎるときは出さない）・含む・含まない・等しい
 // - 選択肢・真偽値：値を選ぶ
-// - 数値・通貨・日付・日時：範囲（以上・以下）
+// - 日付・日時：年・月・日を選ぶ、または範囲
+// - 数値・通貨・時刻：範囲（以上・以下）
 // - すべての型：空のセル・空でないセル
 // - 計算列：計算できない行
 // - 最後に、健康診断と同じ2つ：テキストの列は前後に空白がある、すべての型はほかの行にも同じ値がある
@@ -13,6 +14,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import type { ColumnMeta } from "../../shared/schema";
 import type { FilterCondition, FilterValuesResult } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
+import { DateFilterValues } from "./DateFilterValues";
 import { SortAscendingIcon, SortDescendingIcon } from "../components/icons";
 import { formatShortcut, matchesShortcut, SHORTCUTS } from "../commands/shortcuts";
 
@@ -40,6 +42,9 @@ function kindsForType(type: ColumnMeta["type"], valuesAvailable: boolean): Kind[
   switch (type) {
     case "text":
       return [...(valuesAvailable ? (["values"] as const) : []), "contains", "notContains", "equals", "empty", "notEmpty"];
+    case "date":
+    case "datetime":
+      return [...(valuesAvailable ? (["values"] as const) : []), "range", "empty", "notEmpty"];
     case "choice":
     case "boolean":
       return ["values", "empty", "notEmpty"];
@@ -82,8 +87,9 @@ type Props = {
 
 export function FilterPopover({ column, current, anchor, loadValues, apply, sortBlocked, onSort, onClose }: Props) {
   const [values, setValues] = useState<FilterValuesResult | null>(null);
-  const listable = column.type === "text" || column.type === "choice" || column.type === "boolean";
-  const kinds = kindsFor(column, column.type !== "text" || values === null || values.ok);
+  const isDate = column.type === "date" || column.type === "datetime";
+  const listable = isDate || column.type === "text" || column.type === "choice" || column.type === "boolean";
+  const kinds = kindsFor(column, values === null || values.ok);
   const [kind, setKind] = useState<Kind>(current?.kind ?? (listable ? "values" : "range"));
   const [text, setText] = useState(current && "text" in current ? current.text : "");
   const [min, setMin] = useState(current?.kind === "range" ? current.min : "");
@@ -110,10 +116,13 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
     };
   }, [listable, loadValues]);
 
-  // 値の一覧が出せないテキストの列（違う値が多すぎる）は、「含む」にする
+  // 候補数が上限を超えたら、一覧を使わない条件に切り替える。
   useEffect(() => {
-    if (values && !values.ok && kind === "values" && column.type === "text") setKind("contains");
-  }, [values, kind, column.type]);
+    if (values && !values.ok && kind === "values") {
+      if (column.type === "text") setKind("contains");
+      if (isDate) setKind("range");
+    }
+  }, [values, kind, column.type, isDate]);
 
   // 画面からはみ出さないよう、左右と上下を収める
   useLayoutEffect(() => {
@@ -149,10 +158,10 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
   const shown = useMemo(() => {
     if (!list) return [];
     const q = search.trim().toLowerCase();
-    const rows = list.values.map((v) => ({ key: v.value, label: v.value === "" ? msg.filter.emptyText : v.value, count: v.count }));
-    if (list.empty > 0) rows.push({ key: EMPTY_KEY, label: msg.filter.emptyCell, count: list.empty });
-    return q === "" ? rows : rows.filter((r) => r.label.toLowerCase().includes(q));
-  }, [list, search]);
+    const rows = list.values.map((v) => ({ key: v.value, empty: false, label: v.value === "" ? msg.filter.emptyText : v.value, count: v.count }));
+    if (list.empty > 0) rows.push({ key: EMPTY_KEY, label: msg.filter.emptyCell, count: list.empty, empty: true });
+    return isDate || q === "" ? rows : rows.filter((r) => r.label.toLowerCase().includes(q));
+  }, [list, search, isDate]);
 
   const toggle = (key: string) => {
     const next = new Set(selected);
@@ -161,9 +170,9 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
     setChecked(next);
   };
   /** 見えている値（一覧の中を探しているときは、その結果）を、すべて選ぶか外す */
-  const setAll = (on: boolean) => {
+  const setRows = (rows: { key: string }[], on: boolean) => {
     const next = new Set(selected);
-    for (const r of shown) {
+    for (const r of rows) {
       if (on) next.add(r.key);
       else next.delete(r.key);
     }
@@ -267,7 +276,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
       {kind === "values" &&
         (list ? (
           <div className="filter-values">
-            {list.values.length + (list.empty > 0 ? 1 : 0) > 8 && (
+            {(isDate || list.values.length + (list.empty > 0 ? 1 : 0) > 8) && (
               <input
                 type="search"
                 className="filter-search"
@@ -277,26 +286,32 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
                 onChange={(e) => setSearch(e.target.value)}
               />
             )}
-            <div className="filter-all">
-              <button type="button" className="link-button" onClick={() => setAll(true)}>
-                {msg.filter.selectAll}
-              </button>
-              <button type="button" className="link-button" onClick={() => setAll(false)}>
-                {msg.filter.clearAll}
-              </button>
-            </div>
-            <ul className="filter-list" data-testid="filter-values">
-              {shown.map((r) => (
-                <li key={r.key}>
-                  <label>
-                    <input type="checkbox" checked={selected.has(r.key)} onChange={() => toggle(r.key)} />
-                    <span className={`filter-value${r.key === EMPTY_KEY || r.key === "" ? " muted" : ""}`}>{r.label}</span>
-                    <span className="filter-count">{nf.format(r.count)}</span>
-                  </label>
-                </li>
-              ))}
-              {shown.length === 0 && <li className="filter-none">{msg.filter.noMatch}</li>}
-            </ul>
+            {isDate ? (
+              <DateFilterValues rows={shown} search={search} selected={selected} onSelect={setRows} />
+            ) : (
+              <>
+                <div className="filter-all">
+                  <button type="button" className="link-button" onClick={() => setRows(shown, true)}>
+                    {msg.filter.selectAll}
+                  </button>
+                  <button type="button" className="link-button" onClick={() => setRows(shown, false)}>
+                    {msg.filter.clearAll}
+                  </button>
+                </div>
+                <ul className="filter-list" data-testid="filter-values">
+                  {shown.map((r) => (
+                    <li key={r.key}>
+                      <label>
+                        <input type="checkbox" checked={selected.has(r.key)} onChange={() => toggle(r.key)} />
+                        <span className={`filter-value${r.key === EMPTY_KEY || r.key === "" ? " muted" : ""}`}>{r.label}</span>
+                        <span className="filter-count">{nf.format(r.count)}</span>
+                      </label>
+                    </li>
+                  ))}
+                  {shown.length === 0 && <li className="filter-none">{msg.filter.noMatch}</li>}
+                </ul>
+              </>
+            )}
           </div>
         ) : (
           <p className="filter-note">{msg.filter.loadingDots}</p>
@@ -346,6 +361,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
       {values && !values.ok && column.type === "text" && (
         <p className="filter-note">{msg.filter.tooMany}</p>
       )}
+      {values && !values.ok && isDate && <p className="filter-note">{msg.filter.tooManyDates}</p>}
       {error && (
         <p className="filter-error" role="alert" data-testid="filter-error">
           {error}

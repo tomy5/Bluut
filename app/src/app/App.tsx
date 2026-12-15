@@ -941,7 +941,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   fillDown.current = rowColumns.fillDown;
   append.current = rowColumns.append;
 
-  const menuItems = gridMenu(ctx, { sorting, rowColumns, filtering, columnOps, fitting, startColumnRename: (col) => startColumnRename.current(col) });
+  const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting });
 
   const openedConstant = sidePanel === "constant" ? workbook.constants.find((c) => c.id === constantId) : undefined;
   // 元に戻すなどで開いている定数がなくなったら、定数の設定を閉じて前のタブに戻す

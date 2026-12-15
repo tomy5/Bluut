@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/table";
-import type { ColumnMeta } from "../../shared/schema";
-import type { ColumnFilter, FilterCondition } from "../../shared/protocol";
+import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
+import { MAX_FILTER_VALUES, type ColumnFilter, type FilterCondition } from "../../shared/protocol";
 import { createColumn } from "../store/column";
 import { filterFitsType, Table } from "../store/table";
-import { defaultContext } from "../types/values";
+import { daysFromYmd, defaultContext } from "../types/values";
 import { conditionFromCell, countStale, filterValues, FilterError, matchRows, predicateForAll } from "./filter";
 
 /** 商品（文字）・金額（通貨）・状態（選択肢）・済（真偽値）・日付の5列、5行 */
@@ -61,6 +61,62 @@ describe("絞り込みの条件", () => {
     // 値の一覧はそのままの値で比べる（全角の Ａ は別の値）
     expect(await rowsMatching(t, [on("c1", { kind: "values", values: ["りんごA", "みかん"], empty: false })])).toEqual([1]);
     expect(() => predicateForAll(t, [on("c3", { kind: "values", values: [], empty: false })], defaultContext())).toThrow("1つ以上");
+  });
+
+  it("日付は年月だけを表示していても日別に数え、古い順に並べる。重複と空欄を選べる", async () => {
+    const leap = daysFromYmd(2024, 2, 29);
+    const t = testTable("t1", "予定", [
+      [meta("c1", "日付", "date", { format: { ...DEFAULT_FORMAT, datePattern: "yyyy-MM" } }),
+        [leap, daysFromYmd(2025, 2, 28), null, daysFromYmd(2024, 2, 28), leap]],
+    ]);
+    expect(filterValues(t, t.columns[0]!)).toEqual({
+      ok: true,
+      values: [
+        { value: "2024-02-28", count: 1 },
+        { value: "2024-02-29", count: 2 },
+        { value: "2025-02-28", count: 1 },
+      ],
+      empty: 1,
+    });
+    expect(await rowsMatching(t, [on("c1", { kind: "values", values: ["2024-02-29"], empty: true })])).toEqual([0, 2, 4]);
+    expect(await rowsMatching(t, [on("c1", { kind: "values", values: ["2024-02-28", "2025-02-28"], empty: false })])).toEqual([1, 3]);
+  });
+
+  it("日時は時刻が違っても同じ日でまとめ、日付の境界と空欄を区別する", async () => {
+    // 1970-01-01 の前日最後の1ミリ秒、当日の午前0時・正午・最後の1ミリ秒、翌日午前0時。
+    const t = testTable("t1", "受付", [
+      [meta("c1", "日時", "datetime"), [-1, 0, 43_200_000, 86_399_999, 86_400_000, null]],
+    ]);
+    expect(filterValues(t, t.columns[0]!)).toEqual({
+      ok: true,
+      values: [
+        { value: "1969-12-31", count: 1 },
+        { value: "1970-01-01", count: 3 },
+        { value: "1970-01-02", count: 1 },
+      ],
+      empty: 1,
+    });
+    expect(await rowsMatching(t, [on("c1", { kind: "values", values: ["1970-01-01"], empty: false })])).toEqual([1, 2, 3]);
+    expect(await rowsMatching(t, [on("c1", { kind: "values", values: ["1969-12-31"], empty: true })])).toEqual([0, 5]);
+    // 「この値で絞り込む」は選択した時刻まで一致する行だけを残す。
+    expect(await rowsMatching(t, [on("c1", conditionFromCell(t, t.columns[0]!, 3))])).toEqual([3]);
+    expect(filterFitsType("values", "time")).toBe(false);
+  });
+
+  it("日時の候補数の上限は時刻の種類ではなく日数で数える", () => {
+    const times = Array.from({ length: MAX_FILTER_VALUES + 1 }, (_, i) => i);
+    const t = testTable("t1", "受付", [[meta("c1", "日時", "datetime"), times]]);
+    expect(filterValues(t, t.columns[0]!)).toEqual({ ok: true, values: [{ value: "1970-01-01", count: times.length }], empty: 0 });
+  });
+
+  it("日付の種類数が上限ちょうどなら空欄や重複を含めて一覧を出し、上限を超えても範囲で絞り込める", async () => {
+    const dates = Array.from({ length: MAX_FILTER_VALUES }, (_, i) => i);
+    const table = (last: number) => testTable("t1", "予定", [[meta("c1", "日付", "date"), [...dates, null, last]]]);
+    const full = table(0);
+    expect(filterValues(full, full.columns[0]!)).toMatchObject({ ok: true, empty: 1 });
+    const over = table(MAX_FILTER_VALUES);
+    expect(filterValues(over, over.columns[0]!)).toEqual({ ok: false });
+    expect(await rowsMatching(over, [on("c1", { kind: "range", min: "1970-01-01", max: "1970-01-02" })])).toEqual([0, 1]);
   });
 
   it("空のセル・空でないセルはすべての型で使え、型に合わない条件は理由を返す", async () => {

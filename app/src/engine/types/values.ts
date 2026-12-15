@@ -599,6 +599,12 @@ function formatParts(pattern: DatePattern | DatetimePattern, y: number, mo: numb
   }
 }
 
+/** 編集と絞り込みのキーでは表示書式にかかわらず年月日をすべて含める。 */
+export function isoDate(days: number): string {
+  const [y, m, d] = ymdFromDays(days);
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
 export function formatDate(days: number, format: ColumnFormat): string {
   const [y, m, d] = ymdFromDays(days);
   return formatParts(format.datePattern, y, m, d);
@@ -685,11 +691,8 @@ export function editText(meta: ColumnMeta, raw: CellRaw): string {
     case "currency":
       // 1e21 のような指数の形にしない（入力欄で読み直せなくなるため）
       return plainNumber(raw as number);
-    case "date": {
-      // 表示の形が年だけなどでも、全部の値を ISO の形で出す（確定しても月日が消えないように）
-      const [y, m, d] = ymdFromDays(raw as number);
-      return `${y}-${pad2(m)}-${pad2(d)}`;
-    }
+    case "date":
+      return isoDate(raw as number);
     case "time":
       return isoTime(raw as number);
     case "datetime": {

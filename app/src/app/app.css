@@ -2564,6 +2564,46 @@ body.resizing-panel {
   background: var(--subtle);
 }
 
+.date-filter {
+  height: 240px;
+}
+
+.date-filter ul {
+  list-style: none;
+  padding-left: 20px;
+}
+
+.date-filter-row {
+  display: flex;
+  align-items: center;
+  padding-left: 24px;
+}
+
+.date-filter-row label {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+  min-height: 28px;
+}
+
+.date-filter-row button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  margin-left: -24px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.date-filter-row button:hover {
+  color: var(--text);
+  background: var(--subtle);
+}
+
 .filter-value {
   flex: 1;
   min-width: 0;

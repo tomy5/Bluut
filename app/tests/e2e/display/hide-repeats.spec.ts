@@ -35,7 +35,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   const menu = page.getByRole("menu", { name: "列のメニュー" });
   const group = menu.getByRole("menuitem", { name: "グループ化" });
   await expect(group).toHaveAttribute("title", /^(⌥⌘9|Ctrl\+Alt\+9)$/);
-  await expect(menu.getByRole("menuitem", { name: "列の幅を中身に合わせる" })).toHaveAttribute("title", /^(⌥⌘7|Ctrl\+Alt\+7)$/);
+  await expect(menu.getByRole("menuitem", { name: "幅を値にあわせる" })).toHaveAttribute("title", /^(⌥⌘7|Ctrl\+Alt\+7)$/);
   await group.click();
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
 

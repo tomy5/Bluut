@@ -173,25 +173,29 @@ test("エラーは下の欄に出し、表をずらさない。「×」で閉じ
   await expect(error).toBeHidden();
 });
 
-test("右クリックの「列名を変更」と、「操作を探す」からも列名を変えられる", async ({ page }) => {
-  const input = page.getByRole("textbox", { name: "列名の変更" });
+test("列の右クリックには6項目だけを表示し、グループ化すると解除に変わる", async ({ page }) => {
+  const menu = page.getByRole("menu", { name: "列のメニュー" });
+  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値にあわせる", "デコード", "列を削除"];
   await clickHeader(page, 2, "right");
-  await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "列名を変更" }).click();
-  await expect(input).toBeFocused();
-  await expect(input).toHaveValue("商品");
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("品名");
-  await page.keyboard.press("Enter");
-  await expect(input).toBeHidden();
-  await clickHeader(page, 2);
-  await expect(page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "列名" })).toHaveValue("品名");
+  await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化"));
+  await menu.getByRole("menuitem", { name: "グループ化" }).click();
+  await expect(menu).toBeHidden();
+  const grouping = await ribbonButton(page, "グループ化");
+  await expect(grouping).toHaveAttribute("aria-pressed", "true");
+  await clickHeader(page, 2, "right");
+  await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化を解除"));
+  await menu.getByRole("menuitem", { name: "グループ化を解除" }).click();
+  await expect(grouping).toHaveAttribute("aria-pressed", "false");
+});
 
-  // 選んでいるセルの列の名前を、操作を探すから変える
+test("「操作を探す」から選んでいるセルの列名を変えられる", async ({ page }) => {
+  const input = page.getByRole("textbox", { name: "列名の変更" });
   await clickCell(page, 0, 3);
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("列名を変更");
   await page.keyboard.press("Enter");
   await expect(input).toBeFocused();
+  await expect(input).toHaveValue("金額");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("売上金額");
   await page.keyboard.press("Enter");

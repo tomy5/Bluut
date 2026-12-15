@@ -29,11 +29,9 @@ test("ショートカットキーの降順・昇順で、選んだ列の値で�
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["品10", "りんご", "品2", "みかん", "ぶどう"]);
 });
 
-test("列の見出しの右クリックと、ショートカットキーで並べ替える。文字は数字を数として比べる", async ({ page }) => {
-  // 見出しを右クリックして、商品の列を昇順に
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + 36, { button: "right" });
-  await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "昇順で並べ替え" }).click();
+test("見出しの絞り込みメニューとショートカットキーで並べ替える。文字は数字を数として比べる", async ({ page }) => {
+  const menu = await openHeaderMenu(page, 0);
+  await menu.getByRole("button", { name: "昇順で並べ替え" }).click();
   // 「品2」は「品10」より前
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["ぶどう", "みかん", "りんご", "品2", "品10"]);
 
@@ -157,9 +155,7 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   expect(await sortState(page, 0)).toBe("asc");
 
   // 開き直すと今の指定が入っている。商品を上に動かすと、商品の順が先になる
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click((await cellCenter(page, 0, 1)).x, box.y + 36, { button: "right" });
-  await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "複数の列で並べ替え…" }).click();
+  await (await ribbonButton(page, "並べ替え")).click();
   await expect(dialog.getByRole("listitem")).toHaveCount(2);
   await dialog.getByRole("listitem").nth(1).getByRole("button", { name: "上へ" }).click();
   await expect(dialog.getByLabel("1番目に並べる列").locator("option:checked")).toHaveText("商品");
@@ -174,12 +170,6 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.getByTestId("notice")).toHaveText("元に戻しました：「商品」の昇順→「金額」の昇順で並べ替え");
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
-
-  // リボンの「ホーム」→「並べ替え」でも開ける
-  await (await ribbonButton(page, "並べ替え")).click();
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
 
   // Esc で閉じると何もしない
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyS");

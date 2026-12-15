@@ -231,7 +231,9 @@ test("右クリックのメニューで行や列を足したり消したりす�
   const cell = await cellCenter(page, 0, 0, W);
   await rightClick(page, cell.x, cell.y);
   const menu = page.getByRole("menu", { name: "セルのメニュー" });
+  const clipboard = /^(切り取り|コピー|貼り付け)/;
   await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: clipboard })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: "行を削除" })).toBeEnabled();
   await menu.getByRole("menuitem", { name: "下に行を挿入" }).click();
   await expect(menu).toBeHidden();
@@ -265,6 +267,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   await rightClick(page, box.x + 20, box.y + HEADER_HEIGHT + 14);
   const insertAbove = rowMenu.getByRole("menuitem", { name: "上に行を挿入" });
   await expect(insertAbove).toHaveAttribute("title", /^(⇧⌥⌘A|Ctrl\+Alt\+Shift\+A)$/);
+  await expect(rowMenu.getByRole("menuitem", { name: clipboard })).toHaveCount(0);
   await insertAbove.click();
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
   await rightClick(page, box.x + 20, box.y + HEADER_HEIGHT + 14);

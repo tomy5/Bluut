@@ -65,6 +65,87 @@ test("見出しの絞り込みボタンから数値の範囲で絞り込み、�
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 2列");
 });
 
+test("日付の年・月を展開し、月ごとの選択と日ごとの解除を組み合わせる。空のセルは別に選べる", async ({ page }) => {
+  await importCsv(page, csv("予定.csv", "日付,順番\n2026-01-02,1\n2025-01-02,2\n2026-02-01,3\n2026-01-01,4\n,5\n2026-01-02,6\n"));
+  await waitForGridDrawn(page);
+  const open = async () => {
+    await clickCell(page, 0, 0);
+    await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  };
+  const menu = page.getByTestId("filter-popover");
+  const box = (name: string) => menu.getByRole("checkbox", { name, exact: true });
+  const expand = (name: string) => menu.getByRole("button", { name, exact: true }).click();
+  await open();
+  await expect(box("2026年")).toBeChecked();
+  await expect(box("1月")).toBeHidden();
+  await box("すべて選ぶ").uncheck();
+  await expand("2026年");
+  await box("1月").check();
+  await expect(box("2026年")).toHaveJSProperty("indeterminate", true);
+  await expand("2026年1月");
+  await expect(box("2日")).toBeChecked();
+  await box("1日").uncheck();
+  await expect(box("1月")).toHaveJSProperty("indeterminate", true);
+  await box("空のセル").check();
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("3 / 6行を表示");
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["1", "5", "6"]);
+
+  await open();
+  await expect(box("2026年")).toHaveJSProperty("indeterminate", true);
+  await box("2025年").check();
+  await page.getByTestId("filter-apply").click();
+  await expect.poll(() => columnText(page, 1, 4)).toEqual(["1", "2", "5", "6"]);
+});
+
+test("日付の検索結果だけをまとめて選び、範囲指定や並べ替えにも切り替えられる", async ({ page }) => {
+  await importCsv(page, csv("日程.csv", "日付,順番\n2026-02-01,1\n2026-01-02,2\n2025-01-01,3\n2026-01-01,4\n2026-11-01,5\n"));
+  await waitForGridDrawn(page);
+  const menu = page.getByTestId("filter-popover");
+  const all = menu.getByRole("checkbox", { name: "すべて選ぶ" });
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await all.uncheck();
+  await page.getByTestId("filter-search").fill("1月");
+  await expect(menu.getByRole("checkbox", { name: "1月", exact: true })).toHaveCount(2);
+  await expect(menu.getByRole("checkbox", { name: "11月", exact: true })).toHaveCount(0);
+  await page.getByTestId("filter-search").fill("2026-01");
+  await all.check();
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("2 / 5行を表示");
+  await expect.poll(() => columnText(page, 1, 2)).toEqual(["2", "4"]);
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-kind").selectOption("range");
+  await page.getByTestId("filter-min").fill("2026-02-01");
+  await menu.getByRole("button", { name: "昇順で並べ替え" }).click();
+  await expect.poll(() => columnText(page, 1, 2)).toEqual(["4", "2"]);
+});
+
+test("日時の一覧では選んだ日の全時刻を表示し、範囲に切り替えると時刻まで指定できる", async ({ page }) => {
+  await importCsv(page, csv("受付.csv", "受付日時,番号\n2026-01-01 00:00,1\n2026-01-01 12:30,2\n2026-01-01 23:59:59.999,3\n2026-01-02 00:00,4\n,5\n"));
+  await waitForGridDrawn(page);
+  const menu = page.getByTestId("filter-popover");
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await menu.getByRole("checkbox", { name: "すべて選ぶ" }).uncheck();
+  await menu.getByRole("button", { name: "2026年", exact: true }).click();
+  await menu.getByRole("button", { name: "2026年1月", exact: true }).click();
+  await menu.getByRole("checkbox", { name: "1日", exact: true }).check();
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("3 / 5行を表示");
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["1", "2", "3"]);
+
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-kind").selectOption("range");
+  await page.getByTestId("filter-min").fill("2026-01-01 12:30");
+  await page.getByTestId("filter-max").fill("2026-01-01 12:59");
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("1 / 5行を表示");
+  await expect.poll(() => columnText(page, 1, 1)).toEqual(["2"]);
+});
+
 test("絞り込みで全行が隠れると健康診断は使えないが、テーブル全体の重複は調べられる", async ({ page }) => {
   await clickCell(page, 0, 1, W);
   await page.keyboard.press("ControlOrMeta+Shift+KeyL");

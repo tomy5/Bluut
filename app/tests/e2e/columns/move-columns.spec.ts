@@ -65,7 +65,7 @@ test("選んだ列の見出しを押して動かさずに離すと、その列�
   await expect.poll(() => firstRow(page)).toEqual(["りんご", "100", "2026-01-15"]);
 });
 
-test("ショートカットキーと右クリックのメニューで、列を左右へ移す。端では理由を出す", async ({ page }) => {
+test("ショートカットキーで列を左右へ移す。端では理由を出す", async ({ page }) => {
   await clickCell(page, 0, 0);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+ArrowRight");
   await expect.poll(() => firstRow(page)).toEqual(["100", "りんご", "2026-01-15"]);
@@ -77,13 +77,6 @@ test("ショートカットキーと右クリックのメニューで、列を�
   await page.keyboard.press("ControlOrMeta+Alt+Shift+ArrowRight");
   await expect(page.getByTestId("notice")).toHaveText("列を右へ移動：右端の列です");
 
-  // 見出しを右クリックして、左へ
-  const p = await headerPoint(page, 2);
-  await page.mouse.click(p.x, p.y, { button: "right" });
-  const menu = page.getByRole("menu", { name: "列のメニュー" });
-  const settings = menu.getByRole("menuitem", { name: "列の設定" });
-  await settings.hover();
-  await expect(settings).toHaveAttribute("title", await page.evaluate(() => /Mac/.test(navigator.platform) ? "⌥⌘E" : "Ctrl+Alt+E"));
-  await menu.getByRole("menuitem", { name: "列を左へ移動" }).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+ArrowLeft");
   await expect.poll(() => firstRow(page)).toEqual(["100", "りんご", "2026-01-15"]);
 });
