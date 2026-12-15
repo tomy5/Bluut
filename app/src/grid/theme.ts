@@ -44,6 +44,7 @@ export const LIGHT_COLORS = {
   stripe: "rgba(31, 35, 40, 0.055)",
   /** 検索で見つけたセル（今の1件はもっと濃く） */
   findMatch: "#FEF3C7",
+  violation: "rgba(220, 38, 38, 0.14)",
   findCurrent: "#FCD34D",
   /** 絞り込み中の行番号（絞り込む前の番号で、飛んでいることが分かるように色を変える） */
   filteredRowNumber: "#1D4ED8",
@@ -83,6 +84,7 @@ export const DARK_COLORS: GridColors = {
   toggleOnHover: "#304F77",
   stripe: "rgba(205, 217, 229, 0.06)",
   findMatch: "#372F1D",
+  violation: "rgba(255, 113, 113, 0.23)",
   findCurrent: "#51401B",
   filteredRowNumber: "#6CB6FF",
   link: "#89C7FF",

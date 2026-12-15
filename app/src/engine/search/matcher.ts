@@ -11,6 +11,7 @@ import { msg } from "../../shared/i18n";
 export type SearchOptions = {
   query: string;
   regex: boolean;
+  validation?: boolean;
 };
 
 export type Matcher = {
@@ -190,10 +191,22 @@ function expandReplacement(replacement: string, original: string, match: RegExpE
 }
 
 /** 探す文字から、照らし合わせの道具を作る。正規表現が書き間違いや危ない形なら、理由を返す */
-export function compileSearch({ query, regex }: SearchOptions): CompileResult {
+export function compileSearch({ query, regex, validation }: SearchOptions): CompileResult {
   if (query === "") return { ok: false, message: msg.check.emptyQuery };
   if (query.length > MAX_QUERY_LENGTH) {
     return { ok: false, message: msg.check.queryTooLong(MAX_QUERY_LENGTH.toLocaleString("ja-JP")) };
+  }
+  // 入力規則は検索と異なり、全半角・大文字小文字を区別して値全体に照合する。
+  if (validation) {
+    if (regexDanger(query)) return { ok: false, message: msg.validation.unsafe };
+    try {
+      // 外側の括弧が不正な式を補ってしまわないよう、単独でも構文を調べる。
+      new RegExp(query, "u");
+      const pattern = new RegExp("^(?:" + query + ")$", "u");
+      return { ok: true, matcher: { test: (text) => pattern.test(text), replace: () => null } };
+    } catch {
+      return { ok: false, message: msg.validation.badRegex };
+    }
   }
   const source = regex ? foldWidth(query) : escapeRegExp(foldWidth(query));
   if (regex) {

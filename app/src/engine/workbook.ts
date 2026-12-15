@@ -47,6 +47,7 @@ import { FormulaError, columnShapeOf, todayDays, typeName } from "./formula/comp
 import { closeParens, formulasOf, referencedConstants, referencedNames, renameColumnInFormula, renameConstantInFormula, renameTableInFormula, rewriteFormulas, type FormulaKey } from "./formula/parse";
 import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, recalcBookParallel, tableUsersOf } from "./formula/recalc";
 import { editText, formatValue, parseInput, type CellRaw, type ParseContext } from "./types/values";
+import { ruleError } from "./validation";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
 import { decodeWebAddress } from "../shared/links";
@@ -1037,7 +1038,7 @@ export class Workbook {
    * 今の日時は、ミリ秒まで見せる列ならミリ秒まで、ほかは秒まで。型の決まっていない列は、入れた値で日付か日時の列になる。
    * ほかの型の列が範囲にあれば、何も入れずに理由を返す（日付を文字や数として入れないように）
    */
-  insertNow(tableId: string, cellRange: CellRange, kind: "date" | "datetime", now: NowText): PasteSummary {
+  nowLine(tableId: string, cellRange: CellRange, kind: "date" | "datetime", now: NowText): string[] {
     const table = this.editable(tableId);
     const { rowStart, rowEnd, colStart, colEnd } = cellRange;
     if (rowStart < 0 || colStart < 0 || rowEnd <= rowStart || colEnd <= colStart || rowStart > table.viewCount() || colStart > table.columns.length) {
@@ -1059,6 +1060,12 @@ export class Workbook {
         );
       }
     }
+    return line;
+  }
+
+  insertNow(tableId: string, cellRange: CellRange, kind: "date" | "datetime", now: NowText): PasteSummary {
+    const { rowStart, rowEnd, colStart } = cellRange;
+    const line = this.nowLine(tableId, cellRange, kind, now);
     const values = Array.from({ length: rowEnd - rowStart }, () => line);
     return this.pasteCells(tableId, rowStart, colStart, values, kind === "date" ? msg.history.insertToday : msg.history.insertNow);
   }
@@ -1088,6 +1095,36 @@ export class Workbook {
     }
     if (changes.size === 0) return;
     this.commit({ label: msg.history.clearCells, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+  }
+
+  // 連続データとデコードは、規則がある列だけ書き込み前に変更予定の値を列挙する。
+  *generatedInputs(tableId: string, range: CellRange, col: number, operation: "fillDown" | "decodeUrls"): Generator<string> {
+    const table = this.editable(tableId);
+    const r = this.clampRange(table, range);
+    const { meta, data } = table.columns[col]!;
+    if (operation === "decodeUrls") {
+      if (meta.type !== "text") return;
+      for (let row = r.rowStart; row < r.rowEnd; row++) {
+        const slot = table.viewSlot(row);
+        if (data.isNull(slot)) continue;
+        const result = decodeWebAddress(data.get(slot) as string);
+        if (result !== "unchanged" && result !== "failed") yield result;
+      }
+      return;
+    }
+    if (r.rowEnd <= r.rowStart || r.rowEnd >= table.viewCount()) return;
+    const source = [];
+    for (let row = r.rowStart; row < r.rowEnd; row++) source.push(data.value(table.viewSlot(row)));
+    try {
+      const series = makeSeries(meta, source);
+      for (let row = r.rowEnd; row < table.viewCount(); row++) {
+        const value = series.at(row - r.rowEnd);
+        if (value !== null && data.value(table.viewSlot(row)) !== value) yield editText(meta, value);
+      }
+    } catch (e) {
+      if (e instanceof SeriesError) throw new EditError(e.message);
+      throw e;
+    }
   }
 
   /**
@@ -1462,6 +1499,13 @@ export class Workbook {
     const before = column.meta;
     const after: ColumnMeta = { ...before };
 
+    if (changes.validation === null) delete after.validation;
+    else if (changes.validation !== undefined) {
+      const error = ruleError(changes.validation, before);
+      if (error) throw new EditError(error);
+      after.validation = { ...changes.validation };
+      if (changes.validation.kind === "number") after.autoType = false;
+    }
     if (changes.name !== undefined) {
       const name = changes.name.trim();
       if (name === "") throw new EditError(msg.workbook.enterColumnName);
@@ -1618,6 +1662,9 @@ export class Workbook {
       column.meta = after;
       this.commit({ label: msg.history.changeType, undo: () => (column.meta = before), redo: () => (column.meta = after) }, table);
       return;
+    }
+    if (column.meta.validation?.kind === "number" && type !== "number" && type !== "currency") {
+      throw new EditError(msg.validation.removeFirst);
     }
     const conversion = convertColumn(table, index, type, this.context());
     const before = { meta: column.meta, data: column.data };
@@ -2022,6 +2069,7 @@ export class Workbook {
   /** 列の数式を変える（ほかの手順と同じく、すぐ行って、元に戻す手順を返す）。変わらなければ null。数式が正しくなければ EditError（何も変えない） */
   private formulaChange(table: Table, column: TableColumn, formula: string | null): (Step & { label: string }) | null {
     const before = { meta: column.meta, data: column.data };
+    if (formula !== null && column.meta.validation) throw new EditError(msg.validation.removeFirst);
     let after: { meta: ColumnMeta; data: Column };
     if (formula === null) {
       if (column.meta.formula === undefined) return null;

@@ -59,7 +59,45 @@ describe("専用ファイル（.bluut）", () => {
     expect(third!.data.isNull(2)).toBe(true);
   });
 
-  it("時刻の定数は形式6で書式ごと保存し、型と合わない値や形式番号を拒む", async () => {
+  it("正規表現と数値範囲を列の値とともに保存し、復元する", async () => {
+    const { wb, tableId } = sample();
+    const [city, price] = wb.table(tableId).columns;
+    const regex = { kind: "regex", value: "東京|大阪" } as const;
+    const range = { kind: "number", min: -4, max: 1200 } as const;
+    wb.updateColumn(tableId, city!.meta.id, { validation: regex });
+    wb.updateColumn(tableId, price!.meta.id, { validation: range });
+    const back = await roundTrip(wb);
+    expect(back.table(tableId).columns[0]!.meta.validation).toEqual(regex);
+    expect(back.table(tableId).columns[1]!.meta.validation).toEqual(range);
+    expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
+  });
+
+  it("壊れた規則や列の型に合わない規則を無視して開かない", async () => {
+    const zip = await ZipReader.open(await writeFrogel(sample().wb));
+    for (const validation of [null, { kind: "regex", value: "[" }, { kind: "number", min: 1 }, { kind: "length", min: 3, max: 1 }]) {
+      const file = await rewriteManifest(zip, (m) => Object.assign(m.tables[0]!.columns[0]!, { validation }));
+      await expect(reopen(file)).rejects.toThrow(FileFormatError);
+    }
+  });
+
+  it("形式4〜6を読み込めるが、旧形式に入力規則を追加したファイルは拒む", async () => {
+    const { wb, tableId } = sample();
+    const zip = await ZipReader.open(await writeFrogel(wb));
+    for (const version of [4, 5, 6]) {
+      const file = await rewriteManifest(zip, (m) => {
+        m.version = version;
+        if (version === 5) m.scripts = { functions: "", macros: [{ name: "出力", source: "function main() {}" }] };
+        if (version === 6) m.constants = [{ id: "k1", name: "開始", type: "time", format: makeConstant("k1", "開始", "time").meta.format, value: 0 }];
+      });
+      expect(rowsOf(await reopen(file), tableId)).toEqual(rowsOf(wb, tableId));
+      const invalid = await rewriteManifest(await ZipReader.open(file), (m) => {
+        m.tables[0]!.columns[0]!.validation = { kind: "length", min: 1 };
+      });
+      await expect(reopen(invalid)).rejects.toThrow(FileFormatError);
+    }
+  });
+
+  it("時刻の定数は形式7で書式ごと保存し、型と合わない値や形式番号を拒む", async () => {
     const { wb } = sample();
     const constant = makeConstant("k1", "終了", "time");
     constant.meta.format.timePattern = "HH:mm:ss.SSS";
@@ -70,13 +108,25 @@ describe("専用ファイル（.bluut）", () => {
     expect(back.constants[0]!.meta.format.timePattern).toBe("HH:mm:ss.SSS");
     expect(back.constants[0]!.data.get(0)).toBe(86_399_999);
     const zip = await ZipReader.open(file);
-    expect(JSON.parse(new TextDecoder().decode(await zip.read("manifest.json"))).version).toBe(6);
+    expect(JSON.parse(new TextDecoder().decode(await zip.read("manifest.json"))).version).toBe(7);
     await expect(reopen(await rewriteManifest(zip, (m) => (m.version = 4)))).rejects.toThrow(FileFormatError);
     for (const value of [-1, 0.5, 86_400_000]) {
       await expect(reopen(await rewriteManifest(zip, (m) => (m.constants![0]!.value = value)))).rejects.toThrow(FileFormatError);
     }
     const invalid = await rewriteManifest(zip, (m) => Object.assign(m.constants![0]!.format, { timePattern: "yyyy" }));
     await expect(reopen(invalid)).rejects.toThrow(FileFormatError);
+  });
+
+  it("保存時の空列整理で入力規則だけを設定した列を残す", async () => {
+    const wb = new Workbook(defaultContext);
+    const id = wb.createTable();
+    wb.setCell(id, 0, "c1", "42");
+    const [ruled] = wb.addColumns(id, 1, 2);
+    const validation = { kind: "regex", value: "A[0-9]{2}" } as const;
+    wb.updateColumn(id, ruled!, { validation });
+    const back = await reopen(await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }));
+    expect(back.table(id).columns).toHaveLength(2);
+    expect(back.table(id).columns[1]!.meta.validation).toEqual(validation);
   });
 
   it("空の列を使う計算列は、開き直しても式と結果が変わらない", async () => {
@@ -214,7 +264,7 @@ describe("専用ファイル（.bluut）", () => {
     const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
     const dict = JSON.parse(new TextDecoder().decode(await zip.read(`blobs/${manifest.tables[0].columns[0].files.dict}`))) as string[];
     expect(dict).toEqual(["名古屋", "大阪", "東京"]);
-    expect(manifest).toMatchObject({ format: "frogel", version: 4, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
+    expect(manifest).toMatchObject({ format: "frogel", version: 7, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
     const back = new Workbook(defaultContext);
     await readFrogelInto(back, await writeFrogel(wb));
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
@@ -252,7 +302,7 @@ describe("専用ファイル（.bluut）", () => {
       "Bluut のファイルとして読めません",
     );
     expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Bluut のファイルではありません");
-    expect(await open([manifest({ format: "frogel", version: 7 })])).toContain("新しいバージョンの Bluut で保存されたファイルです");
+    expect(await open([manifest({ format: "frogel", version: 8 })])).toContain("新しいバージョンの Bluut で保存されたファイルです");
     // コードの有無と形式番号が食い違うファイルを、コードを落として開かない。
     const scripts = { functions: "function TAX(n: number): number { return n / 10; }", macros: [] };
     expect(await open([manifest({ ...table([numberColumn]), scripts })])).toContain("コードの形式");

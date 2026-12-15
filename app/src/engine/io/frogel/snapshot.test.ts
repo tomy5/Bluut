@@ -1,4 +1,4 @@
-// 履歴の時点（ディスカッション #107・#116）：.bluut（ファイル形式のバージョン 4）に、番号とメモの付いた時点を残す
+// 履歴の時点（ディスカッション #107・#116）：.bluutに、番号とメモの付いた時点を残す
 import { describe, expect, it } from "vitest";
 import { msg } from "../../../shared/i18n";
 import { defaultContext } from "../../types/values";
@@ -41,14 +41,33 @@ async function allText(file: Blob): Promise<string> {
 
 const blobNames = async (file: Blob) => (await ZipReader.open(file)).names().filter((n) => n.startsWith("blobs/"));
 
-describe("履歴の時点（ファイル形式のバージョン 4）", () => {
-  it("時刻の列が履歴にだけ残っていても形式6で保存し、時点を開ける", async () => {
+describe("履歴の時点", () => {
+  it("履歴だけにある入力規則も検査し、時点を開くと規則が戻る", async () => {
+    const { wb, tableId, columnId } = book(["A01"]);
+    const validation = { kind: "regex", value: "A[0-9]{2}" } as const;
+    wb.updateColumn(tableId, columnId, { validation });
+    const number = await keep(wb);
+    wb.updateColumn(tableId, columnId, { validation: null });
+    const file = await save(wb);
+    const back = await reopen(file);
+    expect(back.table(tableId).columns[0]!.meta.validation).toBeUndefined();
+    const taken = await reopen(await writeSnapshotFile(back.snapshotOf(number), back.blobs));
+    expect(taken.table(tableId).columns[0]!.meta.validation).toEqual(validation);
+    const zip = await ZipReader.open(file);
+    await expect(reopen(await rewriteManifest(zip, (m) => (m.version = 4)))).rejects.toThrow(FileFormatError);
+    const broken = await rewriteManifest(zip, (m) => {
+      m.snapshots![0]!.tables[0]!.columns[0]!.validation = { kind: "regex", value: "(" };
+    });
+    await expect(reopen(broken)).rejects.toThrow(FileFormatError);
+  });
+
+  it("時刻の列が履歴にだけ残っていても形式7で保存し、時点を開ける", async () => {
     const { wb, tableId } = book(["00:00", "23:59:59.999"]);
     const number = await keep(wb);
     wb.createTable();
     wb.deleteTable(tableId);
     const file = await save(wb);
-    expect((await manifestOf(file)).version).toBe(6);
+    expect((await manifestOf(file)).version).toBe(7);
     const back = await reopen(file);
     const taken = await reopen(await writeSnapshotFile(back.snapshotOf(number), back.blobs));
     const column = taken.table(tableId).columns[0]!;
@@ -74,7 +93,7 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
     expect(back.constants.map((c) => c.meta.name)).toEqual(wb.constants.map((c) => c.meta.name));
     expect(back.snapshots).toEqual([]);
     const manifest = await manifestOf(file);
-    expect(manifest.version).toBe(4);
+    expect(manifest.version).toBe(7);
     expect("snapshots" in manifest).toBe(false);
     expect("nextSnapshotNumber" in manifest).toBe(false);
   });
@@ -85,7 +104,7 @@ describe("履歴の時点（ファイル形式のバージョン 4）", () => {
       const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
       await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
     }
-    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 7 })) }]);
+    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 8 })) }]);
     await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
   });
 

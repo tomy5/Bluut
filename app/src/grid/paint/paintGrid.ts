@@ -364,6 +364,10 @@ function paintColumnCells(
       ctx.fillRect(x + pad, mid - 4, Math.min(48, w - pad * 2), 8);
       continue;
     }
+    if (meta.validation && v.cache.hasViolation(r, col)) {
+      ctx.fillStyle = c.violation;
+      ctx.fillRect(x, y, w, rowH);
+    }
     if (meta.formula !== undefined && v.cache.getError(r, col) !== null) drawErrorMark(ctx, x, y);
     // 一番上にかかっている行の値は、あとで貼り付けた位置に描く
     if (sticky && (r === sticky.row || isRepeatHidden(v, r, col))) continue;

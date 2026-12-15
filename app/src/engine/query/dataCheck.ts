@@ -197,8 +197,13 @@ function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty:
     const at = column.errors?.at;
     if (at) for (let i = 0; i < slots.length; i++) if ((at[slots[i]!] ?? 0) !== 0) errors++;
   }
+  let violations = 0;
+  if (column.violations) {
+    for (const slot of slots) violations += column.violations.marks[slot] ?? 0;
+  }
   return {
     columnId: meta.id,
+    ...(meta.validation && { violations: column.violations ? violations : null }),
     empty,
     duplicated,
     errors,

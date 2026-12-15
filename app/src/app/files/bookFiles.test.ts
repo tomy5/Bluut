@@ -107,6 +107,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     setBook: (b) => (book = b),
     applyWorkbook: () => {},
     isBlank: () => answers.blank ?? false,
+    tables: () => [],
     hasScripts: () => answers.hasScripts ?? false,
     commitEdit: async () => answers.commitEdit ?? true,
     confirm: async (ask) => {
@@ -221,6 +222,26 @@ function localBook(answers: Answers = {}, options: Parameters<typeof fakeLocal>[
   const u = fakeUi(e.engine, answers);
   return { e, f, u, files: new BookFiles(f.access, u.ui) };
 }
+
+describe("BookFiles：保存前の入力規則の確認", () => {
+  it("テーブルをまたいでセル数を合計し、取り消したときは保存先も尋ねない", async () => {
+    const { u, f, files } = localBook({ confirm: [false, false, false] });
+    u.ui.tables = () => [{ violations: { c1: 1, c2: 2 } }, { violations: { c1: 4 } }];
+    expect(await files.save()).toBe(false);
+    expect(await files.saveAs()).toBe(false);
+    expect(await files.saveCopyWithoutHistory()).toBe(false);
+    expect(u.confirms.map((c) => c.paragraphs)).toEqual(Array(3).fill([msg.validation.saveWarning(7)]));
+    expect(f.picks).toHaveLength(0);
+    expect(f.written).toHaveLength(0);
+  });
+
+  it("未検査の列があれば違反件数がなくても知らせる", async () => {
+    const { u, files } = localBook({ confirm: [false] });
+    u.ui.tables = () => [{ validationIncomplete: true }];
+    expect(await files.save()).toBe(false);
+    expect(u.confirms[0]?.paragraphs).toContain(msg.validation.incomplete);
+  });
+});
 
 describe("BookFiles：Safari・Firefox の保存（ダウンロード）", () => {
   it("名前のないブックは、先に名前を聞く。やめたらダウンロードしない。名前を入れたら、その名前でダウンロードし、保存済みにする", async () => {

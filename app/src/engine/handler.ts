@@ -43,6 +43,7 @@ import { defaultContext, fileContext } from "./types/values";
 import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";
 import { compileSearch } from "./search/matcher";
 import { LocalRunner } from "./search/runner";
+import { inputError, inspectColumn, refreshViolations, ruleError } from "./validation";
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
 import type { WorkerGroup } from "./parallel";
@@ -521,6 +522,18 @@ export function createEngine(options: EngineOptions = {}) {
   /** 正規表現は（あれば）検索用の Worker で、ふつうの検索は同じスレッドで照らし合わせる（爆発しないため） */
   const runnerFor = (query: FindQuery): MatchRunner =>
     query.regex ? (regexRunner ??= options.createRegexRunner?.() ?? localRunner) : localRunner;
+  const validationRunner = () => runnerFor({ query: "", regex: true });
+
+  async function validateColumns(tableId: string, start: number, end: number, values: (col: number) => Iterable<string>) {
+    const columns = wb.table(tableId).columns;
+    for (let col = Math.max(0, start); col < Math.min(end, columns.length); col++) {
+      const { meta } = columns[col]!;
+      if (!meta.validation) continue;
+      const error = await inputError(meta, values(col), validationRunner);
+      if (error) throw new EditError(error);
+    }
+  }
+
   // 全行の再計算中は新旧の値が混ざるため、検索も完了を待つ。
   let recalculating: Promise<void> | undefined;
   let activeFind: AbortController | undefined;
@@ -575,6 +588,10 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       const [next] = await runnerFor(query).replace(cellQuery, replacement, [text]);
       if (next === null || next === undefined) return { ok: false, message: msg.handler.notFoundInCell };
+      if (next !== text) {
+        const message = await inputError(table.columns[col]!.meta, [next], validationRunner);
+        if (message) return { ok: false, message };
+      }
       const applied = next === text ? { applied: 0, rejected: 0, firstError: null, tooLong: 0, firstTooLong: null } : wb.applyReplacements(tableId, [{ col, row, text: next }], msg.history.replace);
       return { ok: true, workbook: wb.info(), ...applied };
     } catch (e) {
@@ -591,6 +608,17 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       // 順番待ちの中で行うので、作っているあいだに表は変わらない
       const edits = await replacementsInTable(table, query, replacement, runnerFor(query), { shouldStop: () => false, pause: yieldToEvents, onProgress });
+      const ruled = new Map<number, string[]>();
+      for (const { col, text } of edits ?? []) {
+        if (!table.columns[col]!.meta.validation) continue;
+        const values = ruled.get(col);
+        if (values) values.push(text);
+        else ruled.set(col, [text]);
+      }
+      for (const [col, values] of ruled) {
+        const message = await inputError(table.columns[col]!.meta, values, validationRunner);
+        if (message) return { ok: false, message };
+      }
       const applied = wb.applyReplacements(tableId, edits ?? [], msg.history.replaceAll);
       return { ok: true, workbook: wb.info(), ...applied };
     } catch (e) {
@@ -699,12 +727,14 @@ export function createEngine(options: EngineOptions = {}) {
         const repeats = table.repeatFlags(request.start, count);
         const rowNumbers = table.rowNumbers(request.start, count);
         const errors = table.errorMessages(request.start, count);
+        const violations = table.violationFlags(request.start, count);
         return {
           start: request.start,
           columns: table.readRows(request.start, count),
           ...(repeats && { repeats }),
           ...(rowNumbers && { rowNumbers }),
           ...(errors && { errors }),
+          ...(violations && { violations }),
         };
       }
       case "getEditText":
@@ -714,6 +744,11 @@ export function createEngine(options: EngineOptions = {}) {
         return { tableId, workbook: wb.info() };
       }
       case "setCell": {
+        const meta = wb.table(request.tableId).columns.find((column) => column.meta.id === request.columnId)?.meta;
+        if (meta?.validation) {
+          const message = await inputError(meta, [request.input], validationRunner);
+          if (message) return { ok: false, message };
+        }
         let done = { col: -1, typeNotice: null as string | null };
         const result = tryEdit(() => {
           done = wb.setCell(request.tableId, request.row, request.columnId, request.input, request.addChoice ?? false);
@@ -723,10 +758,21 @@ export function createEngine(options: EngineOptions = {}) {
         return { ...result, display, typeNotice: done.typeNotice };
       }
       case "pasteCells": {
+        const { tableId, col, values } = request;
+        const width = values.reduce((n, line) => Math.max(n, line.length), 0);
+        await validateColumns(tableId, col, col + width, function* (c) {
+          for (const line of values) yield line[c - col] ?? "";
+        });
         const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values);
         return { ...summary, workbook: wb.info() };
       }
       case "insertNow": {
+        const { tableId, range, kind, now } = request;
+        let line: string[] | undefined;
+        await validateColumns(tableId, range.colStart, range.colEnd, (col) => {
+          line ??= wb.nowLine(tableId, range, kind, now);
+          return [line[col - range.colStart]!];
+        });
         const summary = wb.insertNow(request.tableId, request.range, request.kind, request.now);
         return { ...summary, workbook: wb.info() };
       }
@@ -735,11 +781,15 @@ export function createEngine(options: EngineOptions = {}) {
         return { workbook: wb.info() };
       case "decodeUrls": {
         // 先に戻してから、変えたあとのブックの情報を返す
+        const { tableId, range } = request;
+        await validateColumns(tableId, range.colStart, range.colEnd, (col) => wb.generatedInputs(tableId, range, col, "decodeUrls"));
         const done = wb.decodeUrls(request.tableId, request.range);
         return { workbook: wb.info(), ...done };
       }
       case "fillDown":
         try {
+          const { tableId, range } = request;
+          await validateColumns(tableId, range.colStart, range.colEnd, (col) => wb.generatedInputs(tableId, range, col, "fillDown"));
           const done = wb.fillDown(request.tableId, request.range, request.overwrite ?? false);
           if (done.overwrite > 0) return { ok: false, needOverwrite: done.overwrite };
           return { ok: true, workbook: wb.info(), filled: done.filled };
@@ -783,6 +833,21 @@ export function createEngine(options: EngineOptions = {}) {
       case "moveColumns":
         wb.moveColumns(request.tableId, request.start, request.count, request.to);
         return { workbook: wb.info() };
+      case "previewValidation": {
+        const table = wb.table(request.tableId);
+        const column = table.columns[table.columnIndex(request.columnId)];
+        if (!column) return { ok: false, message: msg.check.columnNotFound };
+        const message = ruleError(request.validation, column.meta);
+        if (message) return { ok: false, message };
+        try {
+          const meta = { ...column.meta, validation: request.validation };
+          const { count } = await inspectColumn(table, column, meta, validationRunner);
+          return { ok: true, count };
+        } catch (e) {
+          if (e instanceof SearchTimeoutError) return { ok: false, message: e.message };
+          throw e;
+        }
+      }
       case "updateColumn":
         return tryEdit(() => wb.updateColumn(request.tableId, request.columnId, request.changes));
       case "summaryPreview":
@@ -965,7 +1030,16 @@ export function createEngine(options: EngineOptions = {}) {
     },
     async handle(request: EngineRequest, emit: Emit): Promise<EngineMessage> {
       try {
-        return { id: request.id, kind: "result", result: await run(request, emit) };
+        const result = await run(request, emit);
+        // 変更・復元・読み込みのどの経路でも、表示と保存に同じ検査結果を渡す。
+        if ("workbook" in result && result.workbook) {
+          for (const [i, table] of wb.tables.entries()) {
+            if (await refreshViolations(table, validationRunner)) {
+              result.workbook.tables[i] = wb.tableInfo(table.id);
+            }
+          }
+        }
+        return { id: request.id, kind: "result", result };
       } catch (error) {
         const message =
           error instanceof CsvLoadError || error instanceof EditError

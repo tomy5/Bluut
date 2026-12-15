@@ -55,6 +55,8 @@ export type BookFilesUi = {
   applyWorkbook(workbook: WorkbookInfo): void;
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
+  /** 入力確定後の最新の全テーブル。絞り込みで隠れた行の違反も含む */
+  tables(): Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete">[];
   showReason(name: string, reason: string): void;
   /** 入力中のセルを確定する。型に合わなければ false */
   commitEdit(): Promise<boolean>;
@@ -411,6 +413,23 @@ export class BookFiles {
 
   // ---- 保存 ----
 
+  /** セル確定後、保存先を尋ねる前に確認する。中止した場合は空ファイルも作らない。 */
+  private confirmValidation(): boolean | Promise<boolean> {
+    let count = 0;
+    let incomplete = false;
+    for (const table of this.ui.tables()) {
+      if (table.validationIncomplete) incomplete = true;
+      if (table.violations) {
+        for (const n of Object.values(table.violations)) count += n;
+      }
+    }
+    if (!count && !incomplete) return true;
+    const paragraphs = [];
+    if (count) paragraphs.push(msg.validation.saveWarning(count));
+    if (incomplete) paragraphs.push(msg.validation.incomplete);
+    return this.ui.confirm({ title: msg.validation.violations, paragraphs, confirmLabel: msg.validation.saveAnyway });
+  }
+
   /** 保存する。手元のファイルに保存できるなら、開いたファイルに上書きする（新しいブックなら保存先を聞く）。保存できたら true */
   save = async (): Promise<boolean> => {
     if (!this.ui.engine()) return false;
@@ -431,6 +450,7 @@ export class BookFiles {
       this.ui.showReason(msg.commands.save, nothingToSave());
       return false;
     }
+    if (!(await this.confirmValidation())) return false;
     if (!this.access.canWriteInPlace) return this.downloadBook();
     const target = this.state.target;
     if (this.ui.hasScripts?.() && target?.format !== "bluut") return this.saveAsFile();
@@ -454,6 +474,7 @@ export class BookFiles {
       this.ui.showReason(msg.commands.saveAs, nothingToSave());
       return false;
     }
+    if (!(await this.confirmValidation())) return false;
     return this.saveAsFile();
   };
 
@@ -465,6 +486,7 @@ export class BookFiles {
       this.ui.error(msg.app.invalidEditDownload);
       return;
     }
+    if (format === "bluut" && !(await this.confirmValidation())) return;
     const tableId = this.ui.activeTableId();
     const table = format === "csv" || format === "tsv";
     if (table && !tableId) {
@@ -502,17 +524,18 @@ export class BookFiles {
 
   /** 履歴の1つの時点を、別のブックとして保存する（ディスカッション #107）。今のブックの保存先と保存済みの印は変えない */
   saveSnapshotAs = (snapshotNumber: number): Promise<boolean> =>
-    this.saveExtraFile(msg.snapshotDialog.fileName(this.ui.book().name, snapshotNumber), (engine) => engine.request({ type: "snapshotFile", snapshotNumber }));
+    this.saveExtraFile("snapshot", msg.snapshotDialog.fileName(this.ui.book().name, snapshotNumber), (engine) => engine.request({ type: "snapshotFile", snapshotNumber }));
 
   /** 今の中身だけを、履歴を含めずに別のファイルに保存する。今のブックの保存先と保存済みの印は変えない */
   saveCopyWithoutHistory = (): Promise<boolean> =>
-    this.saveExtraFile(this.ui.book().name, (engine, onProgress) => engine.request({ type: "copyWithoutHistory" }, onProgress));
+    this.saveExtraFile("current", this.ui.book().name, (engine, onProgress) => engine.request({ type: "copyWithoutHistory" }, onProgress));
 
   /**
    * 今のブックとは別の .bluut を作って保存する。手元のファイルに保存できるブラウザでは、先に保存先を選ぶ
    * （中身を作ってからだと、ブラウザが「押した直後」と見なさず、保存先を選ぶ窓を出せないことがあるため）。できなければダウンロードする
    */
   private async saveExtraFile(
+    source: "current" | "snapshot",
     suggested: string,
     make: (engine: BookEngine, onProgress: Progress) => Promise<{ ok: true; file: Blob; fileName: string } | { ok: false; message: string }>,
   ): Promise<boolean> {
@@ -522,6 +545,7 @@ export class BookFiles {
       this.ui.error(msg.app.invalidEditSave);
       return false;
     }
+    if (source === "current" && !(await this.confirmValidation())) return false;
     const access = this.access;
     let handle: FileSystemFileHandle | null = null;
     if (access.canWriteInPlace) {

@@ -28,6 +28,7 @@ import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
 import { SortDialog } from "./dialogs/SortDialog";
+import { ValidationDialog } from "./dialogs/ValidationDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
 import { debugMessages } from "../shared/i18n/debug";
 import { ScriptsDialog, type ScriptActions } from "./dialogs/ScriptsDialog";
@@ -254,6 +255,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
+  const [validationColumnId, setValidationColumnId] = useState<string | null>(null);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
   const [functionsOpen, setFunctionsOpen] = useState(false);
   const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean } | null>(null);
@@ -330,6 +332,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 操作の結果のワークブックを画面に反映する */
   const apply = useCallback((next: WorkbookInfo, activate?: string) => {
     blankRef.current = next.blank;
+    tablesRef.current = next.tables;
     setWorkbook(next);
     setActiveId((current) => {
       const wanted = activate ?? current;
@@ -456,6 +459,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         },
         applyWorkbook: apply,
         isBlank: () => blankRef.current,
+        tables: () => tablesRef.current,
         showReason,
         commitEdit: async () => !grid.current || (await grid.current.commitEdit()),
         confirm: ({ paragraphs, ...rest }) =>
@@ -789,8 +793,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     return {
       fetchRows: async (tableId, start, count) => {
-        const { columns, repeats, rowNumbers, errors } = await need().request({ type: "getRows", tableId, start, count });
-        return { columns, ...(repeats && { repeats }), ...(rowNumbers && { rowNumbers }), ...(errors && { errors }) };
+        return need().request({ type: "getRows", tableId, start, count });
       },
       getEditText: async (tableId, row, columnId) =>
         (await need().request({ type: "getEditText", tableId, row, columnId })).text,
@@ -948,7 +951,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   fillDown.current = rowColumns.fillDown;
   append.current = rowColumns.append;
 
-  const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting });
+  const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting, openValidation: setValidationColumnId });
+  const validationColumn = validationColumnId && activeTable?.columns.find((column) => column.id === validationColumnId);
 
   const openedConstant = sidePanel === "constant" ? workbook.constants.find((c) => c.id === constantId) : undefined;
   // 元に戻すなどで開いている定数がなくなったら、定数の設定を閉じて列の設定に戻す
@@ -1445,6 +1449,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         />
       )}
       {nameAsk && <BookNameDialog onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
+      {validationColumn && activeTable && engine && panelOps && !lockMessage && (
+        <ValidationDialog
+          column={validationColumn}
+          onPreview={(validation) => engine.request({ type: "previewValidation", tableId: activeTable.id, columnId: validationColumn.id, validation })}
+          onSave={(validation) => panelOps.update(validationColumn.id, { validation })}
+          onClose={() => setValidationColumnId(null)}
+        />
+      )}
       {duplicateDialog && activeTable && (
         <DuplicateDialog
           columns={activeTable.columns.filter((c) => c.formula === undefined)}

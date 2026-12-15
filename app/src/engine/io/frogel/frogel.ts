@@ -13,6 +13,7 @@
 // 時点の中身は、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
 import type { BookScripts } from "../../../shared/protocol";
+import { ruleError } from "../../validation";
 import { checkedScripts } from "../../scripts";
 import { scriptMessages } from "../../../shared/i18n/bookScripts";
 import {
@@ -30,6 +31,7 @@ import {
   SUMMARY_KINDS,
   type ColumnFormat,
   type ColumnMeta,
+  type InputRule,
   type ChoiceOption,
   type SummaryKind,
 } from "../../../shared/schema";
@@ -43,8 +45,9 @@ import { ZipError, ZipReader, packBytes, packBytesSync, writeZip, writeZipSync, 
 import { msg } from "../../../shared/i18n";
 
 export const FILE_FORMAT = "frogel";
-/** 履歴に対応する基本形式。コードや時刻を使う場合だけ新しい形式にする。 */
-export const FILE_VERSION = 4;
+/** 入力規則を無視する旧版で開かないよう、保存時は形式 7 に統一する。 */
+export const FILE_VERSION = 7;
+const HISTORY_VERSION = 4;
 const SCRIPT_VERSION = 5;
 const TIME_VERSION = 6;
 export const FILE_EXTENSION = ".bluut";
@@ -288,15 +291,6 @@ export function snapshotBlobNames(snapshots: readonly Pick<FileSnapshot, "tables
   return names;
 }
 
-/** 履歴にだけ残る時刻やコードも含め、ブック全体を開ける最小の形式番号を選ぶ。 */
-function requiredVersion(book: Pick<FileSnapshot, "tables" | "constants"> & { scripts?: BookScripts | undefined }, snapshots: readonly FileSnapshot[]): number {
-  const hasTime = (data: Pick<FileSnapshot, "tables" | "constants">) =>
-    data.tables.some((table) => table.columns.some((column) => column.type === "time"))
-    || !!data.constants?.some((constant) => constant.type === "time");
-  if (hasTime(book) || snapshots.some(hasTime)) return TIME_VERSION;
-  return book.scripts || snapshots.some((s) => s.scripts) ? SCRIPT_VERSION : FILE_VERSION;
-}
-
 function validTime(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value < MS_PER_DAY;
 }
@@ -313,7 +307,7 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
   }
   const manifest: FileManifest = {
     format: FILE_FORMAT,
-    version: requiredVersion(book, snapshots),
+    version: FILE_VERSION,
     ...(book.scripts && { scripts: book.scripts }),
     byteOrder: "little",
     tables: book.tables,
@@ -482,6 +476,11 @@ function checkColumn(raw: unknown, tableName: string, index: number): FileColumn
   if (raw.autoType === true) meta.autoType = true;
   if (raw.hideRepeats === true) meta.hideRepeats = true;
   if (typeof raw.formula === "string") meta.formula = raw.formula;
+  if (raw.validation !== undefined) {
+    const problem = ruleError(raw.validation, meta);
+    if (problem) throw new FileFormatError(problem);
+    meta.validation = raw.validation as InputRule;
+  }
   if (raw.summary !== undefined) meta.summary = raw.summary as SummaryKind;
   if (typeof raw.summaryFormula === "string") meta.summaryFormula = raw.summaryFormula;
   return meta;
@@ -511,21 +510,24 @@ function fileScripts(value: unknown): BookScripts | undefined {
 function checkManifest(raw: unknown): FileManifest {
   if (!isObject(raw) || raw.format !== FILE_FORMAT) throw new FileFormatError(msg.frogel.notFrogel);
   if (typeof raw.version !== "number") throw new FileFormatError(msg.frogel.noVersion);
-  if (raw.version > TIME_VERSION) {
+  if (raw.version > FILE_VERSION) {
     throw new FileFormatError(msg.frogel.newerVersion);
   }
   // 履歴に対応する形式 4 以降を読み込む。
-  if (raw.version < FILE_VERSION && raw.version >= 1) throw new FileFormatError(msg.frogel.olderVersion);
-  if (raw.version !== FILE_VERSION && raw.version !== SCRIPT_VERSION && raw.version !== TIME_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
+  if (raw.version < HISTORY_VERSION && raw.version >= 1) throw new FileFormatError(msg.frogel.olderVersion);
+  if (!isInt(raw.version, HISTORY_VERSION, FILE_VERSION)) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
   if (raw.byteOrder !== "little") throw new FileFormatError(msg.frogel.badByteOrder);
   const tables = checkTables(raw.tables);
   const constants = raw.constants === undefined ? [] : checkConstants(raw.constants);
   const snapshots = raw.snapshots === undefined ? [] : checkSnapshots(raw.snapshots);
   const scripts = fileScripts(raw.scripts);
-  const required = requiredVersion({ tables, constants, scripts }, snapshots);
-  if (raw.version !== required) {
-    if (raw.version === TIME_VERSION || required === TIME_VERSION) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
-    throw new FileFormatError(scriptMessages().invalid);
+  if (raw.version < FILE_VERSION) {
+    // 形式 4〜6 は履歴も含めて、時刻があれば 6、コードだけなら 5、どちらもなければ 4。
+    const states = [{ tables, constants, scripts }, ...snapshots];
+    const hasRule = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.validation !== undefined)));
+    const hasTime = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.type === "time")) || s.constants?.some((c) => c.type === "time"));
+    if (hasRule || hasTime !== (raw.version === TIME_VERSION)) throw new FileFormatError(msg.frogel.badVersion(String(raw.version)));
+    if (!hasTime && states.some((s) => s.scripts) !== (raw.version === SCRIPT_VERSION)) throw new FileFormatError(scriptMessages().invalid);
   }
   const next = raw.nextSnapshotNumber;
   if (next !== undefined && (typeof next !== "number" || !Number.isInteger(next) || next < 1)) throw new FileFormatError(msg.frogel.invalid(msg.frogel.snapshots, msg.frogel.field_number));

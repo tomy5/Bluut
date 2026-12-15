@@ -5,12 +5,13 @@ import type { DataCheckColumn, DataCheckResult, FilterCondition } from "../../sh
 
 type Column = { id: string; name: string };
 /** 窓の欄。押したときに使う絞り込みの条件の種類 */
-type Check = "empty" | "duplicated" | "formulaErrors";
+type Check = "empty" | "duplicated" | "formulaErrors" | "validationErrors";
 
 const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckColumn) => number | null }[] = [
   { key: "empty", label: () => msg.dataCheck.empty, count: (c) => c.empty },
   { key: "duplicated", label: () => msg.filter.kinds.duplicated, count: (c) => c.duplicated },
   { key: "formulaErrors", label: () => msg.dataCheck.errors, count: (c) => c.errors },
+  { key: "validationErrors", label: () => msg.validation.violations, count: (c) => c.violations ?? null },
 ];
 
 /**
@@ -54,6 +55,8 @@ export function DataCheckDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const hasRules = result && "status" in result && result.status === "done" && result.columns.some((c) => c.violations != null);
+  const checks = hasRules ? CHECKS : CHECKS.filter((c) => c.key !== "validationErrors");
   const names = new Map(columns.map((c) => [c.id, c.name]));
   const fmt = (n: number) => n.toLocaleString("ja-JP");
 
@@ -113,7 +116,7 @@ export function DataCheckDialog({
               <thead>
                 <tr>
                   <th scope="col">{msg.dataCheck.column}</th>
-                  {CHECKS.map((c) => (
+                  {checks.map((c) => (
                     <th key={c.key} scope="col">
                       {c.label()}
                     </th>
@@ -124,7 +127,7 @@ export function DataCheckDialog({
                 {result.columns.map((column) => (
                   <tr key={column.columnId}>
                     <th scope="row">{names.get(column.columnId) ?? ""}</th>
-                    {CHECKS.map((c) => (
+                    {checks.map((c) => (
                       <td key={c.key}>{cell(column, c)}</td>
                     ))}
                   </tr>

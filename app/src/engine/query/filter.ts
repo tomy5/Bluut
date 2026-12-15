@@ -41,6 +41,10 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
     throw new FilterError(msg.check.filterWrongType(meta.name, TYPE_LABELS[meta.type]));
   }
   switch (condition.kind) {
+    case "validationErrors":
+      if (!meta.validation) throw new FilterError(msg.validation.invalid);
+      if (!column.violations) throw new FilterError(msg.validation.incomplete);
+      return (slot) => column.violations?.marks[slot] === 1;
     case "formulaErrors":
       if (meta.formula === undefined) throw new FilterError(msg.check.filterNotFormula(meta.name));
       // 計算し直すたびにエラーの印は作り直すので、そのときの印を見る

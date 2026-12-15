@@ -1,14 +1,14 @@
 // 画面側と Worker のあいだでやり取りするメッセージの型。
 // 両側から import されるので、DOM にも Worker 固有の API にも依存しない。
 
-import { COLUMN_TYPES, type ChoiceOption, type ColumnFormat, type ColumnMeta, type ColumnType, type CurrencyCode, type SummaryKind } from "./schema";
+import { COLUMN_TYPES, type InputRule, type ChoiceOption, type ColumnFormat, type ColumnMeta, type ColumnType, type CurrencyCode, type SummaryKind } from "./schema";
 import type { SortKey } from "./sort";
 import type { Locale } from "./i18n";
 import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 51;
+export const ENGINE_PROTOCOL_VERSION = 52;
 
 // ---- 絞り込み ----
 
@@ -29,6 +29,7 @@ export type FilterCondition =
   | { kind: "notEmpty" }
   /** 計算列の、計算できない行（赤い印のある行） */
   | { kind: "formulaErrors" }
+  | { kind: "validationErrors" }
   | { kind: "edgeSpace" }
   | { kind: "duplicated" };
 
@@ -43,6 +44,7 @@ export type DataCheckColumn = {
   empty: number;
   duplicated: number;
   errors: number | null;
+  violations?: number | null;
   filtered: boolean;
 };
 
@@ -147,6 +149,9 @@ export type TableInfo = {
   filter?: FilterInfo;
   /** 計算列のうち、計算できない行がある列の id と、その行の数（絞り込みで隠れた行も数える） */
   formulaErrors?: Record<string, number>;
+  /** 入力規則の違反セル数。非表示行も含む。 */
+  violations?: Record<string, number>;
+  validationIncomplete?: boolean;
   /**
    * この情報を作った順の番号（あとで作ったものほど大きい）。画面には、編集の返事と React の再描画の
    * 2つの道で届くので、古い情報があとから届いても新しい情報を上書きしないよう見分けるのに使う
@@ -276,6 +281,7 @@ export type PasteResult = {
 };
 
 export type ColumnChanges = {
+  validation?: InputRule | null;
   name?: string;
   format?: ColumnFormat;
   width?: number;
@@ -395,6 +401,7 @@ export type EngineRequestBody =
   | { type: "deleteColumns"; tableId: string; columnIds: string[] }
   /** 左から start 番目から count 列を、ほかの列のあいだの to 番目へ移す（移す列を除いて数えた位置） */
   | { type: "moveColumns"; tableId: string; start: number; count: number; to: number }
+  | { type: "previewValidation"; tableId: string; columnId: string; validation: InputRule }
   | { type: "updateColumn"; tableId: string; columnId: string; changes: ColumnChanges }
   /** 列の中で、見た目の幅が広そうな値（幅を中身に合わせるときに、画面側で測る） */
   | { type: "widestTexts"; tableId: string; columnId: string }
@@ -520,6 +527,7 @@ export type EngineResultMap = {
   getRows: {
     start: number;
     columns: string[][];
+    violations?: { col: number; marks: Uint8Array }[];
     repeats?: Uint8Array[];
     rowNumbers?: number[];
     errors?: { col: number; messages: (string | null)[] }[];
@@ -546,6 +554,7 @@ export type EngineResultMap = {
   addColumns: { columnIds: string[]; workbook: WorkbookInfo };
   deleteColumns: EditResult;
   moveColumns: { workbook: WorkbookInfo };
+  previewValidation: { ok: true; count: number } | { ok: false; message: string };
   updateColumn: EditResult;
   widestTexts: { texts: string[] };
   setImportWidths: { workbook: WorkbookInfo };

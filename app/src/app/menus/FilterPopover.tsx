@@ -33,6 +33,7 @@ function kindsFor(column: ColumnMeta, valuesAvailable: boolean): Kind[] {
   const kinds = kindsForType(column.type, valuesAvailable);
   return [
     ...kinds,
+    ...(column.validation ? (["validationErrors"] as const) : []),
     ...(column.formula !== undefined ? (["formulaErrors"] as const) : []),
     ...(column.type === "text" ? (["edgeSpace"] as const) : []),
     "duplicated",
@@ -197,6 +198,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
         return { kind, min, max };
       case "empty":
       case "notEmpty":
+      case "validationErrors":
       case "formulaErrors":
       case "edgeSpace":
       case "duplicated":
@@ -271,7 +273,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
         <select value={kind} data-testid="filter-kind" onChange={(e) => setKind(e.target.value as Kind)}>
           {kinds.map((k) => (
             <option key={k} value={k}>
-              {msg.filter.kinds[k]}
+              {k === "validationErrors" ? msg.validation.violations : msg.filter.kinds[k]}
             </option>
           ))}
         </select>

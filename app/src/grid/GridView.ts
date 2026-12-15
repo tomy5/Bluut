@@ -1157,7 +1157,9 @@ export class GridView {
       ? msg.grid.openLink(target.replace(/^mailto:/, ""), IS_MAC_PLATFORM ? "⌘" : "Ctrl+")
       : problem
         ? msg.grid.cannotCompute(problem)
-        : null;
+        : onCell && this.table?.columns[hit.col]?.validation && this.cache.hasViolation(hit.row, hit.col)
+          ? msg.validation.violations
+          : null;
     if (title === null) {
       if (this.hoverLink !== null) {
         this.hoverLink = null;

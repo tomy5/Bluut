@@ -22,11 +22,13 @@ export function gridMenu(
     filtering,
     columnOps,
     fitting,
+    openValidation,
   }: {
     rowColumns: ReturnType<typeof rowColumnActions>;
     filtering: ReturnType<typeof filterActions>;
     columnOps: ReturnType<typeof columnActions>;
     fitting: ReturnType<typeof fitColumnActions>;
+    openValidation: (columnId: string) => void;
   },
 ) {
   const { activeTable, lockMessage, selection, activeCol, selectedRows, selectedCols, canDeleteRows, canDeleteColumns, selectedColumnIds } = ctx;
@@ -52,7 +54,8 @@ export function gridMenu(
     ];
     const WHY = msg.commands.reasons;
     /** 今の列が、右端のいつも空いている列か */
-    const onEmptyColumn = activeCol >= (activeTable?.columns.length ?? 0);
+    const column = activeTable?.columns[activeCol];
+    const onEmptyColumn = !column;
     const deleteRowItem: MenuItem = {
       kind: "item",
       label: msg.commands.deleteRows(many(selectedRows)),
@@ -82,13 +85,19 @@ export function gridMenu(
           { kind: "separator" },
           {
             kind: "item",
-            label: activeTable?.columns[activeCol]?.hideRepeats ? msg.commands.showRepeats : msg.commands.hideRepeats,
+            label: column?.hideRepeats ? msg.commands.showRepeats : msg.commands.hideRepeats,
             shortcut: formatShortcut(SHORTCUTS.hideRepeats),
             reason: ctx.groupReason,
             onSelect: () => void toggleHideRepeats(),
           },
           { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: ctx.fitReason, onSelect: fitting.fitSelectedColumns },
           decodeItem,
+          {
+            kind: "item",
+            label: msg.validation.menu,
+            reason: !column || selectedCols !== 1 ? msg.validation.oneColumn : column.formula !== undefined ? msg.validation.formula : null,
+            onSelect: () => column && openValidation(column.id),
+          },
           { kind: "separator" },
           deleteColumnItem,
         ];

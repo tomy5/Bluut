@@ -145,7 +145,12 @@ export const MAX_CHOICES = 1000;
 
 export type ChoiceOption = { id: number; label: string; color: ChoiceColor };
 
+export type InputRule =
+  | { kind: "regex" | "contains" | "startsWith" | "endsWith"; value: string }
+  | { kind: "length" | "number"; min?: number; max?: number };
+
 export type ColumnMeta = {
+  validation?: InputRule;
   id: string;
   name: string;
   type: ColumnType;

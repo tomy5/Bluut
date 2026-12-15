@@ -44,6 +44,9 @@ export abstract class Column {
   length = 0;
   /** 値が変わるたびに増える番号（列から求めた値を覚えておき、変わったかを見分けるため） */
   version = 0;
+  // 1セルだけ変更したときは入力規則の再検査もそのセルだけで済む。
+  lastSetVersion = -1;
+  lastSetSlot = -1;
   protected nullBits = new Uint8Array(INITIAL_CAPACITY >>> 3);
 
   abstract readonly storage: Storage;
@@ -69,6 +72,8 @@ export abstract class Column {
       this.setValue(slot, value);
     }
     this.version++;
+    this.lastSetVersion = this.version;
+    this.lastSetSlot = slot;
   }
 
   /** 末尾に値を足す（読み込み用。変更の記録はしない） */

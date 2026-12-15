@@ -14,6 +14,7 @@ export type TableColumn = {
   data: Column;
   /** 計算列の行ごとのエラー（計算列でなければ、またはエラーがなければない） */
   errors?: FormulaErrors | undefined;
+  violations?: { marks: Uint8Array; count: number };
 };
 
 export type { SortDirection };
@@ -42,6 +43,7 @@ export function filterFitsType(kind: ColumnFilter["condition"]["kind"], type: Co
       return type === "text";
     case "empty":
     case "notEmpty":
+    case "validationErrors":
     case "formulaErrors":
     case "duplicated":
       return true;
@@ -130,6 +132,10 @@ export class Table {
       ...(this.columns.some((c) => c.errors) && {
         formulaErrors: Object.fromEntries(this.columns.flatMap((c) => (c.errors ? [[c.meta.id, c.errors.count]] : []))),
       }),
+      ...(this.columns.some((c) => c.meta.validation) && {
+        violations: Object.fromEntries(this.columns.flatMap((c) => (c.meta.validation && c.violations ? [[c.meta.id, c.violations.count]] : []))),
+        ...(this.columns.some((c) => c.meta.validation && !c.violations) && { validationIncomplete: true }),
+      }),
       revision: ++infoRevision,
     };
   }
@@ -147,7 +153,7 @@ export class Table {
   /** 値がなく、名前も型も作ったときのままの列（選択肢を作った列も残す） */
   isBlankColumn(column: TableColumn): boolean {
     const { meta } = column;
-    return meta.autoType === true && meta.options.length === 0 && isDefaultColumnName(meta.name) && this.isEmpty(column.data);
+    return !meta.validation && meta.autoType === true && meta.options.length === 0 && isDefaultColumnName(meta.name) && this.isEmpty(column.data);
   }
 
   /** 表示順の position 行目のすべてのセルが空か */
@@ -391,6 +397,19 @@ export class Table {
     });
   }
 
+  violationFlags(start: number, count: number) {
+    const from = Math.max(0, Math.min(start, this.viewCount()));
+    const length = Math.min(this.viewCount() - from, Math.max(0, count));
+    const out: { col: number; marks: Uint8Array }[] = [];
+    this.columns.forEach(({ violations }, col) => {
+      if (!violations?.count) return;
+      const marks = new Uint8Array(length);
+      for (let i = 0; i < length; i++) marks[i] = violations.marks[this.viewSlot(from + i)] ?? 0;
+      if (marks.includes(1)) out.push({ col, marks });
+    });
+    return out.length ? out : undefined;
+  }
+
   /** start 行から count 行について、計算列の計算できない行の理由。そういう行がなければ undefined */
   errorMessages(start: number, count: number): { col: number; messages: (string | null)[] }[] | undefined {
     const total = this.viewCount();
@@ -506,9 +525,13 @@ export class Table {
     if (this.filters.length === 0) return;
     const kept = this.filters.filter((f) => {
       const column = this.columns.find((c) => c.meta.id === f.columnId);
-      return column !== undefined && filterFitsType(f.condition.kind, column.meta.type);
+      return column !== undefined && (f.condition.kind !== "validationErrors" || !!column.meta.validation) && filterFitsType(f.condition.kind, column.meta.type);
     });
     if (kept.length === this.filters.length) return;
+    if (!kept.length && this.filters.some((f) => f.condition.kind === "validationErrors")) {
+      this.setFilter([], null);
+      return;
+    }
     this.filters = kept;
     this.filterOutdated = true;
   }

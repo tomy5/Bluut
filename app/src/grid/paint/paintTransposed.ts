@@ -88,6 +88,10 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
           ctx.fillRect(x + pad, mid - 4, Math.min(48, cw - pad * 2), 8);
           continue;
         }
+        if (meta.validation && v.cache.hasViolation(r, col)) {
+          ctx.fillStyle = c.violation;
+          ctx.fillRect(x, yOf(col), cw, rowH);
+        }
         if (meta.formula !== undefined && v.cache.getError(r, col) !== null) drawErrorMark(ctx, x, yOf(col));
         drawCellValue(ctx, v.fitter, meta, v.chipColors[col] ?? null, value, x, cw, mid);
       }

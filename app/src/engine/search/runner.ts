@@ -21,7 +21,7 @@ export function matcherCache(): (options: SearchOptions) => Matcher {
   let key = "";
   let cached: Matcher | null = null;
   return (options) => {
-    const next = `${options.regex ? "r" : "p"}:${options.query}`;
+    const next = `${options.validation ? "v" : options.regex ? "r" : "p"}:${options.query}`;
     if (cached && key === next) return cached;
     const compiled = compileSearch(options);
     if (!compiled.ok) throw new Error(compiled.message);

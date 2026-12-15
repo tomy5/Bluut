@@ -32,6 +32,10 @@ export function columnActions(
               const r = await engine.request({ type: "updateColumn", tableId: activeTable.id, columnId, changes });
               if (!r.ok) return r.message;
               apply(r.workbook);
+              if (changes.validation !== undefined) {
+                const table = r.workbook.tables.find((t) => t.id === activeTable.id);
+                setNotice(table?.validationIncomplete ? msg.validation.incomplete : null);
+              }
               return null;
             } catch (e) {
               return message(e);
