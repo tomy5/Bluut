@@ -43,7 +43,7 @@ import { defaultContext, fileContext } from "./types/values";
 import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";
 import { compileSearch } from "./search/matcher";
 import { LocalRunner } from "./search/runner";
-import { EditError, Workbook, type ContentStamp } from "./workbook";
+import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
 import { checkTable } from "./query/dataCheck";
 import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/protocol";
@@ -109,7 +109,7 @@ export function createEngine(options: EngineOptions = {}) {
   /** 中身が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
   let revision = 0;
   /** いちばん新しく作った、手元のファイルに書く中身（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの中身とする */
-  let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp } | null = null;
+  let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp; blankRows: Blanks["inTables"] } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
 
   /** 型に合わない入力などを、エラーではなく結果として返す操作 */
@@ -426,9 +426,11 @@ export function createEngine(options: EngineOptions = {}) {
     }
     const at = revision;
     // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの中身と同じ
-    lastContent = { revision: at, wb, stamp: wb.contentStamp() };
     // 数式も書くのは .bluut だけなので、数式が使う空の列を残すのも .bluut だけ
-    const tables = wb.tablesWithoutBlanks(format === "bluut");
+    const keepFormulaColumns = format === "bluut";
+    const blanks = wb.findBlanks(keepFormulaColumns);
+    lastContent = { revision: at, wb, stamp: wb.contentStamp(), blankRows: blanks.inTables.filter(({ rows }) => rows.length > 0) };
+    const tables = wb.tablesWithoutBlanks(keepFormulaColumns, blanks);
     const fileName = `${safeFileName(bookName)}.${format}`;
     try {
       if (format === "csv" || format === "tsv") {
@@ -458,14 +460,18 @@ export function createEngine(options: EngineOptions = {}) {
    * 手元のファイルに書けた。今の中身が、書いた中身（fileContent のとき）と同じなら「保存済み」にする。
    * 書いているあいだに変わっていても、比べる元は書いた中身に替える（前に保存した中身のままだと、元に戻したときにファイルと違うのに「保存済み」になる）
    */
-  function fileSaved(at: number, name: string): EngineResult {
+  function fileSaved(at: number, name: string, keepBlankRows: boolean): EngineResult {
+    if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
     bookName = name.trim().slice(0, MAX_BOOK_NAME) || bookName;
     bookNamed = true;
-    if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
-    wb.markSaved(lastContent.stamp);
+    const { stamp, blankRows } = lastContent;
+    lastContent = null;
+    wb.markSaved(stamp);
+    // 保存に使った行番号は、書き込み中に行を足した・値を入力したなどの場合はもう使えない。
+    const cleaned = !keepBlankRows && revision === at && wb.removeSavedBlankRows(blankRows);
     status = currentStatus();
     notify({ type: "saveStatus", status });
-    return { ok: true, book: bookInfo(), saved: !wb.contentChanged() };
+    return { ok: true, book: bookInfo(), saved: !wb.contentChanged(), ...(cleaned && { workbook: wb.info() }) };
   }
 
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける（空なら今の名前のまま） */
@@ -654,7 +660,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "fileContent":
         return fileContent(request.format, onProgress);
       case "fileSaved":
-        return fileSaved(request.revision, request.name);
+        return fileSaved(request.revision, request.name, request.keepBlankRows === true);
       case "setBookName":
         return setBookName(request.name);
       case "exportCsv":

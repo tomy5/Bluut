@@ -303,7 +303,7 @@ export class Workbook {
   }
 
   /** 履歴の操作が中身を変えたテーブル */
-  private readonly commandTables = new WeakMap<Command, Table>();
+  private readonly commandTables = new WeakMap<Command, readonly Table[]>();
 
   table(id: string): Table {
     const t = this.tables.find((x) => x.id === id);
@@ -432,8 +432,8 @@ export class Workbook {
    * ファイルに書き出すためのテーブル：空のテーブル・行・列を除いたもの（ブックの中身は変えない）。
    * 値の列はもとのテーブルのものをそのまま使い、行の並びだけを作り直す。keepFormulaColumns は findBlanks と同じ
    */
-  tablesWithoutBlanks(keepFormulaColumns = false): Table[] {
-    const { tables, inTables } = this.findBlanks(keepFormulaColumns);
+  tablesWithoutBlanks(keepFormulaColumns = false, blanks = this.findBlanks(keepFormulaColumns)): Table[] {
+    const { tables, inTables } = blanks;
     const dropped = new Set(tables);
     return this.tables
       .filter((t) => !dropped.has(t))
@@ -457,6 +457,20 @@ export class Workbook {
       });
   }
 
+  /** 保存に成功したとき、書き出しから除いた行を編集中の表からも除く。列とテーブルは画面から消さない */
+  removeSavedBlankRows(blanks: Blanks["inTables"]): boolean {
+    const targets = blanks.filter(({ table, rows }) => !table.readOnly && rows.length > 0);
+    if (targets.length === 0) return false;
+    const count = targets.reduce((n, { rows }) => n + rows.length, 0);
+    const steps = targets.map(({ table, rows }) => this.removeRowsStep(table, rows));
+    this.commit({
+      ...combine(steps),
+      label: msg.history.deleteRows(count, count.toLocaleString("ja-JP")),
+      neutral: true,
+    }, targets.map(({ table }) => table));
+    return true;
+  }
+
   /** 保存されていない変更があることを知らせる */
   changed(): void {
     this.recalc();
@@ -474,8 +488,8 @@ export class Workbook {
    * table：中身を変えたテーブル（読み取り専用にしたあとは、その操作を元に戻す・やり直すことを止める）。
    * neutralAfterRecalc：計算し直したあとで、中身を変えない操作かを決める（変更を知らせる前に決める）
    */
-  private commit(command: Command, table: Table | null = null, neutralAfterRecalc?: () => boolean): void {
-    if (table) this.commandTables.set(command, table);
+  private commit(command: Command, table: Table | readonly Table[] | null = null, neutralAfterRecalc?: () => boolean): void {
+    if (table) this.commandTables.set(command, table instanceof Table ? [table] : table);
     this.history.push(command);
     this.recalc();
     if (neutralAfterRecalc) command.neutral = neutralAfterRecalc();
@@ -1194,7 +1208,7 @@ export class Workbook {
       seen.add(id);
       return { type: column.meta.type, data: column.data };
     });
-    return duplicatePositions(table.order, table.rowCount, columns);
+    return duplicatePositions(table.order, table.rowCount, columns, (position) => table.isBlankRow(position));
   }
 
   /** 重複している行の数と、消したあとに残る行の数（消す前に見せる） */
@@ -1211,6 +1225,7 @@ export class Workbook {
     if (rows.length === 0) return 0;
     this.commit({
       label: msg.history.removeDuplicates(rows.length.toLocaleString("ja-JP")),
+      neutral: rows.every((r) => this.isBlankRow(table, r)),
       ...this.removeRowsStep(table, rows),
     }, table);
     return rows.length;
@@ -2136,8 +2151,8 @@ export class Workbook {
 
   /** 次に元に戻す（やり直す）操作が、読み取り専用のテーブルを変えるものなら止める */
   private checkHistory(command: Command | null, what: "undo" | "redo"): void {
-    const table = command && this.commandTables.get(command);
-    if (table?.readOnly && this.tables.includes(table)) {
+    const table = command && this.commandTables.get(command)?.find((t) => t.readOnly && this.tables.includes(t));
+    if (table) {
       throw new EditError((what === "undo" ? msg.engineCommon.readOnlyCommand : msg.engineCommon.readOnlyCommandRedo)(table.name, command!.label, readOnlyUnlock()));
     }
   }

@@ -3,7 +3,7 @@ import type { Column, TextColumn, TypedColumn } from "../store/column";
 /**
  * 重複している行を探す。表示順 order の先頭 n 行を上から見て、比べる列の値がすべて同じ行が前にあれば、その行を重複とする
  * （今の並びで一番上の行を残す）。比べ方は見たとおり：文字は大文字と小文字・前後の空白も区別し、空のセルどうしは同じ。
- * 比べる列がすべて空の行は、データのない行なので重複に数えない。
+ * 比べる列がすべて空なら、行全体が空のときだけ比べる。選ばなかった列にあるデータを誤って消さないため。
  *
  * 1列ずつ「値の番号」（0 から。同じ値は同じ番号）を作り、前の列までの組の番号と重ねて、組の番号を作り直す。
  * 行ごとに文字をつないだ鍵を作らないので、100万行でも文字を作らずに済む。
@@ -12,9 +12,11 @@ import type { Column, TextColumn, TypedColumn } from "../store/column";
  * 結果は重ねる順によらない（すべての列が同じ行どうしが同じ組になる）。
  * 返すのは、重複している行の表示順の位置（昇順）。
  */
-export function duplicatePositions(order: Uint32Array, n: number, columns: { type: string; data: Column }[]): number[] {
+export function duplicatePositions(
+  order: Uint32Array, n: number, columns: { type: string; data: Column }[], isBlankRow: (position: number) => boolean,
+): number[] {
   if (n === 0 || columns.length === 0) return [];
-  // 比べる列がすべて空の行（データのない行）
+  // 比べる列がすべて空の行
   const blank = new Uint8Array(n).fill(1);
   const ordered = [...columns.filter((c) => c.type !== "text"), ...columns.filter((c) => c.type === "text")];
   // 行ごとの、比べる列の値の組の番号（前の列まで）
@@ -42,7 +44,7 @@ export function duplicatePositions(order: Uint32Array, n: number, columns: { typ
   const first = new Uint8Array(groups);
   const out: number[] = [];
   for (let i = 0; i < n; i++) {
-    if (blank[i]) continue;
+    if (blank[i] && !isBlankRow(i)) continue;
     const g = group[i]!;
     if (first[g]) out.push(i);
     else first[g] = 1;

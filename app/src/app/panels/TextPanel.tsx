@@ -11,6 +11,7 @@ type Target = { tableId: string; row: number; columnId: string | null };
 export type TextPanelHandle = {
   /** 書きかけの文章があれば確定する。型に合わないなどで確定できなければ false（理由はパネルに出す） */
   commit(): Promise<boolean>;
+  hasDraft(): boolean;
 };
 
 type Props = {
@@ -146,7 +147,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
     return saving.current;
   }, [save]);
 
-  useImperativeHandle(ref, () => ({ commit }), [commit]);
+  useImperativeHandle(ref, () => ({ commit, hasDraft: () => dirtyRef.current }), [commit]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { columnText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { clickCell, columnText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 重複を削除：比べる列を選び、消す行の数を見てから、今の並びで一番上の行を残して消す。元に戻すで戻る
 const DATA = "支店,金額\n東京,100\n東京,100\n大阪,300\n東京,100\n大阪,400\n";
@@ -50,4 +50,23 @@ test("重複がなければ、そう出して削除できない", async ({ page 
   await (await ribbonButton(page, "重複を削除")).click();
   await expect(dialog(page).getByTestId("duplicate-count")).toHaveText("重複している行はありません");
   await expect(dialog(page).getByTestId("duplicate-dialog-apply")).toBeDisabled();
+});
+
+test("空行も件数に含め、一番上の空行だけを残す。元に戻すと空行も戻る", async ({ page }) => {
+  // 下に空行を2つ足す。CSVの読み込みでは空行が除かれるため、画面で追加する
+  await clickCell(page, 4, 0);
+  const add = await ribbonButton(page, "下に行を追加");
+  await add.click();
+  await expect(size(page)).toHaveText("6行 × 2列");
+  await add.click();
+  await expect(size(page)).toHaveText("7行 × 2列");
+
+  await (await ribbonButton(page, "重複を削除")).click();
+  await expect(dialog(page).getByTestId("duplicate-count")).toHaveText("重複している 3 行を削除します。残るのは 4 行です");
+  await dialog(page).getByTestId("duplicate-dialog-apply").click();
+  await expect(size(page)).toHaveText("4行 × 2列");
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["東京", "大阪", "大阪", ""]);
+
+  await page.keyboard.press("ControlOrMeta+KeyZ");
+  await expect(size(page)).toHaveText("7行 × 2列");
 });

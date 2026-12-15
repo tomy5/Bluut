@@ -6,7 +6,7 @@ import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
 import { macroBook } from "../../../src/macro/api";
-import { activeTable, cellText, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
 /** ファイル（中身は文字かバイト）を置き、「開く」で選ぶ */
@@ -82,6 +82,49 @@ test("新しいブックは、初めの保存で保存先を選び、次から�
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   expect((await fs(page)).savePickers).toHaveLength(2);
   expect((await fs(page)).files["売上.bluut"]!.lastModified).toBeGreaterThan(first.lastModified);
+});
+
+test("書き込みに失敗したら空行を残し、保存し直せたら画面とファイルから空行を除く", async ({ page }) => {
+  await typeFirstCell(page, "100");
+  await (await ribbonButton(page, "下に行を追加")).click();
+  const size = page.getByTestId("table-size");
+  await expect(size).toHaveText("2行 × 1列");
+  await setFs(page, { nextSave: "空行.bluut", failWrite: true });
+  await (await ribbonButton(page, "保存")).click();
+  await expect(page.getByRole("alert")).toContainText("空行.bluut");
+  await expect(size).toHaveText("2行 × 1列");
+
+  await setFs(page, { nextSave: "空行.bluut", failWrite: false });
+  await (await ribbonButton(page, "保存")).click();
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(size).toHaveText("1行 × 1列");
+  expect((await savedBook(page, "空行.bluut")).tables[0]!.rowCount).toBe(1);
+  await expect.poll(() => cellText(page, 0, 0)).toBe("100");
+});
+
+test("書き込み中に全文を書き始めたら、保存が済んでも書き込み先の行をずらさない", async ({ page }) => {
+  await typeFirstCell(page, "東京");
+  await (await ribbonButton(page, "上に行を追加")).click();
+  const size = page.getByTestId("table-size");
+  await expect(size).toHaveText("2行 × 1列");
+  await clickCell(page, 1, 0);
+  await setFs(page, { nextSave: "全文.bluut", holdWrite: true });
+  await (await ribbonButton(page, "保存")).click();
+  await waitForWrite(page);
+  await (await ribbonButton(page, "全文")).click();
+  const input = page.getByTestId("text-panel-input");
+  await expect(input).toHaveValue("東京");
+  await input.fill("大阪");
+  await finishWrite(page);
+
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(size).toHaveText("2行 × 1列");
+  await expect(input).toHaveValue("大阪");
+  await input.press("ControlOrMeta+Enter");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("大阪");
+  await (await ribbonButton(page, "保存")).click();
+  await expect(size).toHaveText("1行 × 1列");
+  expect((await savedBook(page, "全文.bluut")).tables[0]!.readRows(0, 1)).toEqual([["大阪"]]);
 });
 
 test("開いた CSV には、初めの1回だけ確かめてから上書きする。ほかで書き換えられていたら確かめる", async ({ page }) => {

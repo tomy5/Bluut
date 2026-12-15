@@ -20,6 +20,7 @@ const find = (t: Table, ids: string[]) =>
       const c = t.columns[t.columnIndex(id)]!;
       return { type: c.meta.type, data: c.data };
     }),
+    (position) => t.isBlankRow(position),
   );
 
 describe("重複している行を探す", () => {
@@ -62,16 +63,16 @@ describe("重複している行を探す", () => {
     expect(find(t, ["c1", "c2"])).toEqual([3, 5]);
   });
 
-  it("比べる列がすべて空の行（データのない行）は、重複に数えない", () => {
+  it("完全な空行は先頭だけ残す。比べていない列に値がある行は空行として消さない", () => {
     const t = table([
       ["東京", 1, null],
       [null, null, 2],
+      [null, null, null],
       [null, null, 2],
       [null, null, null],
-      [null, null, null],
     ]);
-    expect(find(t, ["c1", "c2"])).toEqual([]);
-    expect(find(t, ["c1", "c2", "c3"])).toEqual([2]);
+    expect(find(t, ["c1", "c2"])).toEqual([4]);
+    expect(find(t, ["c1", "c2", "c3"])).toEqual([3, 4]);
   });
 
   it("今の並び（表示順）で一番上の行を残す", () => {

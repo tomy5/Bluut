@@ -52,6 +52,7 @@ export type BookFilesUi = {
   engine(): BookEngine | null;
   book(): BookInfo;
   setBook(book: BookInfo): void;
+  applyWorkbook(workbook: WorkbookInfo): void;
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
   /** 入力中のセルを確定する。型に合わなければ false */
@@ -559,6 +560,15 @@ export class BookFiles {
     }
   }
 
+  /** エンジンに保存の成功を知らせ、画面の空行が消えたら表にも反映する */
+  private async markFileSaved(engine: BookEngine, revision: number, name: string): Promise<void> {
+    const keepBlankRows = this.ui.isEditing();
+    const done = await engine.request({ type: "fileSaved", revision, name, keepBlankRows });
+    this.changedWhileSaving = !done.saved;
+    this.ui.setBook(done.book);
+    if (done.workbook) this.ui.applyWorkbook(done.workbook);
+  }
+
   /** 保存できたときの知らせ。履歴があれば、その件数も添える */
   private savedNotice(text: string): string {
     const count = this.ui.snapshotCount?.() ?? 0;
@@ -598,9 +608,7 @@ export class BookFiles {
         return false;
       }
       this.access.download(r.file, r.fileName);
-      const done = await engine.request({ type: "fileSaved", revision: r.revision, name: this.ui.book().name });
-      this.changedWhileSaving = !done.saved;
-      this.ui.setBook(done.book);
+      await this.markFileSaved(engine, r.revision, this.ui.book().name);
       this.update({ downloaded: true });
       this.ui.notice(this.savedNotice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed)));
       return true;
@@ -688,9 +696,7 @@ export class BookFiles {
           return false;
         }
         const lastModified = await access.write(handle, r.file);
-        const done = await engine.request({ type: "fileSaved", revision: r.revision, name: baseName(handle.name) });
-        this.changedWhileSaving = !done.saved;
-        this.ui.setBook(done.book);
+        await this.markFileSaved(engine, r.revision, baseName(handle.name));
         // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
         this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
         this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));

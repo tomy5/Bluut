@@ -27,7 +27,7 @@ test("空の行・テーブルを足すだけなら「保存していない変�
   await expect(status(page)).toBeEmpty();
 });
 
-test("保存するとき、空のテーブル・行はファイルに入れない（画面の表からは消さない）", async ({ page }) => {
+test("保存すると、画面とファイルから空行を除く。空のテーブルは画面に残す", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
   await (await ribbonButton(page, "下に行を追加")).click();
@@ -35,11 +35,17 @@ test("保存するとき、空のテーブル・行はファイルに入れな�
   await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(tableList(page)).toHaveText([/sales-small/, /テーブル1/]);
 
-  // 聞かずに保存する。画面の表はそのまま
+  // 聞かずに保存する。空のテーブルは画面の一覧に残す
   const saved = await saveBook(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(tableList(page)).toHaveText([/sales-small/, /テーブル1/]);
+
+  await tableList(page).first().click();
+  await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
 
   // 開き直すと、空のものは入っていない
   await page.reload();

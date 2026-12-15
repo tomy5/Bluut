@@ -1287,6 +1287,20 @@ describe("重複を削除", () => {
     expect(wb.info().undoLabel).toBe("重複した2行の削除");
   });
 
+  it("空行だけを重複として消したときは、保存する中身は変わらない", () => {
+    wb.addRows("d1", 1, 2);
+    const table = wb.table("d1");
+    wb.setCell("d1", 3, "c2", "200");
+    wb.setCell("d1", 5, "c2", "250");
+    wb.markSaved();
+    expect(wb.removeDuplicates("d1", ["c1", "c2"])).toBe(1);
+    expect(wb.contentChanged()).toBe(false);
+    expect(rows()).toEqual([["東京", "100"], ["", ""], ["東京", "200"], ["大阪", "300"], ["東京", "250"], ["大阪", "400"]]);
+    wb.undo();
+    expect(table.rowCount).toBe(7);
+    expect(wb.contentChanged()).toBe(false);
+  });
+
   it("比べる列がなければ理由を返す。計算列は比べられない。読み取り専用なら止める", () => {
     expect(() => wb.countDuplicates("d1", [])).toThrow("比べる列を選んでください");
     wb.setFormula("d1", "c2", "1");

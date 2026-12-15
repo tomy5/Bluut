@@ -709,6 +709,69 @@ describe("空のテーブル・行・列と保存", () => {
     if (!opened.ok) throw new Error(opened.message);
     expect(opened.workbook.tables.map((t) => [t.name, t.rowCount, t.columns.length])).toEqual([["売上", 2, 2]]);
   });
+
+  it("保存成功を確認してから途中と末尾の空行だけを除き、1回で元に戻せる", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send, "支店,金額\n東京,\n,0\n大阪,300\n");
+    await send({ type: "addRows", tableId, at: 1 });
+    await send({ type: "addRows", tableId, at: 4 });
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns[0]).toHaveLength(5);
+    const result = await send({ type: "fileSaved", revision: file.revision, name: "売上" });
+    expect(result.saved).toBe(true);
+    expect(result.workbook?.tables[0]?.rowCount).toBe(3);
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns).toEqual([["東京", "", "大阪"], ["", "0", "300"]]);
+    expect((await send({ type: "undo" })).workbook.tables[0]!.rowCount).toBe(5);
+    expect((await send({ type: "redo" })).workbook.tables[0]!.rowCount).toBe(3);
+  });
+
+  it.each(["未確定", "確定済み", "読み取り専用"] as const)("保存後も、%sの場合は画面の行を詰めない", async (kind) => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    await send({ type: "addRows", tableId, at: 1 });
+    await send({ type: "addRows", tableId, at: 3 });
+    if (kind === "読み取り専用") await send({ type: "setReadOnly", tableId, on: true });
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    if (kind === "確定済み") await send({ type: "setCell", tableId, row: 1, columnId: "c1", input: "名古屋" });
+    const done = await send({ type: "fileSaved", revision: file.revision, name: "売上", keepBlankRows: kind === "未確定" });
+    expect(done.saved).toBe(kind !== "確定済み");
+    expect(done.workbook).toBeUndefined();
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns[0]).toEqual([
+      "東京", kind === "確定済み" ? "名古屋" : "", "大阪", "",
+    ]);
+  });
+
+  it.each(["bluut", "xlsx", "csv", "tsv"] as const)("手元に保存する %s では途中と末尾の空行を除き、0 と一部のセルが空の行を残す", async (format) => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send, "支店,金額\n東京,\n,0\n大阪,300\n");
+    await send({ type: "addRows", tableId, at: 1 });
+    await send({ type: "addRows", tableId, at: 4 });
+    const saved = await send({ type: "fileContent", format });
+    if (!saved.ok) throw new Error(saved.message);
+    const expected = [["東京", "", "大阪"], ["", "0", "300"]];
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns).toEqual([
+      ["東京", "", "", "大阪", ""],
+      ["", "", "0", "300", ""],
+    ]);
+    if (format === "csv" || format === "tsv") {
+      const sep = format === "csv" ? "," : "\t";
+      expect((await saved.file.text()).replace(/^\uFEFF/, "")).toBe(
+        `支店${sep}金額\r\n東京${sep}\r\n${sep}0\r\n大阪${sep}300\r\n`,
+      );
+    }
+    const file = { file: saved.file, fileName: saved.fileName };
+    const opened = format === "bluut" ? await send({ type: "openFile", ...file })
+      : format === "xlsx" ? await send({ type: "openExcel", ...file })
+      : await send({ type: "openCsv", ...file });
+    if (!opened.ok) throw new Error(opened.message);
+    expect(opened.workbook.tables[0]!.rowCount).toBe(3);
+    expect((await send({ type: "getRows", tableId: opened.activeTableId!, start: 0, count: 10 })).columns).toEqual(expected);
+  });
 });
 
 describe("テーブルのコピーと貼り付け", () => {

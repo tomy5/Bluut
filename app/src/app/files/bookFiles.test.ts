@@ -105,6 +105,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     engine: () => engine,
     book: () => book,
     setBook: (b) => (book = b),
+    applyWorkbook: () => {},
     isBlank: () => answers.blank ?? false,
     hasScripts: () => answers.hasScripts ?? false,
     commitEdit: async () => answers.commitEdit ?? true,

@@ -448,6 +448,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           bookRef.current = b;
           setBook(b);
         },
+        applyWorkbook: apply,
         isBlank: () => blankRef.current,
         commitEdit: async () => !grid.current || (await grid.current.commitEdit()),
         confirm: ({ paragraphs, ...rest }) =>
@@ -492,7 +493,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         askTruncate: (title, text, label) => askTruncate(title, text, label),
         fitWidth: (meta, texts) => grid.current?.fitWidth(meta, texts) ?? meta.width,
         showBook: (opened, keepView) => showBookRef.current(opened, keepView),
-        isEditing: () => !!grid.current?.isEditing,
+        isEditing: () => !!grid.current?.isEditing || textPanel.current?.hasDraft() === true,
         isInteracting: () => !!grid.current?.isEditing || document.querySelector("[role=dialog]") !== null,
         measureLoad: (tableId, startedAt) => {
           timing.current = { tableId, startedAt };
