@@ -42,7 +42,7 @@ test("読み取り専用のテーブルでは、使えないボタンと右ク�
   await clickCell(page, 0, 0, W);
   await page.getByRole("toolbar", { name: "クイックアクセスツールバー" }).getByRole("button", { name: "切り取り" }).click({ force: true });
   await expect(notice(page)).toHaveText(/^切り取り：「売上」は読み取り専用なので変更できません/);
-  await (await ribbonButton(page, "下に行を追加")).click({ force: true });
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
   await expect(notice(page)).toHaveText(/^下に行を追加：「売上」は読み取り専用/);
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 2列");
 

@@ -1,4 +1,4 @@
-// 列の設定と全文を上下に並べる。定数の設定はパネル全体で表示する。
+// 列の設定の下にセルの値を表示する。定数の設定は専用画面で開く。
 import { useEffect, type PointerEvent, type ReactNode } from "react";
 import { msg } from "../../shared/i18n";
 import { PanelToggle } from "../components/PanelToggle";

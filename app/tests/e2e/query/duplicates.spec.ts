@@ -55,10 +55,9 @@ test("重複がなければ、そう出して削除できない", async ({ page 
 test("空行も件数に含め、一番上の空行だけを残す。元に戻すと空行も戻る", async ({ page }) => {
   // 下に空行を2つ足す。CSVの読み込みでは空行が除かれるため、画面で追加する
   await clickCell(page, 4, 0);
-  const add = await ribbonButton(page, "下に行を追加");
-  await add.click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
   await expect(size(page)).toHaveText("6行 × 2列");
-  await add.click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
   await expect(size(page)).toHaveText("7行 × 2列");
 
   await (await ribbonButton(page, "重複を削除")).click();

@@ -47,7 +47,7 @@ test("2つの数値を選んでつまみをダブルクリックすると、同�
 
 test("列を固定していても、固定していない列・固定した列のどちらでもつまみが使える", async ({ page }) => {
   await clickCell(page, 0, 0, W);
-  await (await ribbonButton(page, "列の設定")).click();
+  await page.getByTestId("panel-expand").click();
   await (await ribbonButton(page, "列を固定")).click();
   await expect(page.getByTestId("notice")).toHaveText("左から1列を固定しました");
 

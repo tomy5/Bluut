@@ -86,8 +86,9 @@ test("新しいブックは、初めの保存で保存先を選び、次から�
 
 test("書き込みに失敗したら空行と空列を残し、保存し直せたら画面とファイルから空行と空列を除く", async ({ page }) => {
   await typeFirstCell(page, "100");
-  await (await ribbonButton(page, "下に行を追加")).click();
-  await (await ribbonButton(page, "右に列を追加")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
+  await expect(page.getByTestId("table-size")).toHaveText("2行 × 1列");
+  await page.keyboard.press("ControlOrMeta+Alt+KeyR");
   const size = page.getByTestId("table-size");
   await expect(size).toHaveText("2行 × 2列");
   await setFs(page, { nextSave: "空行.bluut", failWrite: true });
@@ -112,14 +113,15 @@ test("書き込みに失敗したら空行と空列を残し、保存し直せ�
 
 test("書き込み中に全文を書き始めたら、保存が済んでも書き込み先の行をずらさない", async ({ page }) => {
   await typeFirstCell(page, "東京");
-  await (await ribbonButton(page, "上に行を追加")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyA");
   const size = page.getByTestId("table-size");
   await expect(size).toHaveText("2行 × 1列");
   await clickCell(page, 1, 0);
   await setFs(page, { nextSave: "全文.bluut", holdWrite: true });
   await (await ribbonButton(page, "保存")).click();
   await waitForWrite(page);
-  await (await ribbonButton(page, "列の設定")).click();
+  await page.getByTestId("panel-expand").click();
+  await page.getByTestId("text-panel-toggle").click();
   const input = page.getByTestId("text-panel-input");
   await expect(input).toHaveValue("東京");
   await input.fill("大阪");

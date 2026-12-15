@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "../components/icons";
 import type { TableInfo } from "../../shared/protocol";
 import { MAX_TEXT_LENGTH, TEXT_COUNT_SHOWN_FROM, TEXT_COUNT_WARN_FROM, graphemeCount } from "../../shared/textLimit";
 import type { CommitResult } from "../../grid/editor/CellEditor";
@@ -16,6 +17,7 @@ export type TextPanelHandle = {
 
 type Props = {
   table: TableInfo;
+  locked: boolean;
   /** 選んでいるセル（右端の空の列は columns.length、一番下の空の行は rowCount） */
   row: number;
   col: number;
@@ -33,15 +35,16 @@ type Props = {
 const COUNT_LATER_FROM = 20_000;
 const COUNT_DELAY_MS = 150;
 
-/** 右のパネル：選んでいるセルの全文を出し、テキストの列なら改行を含めて読み書きする */
+/** 右パネルの欄：選んでいるセルの全文を出し、テキストの列なら改行を含めて読み書きする */
 export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
-  { table, row, col, loadText, save, draft, focusRequest, onDone },
+  { table, locked, row, col, loadText, save, draft, focusRequest, onDone },
   ref,
 ) {
   const column = table.columns[col];
   const ghost = col >= table.columns.length;
   /** 書けるのはテキストの列（右端の空の列も、入力した値から型が決まるので書ける） */
-  const editable = ghost || column?.type === "text";
+  const editable = !locked && (ghost || column?.type === "text");
+  const [expanded, setExpanded] = useState(false);
   const [value, setValue] = useState("");
   const [dirty, setDirtyState] = useState(false);
   // 確定は blur からも呼ばれる。Esc で取り消して表へフォーカスを戻すときなど、描き直す前に blur が来るので、今の状態は ref で見る
@@ -65,6 +68,10 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   useEffect(() => {
     if (dirty) return;
     const seq = ++loadSeq.current;
+    if (textareaRef.current) {
+      textareaRef.current.scrollTop = 0;
+      textareaRef.current.scrollLeft = 0;
+    }
     const columnId = ghost ? null : (column?.id ?? null);
     setTarget({ tableId: table.id, row, columnId });
     setError(null);
@@ -81,6 +88,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   // セルの入力中に Alt+Enter を押したとき：打っていた文字の続きから書く
   useEffect(() => {
     if (!draft) return;
+    setExpanded(true);
     loadSeq.current++;
     setTarget({ tableId: table.id, row, columnId: ghost ? null : (column?.id ?? null) });
     setValue(draft.text);
@@ -98,6 +106,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
 
   useEffect(() => {
     if (focusRequest === 0) return;
+    setExpanded(true);
     requestAnimationFrame(() => {
       const ta = textareaRef.current;
       if (!ta) return;
@@ -166,15 +175,16 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   const over = count > MAX_TEXT_LENGTH;
 
   return (
-    <aside className="text-panel" aria-label={msg.textPanel.panel} data-dirty={dirty || undefined}>
+    <aside data-testid="text-panel" className={expanded ? "text-panel expanded" : "text-panel"} aria-label={msg.textPanel.panel} data-dirty={dirty || undefined}>
       <h2 className="text-panel-heading">{msg.textPanel.panel}</h2>
       <textarea
+        rows={expanded ? 8 : 4}
         ref={textareaRef}
         className="text-panel-input"
         data-testid="text-panel-input"
         aria-label={msg.textPanel.text}
         spellCheck={false}
-        readOnly={!editable && !dirty}
+        readOnly={locked || (!editable && !dirty)}
         value={value}
         onChange={(e) => {
           // 開いた直後の入力を、遅れて届いたセルの値で上書きしない。
@@ -186,14 +196,25 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
         onKeyDown={onKeyDown}
         onBlur={() => void commit()}
       />
+      <button
+        type="button"
+        className="btn icon text-panel-toggle"
+        data-testid="text-panel-toggle"
+        aria-label={expanded ? msg.textPanel.collapse : msg.textPanel.expand}
+        aria-expanded={expanded}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setExpanded((open) => !open)}
+      >
+        {expanded ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
+      </button>
       {error && (
         <p className="text-panel-error" role="alert">
           {error}
         </p>
       )}
-      {(editable || dirty || count > TEXT_COUNT_SHOWN_FROM) && (
+      {((expanded && (editable || dirty)) || count > TEXT_COUNT_SHOWN_FROM) && (
         <div className="text-panel-footer">
-          {(editable || dirty) && <span className="panel-note">{msg.textPanel.editHint(IS_MAC ? "⌘Enter" : "Ctrl+Enter")}</span>}
+          {expanded && (editable || dirty) && <span className="panel-note">{msg.textPanel.editHint(IS_MAC ? "⌘Enter" : "Ctrl+Enter")}</span>}
           {count > TEXT_COUNT_SHOWN_FROM && (
             <span
               className={`text-panel-count${over ? " over" : count > TEXT_COUNT_WARN_FROM ? " warn" : ""}`}

@@ -151,7 +151,7 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 | 変更内容 | 主な変更箇所 |
 | --- | --- |
 | 操作を追加する | [commands](../../app/src/app/commands) で名前・キー・実行条件を定義し、[actions](../../app/src/app/actions) に処理を置く。表示先は [ribbon](../../app/src/app/ribbon) と [menus](../../app/src/app/menus) |
-| 画面の配置や部品を変える | [layout](../../app/src/app/layout) は上下の帯と左の一覧、[panels](../../app/src/app/panels) は右のパネル、[dialogs](../../app/src/app/dialogs) は個別の窓。[components](../../app/src/app/components) に共通の部品を置く |
+| 画面の配置や部品を変える | [layout](../../app/src/app/layout) は上下の帯と左の一覧、[panels](../../app/src/app/panels) は右パネル、[dialogs](../../app/src/app/dialogs) は個別の窓。[components](../../app/src/app/components) に共通の部品を置く |
 | 検索や個人設定を変える | 検索画面は [app/search](../../app/src/app/search)、検索の実行は [engine/search](../../app/src/engine/search)。言語とテーマの保存は [preferences](../../app/src/app/preferences)、クイックアクセスの設定はリボンと一緒に管理する |
 | 表の操作を変える | [grid/layout](../../app/src/grid/layout) が位置と選択範囲を計算し、[paint](../../app/src/grid/paint) が描画する。入力欄と候補の表示は [editor](../../app/src/grid/editor) |
 | 数式を扱う | 入力支援や説明など画面とエンジンで共有する処理は [shared/formula](../../app/src/shared/formula)、式の解析と計算は [engine/formula](../../app/src/engine/formula) |

@@ -172,15 +172,8 @@ const RIBBON_TAB: Record<string, string> = {
   やり直す: "操作",
   検索: "操作",
   置換: "操作",
-  上に行を追加: "操作",
-  下に行を追加: "操作",
-  左に列を追加: "操作",
-  右に列を追加: "操作",
   関数一覧: "ヘルプ",
   ショートカットキー: "ヘルプ",
-  拡大: "表示",
-  縮小: "表示",
-  "100%": "表示",
   グループ化: "表示",
   すべての列をグループ化: "表示",
   桁区切り: "表示",
@@ -189,8 +182,6 @@ const RIBBON_TAB: Record<string, string> = {
   健康診断: "操作",
   ユーザー定義関数: "開発",
   マクロ: "開発",
-  左パネル: "表示",
-  列の設定: "表示",
   幅を合わせる: "表示",
   列を固定: "表示",
   行と列の強調: "表示",
@@ -210,11 +201,46 @@ export async function ribbonButton(page: Page, name: string) {
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });
 }
 
-/** 選んだ列の右に列を足し（「操作」タブの「右に列を追加」）、列の設定の型で「数式」を選んで、数式の欄へ移る */
+export const iconName = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.typeIconName(c), col);
+
+/** 見出しの型のアイコンを押す */
+export async function clickTypeIcon(page: Page, col: number) {
+  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const icon = (await page.evaluate((c) => window.__frogel!.grid!.typeIconBox(c), col))!;
+  await page.mouse.click(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
+  const menu = page.getByTestId("type-menu");
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+export async function chooseColumnType(page: Page, col: number, name: string) {
+  const menu = await clickTypeIcon(page, col);
+  await menu.getByRole("radio", { name, exact: true }).click();
+  await expect(menu).toBeHidden();
+}
+
+/** 選択範囲の右に列を足し、追加した列に選択が移ってから設定を開く。 */
+export async function addColumnAndOpenSettings(page: Page) {
+  const { anchor, focus } = await selection(page);
+  const next = Math.max(anchor.col, focus.col) + 1;
+  // 数式の確定後も入力欄にフォーカスが残るため、見出しのメニューから挿入する。
+  const header = await page.evaluate((col) => window.__frogel!.grid!.headerScreenRect(col)!, next - 1);
+  await page.mouse.click((header.left + header.right) / 2, header.bottom - 14, { button: "right" });
+  await page.getByRole("menuitem", { name: "右に列を挿入" }).click();
+  await expect.poll(async () => (await selection(page)).anchor.col).toBe(next);
+  const panel = page.getByTestId("text-panel");
+  if (!(await panel.isVisible())) {
+    // 定数の設定が開いているときも、追加した列の見出しから列の設定に切り替える。
+    const added = await page.evaluate((col) => window.__frogel!.grid!.headerScreenRect(col)!, next);
+    await page.mouse.click((added.left + added.right) / 2, added.bottom - 14);
+  }
+  await expect(panel).toBeVisible();
+}
+
 export async function startFormulaColumn(page: Page) {
-  await (await ribbonButton(page, "右に列を追加")).click();
+  await addColumnAndOpenSettings(page);
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("combobox", { name: "データ型" }).selectOption("formula");
+  await chooseColumnType(page, (await selection(page)).anchor.col, "数式");
   await panel.getByRole("textbox", { name: "数式" }).waitFor();
 }
 

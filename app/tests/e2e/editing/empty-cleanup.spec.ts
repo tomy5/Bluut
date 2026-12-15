@@ -12,10 +12,10 @@ test("値が何もないブックは保存もダウンロードもできない�
   const save = await ribbonButton(page, "保存");
   await expect(save).toBeDisabled();
   await save.click({ force: true });
-  const dialog = page.getByRole("dialog", { name: "値がないため保存できません" });
+  const dialog = page.getByRole("dialog", { name: "保存できません", exact: true });
   await expect(dialog).toContainText("セルに値を入力してから、もう一度保存してください。");
   await dialog.getByRole("button", { name: "閉じる" }).click();
-  await expect(save).toHaveAttribute("aria-description", /値がないため保存できません/);
+  await expect(save).toHaveAttribute("aria-description", "保存できません");
   await expect(await ribbonButton(page, "ダウンロード")).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+s");
   await expect(dialog).toBeVisible();
@@ -26,7 +26,8 @@ test("値が何もないブックは保存もダウンロードもできない�
 test("空の行・テーブルを足すだけなら「保存していない変更」にしない", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await expect(status(page)).toBeEmpty();
-  await (await ribbonButton(page, "下に行を追加")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
+  await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
   await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(activeTable(page)).toHaveText("テーブル1");
   await expect(status(page)).toBeEmpty();
@@ -35,7 +36,7 @@ test("空の行・テーブルを足すだけなら「保存していない変�
 test("保存すると、画面とファイルから空行を除く。空のテーブルは画面に残す", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
-  await (await ribbonButton(page, "下に行を追加")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
   await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
   await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(tableList(page)).toHaveText([/sales-small/, /テーブル1/]);

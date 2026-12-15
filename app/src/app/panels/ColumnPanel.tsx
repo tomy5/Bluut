@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { flushSync } from "react-dom";
 import type { ColumnChanges, FormulaPreview, TableInfo, TypeChangePreview } from "../../shared/protocol";
 import {
-  COLUMN_TYPES,
   CHOICE_COLOR_ORDER,
   CHOICE_COLORS,
   CURRENCIES,
@@ -28,7 +27,6 @@ import { renderFormulaHighlight } from "../../grid/editor/formulaHighlightDom";
 import { IS_MAC } from "../commands/shortcuts";
 import { applyColumnPick, applySuggestion, argumentHint, columnPickRange, formulaSuggestions, type ArgumentHint, type ColumnPick, type ConstantHint, type FormulaSuggestions, type TableHint } from "../../shared/formula/formulaComplete";
 import { typeIconLabel } from "../../grid/paint/typeIcons";
-import { requestTypeChange } from "../components/TypeIcon";
 import { msg } from "../../shared/i18n";
 
 const nf = new Intl.NumberFormat("ja-JP");
@@ -98,7 +96,7 @@ type Props = {
   tables?: readonly TableHint[];
 };
 
-/** 右の列の設定：名前・データ型・書式・選択肢 */
+/** 右の列の設定：数式・書式・選択肢 */
 export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
   const column = table.columns[colIndex];
   const ref = useRef<HTMLElement>(null);
@@ -133,21 +131,12 @@ export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, f
     // 右端のいつも空いている列
     return <aside ref={ref} className="column-panel" aria-label={msg.columnPanel.title} onKeyDown={onKeyDown} />;
   }
-  const undecided = table.undecided.includes(column.id);
   const showFormula = column.formula !== undefined || formulaFor === column.id;
   return (
     <aside ref={ref} className="column-panel" aria-label={msg.columnPanel.title} onKeyDown={onKeyDown}>
-      <NameField key={`name-${column.id}`} column={column} ops={ops} />
-      <TypeField
-        column={column}
-        undecided={undecided}
-        showFormula={showFormula}
-        ops={ops}
-        onFormula={() => {
-          setFormulaFor(column.id);
-          setFormulaFocus((n) => n + 1);
-        }}
-      />
+      {column.formula !== undefined && (
+        <p className="panel-note panel-section">{msg.columnPanel.formulaType(typeIconLabel(column.type, column.format.currency))}</p>
+      )}
       {showFormula && (
         <FormulaField
           key={`formula-${column.id}`}
@@ -184,82 +173,6 @@ export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, f
       )}
       {column.type === "choice" && <ChoiceEditor key={`choices-${column.id}`} column={column} ops={ops} />}
     </aside>
-  );
-}
-
-function NameField({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
-  const [value, setValue] = useState(column.name);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => setValue(column.name), [column.name]);
-
-  const commit = async () => {
-    if (value === column.name) return;
-    const message = await ops.update(column.id, { name: value });
-    setError(message);
-    if (message) setValue(column.name);
-  };
-
-  return (
-    <section className="panel-section">
-      <label className="field">
-        <span>{msg.columnPanel.name}</span>
-        <input
-          className="column-name-field"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={() => void commit()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-            if (e.key === "Escape") setValue(column.name);
-          }}
-        />
-      </label>
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function TypeField({ column, undecided, showFormula, ops, onFormula }: { column: ColumnMeta; undecided: boolean; showFormula: boolean; ops: PanelOps; onFormula: () => void }) {
-  const [checking, setChecking] = useState(false);
-
-  const change = async (type: ColumnType) => {
-    setChecking(true);
-    try {
-      await requestTypeChange(column, type, ops);
-    } finally {
-      setChecking(false);
-    }
-  };
-
-  return (
-    <section className="panel-section">
-      <label className="field">
-        <span>{msg.columnPanel.type}</span>
-        <select
-          value={showFormula ? "formula" : undecided ? "auto" : column.type}
-          disabled={checking || showFormula}
-          onChange={(e) => {
-            const value = e.currentTarget.value;
-            if (value === "formula") return onFormula();
-            const type = COLUMN_TYPES.find((t) => t === value);
-            if (type) void change(type);
-          }}
-        >
-          {undecided && <option value="auto" disabled>{typeIconLabel("auto")}</option>}
-          {COLUMN_TYPES.map((type) => <option key={type} value={type}>{typeIconLabel(type)}</option>)}
-          <option value="formula">{typeIconLabel("formula")}</option>
-        </select>
-      </label>
-      {column.formula !== undefined && (
-        <p className="panel-note">
-          {msg.columnPanel.formulaType(typeIconLabel(column.type, column.format.currency))}
-        </p>
-      )}
-    </section>
   );
 }
 

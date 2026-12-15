@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
-import { activeTable, cellText, dropFile, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, chooseColumnType, clickTypeIcon, dropFile, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { panel, formulaInput, openSales, cellPoint } from "./helpers";
 
 // 計算列：列の設定で数式を書くと、その列のすべての行に同じ式がかかる
@@ -73,10 +73,9 @@ test("計算列のセルに打とうとすると、入力を始めずに理由�
 });
 
 test("値のある列を計算列にするときは、置き換わる数を出して確かめる。数式をやめると値を残す", async ({ page }) => {
-  // 商品の列を選び、列の設定の型で「数式」を選ぶ
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
-  await (await ribbonButton(page, "列の設定")).click();
-  await panel(page).getByRole("combobox", { name: "データ型" }).selectOption("formula");
+  // 別の列を選んでいても、商品の見出しから数式エディタを開ける
+  await chooseColumnType(page, 0, "数式");
+  await expect(formulaInput(page)).toBeFocused();
   await formulaInput(page).fill('[数量] & "個"');
   await expect(panel(page).getByTestId("formula-type")).toHaveText("結果の型：テキスト");
   await panel(page).getByRole("button", { name: "計算列にする" }).click();
@@ -85,9 +84,14 @@ test("値のある列を計算列にするときは、置き換わる数を出�
   await dialog.getByRole("button", { name: "置き換える" }).click();
   await expect.poll(() => cellText(page, 0, 0)).toBe("3個");
   // ほかの型は選べない
-  await expect(panel(page).getByRole("combobox", { name: "データ型" })).toBeDisabled();
+  const menu = await clickTypeIcon(page, 0);
+  await expect(menu.getByRole("radio", { name: "テキスト" })).toBeDisabled();
+  await page.keyboard.press("Escape");
   await panel(page).getByRole("button", { name: "数式をやめる" }).click();
-  await expect(panel(page).getByRole("combobox", { name: "データ型" })).toBeEnabled();
+  await expect(panel(page).getByRole("button", { name: "数式をやめる" })).toBeHidden();
+  await clickTypeIcon(page, 0);
+  await expect(menu.getByRole("radio", { name: "テキスト" })).toBeEnabled();
+  await page.keyboard.press("Escape");
   expect(await cellText(page, 0, 0)).toBe("3個");
   expect(await selection(page)).toMatchObject({ anchor: { row: 0, col: 0 } });
 });

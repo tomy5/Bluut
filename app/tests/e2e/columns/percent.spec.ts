@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test("列の設定で % にすると 12.5% と見え、「10」と打つと 10%、ダブルクリックでは「12.5%」で直せる", async ({ page }) => {
   await grid(page).press("ArrowRight");
-  await (await ribbonButton(page, "列の設定")).click();
+  await page.getByTestId("panel-expand").click();
   // 付くのはエンジンの返事のあと（すぐには変わらないので check() ではなく押して待つ）
   await panel(page).getByTestId("percent-format").click();
   await expect(panel(page).getByTestId("percent-format")).toBeChecked();
@@ -73,7 +73,7 @@ async function cellPixel(page: Page, row: number, col: number, at: number) {
 
 test("% の列で「バーを出す」を付けると、0〜100% のバーをセルに敷く。100% を超えると右の端に印", async ({ page }) => {
   await grid(page).press("ArrowRight");
-  await (await ribbonButton(page, "列の設定")).click();
+  await page.getByTestId("panel-expand").click();
   await panel(page).getByTestId("percent-format").click();
   await expect(panel(page).getByTestId("percent-bar")).toBeVisible();
   const empty = await cellPixel(page, 0, 1, 0.5);

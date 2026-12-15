@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { activeTable, cellText, columnText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, columnText, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
 
 // テーブルを読み取り専用にすると、値・行・列を変える操作を止める（意図しない変更や削除を防ぐ）。いつでも解除できる
 const DATA = "支店,金額\n東京,1200\n大阪,300\n東京,800\n";
@@ -37,8 +37,9 @@ test("一覧の右クリックで読み取り専用にすると、入力・Delet
   await page.keyboard.press("ControlOrMeta+Alt+KeyO");
   await expect(notice(page)).toContainText("読み取り専用なので変更できません");
   expect(await columnText(page, 1, 3)).toEqual(["1200", "300", "800"]);
-  // 行の追加はボタンが押せない
-  await expect(await ribbonButton(page, "下に行を追加")).toBeDisabled();
+  // ショートカットでも行を追加できない
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
+  await expect(notice(page)).toHaveText(`下に行を追加：${MESSAGE}`);
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
 
   // 絞り込み（見た目だけの操作）はできる

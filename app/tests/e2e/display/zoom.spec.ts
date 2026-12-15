@@ -38,6 +38,10 @@ test("右下のボタンとつまみで拡大・縮小し、倍率を押すと10
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 1, 1)).toBe("福岡");
 
+  await page.getByRole("group", { name: "表示倍率" }).getByRole("button", { name: "表示倍率を100%に戻す" }).click();
+  await expect(value).toHaveText("100%");
+  await page.getByRole("slider", { name: "表示倍率" }).fill("50");
+  await expect(value).toHaveText("50%");
   await value.click();
   await expect(value).toHaveText("100%");
 });

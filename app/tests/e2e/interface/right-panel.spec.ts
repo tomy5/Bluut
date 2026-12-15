@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, cellCenter, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
-// 右パネルでは上に列の設定、下に全文を表示する。定数の設定は専用画面で開く。
+// 右パネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、自動で開かない。
 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
@@ -13,7 +13,7 @@ const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右�
 const strip = (page: Page) => page.getByRole("complementary", { name: "閉じた右パネル" });
 const textInput = (page: Page) => page.getByTestId("text-panel-input");
 const columnPanel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
-const textPanel = (page: Page) => page.getByRole("complementary", { name: "セルの値" });
+const textPanel = (page: Page) => page.getByTestId("text-panel");
 
 /** 列の見出し（ヘッダーの高さ 48px の中ほど）を押す */
 async function clickHeader(page: Page, col: number) {
@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("初めは閉じている。列の見出しを押すと上半分に列の設定、下半分に全文が表示される", async ({ page }) => {
+test("初めは閉じている。列の見出しを押すと右パネルに列の設定、その下にセルの値が表示される", async ({ page }) => {
   await expect(strip(page)).toBeVisible();
   await expect(strip(page).getByRole("button", { name: "右パネルを開く" })).toHaveAttribute("aria-expanded", "false");
   await expect(rightPanel(page)).toHaveCount(0);
@@ -38,49 +38,53 @@ test("初めは閉じている。列の見出しを押すと上半分に列の�
 
   await clickHeader(page, 1);
   await expect(rightPanel(page)).toBeVisible();
+  await expect(columnPanel(page)).toBeHidden();
+  await expect(textInput(page)).toHaveValue("1行目\n2行目");
+  await clickCell(page, 0, 2);
   await expect(rightPanel(page).getByRole("tab")).toHaveCount(0);
   await expect(rightPanel(page).getByRole("button", { name: "右パネルを閉じる" })).toHaveAttribute("aria-expanded", "true");
   await expect(columnPanel(page)).toBeVisible();
   await expect(textPanel(page)).toBeVisible();
-  const upper = (await columnPanel(page).boundingBox())!;
-  const lower = (await textPanel(page).boundingBox())!;
-  expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y + 1);
-  expect(upper.height / (upper.height + lower.height)).toBeGreaterThan(0.45);
-  expect(upper.height / (upper.height + lower.height)).toBeLessThan(0.55);
-  await expect(columnPanel(page).getByRole("combobox", { name: "データ型" })).toHaveValue("text");
+  await expect(rightPanel(page).getByTestId("text-panel")).toBeVisible();
+  const settings = (await columnPanel(page).boundingBox())!;
+  const value = (await textPanel(page).boundingBox())!;
+  expect(value.y).toBeGreaterThanOrEqual(settings.y + settings.height - 1);
+  await expect(columnPanel(page).getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
   await expect(columnPanel(page)).not.toContainText(/グループ化|列の固定|この列まで固定/);
-  await expect(textInput(page)).toHaveValue("1行目\n2行目");
+  await expect(textInput(page)).toHaveValue("3");
   await page.getByRole("tab", { name: "表示", exact: true }).click();
   await expect(page.getByRole("banner").getByRole("button", { name: "全文", exact: true })).toHaveCount(0);
 });
 
-test("セル移動でデータ型と全文が同時に変わり、⌥⌘P で全文にフォーカスできる", async ({ page }) => {
+test("セル移動で表示形式の設定とセルの値が同時に変わり、⌥⌘P で全文にフォーカスできる", async ({ page }) => {
   await clickHeader(page, 2);
-  const type = columnPanel(page).getByRole("combobox", { name: "データ型" });
   await clickCell(page, 1, 2);
-  await expect(type).toHaveValue("number");
+  await expect(columnPanel(page)).toBeVisible();
   await expect(textInput(page)).toHaveValue("5");
   await expect(textInput(page)).toHaveAttribute("readonly", "");
   await clickCell(page, 2, 1);
   await expect(textInput(page)).toHaveValue("上\n中\n下");
 
-  await expect(type).toHaveValue("text");
+  await expect(columnPanel(page)).toBeHidden();
   await page.keyboard.press("Alt+ControlOrMeta+p");
   await expect(textInput(page)).toBeFocused();
+  await expect(page.getByTestId("text-panel-toggle")).toHaveAttribute("aria-expanded", "true");
 
-  // 閉じた状態からも全文に移動できる
+  // 右パネルを閉じた状態でも、ショートカットで開いて編集できる
   await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(strip(page)).toBeVisible();
   await page.keyboard.press("Alt+ControlOrMeta+p");
-  await expect(textPanel(page)).toBeVisible();
+  await expect(textInput(page)).toBeFocused();
+  await expect(rightPanel(page)).toBeVisible();
+  await expect(textInput(page)).toHaveAttribute("rows", "8");
 });
 
-test("ボタンで閉じると 24px の欄になって表が広がり、開くと列の設定と全文に戻る。読み込み直しても残り、保存の状態は変わらない", async ({ page }) => {
+test("ボタンで閉じると 24px の欄になって表が広がり、開くと列の設定に戻る。読み込み直しても残り、保存の状態は変わらない", async ({ page }) => {
   const status = page.getByTestId("save-status");
   const before = await status.getAttribute("data-status");
   const undoDisabled = await (await ribbonButton(page, "元に戻す")).isDisabled();
 
-  await clickHeader(page, 1);
+  await clickHeader(page, 2);
   const narrow = (await grid(page).boundingBox())!.width;
   await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(rightPanel(page)).toHaveCount(0);
@@ -88,12 +92,13 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
   await expect.poll(async () => (await grid(page).boundingBox())!.width).toBeGreaterThan(narrow + 200);
 
   await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
-  await expect(textPanel(page)).toBeVisible();
+  await expect(columnPanel(page)).toBeVisible();
 
   // 開いたまま読み込み直すと、両方とも表示される
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(textPanel(page)).toBeVisible();
+  await expect(rightPanel(page)).toBeVisible();
   // 閉じて読み込み直すと、閉じたまま始まる
   await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await page.reload();
@@ -112,11 +117,15 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
 });
 
 test("全文で書きかけのまま列名に移ると、先にそのセルへ確定する。別のセルに移って戻っても、別のセルには入らない", async ({ page }) => {
+  await clickHeader(page, 1);
   await clickCell(page, 0, 1);
   await page.keyboard.press("Alt+ControlOrMeta+p");
   await textInput(page).click();
   await textInput(page).fill("書きかけ");
-  await columnPanel(page).getByRole("textbox", { name: "列名" }).click();
+  const header = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+  await page.mouse.dblclick((header.left + header.right) / 2, header.bottom - 14);
+  await expect(page.getByRole("textbox", { name: "列名の変更" })).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect.poll(() => cellText(page, 0, 1)).toBe("書きかけ");
 
   await clickCell(page, 1, 1);
@@ -127,17 +136,30 @@ test("全文で書きかけのまま列名に移ると、先にそのセルへ�
 
 test("列名の編集で Esc を押すとパネルを閉じずに表へ戻る", async ({ page }) => {
   await clickHeader(page, 0);
-  // 列の設定の中で Esc を押すと、表に戻る。パネルは開いたまま
-  await columnPanel(page).getByRole("textbox", { name: "列名" }).focus();
+  const header = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  await page.mouse.dblclick((header.left + header.right) / 2, header.bottom - 14);
+  await expect(page.getByRole("textbox", { name: "列名の変更" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(columnPanel(page)).toBeVisible();
+  await expect(rightPanel(page)).toBeVisible();
   // 表にフォーカスが戻り、↓ で選択が動く
   const before = (await selection(page)).anchor.row;
   await page.keyboard.press("ArrowDown");
   await expect.poll(async () => (await selection(page)).anchor.row).toBe(before + 1);
 });
 
-test("定数の設定では列の設定と全文を隠す。セルを移っても残り、戻ると両方を表示する", async ({ page }) => {
+test("読み取り専用のテーブルでも、右パネルで選択中のテキストを読める", async ({ page }) => {
+  await page.getByRole("navigation", { name: "テーブル" }).getByRole("button", { name: /メモ/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "読み取り専用にする" }).click();
+  await expect(page.getByTestId("read-only")).toBeVisible();
+  await clickCell(page, 0, 1);
+  await page.getByTestId("panel-expand").click();
+  await expect(textInput(page)).toHaveValue("1行目\n2行目");
+  await expect(textInput(page)).toHaveAttribute("readonly", "");
+  await clickCell(page, 1, 1);
+  await expect(textInput(page)).toHaveValue("短いメモ");
+});
+
+test("定数の設定では列の設定とセルの値を隠し、戻ると選択中のセルの値を表示する", async ({ page }) => {
   await page.getByRole("button", { name: "新しい定数" }).click();
   const panel = rightPanel(page);
   const heading = panel.getByRole("heading", { name: "定数の設定" });
@@ -148,9 +170,11 @@ test("定数の設定では列の設定と全文を隠す。セルを移って�
   await expect(textPanel(page)).toHaveCount(0);
 
   await clickCell(page, 1, 1);
+  await expect(textPanel(page)).toHaveCount(0);
   await expect(heading).toBeVisible();
   await back.click();
-  await expect(columnPanel(page)).toBeVisible();
+  await expect(textInput(page)).toHaveValue("短いメモ");
+  await expect(columnPanel(page)).toBeHidden();
   await expect(textPanel(page)).toBeVisible();
   await expect(page.getByTestId("constant-panel")).toHaveCount(0);
 
@@ -161,6 +185,6 @@ test("定数の設定では列の設定と全文を隠す。セルを移って�
   await page.getByTestId("panel-expand").click();
   await expect(heading).toBeVisible();
   await back.press("Enter");
-  await expect(columnPanel(page)).toBeVisible();
+  await expect(columnPanel(page)).toBeHidden();
   await expect(textPanel(page)).toBeVisible();
 });

@@ -23,7 +23,7 @@ test("推測した型に合わない値が後ろの行にあれば、値を消�
   const rows = Array.from({ length: 1200 }, (_, i) => `品${i + 1},${i === 1100 ? "なし" : i}`).join("\n");
   await importCsv(page, csv("在庫.csv", `品名,数量\n${rows}\n`));
   await expect(page.getByTestId("notice")).toHaveText(
-    "数値として読めない値が1件ある「数量」は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます",
+    "数値として読めない値が1件ある「数量」は、値を消さないようテキストの列にしました。型は列名の左のアイコンから変えられます",
   );
   await expect(page.getByTestId("table-size")).toHaveText("1,200行 × 2列");
 });

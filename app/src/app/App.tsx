@@ -127,9 +127,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     [setSidePanel, leaveConstant],
   );
   const textPanel = useRef<TextPanelHandle>(null);
-  /** 入力中の Alt+Enter で、全文のパネルで書き続ける文字 */
+  /** 入力中の Alt+Enter で「セルの値」に渡す文字 */
   const [textDraft, setTextDraft] = useState<{ text: string; caret: number; n: number } | null>(null);
   const [textPanelFocus, setTextPanelFocus] = useState(0);
+  // 引き渡し済みの下書きやフォーカス要求を、次のブックで再実行しない。
+  useEffect(() => {
+    if (textDraft) setTextDraft(null);
+    if (textPanelFocus) setTextPanelFocus(0);
+  }, [textDraft, textPanelFocus]);
   /** 左の一覧でテーブルをドラッグしているとき：どのテーブルを、どのすき間（gap 番目のテーブルの上）へ。gap が null なら動かさない */
   const [tableDrop, setTableDrop] = useState<{ tableId: string; gap: number | null } | null>(null);
   const suppressTableClick = useRef(false);
@@ -744,8 +749,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (target?.closest(".find-bar")) {
         if (!FIND_COMMANDS.has(command.id)) return;
       } else if (target?.closest(".text-panel")) {
-        // 全文のパネルの中では、パネルを閉じるショートカットだけを行う
-        if (command.id !== "columnSettings" && command.id !== "togglePanelCollapsed") return;
+        // セルの値の入力中は、パネルの開閉と値の展開だけを許可する
+        if (command.id !== "textPanel" && command.id !== "columnSettings" && command.id !== "togglePanelCollapsed") return;
       } else if (target?.closest("input, select, textarea:not(.cell-editor), [contenteditable]")) return;
       // 最初のセルの入力中や確定の直後は、描画済みのブックがまだ空のことがある。
       const checkBlank = command.id === "saveAs" || command.id === "download";
@@ -863,8 +868,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       fillDown: (tableId, range) => void fillDown.current(tableId, range),
       append: (tableId, type, at) => append.current?.(tableId, type, at),
       editInTextPanel: (draft) => {
-        setPanelCollapsed(false);
-        setSidePanel("column");
+        setPanelOpen(true);
         if (draft) setTextDraft((d) => ({ ...draft, n: (d?.n ?? 0) + 1 }));
         else setTextPanelFocus((n) => n + 1);
       },
@@ -892,7 +896,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const { range, activeCol } = ctx;
 
   /**
-   * 値を変えるメニュー（型・列名の入力）を閉じる。右パネルの「列の設定」「全文」は閉じず、タブの中に変えられない理由を出す
+   * 値を変えるメニュー（型・列名の入力）を閉じる。右パネルを閉じずに変更できない理由を出す
    */
   const closeEditingPanels = () => {
     setMenu(null);
@@ -1041,13 +1045,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setPanelCollapsed(true);
     grid.current?.focus();
   };
-  // パネルを閉じたら、セルから渡した書きかけの文章を捨てる（次に開いたとき、前の書きかけが出ないように）
   useEffect(() => {
-    if (!panelOpen || panelCollapsed) {
-      setTextDraft(null);
-      setTextPanelFocus(0);
-      setPanelFocus(0);
-    }
+    if (!panelOpen || panelCollapsed) setPanelFocus(0);
   }, [panelOpen, panelCollapsed]);
   /** 検索の欄を開く。replace（置換のショートカット）なら、開いている欄の置換の段を開け閉めする */
   const openFind = (replace: boolean) => {
@@ -1402,9 +1401,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     onLeave={() => grid.current?.focus()}
                   />
                 )}
-                {panelOpen && lockMessage === null && activeTable && engine && (
+                {panelOpen && activeTable && engine && (
                   <TextPanel
                     ref={textPanel}
+                    locked={lockMessage !== null}
                     table={activeTable}
                     row={Math.min(selection.anchor.row, activeTable.rowCount)}
                     col={activeCol}

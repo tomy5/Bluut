@@ -123,7 +123,7 @@ test("終わりの「)」を書かなくても、確定すると足して計算�
 
   // 列の設定の「数式」の欄で直す。確定すると、欄には「)」を足した形が出る
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
-  await (await ribbonButton(page, "列の設定")).click();
+  await page.getByTestId("panel-expand").click();
   const input = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "数式" });
   await input.fill("IF([数量] > 1, ROUND([単価] * 2, 0), 0");
   await expect(page.getByRole("complementary", { name: "列の設定" }).getByRole("alert")).toHaveCount(0);

@@ -47,18 +47,15 @@ test("リボンはタブ（ファイル／操作／表示／開発／ヘルプ�
     操作: {
       編集: ["元に戻す", "やり直す"],
       検索: ["検索"],
-      行: ["上に行を追加", "下に行を追加", "重複を削除", "健康診断"],
-      列: ["左に列を追加", "右に列を追加"],
+      行: ["重複を削除", "健康診断"],
     },
     表示: {
       表示形式: ["桁区切り", "パーセント"],
-      列: ["列の設定", "幅を合わせる", "列を固定"],
+      列: ["幅を合わせる", "列を固定"],
       グループ化: ["グループ化", "すべての列をグループ化"],
       縞模様: ["行の縞", "列の縞"],
       セル: ["行と列の強調"],
       向き: ["行と列を入れ替え"],
-      パネル: ["左パネル"],
-      表示倍率: ["拡大", "縮小", "100%"],
     },
     開発: { コード: ["ユーザー定義関数", "マクロ"] },
     ヘルプ: { ヘルプ: ["Bluut について", "関数一覧", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
@@ -85,12 +82,8 @@ test("リボンはタブ（ファイル／操作／表示／開発／ヘルプ�
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tab", { name: "ヘルプ" })).toHaveAttribute("aria-selected", "true");
 
-  // 「列の設定」は押すたびに開け閉めする
-  const settings = await ribbonButton(page, "列の設定");
-  await settings.click();
-  await expect(settings).toHaveAttribute("aria-pressed", "true");
-  await settings.click();
-  await expect(settings).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("tab", { name: "表示", exact: true }).click();
+  await expect(ribbon.getByRole("button", { name: "列の設定" })).toHaveCount(0);
 });
 
 test("ヘルプの読むだけの窓は、外を押しても閉じる。中を押しても閉じない", async ({ page }) => {

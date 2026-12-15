@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
 const W = [160, 160, 120];
@@ -7,7 +7,8 @@ const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短い�
 
 const drawn = (page: Page, row: number, col: number) =>
   page.evaluate(([r, c]) => window.__frogel!.grid!.cellDrawnText(r!, c!), [row, col]);
-const panel = (page: Page) => page.getByRole("complementary", { name: "セルの値" });
+const panel = (page: Page) => page.getByTestId("text-panel");
+const toggle = (page: Page) => page.getByTestId("text-panel-toggle");
 const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
 const panelInput = (page: Page) => page.getByTestId("text-panel-input");
 
@@ -17,16 +18,24 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("表の中では改行を「↵」にして1行で見せ、「全文」のパネルで全文を読み書きする", async ({ page }) => {
+test("表の中では改行を「↵」にして1行で見せ、右パネルの「セルの値」を広げて全文を読み書きする", async ({ page }) => {
   await expect.poll(() => drawn(page, 0, 1)).toBe("1行目↵2行目");
   await expect.poll(() => drawn(page, 2, 1)).toBe("上↵中↵下");
 
-  // 列の設定を開くまで、全文も表示しない
   await clickCell(page, 0, 1, W);
-  await expect(panel(page)).toHaveCount(0);
-  const button = await ribbonButton(page, "列の設定");
-  await button.click();
-  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(rightPanel(page)).toBeHidden();
+  await expect(panel(page)).toBeHidden();
+  await page.getByTestId("panel-expand").click();
+  await expect(panel(page)).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(panelInput(page)).toHaveAttribute("rows", "4");
+  await expect(panelInput(page)).toHaveCSS("white-space", "pre-wrap");
+  await expect(panelInput(page)).toHaveValue("1行目\n2行目");
+  const compact = (await panelInput(page).boundingBox())!.height;
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(panelInput(page)).toHaveAttribute("rows", "8");
+  await expect.poll(async () => (await panelInput(page).boundingBox())!.height).toBeGreaterThan(compact);
   await expect(panelInput(page)).toHaveValue("1行目\n2行目");
   await clickCell(page, 1, 1, W);
   await page.keyboard.press("ArrowDown");
@@ -67,18 +76,20 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await expect(panelInput(page)).toHaveAttribute("readonly", "");
   await expect(panel(page)).not.toContainText("テキストの列だけ、ここで書けます");
 
-  // ショートカットで閉じる
-  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
-  await expect(panel(page)).toBeHidden();
-  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(panelInput(page)).toBeVisible();
+  await expect(panelInput(page)).toHaveValue("3");
+  await expect(panelInput(page)).toHaveAttribute("rows", "4");
+  await expect.poll(async () => (await panelInput(page).boundingBox())!.height).toBe(compact);
 });
 
-test("入力中の Alt+Enter は右のパネルに移って続きを書く。改行を含むセルの F2 もパネルで編集する", async ({ page }) => {
+test("入力中の Alt+Enter は右パネルの「セルの値」に移って続きを書く。改行を含むセルの F2 もパネルで編集する", async ({ page }) => {
   // 入力中の Alt+Enter：打った文字の続きに改行を足してパネルへ
   await clickCell(page, 1, 0, W);
   await page.keyboard.type("新しい件名");
   await page.keyboard.press("Alt+Enter");
-  await expect(panel(page)).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
   await expect(panelInput(page)).toBeFocused();
   await expect(panelInput(page)).toHaveValue("新しい件名\n");
   await page.keyboard.type("2行目");
@@ -119,7 +130,8 @@ test("入力中の Alt+Enter は右のパネルに移って続きを書く。改
 
 test("左の境界線を引っ張ると、右パネルの幅が変わる。上限は窓の幅の半分", async ({ page }) => {
   await clickCell(page, 0, 1, W);
-  await page.keyboard.press("ControlOrMeta+Alt+p");
+  await page.getByTestId("panel-expand").click();
+  await expect(rightPanel(page)).toBeVisible();
   const width = async () => Math.round((await rightPanel(page).boundingBox())!.width);
   expect(await width()).toBe(320);
   const handle = (await page.getByTestId("panel-resizer").boundingBox())!;
@@ -151,53 +163,60 @@ test("左の境界線を引っ張ると、右パネルの幅が変わる。上�
   await expect.poll(width).toBe(256);
   // 閉じて開き直しても、幅は覚えている
   await page.keyboard.press("ControlOrMeta+Alt+Digit2");
-  await expect(panel(page)).toBeHidden();
-  await (await ribbonButton(page, "列の設定")).click();
+  await expect(rightPanel(page)).toBeHidden();
+  await page.getByTestId("panel-expand").click();
   await expect.poll(width).toBe(256);
 });
 
-test("書きかけの全文は、閉じる前に確定する", async ({ page }) => {
+test("セルの値を編集してから別のセルに移ると、元のセルに確定し、折りたたんでも読み直せる", async ({ page }) => {
   await clickCell(page, 1, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+p");
-  await panelInput(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(panelInput(page)).toBeFocused();
+  await expect(rightPanel(page)).toBeVisible();
+  await expect(panelInput(page)).toHaveAttribute("rows", "8");
   await panelInput(page).fill("書きかけ");
-  await rightPanel(page).getByTestId("panel-collapse").click();
-  await expect(panel(page)).toHaveCount(0);
+  await clickCell(page, 0, 0, W);
   await expect.poll(() => cellText(page, 1, 1)).toBe("書きかけ");
+  await toggle(page).click();
+  await clickCell(page, 1, 1, W);
+  await expect(panelInput(page)).toHaveValue("書きかけ");
 });
 
-test("全文の入力中に右パネルをキーで閉じると、そのセルに確定して表に戻り、開き直すと編集結果を読める", async ({ page }) => {
+test("セルの値を編集中に右パネルを閉じても、入力した値が残る", async ({ page }) => {
+  await page.getByTestId("panel-expand").click();
   await clickCell(page, 1, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+p");
   await expect(panelInput(page)).toHaveValue("短いメモ");
-  await panelInput(page).click();
-  await expect(panelInput(page)).toBeFocused();
   await panelInput(page).fill("追記前\n追記後");
-  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await page.getByTestId("panel-collapse").click();
   await expect(rightPanel(page)).toBeHidden();
-  await expect(page.getByTestId("cell-editor")).toBeFocused();
   await expect.poll(() => cellText(page, 1, 1)).toBe("追記前\n追記後");
-  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await expect(panel(page)).toBeHidden();
+  await page.getByTestId("panel-expand").click();
   await expect(panelInput(page)).toHaveValue("追記前\n追記後");
 });
 
-test("全文が上限を超えるとキーで閉じず、直した内容だけを確定し、開き直しても下書きに戻らない", async ({ page }) => {
+test("セルの値が上限を超えると確定せず、直した内容だけを確定し、開き直しても下書きに戻らない", async ({ page }) => {
   await clickCell(page, 1, 1, W);
   await page.keyboard.type("下書き");
   await page.keyboard.press("Alt+Enter");
   const input = panelInput(page);
   await expect(input).toHaveValue("下書き\n");
   await input.fill("a".repeat(100_001));
-  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await input.press("ControlOrMeta+Alt+Digit2");
+  await expect(rightPanel(page)).toBeVisible();
   await expect(panel(page).getByRole("alert")).toContainText("1セルに入るのは100,000字までです");
   await expect(input).toBeFocused();
   expect(await input.evaluate((el: HTMLTextAreaElement) => el.value.length)).toBe(100_001);
   expect(await cellText(page, 1, 1)).toBe("短いメモ");
 
   await input.fill("修正済み");
-  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
-  await expect(rightPanel(page)).toBeHidden();
+  await input.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
   await expect.poll(() => cellText(page, 1, 1)).toBe("修正済み");
-  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
+  await clickCell(page, 0, 0, W);
+  await expect(input).toHaveValue("見積");
+  await clickCell(page, 1, 1, W);
   await expect(input).toHaveValue("修正済み");
 });

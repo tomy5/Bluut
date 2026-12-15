@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, chooseFileToOpen, csv, HEADER_HEIGHT, importCsv, openApp, ribbonButton, ROW_HEIGHT, selection, waitForGridDrawn } from "../helpers";
+import { cellText, chooseFileToOpen, csv, HEADER_HEIGHT, importCsv, openApp, ROW_HEIGHT, selection, waitForGridDrawn } from "../helpers";
 
 // 左パネル（テーブルと定数の一覧）の開閉（ディスカッション #109）。閉じると表が広がり、下の帯にテーブルの名前を出す。
 // 開閉の状態はブラウザに覚え、ブックには入れない
@@ -82,7 +82,7 @@ test("閉じたまま読み込み直すと閉じた状態で始まり、保存�
   await expect.poll(() => width(page, "sidebar")).toBe(240);
 });
 
-test("閉じたままでも、ファイルを開け、「操作を探す」とリボンから開閉できる", async ({ page }) => {
+test("閉じたままでも、ファイルを開け、「操作を探す」と矢印から開閉できる", async ({ page }) => {
   await toggle(page).click();
   await chooseFileToOpen(page, csv("二つ目.csv", "名前\nりんご\n"));
   await expect(page.getByTestId("statusbar-table")).toHaveText("テーブル：二つ目");
@@ -93,6 +93,6 @@ test("閉じたままでも、ファイルを開け、「操作を探す」と�
   await palette.getByRole("option", { name: /左パネルを開く/ }).click();
   await expect.poll(() => width(page, "sidebar")).toBe(240);
 
-  await (await ribbonButton(page, "左パネル")).click();
+  await toggle(page).click();
   await expect.poll(() => width(page, "sidebar")).toBeLessThanOrEqual(24);
 });

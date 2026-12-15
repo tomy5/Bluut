@@ -152,8 +152,11 @@ test("集計を「式で書く…」を選ぶと、列の設定の「集計の�
   await panel.getByRole("button", { name: "適用" }).click();
   await expect.poll(() => summaryCell(page, 0)).toEqual({ label: "式", text: "2", excluded: 0 });
   // 列の名前を変えると、式の中の名前も変わる
-  await panel.getByRole("textbox", { name: "列名" }).fill("店");
-  await panel.getByRole("textbox", { name: "列名" }).press("Enter");
+  const header = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  await page.mouse.dblclick((header.left + header.right) / 2, header.bottom - 14);
+  const name = page.getByRole("textbox", { name: "列名の変更" });
+  await name.fill("店");
+  await name.press("Enter");
   await expect(input).toHaveValue('COUNT([店] = "東京")');
   // 計算できないときは印を付け、マウスを乗せると理由が出る
   await input.fill("SUM(1 / ([金額] - 300))");

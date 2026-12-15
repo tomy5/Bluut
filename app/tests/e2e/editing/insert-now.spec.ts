@@ -58,7 +58,7 @@ test("入力中に押すと、カーソルの位置に差し込む。範囲を�
   // テキストの列では入れずに、理由と代わりの方法を出す
   await clickCell(page, 0, 0, W);
   await page.keyboard.press(TODAY);
-  await expect(page.getByTestId("error")).toContainText("「件名」はテキストの列なので、日付を入れられません。「列の設定」で型を日付にしてください");
+  await expect(page.getByTestId("error")).toContainText("「件名」はテキストの列なので、日付を入れられません。列名の左のアイコンから「日付」を選んでください");
   expect(await cellText(page, 0, 0)).toBe("点検");
 });
 

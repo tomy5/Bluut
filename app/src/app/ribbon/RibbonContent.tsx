@@ -51,14 +51,8 @@ export function RibbonContent({
             {R("find")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.row}>
-            {R("addRowsAbove")}
-            {R("addRows")}
             {R("removeDuplicates")}
             {R("dataCheck")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.column}>
-            {R("addColumnsLeft")}
-            {R("addColumns")}
           </RibbonGroup>
         </>
       )}
@@ -69,7 +63,6 @@ export function RibbonContent({
             {R("percent")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.column}>
-            {R("columnSettings")}
             {R("fitColumns")}
             {R("freezeColumns")}
           </RibbonGroup>
@@ -86,14 +79,6 @@ export function RibbonContent({
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.orientation}>
             {R("transpose")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.panels}>
-            {R("sidebar")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.zoom}>
-            {R("zoomIn")}
-            {R("zoomOut")}
-            {R("zoomReset")}
           </RibbonGroup>
         </>
       )}

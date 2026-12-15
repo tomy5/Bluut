@@ -77,7 +77,7 @@ describe("createEngine", () => {
     const { result, tableId } = await importSales(send, `番号,金額\n${rows}\n`, "在庫.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["number", "text"]);
     expect(result.notice).toBe(
-      "数値として読めない値が1件ある「金額」は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます",
+      "数値として読めない値が1件ある「金額」は、値を消さないようテキストの列にしました。型は列名の左のアイコンから変えられます",
     );
     expect(await send({ type: "getRows", tableId, start: 1100, count: 1 })).toEqual({ start: 1100, columns: [["1101"], ["なし"]] });
   });
@@ -128,7 +128,7 @@ describe("createEngine", () => {
     const { result, tableId } = await importSales(send, "金額\n" + "10円\n".repeat(1000) + "€20\n", "通貨が混ざる.csv");
     expect(result.workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["text"]);
     expect(await send({ type: "getRows", tableId, start: 1000, count: 1 })).toEqual({ start: 1000, columns: [["€20"]] });
-    expect(result.notice).toBe("通貨として読めない値が1件ある「金額」は、値を消さないようテキストの列にしました。型は列の見出しを押して「列の設定」で変えられます");
+    expect(result.notice).toBe("通貨として読めない値が1件ある「金額」は、値を消さないようテキストの列にしました。型は列名の左のアイコンから変えられます");
     // 「¥」と「円」と記号のない数は、同じ円として今までどおり読む
     const same = await importSales(send, "金額\n" + "10円\n".repeat(1000) + "¥20\n30\n", "円だけ.csv");
     expect(same.result.workbook.tables[0]!.columns.map((c) => [c.type, c.format.currency])).toEqual([["currency", "JPY"]]);
@@ -276,7 +276,7 @@ describe("ブックと保存", () => {
     const created = await send({ type: "createTable" });
     expect(created.workbook.tables.map((t) => t.name)).toEqual(["テーブル1", "テーブル2"]);
     const r = await send({ type: "setCell", tableId: created.tableId, row: 0, columnId: null, input: "¥1,000" });
-    expect(r).toMatchObject({ ok: true, display: "¥1,000", typeNotice: "「列2」を通貨の列にしました。型は「列の設定」で変えられます" });
+    expect(r).toMatchObject({ ok: true, display: "¥1,000", typeNotice: "「列2」を通貨の列にしました。型は列名の左のアイコンから変えられます" });
   });
 });
 

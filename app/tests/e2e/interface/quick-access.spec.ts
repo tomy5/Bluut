@@ -15,9 +15,9 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   // 押せないときもキーだけを表示し、理由は読み上げ用の説明に残す
   const save = bar(page).getByRole("button", { name: "保存" });
   await expect(save).toHaveAttribute("title", /^(⌘S|Ctrl\+S)$/);
-  await expect(save).toHaveAttribute("aria-description", /値がないため保存できません/);
+  await expect(save).toHaveAttribute("aria-description", "保存できません");
   await save.click({ force: true });
-  await expect(page.getByRole("dialog", { name: "値がないため保存できません" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "保存できません", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
   await expect(undo).toHaveAttribute("aria-description", "元に戻す操作はありません");
@@ -56,9 +56,9 @@ test("リボンのボタンを右クリックして足す・外す。押せな�
   expect(await names(page)).toEqual(["保存", "やり直す", "検索", "桁区切り"]);
 });
 
-test("重複を削除・健康診断・履歴の3操作・左パネルも、開き直して同じ順に使える", async ({ page }) => {
+test("重複を削除・健康診断・履歴の3操作も、開き直して同じ順に使える", async ({ page }) => {
   await openApp(page);
-  const added = ["重複を削除", "健康診断", "履歴に残す", "履歴", "履歴なしで保存", "左パネル"];
+  const added = ["重複を削除", "健康診断", "履歴に残す", "履歴", "履歴なしで保存"];
   for (const name of added) {
     await (await ribbonButton(page, name)).click({ button: "right", force: true });
     await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
@@ -115,7 +115,7 @@ test("12個までしか入らない。超えて足そうとすると理由を出
   });
   await openApp(page);
   await expect(bar(page).getByRole("button")).toHaveCount(12);
-  await (await ribbonButton(page, "列の設定")).click({ button: "right" });
+  await (await ribbonButton(page, "行の縞")).click({ button: "right" });
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
   await expect(page.getByTestId("error")).toContainText("クイックアクセスツールバーに入れられるのは12個までです");
   await expect(bar(page).getByRole("button")).toHaveCount(12);
@@ -144,9 +144,10 @@ test("隠しているときにタブを押すと重ねて出し、ボタンを�
   await page.getByRole("tab", { name: "表示" }).click();
   await expect(panel(page)).toBeVisible();
   expect((await grid.boundingBox())!.y).toBe(before.y);
-  await page.getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name: "拡大", exact: true }).click();
+  await page.getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name: "行と列の強調", exact: true }).click();
   await expect(panel(page)).toBeHidden();
-  await expect(page.getByTestId("zoom-value")).toHaveText("110%");
+  await expect(await ribbonButton(page, "行と列の強調")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: "操作" }).click();
   await expect(panel(page)).toBeVisible();

@@ -183,7 +183,7 @@ test("空のセルで終わる1列や、空のセル1つをコピーして貼る
 test("行の追加と削除。何行選んでいても、足すのは1行だけ", async ({ page }) => {
   await clickCell(page, 0, 0);
   await page.keyboard.press("Shift+ArrowDown");
-  await (await ribbonButton(page, "下に行を追加")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
   await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
   await expect.poll(() => cellText(page, 2, 1)).toBe("");
   expect(await selection(page)).toEqual({ anchor: { row: 2, col: 0 }, focus: { row: 2, col: 0 } });

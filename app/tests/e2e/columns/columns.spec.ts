@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, cellText, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
+import { SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, iconName, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
 
 const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
 
@@ -18,21 +18,20 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("見出しを押すと列の設定が開き、列名を変えられる", async ({ page }) => {
-  await clickHeader(page, 1);
+async function expectColumnName(page: Page, col: number, name: string) {
+  const menu = await clickTypeIcon(page, col);
+  await expect(menu).toHaveAccessibleName(`「${name}」の型`);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+}
+
+test("見出しを押すと列の設定が開き、列名とデータ型の編集欄は表示しない", async ({ page }) => {
+  await clickHeader(page, 3);
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await expect(panel).toBeVisible();
-  const name = panel.getByRole("textbox", { name: "列名" });
-  await expect(name).toHaveValue("支店");
-
-  await name.fill("日付");
-  await name.press("Enter");
-  await expect(panel.getByRole("alert")).toHaveText("同じ名前の列がすでにあります：「日付」");
-  await expect(name).toHaveValue("支店");
-
-  await name.fill("拠点");
-  await name.press("Enter");
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /列の設定の変更/);
+  await expect(panel.getByRole("textbox", { name: "列名" })).toHaveCount(0);
+  await expect(panel.getByRole("combobox", { name: "データ型" })).toHaveCount(0);
+  await expect(panel.getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
   // 「×」はなくした。右パネルのボタンで閉じる（ディスカッション #109）
   await page.getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(panel).toBeHidden();
@@ -42,11 +41,12 @@ test("右端の空欄では列の説明を出さず、入力後は追加した�
   await clickHeader(page, 0);
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await clickCell(page, 0, 4);
-  await expect(panel).toBeEmpty();
+  await expect(panel).toBeHidden();
   await page.keyboard.type("123");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
-  await expect(panel.getByRole("combobox", { name: "データ型" })).toHaveValue("number");
+  await expect.poll(() => iconName(page, 4)).toBe("数値");
+  await expect(panel.getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
 });
 
 test("数値の列でも、列名を変える入力欄は左揃え", async ({ page }) => {
@@ -61,7 +61,6 @@ test("数値の列でも、列名を変える入力欄は左揃え", async ({ pa
 test("列の見出しをダブルクリックすると、その場で列名を変えられる。Esc でやめ、同じ名前なら理由を出す", async ({ page }) => {
   const header = await headerRect(page, 1);
   const input = page.getByRole("textbox", { name: "列名の変更" });
-  const panelName = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "列名" });
 
   // ダブルクリックで、今の名前を選んだ入力欄が見出しの上に出る
   await clickHeader(page, 1, "double");
@@ -79,7 +78,7 @@ test("列の見出しをダブルクリックすると、その場で列名を�
   await page.keyboard.type("拠点");
   await page.keyboard.press("Enter");
   await expect(input).toBeHidden();
-  await expect(panelName).toHaveValue("拠点");
+  await expectColumnName(page, 1, "拠点");
   await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /列の設定の変更/);
 
   // Esc でやめると、名前は変わらない
@@ -87,7 +86,7 @@ test("列の見出しをダブルクリックすると、その場で列名を�
   await page.keyboard.type("店舗");
   await page.keyboard.press("Escape");
   await expect(input).toBeHidden();
-  await expect(panelName).toHaveValue("拠点");
+  await expectColumnName(page, 1, "拠点");
 
   // ほかの列と同じ名前なら、理由を出して元の名前のまま
   await clickHeader(page, 1, "double");
@@ -95,7 +94,7 @@ test("列の見出しをダブルクリックすると、その場で列名を�
   await page.keyboard.type("日付");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert")).toContainText("同じ名前の列がすでにあります：「日付」");
-  await expect(panelName).toHaveValue("拠点");
+  await expectColumnName(page, 1, "拠点");
 });
 
 test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を決めて隣の列の入力欄へ移る。最後の列で Tab を押すと列が増える", async ({ page }) => {
@@ -201,24 +200,24 @@ test("「操作を探す」から選んでいるセルの列名を変えられ�
   await page.keyboard.press("Enter");
   await expect(input).toBeHidden();
   await clickHeader(page, 3);
-  await expect(page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "列名" })).toHaveValue("売上金額");
+  await expectColumnName(page, 3, "売上金額");
 });
 
 test("型を変えると、空値になる行の数を確かめてから変える", async ({ page }) => {
   await clickHeader(page, 2);
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("combobox", { name: "データ型" }).selectOption("number");
+  await chooseColumnType(page, 2, "数値");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("5行の値が数値として読めないため、空値になります");
   // 確かめる窓は、外を押しても閉じない（押し損ねて取りやめにならないように）
   await page.mouse.click(5, 5);
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "やめる" }).click();
-  await expect(panel.getByRole("combobox", { name: "データ型" })).toHaveValue("text");
+  await expect.poll(() => iconName(page, 2)).toBe("テキスト");
 
   // 支店を選択肢にする（失敗はないので確認なしで変わる）
   await clickHeader(page, 1);
-  await panel.getByRole("combobox", { name: "データ型" }).selectOption("choice");
+  await chooseColumnType(page, 1, "選択肢");
   await expect(panel.getByRole("textbox", { name: "選択肢の名前" })).toHaveCount(3);
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
 });
@@ -249,7 +248,7 @@ test("数値の表示の形式を変える", async ({ page }) => {
 test("選択肢を足し、使われている選択肢は確かめてから消す", async ({ page }) => {
   await clickHeader(page, 1);
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("combobox", { name: "データ型" }).selectOption("choice");
+  await chooseColumnType(page, 1, "選択肢");
   await panel.getByRole("button", { name: "選択肢を追加" }).click();
   await expect(panel.getByRole("textbox", { name: "選択肢の名前" })).toHaveCount(4);
 
@@ -265,7 +264,7 @@ test("選択肢を足し、使われている選択肢は確かめてから消�
 test("選択肢の色は、色の見本を押して選ぶ。キーボードでも選べ、Esc や外を押すと何も変えずに閉じる", async ({ page }) => {
   await clickHeader(page, 1);
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("combobox", { name: "データ型" }).selectOption("choice");
+  await chooseColumnType(page, 1, "選択肢");
   // 色のボタンには文字を出さず、読み上げの名前だけに色の名前を持つ
   const tokyo = panel.getByRole("button", { name: /^「東京」の色：/ });
   await expect(tokyo).toHaveAccessibleName("「東京」の色：青");
@@ -316,18 +315,17 @@ test("選択肢の色は、色の見本を押して選ぶ。キーボードで�
 
 test("列の追加・固定・削除", async ({ page }) => {
   await clickCell(page, 0, 0);
-  await (await ribbonButton(page, "右に列を追加")).click();
+  await addColumnAndOpenSettings(page);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
-  const panel = page.getByRole("complementary", { name: "列の設定" });
-  await expect(panel.getByRole("textbox", { name: "列名" })).toHaveValue("列5");
-  const types = panel.getByRole("combobox", { name: "データ型" });
-  await expect(types).toHaveValue("auto");
-  await expect(types.locator("option")).toHaveText(["自動", "テキスト", "数値", "通貨", "日付", "日時", "時刻", "真偽値", "選択肢", "数式"]);
-
+  const types = await clickTypeIcon(page, 1);
+  await expect(types).toHaveAccessibleName("「列5」の型");
+  await expect(types.getByRole("radio", { name: "自動" })).toBeChecked();
+  await expect(types.getByRole("radio").locator("span")).toHaveText(["自動", "テキスト", "数値", "通貨", "日付", "日時", "時刻", "真偽値", "選択肢", "数式"]);
+  await page.keyboard.press("Escape");
   await (await ribbonButton(page, "列を固定")).click();
   await expect(page.getByTestId("notice")).toHaveText("左から2列を固定しました");
 
-  await expect(panel.getByRole("button", { name: "この列を削除" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "この列を削除" })).toHaveCount(0);
   await clickCell(page, 0, 1);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyR");
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
@@ -399,7 +397,7 @@ test("固定した列の下に半分隠れた列でも、絞り込みの欄と�
 test("固定した列が画面に入りきらないときは、入りきる列までを固定し、ほかの列に入力できる", async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 620 });
   await clickCell(page, 0, 3);
-  await (await ribbonButton(page, "右に列を追加")).click();
+  await addColumnAndOpenSettings(page);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   const panel = page.getByRole("complementary", { name: "列の設定" });
@@ -527,8 +525,7 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
 
   await clickHeader(page, 0);
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  const type = panel.getByRole("combobox", { name: "データ型" });
-  await expect(type).toHaveValue("datetime");
+  await expect.poll(() => iconName(page, 0)).toBe("日時");
   // 形は ISO の書き方だけ。年月日と時刻・年・年月・時刻だけのまとまりに分けて並べる
   const pattern = panel.getByRole("combobox", { name: "日時の形" });
   await expect(pattern.locator("optgroup")).toHaveCount(3);
@@ -590,7 +587,7 @@ test("日時の列：時刻付きの CSV は日時の列になり、表示の形
 
   // 日付にする：時刻が消える行の数を先に知らせる
   await clickHeader(page, 0);
-  await type.selectOption("date");
+  await chooseColumnType(page, 0, "日付");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("2行の値の時刻が消え、日付だけが残ります");
   await dialog.getByRole("button", { name: "日付に変更する" }).click();
@@ -602,7 +599,7 @@ test("日時から時刻への変更は日付の消失を確認し、時刻の�
   await waitForGridDrawn(page);
   await clickHeader(page, 0);
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("combobox", { name: "データ型" }).selectOption("time");
+  await chooseColumnType(page, 0, "時刻");
   const dialog = page.getByRole("dialog", { name: "型の変更" });
   await expect(dialog).toContainText("1行の日付が消え、時刻だけが残ります");
   await dialog.getByRole("button", { name: "時刻に変更する" }).click();

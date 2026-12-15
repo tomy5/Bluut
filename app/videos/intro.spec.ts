@@ -1,6 +1,6 @@
 // 紹介ページに載せる紹介動画（日本語の画面と英語の画面。2分半ほど）。npm run docs:video で撮り直す。
 // 問い合わせの一覧（小さな CSV）を開き、Bluut ならではの機能を順に見せる：
-// ① 列ごとの型 ② 数式 ③ 定数 ④ 集計 ⑤ グループ化 ⑥ 全文のパネル ⑦ URL のデコード ⑧ 列の移動 ⑨ 行と列の入れ替え。字幕を重ねる。
+// ① 列ごとの型 ② 数式 ③ 定数 ④ 集計 ⑤ グループ化 ⑥ 右パネルのセルの値 ⑦ URL のデコード ⑧ 列の移動 ⑨ 行と列の入れ替え。字幕を重ねる。
 // 録画は Playwright の動画で、マウスの指先は映らないので、ページの上に丸い印を重ねて動きを見せる。
 // 撮れた動画は test-results/video/ に置き、videos/build.ts が頭の待ち時間を切って ../site/videos/intro-ja.mp4・intro-en.mp4 にする
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,8 +34,8 @@ const CAPTIONS = {
     typeIcons: "The icon left of the name shows the type. Click it to change the type",
     typeNumber: "“Minutes” is a number column. Type “30 min” into it and…",
     typeStop: "It won’t go in — you’re told why.\nText that looks like a number can’t sneak in and break your totals",
-    formula: "② Formulas use column names",
-    formulaHow: "No cell addresses like A1 — just write [Minutes]. Names are suggested as you type",
+    formula: "② Add a Cost column",
+    formulaHow: "Double-click the header to name the column. Choose Formula from the type menu and use [Minutes].",
     formulaDone: "Every row is calculated at once. Add rows and there’s nothing to copy down",
     constant: "③ Constants",
     constantHow: "Keep fixed values such as an hourly rate under “Constants”, with a name",
@@ -49,9 +49,9 @@ const CAPTIONS = {
     repeatsHow: "Right-click a column to hide values that repeat the row above",
     repeatsMore: "Groups are easy to see. Unlike merged cells, every row keeps its value",
     repeatsSelect: "The selected cell shows its value. Sorting and formulas work as before",
-    panel: "⑥ Long text in the side panel",
-    panelRead: "Select a cell and choose View → Column settings to read it with line breaks",
-    panelEdit: "Add to it right in the panel and press ⌘Enter",
+    panel: "⑥ Read long text in the right panel",
+    panelRead: "Select a cell, open the right panel and expand the field below the column settings.",
+    panelEdit: "Add a note in the field and press ⌘Enter on Mac.",
     decode: "⑦ Decode URLs",
     decodeBefore: "URLs with non-English text often turn into %E3%83%98… and can’t be read",
     decodeAfter: "Right-click → “Decode” makes them readable again (and Undo brings them back)",
@@ -112,7 +112,8 @@ async function addOverlay(page: Page) {
         if (text === "") return;
         caption.textContent = text;
         caption.style.fontSize = big ? "38px" : "26px";
-        caption.style.bottom = big ? "290px" : high ? "150px" : "40px";
+        caption.style.top = high ? "16px" : "auto";
+        caption.style.bottom = high ? "auto" : big ? "290px" : "40px";
       };
       (window as unknown as { __ending: (text: string, creditText: string) => void }).__ending = (text, creditText) => {
         tagline.textContent = text;
@@ -127,7 +128,7 @@ async function addOverlay(page: Page) {
   });
 }
 
-/** 字幕を出す。big は章の題（画面の真ん中に大きく）、high は表の下の集計行を隠さないよう少し上に出す */
+/** 字幕を出す。big は章の題（画面の真ん中に大きく）、high は集計行やセルの値を隠さないよう画面上部に出す */
 const caption = (page: Page, text: string, big = false, high = false) =>
   page.evaluate(([t, b, h]) => (window as unknown as { __caption: (text: string, big?: boolean, high?: boolean) => void }).__caption(t as string, b as boolean, h as boolean), [text, big, high] as const);
 
@@ -271,14 +272,37 @@ test("紹介動画", async ({ page }, info) => {
   await pause(400);
 
   // ② 数式：時間（分）の右に計算列を足し、列の名前で書く
+  const chooseColumnAction = async (col: number, name: string) => {
+    const head = (await cellBox(0, col))!;
+    await moveTo(page, box.x + head.x + head.width / 3, box.y + 20);
+    await pause(500);
+    await page.mouse.click(box.x + head.x + head.width / 3, box.y + 20, { button: "right" });
+    const item = page.getByRole("menu", { name: t.app.columnMenu }).getByRole("menuitem", { name });
+    await expect(item).toBeVisible();
+    await pause(600);
+    await clickLocator(item);
+  };
+
   await chapter("formula");
   await show("formulaHow");
   await clickCell(0, 3);
-  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.actions }));
+  await chooseColumnAction(3, t.app.insertColumnRight);
   await pause(300);
-  await clickLocator(page.getByRole("banner").getByRole("button", { name: t.commands.addColumns, exact: true }).first());
-  await pause(300);
-  await page.getByRole("combobox", { name: t.columnPanel.type }).selectOption("formula");
+  // 挿入した列の見出しで名前を変え、型のメニューから数式を選ぶ。
+  const added = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(4)!);
+  const x = (added.left + added.right) / 2;
+  const y = added.bottom - 14;
+  await moveTo(page, x, y);
+  await page.mouse.dblclick(x, y);
+  const nameBox = page.getByRole("textbox", { name: t.app.renameColumn, exact: true });
+  await nameBox.selectText();
+  await page.keyboard.type(n.cost, { delay: 120 });
+  await page.keyboard.press("Enter");
+  await expect(nameBox).toBeHidden();
+  const typeIcon = (await page.evaluate(() => window.__frogel!.grid!.typeIconBox(4)))!;
+  await moveTo(page, box.x + typeIcon.x + typeIcon.width / 2, box.y + typeIcon.y + typeIcon.height / 2);
+  await click(page);
+  await clickLocator(page.getByTestId("type-menu").getByRole("radio", { name: t.types.formula, exact: true }));
   const formula = page.getByRole("textbox", { name: t.columnPanel.formula });
   await expect(formula).toBeFocused();
   await formula.fill("");
@@ -286,11 +310,6 @@ test("紹介動画", async ({ page }, info) => {
   await pause(700);
   await formula.press("ControlOrMeta+Enter");
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 4))).toBe("750");
-  const nameBox = page.getByRole("textbox", { name: t.columnPanel.name, exact: true });
-  await clickLocator(nameBox);
-  await nameBox.selectText();
-  await page.keyboard.type(n.cost, { delay: 120 });
-  await page.keyboard.press("Enter");
   await show("formulaDone");
   await pause(3600);
   await hide();
@@ -385,14 +404,7 @@ test("紹介動画", async ({ page }, info) => {
     // 左端の列の見出しが隠れないよう、表を左端に戻しておく
     await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
     await waitForGridDrawn(page);
-    const head = (await cellBox(0, col))!;
-    await moveTo(page, box.x + head.x + head.width / 3, box.y + 20);
-    await pause(500);
-    await page.mouse.click(box.x + head.x + head.width / 3, box.y + 20, { button: "right" });
-    const item = page.getByRole("menu", { name: t.app.columnMenu }).getByRole("menuitem", { name: t.commands.hideRepeats });
-    await expect(item).toBeVisible();
-    await pause(600);
-    await clickLocator(item);
+    await chooseColumnAction(col, t.commands.hideRepeats);
     await pause(1400);
     if (col === 1) await show("repeatsMore");
   }
@@ -405,28 +417,31 @@ test("紹介動画", async ({ page }, info) => {
   await hide();
   await pause(300);
 
-  // ⑥ 本文のセルを選び、「表示」から「列の設定」を開く
+  // ⑥ 本文を選んで右パネルの「セルの値」を広げる
   await closeSidePanels();
   await chapter("panel");
-  await show("panelRead");
+  await show("panelRead", false, true);
   // URL のセルを押し、→ で本文の列へ（表も本文の列まで動く）
   await clickCell(3, 5);
   await pause(400);
   await page.keyboard.press("ArrowRight");
-  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
-  const columnSettings = page.getByRole("banner").getByRole("button", { name: t.ribbon.columnSettings, exact: true });
-  await clickLocator(columnSettings);
+  await clickLocator(page.getByTestId("panel-expand"));
   const panelInput = page.getByTestId("text-panel-input");
+  const toggle = page.getByTestId("text-panel-toggle");
   await expect(panelInput).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panelInput).toHaveAttribute("rows", "4");
+  await pause(600);
+  await clickLocator(toggle);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(panelInput).toHaveAttribute("rows", "8");
   await pause(1800);
   await clickCell(4, 6);
   await pause(1300);
   await page.keyboard.press("ArrowDown");
   await pause(1600);
-  await show("panelEdit");
-  const pb = (await panelInput.boundingBox())!;
-  await moveTo(page, pb.x + pb.width / 2, pb.y + 60);
-  await click(page);
+  await show("panelEdit", false, true);
+  await clickLocator(panelInput);
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.press("Enter");
   await page.keyboard.type(lang === "ja" ? "→ 12/5 に再設定の案内を送った。" : "→ Sent reset steps on 12/5.", { delay: 90 });
@@ -434,10 +449,13 @@ test("紹介動画", async ({ page }, info) => {
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(5, 6))).toContain("12/5");
   await pause(2400);
-  // パネルを閉じる（「表示」タブの「列の設定」）
-  await clickLocator(columnSettings);
-  await expect(panelInput).toBeHidden();
   await hide();
+  await clickLocator(toggle);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panelInput).toHaveAttribute("rows", "4");
+  await clickLocator(page.getByTestId("panel-collapse"));
+  await expect(panelInput).toBeHidden();
+  await waitForGridDrawn(page);
   await pause(300);
 
   // ⑦ URL のデコード：URL の列を選び、右クリックの「デコード」
@@ -466,10 +484,6 @@ test("紹介動画", async ({ page }, info) => {
   // ⑧ 列の移動：種類の列を選び、見出しをつかんで左端へ
   await chapter("move");
   await show("moveHow");
-  if (await panelInput.isVisible()) {
-    await clickLocator(page.getByRole("banner").getByRole("button", { name: t.ribbon.columnSettings, exact: true }).first());
-    await expect(panelInput).toBeHidden();
-  }
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
   await waitForGridDrawn(page);
   const kindHead = (await cellBox(0, 2))!;
@@ -491,6 +505,7 @@ test("紹介動画", async ({ page }, info) => {
   // ⑨ 行と列の入れ替え
   await chapter("transpose");
   await show("transposeHow");
+  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
   const transpose = page.getByRole("banner").getByRole("button", { name: t.ribbon.transpose, exact: true }).first();
   await clickLocator(transpose);
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.isTransposed)).toBe(true);

@@ -7,13 +7,13 @@ const HEAD = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `文${i}` : `�
 const ROW = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `あ${i}` : `${i}`)).join(",");
 const DATA = `${HEAD}\n${ROW}\n${ROW}\n`;
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "セルの値" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
 const scrollX = (page: Page) => page.evaluate(() => window.__frogel!.grid!.scrollPosition.x);
 const select = (page: Page, col: number) =>
   page.evaluate((c) => window.__frogel!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
 
 /** 右パネルを開く・閉じる（テキストの列に移っても自動では開かない。ディスカッション #109） */
-const openPanel = (page: Page) => page.keyboard.press("ControlOrMeta+Alt+p");
+const openPanel = (page: Page) => page.getByTestId("panel-expand").click();
 const collapsePanel = (page: Page) => page.getByRole("button", { name: "右パネルを閉じる" }).click();
 
 /** パネルの開け閉めで表の広さが変わり終わるのを待つ */

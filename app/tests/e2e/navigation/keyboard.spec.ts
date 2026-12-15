@@ -26,16 +26,12 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
     操作: {
       元に戻す: mod + "Z", やり直す: isMac ? "⇧⌘Z" : "Ctrl+Y",
       検索: mod + "F",
-      上に行を追加: both + "A", 下に行を追加: alt + "G",
       重複を削除: both + "U", 健康診断: both + "H",
-      左に列を追加: both + "L", 右に列を追加: alt + "R",
     },
     表示: {
-      列の設定: alt + "E",
       桁区切り: alt + "5", パーセント: alt + "6", 幅を合わせる: alt + "7", 列を固定: alt + "8",
       グループ化: alt + "9", すべての列をグループ化: alt + "0", 行の縞: alt + "3", 列の縞: alt + "4",
-      行と列の強調: alt + "X", 行と列を入れ替え: both + "X", 左パネル: alt + "1",
-      拡大: mod + "+", 縮小: mod + "-", "100%": mod + "0",
+      行と列の強調: alt + "X", 行と列を入れ替え: both + "X",
     },
     開発: { ユーザー定義関数: both + "F", マクロ: both + "M" },
     ヘルプ: {
@@ -190,11 +186,11 @@ test("ショートカットキーで、行・列・テーブルを操作する",
   await expect(activeTable(page)).toHaveText("テーブル1");
 });
 
-test("⌥⌘E で列の設定へ移り、Esc で表に戻る", async ({ page }) => {
+test("⌥⌘E で列の設定を開き、Esc を押しても表を操作できる", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+Alt+KeyE");
   const panel = page.getByRole("complementary", { name: "列の設定" });
   await expect(panel).toBeVisible();
-  await expect(panel.locator(":focus")).toHaveCount(1);
+  await expect(panel.getByRole("textbox", { name: "列名" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   // Esc ではパネルを閉じない
   await expect(panel).toBeVisible();

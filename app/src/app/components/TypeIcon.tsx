@@ -1,5 +1,4 @@
 // 列の型のアイコン（React の SVG）と、型を選ぶ一覧。形は src/grid/paint/typeIcons.ts で決め、表の見出しと同じものを使う。
-// 型を変えるときの確かめ方（値・日付・時刻が消えるときは先に聞く）も、見出しのメニューと「列の設定」で同じにする。
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { COLUMN_TYPES, TYPE_LABELS, type ColumnMeta, type ColumnType, type CurrencyCode } from "../../shared/schema";
@@ -63,7 +62,7 @@ export type TypeChangeOps = {
  * 列の型を変える。値が読めず空になる行や、日付や時刻が消える行があるときは、先に数と例を出して確かめる。
  * 何も失われなければ、そのまま変える
  */
-export async function requestTypeChange(column: ColumnMeta, type: ColumnType, ops: TypeChangeOps): Promise<void> {
+async function requestTypeChange(column: ColumnMeta, type: ColumnType, ops: TypeChangeOps): Promise<void> {
   const preview = await ops.previewTypeChange(column.id, type);
   if (preview.failures === 0 && preview.timesDropped === 0 && preview.datesDropped === 0 && preview.rounded === 0) {
     ops.changeType(column.id, type);

@@ -3,7 +3,7 @@
 import { ZOOM_MAX, ZOOM_MIN, clampZoom } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import { ActionButton } from "../components/ActionButton";
-import { MinusIcon, PlusIcon } from "../components/icons";
+import { MinusIcon, PlusIcon, ZoomResetIcon } from "../components/icons";
 import { iconButtonTip, withShortcut } from "../commands/shortcuts";
 
 /** 表示倍率を10%の区切りに合わせて1段動かす（112% から拡大なら 120%） */
@@ -13,7 +13,7 @@ export function stepZoom(zoom: number, dir: 1 | -1): number {
   return clampZoom(tens / 10);
 }
 
-/** 右下の表示倍率。「−」「＋」で10%ずつ、つまみで自由に変える。倍率を押すと100%に戻す */
+/** 右下の表示倍率。「−」「＋」で10%ずつ、つまみで自由に変える。倍率または「1:1」で100%に戻す */
 export function ZoomControl({ zoom, onChange }: { zoom: number; onChange: (zoom: number) => void }) {
   const percent = Math.round(zoom * 100);
   const noZoomOut = zoom <= ZOOM_MIN ? msg.commands.reasons.minZoom : null;
@@ -39,6 +39,15 @@ export function ZoomControl({ zoom, onChange }: { zoom: number; onChange: (zoom:
       </ActionButton>
       <button type="button" className="btn zoom-value" title={withShortcut(msg.app.zoomResetShort, "zoomReset")} data-testid="zoom-value" onClick={() => onChange(1)}>
         {percent}%
+      </button>
+      <button
+        type="button"
+        className="btn icon"
+        aria-label={msg.commands.zoomReset}
+        title={withShortcut(msg.app.zoomResetShort, "zoomReset")}
+        onClick={() => onChange(1)}
+      >
+        <ZoomResetIcon size={18} />
       </button>
     </div>
   );

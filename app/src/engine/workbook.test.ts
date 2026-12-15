@@ -140,7 +140,7 @@ describe("貼り付け", () => {
       firstTooLong: null,
       rowsAdded: 1,
       columnsAdded: 1,
-      typeNotice: "「列4」を数値の列にしました。型は「列の設定」で変えられます",
+      typeNotice: "「列4」を数値の列にしました。型は列名の左のアイコンから変えられます",
     });
     expect(cells(wb)[0]).toEqual(["りんご", "みかん", "メロン", "いちご"]);
     expect(wb.tableInfo("t1").columns[3]).toMatchObject({ name: "列4", type: "number", autoType: true });
@@ -153,7 +153,7 @@ describe("貼り付け", () => {
   it("型が決まっていない列は、貼り付けた値から型を決める", () => {
     const [id] = wb.addColumns("t1", 3, 1);
     const r = wb.pasteCells("t1", 0, 3, [["2026/12/01"], ["2026/12/02"], [""]]);
-    expect(r.typeNotice).toBe("「列4」を日付の列にしました。型は「列の設定」で変えられます");
+    expect(r.typeNotice).toBe("「列4」を日付の列にしました。型は列名の左のアイコンから変えられます");
     expect(cells(wb)[3]).toEqual(["2026-12-01", "2026-12-02", ""]);
     expect(wb.tableInfo("t1").undecided).toEqual([]);
     wb.undo();
@@ -600,7 +600,7 @@ describe("空のテーブルと、一番下・右端の空の行・列", () => {
     const id = wb.createTable();
     const col = wb.tableInfo(id).columns[0]!.id;
     const r = wb.setCell(id, 0, col, "1,200");
-    expect(r).toEqual({ col: 0, typeNotice: "「列1」を数値の列にしました。型は「列の設定」で変えられます" });
+    expect(r).toEqual({ col: 0, typeNotice: "「列1」を数値の列にしました。型は列名の左のアイコンから変えられます" });
     expect(wb.tableInfo(id).columns[0]!.type).toBe("number");
     expect(wb.tableInfo(id).undecided).toEqual([]);
     // 決まったあとは、型に合わない値を入れられない
@@ -633,7 +633,7 @@ describe("空のテーブルと、一番下・右端の空の行・列", () => {
     const id = wb.createTable();
     expect(wb.setCell(id, 1, null, "TRUE")).toEqual({
       col: 1,
-      typeNotice: "「列2」を真偽値の列にしました。型は「列の設定」で変えられます",
+      typeNotice: "「列2」を真偽値の列にしました。型は列名の左のアイコンから変えられます",
     });
     const info = wb.tableInfo(id);
     expect(info.rowCount).toBe(2);
@@ -788,7 +788,7 @@ describe("今日の日付・今の日時を入れる", () => {
   it("ほかの型の列が範囲にあれば、何も入れずに理由を返す", () => {
     // 商品（テキスト）・金額（通貨）
     expect(() => wb.insertNow("t1", { rowStart: 0, rowEnd: 1, colStart: 0, colEnd: 1 }, "date", now)).toThrow(
-      "「商品」はテキストの列なので、日付を入れられません。「列の設定」で型を日付にしてください",
+      "「商品」はテキストの列なので、日付を入れられません。列名の左のアイコンから「日付」を選んでください",
     );
     expect(() => wb.insertNow("t1", { rowStart: 0, rowEnd: 1, colStart: 1, colEnd: 2 }, "datetime", now)).toThrow("「金額」は通貨の列なので、日時を入れられません");
     expect(cells(wb)[0]).toEqual(["りんご", "みかん", "ぶどう"]);

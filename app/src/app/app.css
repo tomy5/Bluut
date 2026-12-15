@@ -1066,21 +1066,29 @@ input:focus-visible {
   padding: 12px 16px;
 }
 
-/* ---- 全文のパネル ---- */
-
-.text-panel-heading {
-  margin: 0;
-  padding: 10px 16px;
-  font-size: inherit;
-  border-top: 1px solid var(--border-soft);
+/* 右パネルのセルの値 */
+.text-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: start;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  max-height: 60%;
+  overflow: auto;
 }
 
-.text-panel {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+.text-panel-heading {
+  font-size: inherit;
+  color: var(--muted);
+  margin: 0;
+  line-height: 28px;
+}
+
+.text-panel-toggle {
+  grid-area: 1 / 2;
+  align-self: center;
 }
 
 /* 左の境界線。引っ張るとパネルの幅が変わる */
@@ -1109,30 +1117,37 @@ body.resizing-panel {
 }
 
 .text-panel-input {
-  flex: 1 1 auto;
-  min-height: 60px;
-  margin: 0 16px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
   font: inherit;
-  line-height: 1.6;
+  line-height: 20px;
   resize: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  overflow: auto;
+  max-height: 30vh;
 }
 
 .text-panel-input:focus {
-  outline: 2px solid var(--accent-2);
-  outline-offset: -1px;
+  outline: none;
+  background: var(--subtle);
+  box-shadow: inset 0 -2px var(--accent);
 }
 
-.text-panel-input[readonly] {
-  background: var(--subtle);
+.text-panel-error,
+.text-panel-footer {
+  grid-column: 1 / -1;
 }
 
 .text-panel-error {
-  margin: 8px 16px 0;
+  margin: 0;
   color: var(--danger-text);
 }
 
@@ -1141,7 +1156,7 @@ body.resizing-panel {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 16px 12px;
+  padding: 0 6px 4px;
   font-size: 12px;
 }
 
@@ -1163,8 +1178,12 @@ body.resizing-panel {
 
 /* ---- 列の設定 ---- */
 
+.column-panel:empty {
+  display: none;
+}
+
 .column-panel {
-  flex: 1;
+  flex: 0 1 auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1725,9 +1744,8 @@ body.resizing-panel {
   font-weight: 600;
 }
 
-/* 見出しと列の設定で、編集中の列名には下線だけを付ける。 */
-.column-name-input:focus,
-.field .column-name-field:focus {
+/* 見出しで編集中の列名には下線だけを付ける。 */
+.column-name-input:focus {
   outline: none;
   border-bottom: 1px solid var(--accent);
 }

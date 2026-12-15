@@ -36,7 +36,6 @@ export const TRANSPOSED_BLOCKED = new Set([
   "reapplyFilter",
   "replace",
   "columnSettings",
-  "textPanel",
   "fitColumns",
   "freezeColumns",
   "rowStripes",
@@ -72,7 +71,6 @@ export const READ_ONLY_BLOCKED = new Set([
   "sortMulti",
   "replace",
   "columnSettings",
-  "textPanel",
 ]);
 
 /** 検索の欄の中でも使える操作 */

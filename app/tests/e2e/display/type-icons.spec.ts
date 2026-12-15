@@ -1,17 +1,8 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { cellText, clickTypeIcon, iconName, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 支店（テキスト）・金額（数値）・日付・済（真偽値）
 const SALES = "支店,金額,日付,済\n東京,1200,2026-12-01,TRUE\n大阪,300,2026-12-02,FALSE\n";
-
-const iconName = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.typeIconName(c), col);
-
-/** 見出しの型のアイコンを押す */
-async function clickTypeIcon(page: Page, col: number) {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const icon = (await page.evaluate((c) => window.__frogel!.grid!.typeIconBox(c), col))!;
-  await page.mouse.click(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
-}
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
