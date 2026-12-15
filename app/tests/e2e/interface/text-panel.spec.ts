@@ -134,6 +134,9 @@ test("左の境界線を引っ張ると、右パネルの幅が変わる。上�
   await expect(rightPanel(page)).toBeVisible();
   const width = async () => Math.round((await rightPanel(page).boundingBox())!.width);
   expect(await width()).toBe(320);
+  const input = panelInput(page);
+  await input.fill("あ".repeat(180));
+  const before = (await input.boundingBox())!.height;
   const handle = (await page.getByTestId("panel-resizer").boundingBox())!;
   const y = handle.y + handle.height / 2;
   // 左へ200px引くと、200px広がる
@@ -142,6 +145,7 @@ test("左の境界線を引っ張ると、右パネルの幅が変わる。上�
   await page.mouse.move(handle.x + handle.width / 2 - 200, y, { steps: 5 });
   await page.mouse.up();
   await expect.poll(width).toBe(520);
+  await expect.poll(async () => (await input.boundingBox())!.height).toBeLessThan(before);
   // 左へ大きく引いても、窓の幅の半分より広くはならない
   const viewport = page.viewportSize()!;
   const h1 = (await page.getByTestId("panel-resizer").boundingBox())!;
@@ -219,4 +223,27 @@ test("セルの値が上限を超えると確定せず、直した内容だけ�
   await expect(input).toHaveValue("見積");
   await clickCell(page, 1, 1, W);
   await expect(input).toHaveValue("修正済み");
+});
+
+test("セルの値は改行と折り返しに合わせて伸縮し、余白を使い切ると欄内でスクロールする", async ({ page }) => {
+  await clickCell(page, 1, 1, W);
+  await page.getByTestId("panel-expand").click();
+  const input = panelInput(page);
+  await expect(input).toHaveValue("短いメモ");
+  const height = () => input.evaluate(el => el.clientHeight);
+  const overflow = () => input.evaluate(el => el.scrollHeight - el.clientHeight);
+  const compact = await height();
+  await input.fill("行\n".repeat(6));
+  await expect.poll(height).toBeGreaterThan(compact);
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
+  await input.fill("あ".repeat(180));
+  await expect.poll(height).toBeGreaterThan(compact);
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
+  await input.fill("長文\n".repeat(100));
+  await expect.poll(overflow).toBeGreaterThan(0);
+  const box = (await input.boundingBox())!;
+  const side = (await rightPanel(page).boundingBox())!;
+  expect(Math.abs(side.y + side.height - box.y - box.height)).toBeLessThan(24);
+  await input.fill("短いメモ");
+  await expect.poll(height).toBe(compact);
 });

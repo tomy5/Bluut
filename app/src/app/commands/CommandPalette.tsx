@@ -58,7 +58,10 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            if (e.key === "Tab") {
+              // 検索欄だけがフォーカスを持ち、候補は矢印で移動する。
+              e.preventDefault();
+            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               if (shown.length === 0) return;
               setActive((index + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);

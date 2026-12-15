@@ -18,7 +18,7 @@ import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
 import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
-import { Modal, ConfirmDialog, type ConfirmRequest } from "./components/Modal";
+import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesShortcut } from "./commands/shortcuts";
@@ -186,15 +186,15 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [emptySave, setEmptySave] = useState(false);
   /** 使えない操作をしようとしたとき、理由を下の欄に出す（ショートカットキー・押せないボタン・右クリックのメニュー） */
-  const [saveBlocked, setSaveBlocked] = useState<{ reason: string } | null>(null);
+  const saveAttempt = useRef(0);
+  const [saveBlocked, setSaveBlocked] = useState<{ reason: string; attempt: number } | null>(null);
   const showReason = useCallback((name: string, reason: string) => {
-    setNotice(msg.app.labeled(name, reason));
-    if (reason === msg.engineCommon.nothingToSave) {
-      setEmptySave(true);
-    } else if (name === msg.commands.save || name === msg.commands.saveAs) {
-      setSaveBlocked({ reason });
+    if (reason === msg.engineCommon.nothingToSave || name === msg.commands.save || name === msg.commands.saveAs) {
+      setNotice(null);
+      setSaveBlocked({ reason, attempt: ++saveAttempt.current });
+    } else {
+      setNotice(msg.app.labeled(name, reason));
     }
   }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
@@ -665,6 +665,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setSelection(single(0, 0));
       setError(null);
       setNotice(null);
+      setSaveBlocked(null);
       apply(next.workbook, activate);
       setBook(next.book);
       setTransposed(keptView.current?.transposed ?? false);
@@ -1190,6 +1191,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           book={book}
           ready={status.kind === "ready"}
           save={shownSave}
+          saveBlocked={saveBlocked}
           canWriteInPlace={FILE_SAVE}
           fileTarget={fileTarget}
           downloaded={downloaded}
@@ -1233,9 +1235,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           />
         </Ribbon>
         <QuickAccessBar ids={quickAccess} items={ribbonItems} onMenu={openQuickMenu} onMove={moveQuick} />
-        {saveBlocked && (
-          <div className="save-blocked" data-testid="save-blocked" aria-hidden="true">{saveBlocked.reason}</div>
-        )}
       </header>
       <div className="workspace">
         <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}>
@@ -1436,15 +1435,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         onZoom={(z) => grid.current?.setZoom(z)}
       />
 
-      {emptySave && (
-        <Modal
-          title={msg.engineCommon.nothingToSave}
-          onClose={() => setEmptySave(false)}
-          footer={<button type="button" className="btn primary" onClick={() => setEmptySave(false)}>{msg.help.close}</button>}
-        >
-          <p>{msg.engineCommon.enterValueToSave}</p>
-        </Modal>
-      )}
       {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
       {unsavedAsk && (
         <UnsavedDialog

@@ -41,7 +41,7 @@
   --surface: #ffffff;
   --brand: #1e3159;
   --topbar-bg: #edf2ff;
-  /** 青・赤のボタンの上の文字 */
+  /** 青のボタンの上の文字 */
   --on-accent: #ffffff;
   --text: #1f2328;
   --muted: #57606a;
@@ -65,8 +65,9 @@
   --selected-border: #9fb3e6;
   --danger: #cf222e;
   --danger-text: #a40e26;
+  --on-danger: #ffffff;
   --danger-strong: #b91c1c;
-  --danger-text-2: #991b1b;
+  --danger-hover: #991b1b;
   --danger-bg: #fef2f2;
   --danger-bg-2: #fff1f2;
   --danger-soft: #fde2e4;
@@ -114,31 +115,32 @@
   --surface: #22272e;
   --brand: #c1ceff;
   --topbar-bg: #22304b;
-  --on-accent: #ffffff;
+  --on-accent: #101a2a;
   --text: #dce3ea;
-  --muted: #9198a1;
-  --muted-2: #8b949e;
+  --muted: #abb6c3;
+  --muted-2: #a1adba;
   --text-2: #adbac7;
   --strong-line: #768390;
   --border: #444c56;
   --border-soft: #3d444d;
   --line: #373e47;
   --subtle: #1c2128;
-  --hover: #2d333b;
-  --hover-2: #2d333b;
+  --hover: #343d49;
+  --hover-2: #303a47;
   --placeholder: #2d333b;
   --subtle-2: #2d333b;
-  --accent: #539bf5;
+  --accent: #80baff;
   --accent-2: #539bf5;
-  --accent-strong: #6cb6ff;
-  --selected: #2c3a55;
+  --accent-strong: #a2ceff;
+  --selected: #263f63;
   --accent-soft: #213a5e;
   --info-bg: #1c3048;
   --selected-border: #4a6aa8;
   --danger: #e5534b;
   --danger-text: #ff938a;
-  --danger-strong: #c93c37;
-  --danger-text-2: #ff938a;
+  --on-danger: #ffffff;
+  --danger-strong: #bd3632;
+  --danger-hover: #a92d2a;
   --danger-bg: #3b1f22;
   --danger-bg-2: #3b1f22;
   --danger-soft: #4a2427;
@@ -187,23 +189,6 @@ body,
   /* 中身が広くても、画面の幅より広げない（下の欄やツールバーの中で縮める） */
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
-}
-
-.save-blocked {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  width: max-content;
-  max-width: 90%;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 3px 12px var(--shadow-soft);
-  pointer-events: none;
 }
 
 /* 上の帯（アプリ名・ブック名・保存の状態）とリボンをまとめた欄 */
@@ -402,7 +387,7 @@ body,
   flex-direction: column;
   align-items: center;
   padding: 0 8px;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--line);
 }
 
 .ribbon-group:last-child {
@@ -466,9 +451,9 @@ body,
   height: 22px;
   /* つまみ（中心は左から 10px・34px）とマークの中心がそろうように、左右の余白は 3px（マークは 14px） */
   padding: 0 3px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 11px;
-  background: var(--subtle);
+  background: var(--surface);
   color: var(--muted);
 }
 
@@ -676,9 +661,9 @@ body,
   gap: 6px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--subtle);
   font: inherit;
   color: var(--text);
   white-space: nowrap;
@@ -686,11 +671,10 @@ body,
 }
 
 .btn:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--subtle);
+  background: var(--hover);
 }
 
 .btn.primary {
-  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -795,6 +779,7 @@ body,
 }
 
 .btn.icon {
+  background: transparent;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -808,23 +793,34 @@ body,
 }
 
 .btn.primary.danger {
-  border-color: var(--danger-strong);
+  color: var(--on-danger);
   background: var(--danger-strong);
 }
 
 .btn.primary.danger:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--danger-text-2);
+  background: var(--danger-hover);
 }
 
 .btn.danger-outline {
-  color: var(--danger-strong);
+  color: var(--danger-text);
 }
 
-.btn:focus-visible,
-select:focus-visible,
-input:focus-visible {
+.btn.danger-outline:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--danger-soft);
+}
+
+:where(button, a[href], select, input, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: -2px;
+}
+
+.btn.primary:focus-visible {
+  outline-color: var(--on-accent);
+  outline-offset: -4px;
+}
+
+.btn.primary.danger:focus-visible {
+  outline-color: var(--on-danger);
 }
 
 /* ---- 保存の状態 ---- */
@@ -848,6 +844,28 @@ input:focus-visible {
   color: var(--muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.save-status.blocked {
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  font-weight: 700;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .save-status.blocked {
+    animation: save-blocked 240ms ease-in-out;
+  }
+
+  @keyframes save-blocked {
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+  }
 }
 
 .statusbar > * {
@@ -1068,15 +1086,20 @@ input:focus-visible {
 
 /* 右パネルのセルの値 */
 .text-panel {
+  min-height: 0;
   display: grid;
+  grid-template-rows: auto minmax(calc(4 * 20px + 8px), 1fr);
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 8px;
   align-items: start;
-  padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
   background: var(--surface);
-  max-height: 60%;
   overflow: auto;
+}
+
+.column-panel:empty + .text-panel {
+  border-top: 0;
 }
 
 .text-panel-heading {
@@ -1132,7 +1155,18 @@ body.resizing-panel {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow: auto;
-  max-height: 30vh;
+  field-sizing: content;
+  align-self: stretch;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.text-panel.expanded {
+  grid-template-rows: auto minmax(calc(8 * 20px + 8px), 1fr);
+}
+
+.text-panel-input:not([readonly]) {
+  background: var(--subtle);
 }
 
 .text-panel-input:focus {
@@ -1198,6 +1232,10 @@ body.resizing-panel {
   gap: 8px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--hover);
+}
+
+.column-panel > .panel-section:last-child {
+  border-bottom: 0;
 }
 
 .panel-section h3 {
@@ -1526,6 +1564,7 @@ body.resizing-panel {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 10px 20px 16px;
 }
@@ -1585,10 +1624,16 @@ body.resizing-panel {
   flex: 1;
 }
 
-.menu-item:hover:not(:disabled, [aria-disabled="true"]),
-.menu-item:focus-visible {
-  outline: none;
-  background: var(--info-bg);
+.menu-item:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.menu-item:focus-visible,
+.locale-item:focus-visible,
+.dropdown-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--selected);
 }
 
 .menu-item:is(:disabled, [aria-disabled="true"]) {
@@ -1596,7 +1641,7 @@ body.resizing-panel {
 }
 
 .menu-item.danger:not(:disabled, [aria-disabled="true"]) {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .menu-shortcut {
@@ -1687,6 +1732,12 @@ body.resizing-panel {
 
 .constant-item.active {
   background: var(--selected);
+  font-weight: 600;
+}
+
+/* 選択中の項目は、ポインターを重ねても選択色を保つ。 */
+:is(.table-item.active, .constant-item.active, .quick-access-button.pressed, .ribbon-button.pressed, .btn.pressed, .locale-button.pressed):hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--selected));
 }
 
 .constant-name {
@@ -1774,6 +1825,7 @@ body.resizing-panel {
 }
 
 .zoom-control .btn {
+  background: transparent;
   width: 24px;
   height: 22px;
   padding: 0;
@@ -1790,6 +1842,7 @@ body.resizing-panel {
   min-width: 44px;
   height: 22px;
   padding: 0 4px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1806,22 +1859,22 @@ body.resizing-panel {
 
 /* ---- 操作を探す（コマンドパレット、⌘K / Ctrl+K） ---- */
 
-/* 上の帯の「操作を探す」ボタン。検索欄のように見せ、ショートカットキーを右に出す */
+/* 上の帯の「操作を探す」ボタン。ショートカットキーを右に出す */
 .palette-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 28px;
   padding: 0 6px 0 10px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 6px;
-  background: var(--subtle);
-  color: var(--muted);
+  background: transparent;
+  color: var(--text-2);
   font: inherit;
   cursor: pointer;
 }
 
-/* テーマのスイッチを包むボタン（上の帯）。スイッチそのものに枠があるので、ボタンには枠を付けない */
+/* テーマのスイッチを包むボタン（上の帯） */
 .theme-button {
   display: inline-flex;
   align-items: center;
@@ -1841,7 +1894,7 @@ body.resizing-panel {
   background: var(--hover);
 }
 
-/* 上の帯の右端の言語の切り替え。「操作を探す」と同じ見た目の枠に、地球のアイコン・今の言語・下向きの矢印を入れる */
+/* 上の帯の右端の言語の切り替え。「操作を探す」と高さをそろえて、地球のアイコン・今の言語・下向きの矢印を入れる */
 .locale-button {
   display: inline-flex;
   align-items: center;
@@ -1849,10 +1902,10 @@ body.resizing-panel {
   height: 28px;
   padding: 0 6px 0 8px;
   font: inherit;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 6px;
-  background: var(--subtle);
-  color: var(--muted);
+  background: transparent;
+  color: var(--text-2);
   cursor: pointer;
 }
 
@@ -1861,7 +1914,8 @@ body.resizing-panel {
 }
 
 .locale-button.pressed {
-  background: var(--hover);
+  background: var(--selected);
+  color: var(--accent);
 }
 
 /* 言語のメニュー。ボタンの右端にそろえて、すぐ下に出す */
@@ -1906,16 +1960,14 @@ body.resizing-panel {
   content: "✓";
 }
 
-.locale-item:hover,
-.locale-item:focus-visible {
-  outline: none;
-  background: var(--info-bg);
+.locale-item:hover {
+  background: var(--hover);
 }
 
 .palette-button kbd,
 .palette-shortcut {
   padding: 1px 6px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 4px;
   background: var(--surface);
   color: var(--muted);
@@ -2052,10 +2104,8 @@ body.resizing-panel {
   cursor: pointer;
 }
 
-.dropdown-item:hover:not(:disabled, [aria-disabled="true"]),
-.dropdown-item:focus-visible {
-  outline: none;
-  background: var(--info-bg);
+.dropdown-item:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover);
 }
 
 .dropdown-item:is(:disabled, [aria-disabled="true"]) {
@@ -2155,7 +2205,7 @@ body.resizing-panel {
 
 .help kbd {
   padding: 1px 6px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 4px;
   background: var(--subtle);
   font: inherit;
@@ -2268,7 +2318,7 @@ body.resizing-panel {
 }
 
 .find-option.on {
-  border-color: var(--accent);
+  font-weight: 600;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -2289,7 +2339,7 @@ body.resizing-panel {
 .find-text-button {
   height: 24px;
   padding: 0 8px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 4px;
   background: var(--subtle);
   color: var(--text);
@@ -2371,10 +2421,10 @@ body.resizing-panel {
 .statusbar-link {
   margin: -3px 0;
   padding: 1px 6px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 4px;
-  background: var(--surface);
-  color: var(--text);
+  background: transparent;
+  color: var(--accent);
   font: inherit;
   cursor: pointer;
 }
@@ -2486,7 +2536,8 @@ body.resizing-panel {
   padding: 4px 0;
   overflow-y: auto;
   list-style: none;
-  border: 1px solid var(--line);
+  border: 0;
+  background: var(--subtle);
   border-radius: 6px;
 }
 
@@ -2499,7 +2550,7 @@ body.resizing-panel {
 }
 
 .filter-list label:hover {
-  background: var(--subtle);
+  background: var(--hover);
 }
 
 .date-filter {
@@ -2646,6 +2697,10 @@ body.resizing-panel {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
+}
+
+.type-choice.current:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--selected);
 }
 
 .type-choice.current .type-icon {
@@ -2801,7 +2856,8 @@ body.resizing-panel {
   padding: 8px 12px;
   max-height: 240px;
   overflow: auto;
-  border: 1px solid var(--line);
+  border: 0;
+  background: var(--subtle);
   border-radius: 6px;
 }
 
@@ -2878,8 +2934,8 @@ body.resizing-panel {
 .data-check-scroll {
   max-height: 360px;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
 .data-check-table {
@@ -3072,12 +3128,12 @@ body.resizing-panel {
 .macro-panel .modal-body > * { flex: none; }
 .macro-panel .modal-body > .script-editor { flex: 1 0 160px; }
 .macro-panel .script-source { height: 100%; resize: none; }
-.macro-panel .modal-footer { flex-wrap: wrap; }
 
 .macro-tools {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -3166,7 +3222,11 @@ body.resizing-panel {
   outline-offset: -2px;
 }
 
-.script-gutter button:hover:not(:disabled),
+.script-gutter button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover);
+}
+
 .script-gutter button[aria-current] {
   color: var(--accent);
   background: var(--selected);

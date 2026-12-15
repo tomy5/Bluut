@@ -130,7 +130,12 @@ test("ヘルプのタブから、このアプリの趣旨とショートカッ�
   const body = await licenses.text();
   for (const name of ["react 19", "react-dom 19", "scheduler"]) expect(body).toContain(name);
   // 閉じるボタンにフォーカスがあり、Enter・Esc で閉じる
-  await expect(about.getByRole("button", { name: "閉じる" })).toBeFocused();
+  const closeAbout = about.getByRole("button", { name: "閉じる" });
+  await expect(closeAbout).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(about.getByRole("link").first()).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(closeAbout).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(about).toBeHidden();
 

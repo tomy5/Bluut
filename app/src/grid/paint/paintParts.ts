@@ -100,7 +100,7 @@ function drawCheckbox(ctx: CanvasRenderingContext2D, x: number, mid: number, che
   if (checked) {
     ctx.fillStyle = theme.colors.checkbox;
     ctx.fill();
-    ctx.strokeStyle = "#FFFFFF";
+    ctx.strokeStyle = theme.colors.background;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(x + 3.5, mid);
@@ -218,7 +218,7 @@ export function drawFilterButton(ctx: CanvasRenderingContext2D, rect: FilterButt
   const c = theme.colors;
   const { x, y, w, h, direction, position } = rect;
   if (on || hover) {
-    ctx.fillStyle = on ? c.toggleOnBackground : c.headerButtonHover;
+    ctx.fillStyle = on ? (hover ? c.toggleOnHover : c.toggleOnBackground) : c.headerButtonHover;
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 3);
     ctx.fill();

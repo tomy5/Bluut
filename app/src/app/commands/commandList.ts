@@ -150,7 +150,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
     { id: "downloadCsv", group: G.book, label: C.downloadCsv, keywords: C.downloadCsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("csv") },
     { id: "downloadTsv", group: G.book, label: C.downloadTsv, keywords: C.downloadTsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("tsv") },
     { id: "addSnapshot", shortcut: "addSnapshot", group: G.book, label: C.addSnapshot, keywords: C.addSnapshotKeywords, disabledReason: noBook ?? nothingToSave, run: () => setSnapshotDialog("add") },
-    { id: "snapshots", shortcut: "snapshots", group: G.book, label: C.snapshots, keywords: C.snapshotsKeywords, disabledReason: noBook, run: () => setSnapshotDialog("list") },
+    { id: "snapshots", shortcut: "snapshots", group: G.book, label: C.snapshots, keywords: C.snapshotsKeywords, disabledReason: noBook ?? (workbook.snapshots.length === 0 ? msg.snapshotDialog.empty : null), run: () => setSnapshotDialog("list") },
     {
       id: "copyWithoutHistory",
       shortcut: "copyWithoutHistory",

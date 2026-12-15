@@ -836,7 +836,6 @@ export default {
     readOnly: (table: string, unlock: string) => `« ${table} » est en lecture seule et ne peut pas être modifié. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `« ${table} » est en lecture seule : impossible d’annuler « ${command} ». ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `« ${table} » est en lecture seule : impossible de rétablir « ${command} ». ${unlock}`,
-    enterValueToSave: "Saisissez une valeur dans une cellule, puis réessayez d’enregistrer.",
     nothingToSave: "Impossible d’enregistrer un classeur vide.",
     textTooLong: (max: string, count: string) => `Une cellule contient au plus ${max} caractères. Elle en a ${count}`,
     formulaCell: (name: string) => `« ${name} » est calculée par une formule : ses cellules ne peuvent pas être modifiées directement. Pour modifier la formule, double-cliquez sur la cellule ou commencez la saisie par « = »`,

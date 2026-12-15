@@ -844,7 +844,6 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     readOnly: (table: string, unlock: string) => `"${table}"은 읽기 전용이며 변경할 수 없습니다. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `"${table}"은 읽기 전용이므로 "${command}"를 되돌릴 수 없습니다. ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `"${table}"은 읽기 전용이므로 "${command}"를 다시 할 수 없습니다. ${unlock}`,
-    enterValueToSave: "셀에 값을 입력한 후 다시 저장하세요.",
     nothingToSave: "값이 없어 저장할 수 없습니다.",
     textTooLong: (max: string, count: string) => `셀은 최대 ${max}자를 저장할 수 있습니다. 현재는 ${count}자를 가지고 있습니다.`,
     formulaCell: (name: string) => `“${name}”은 수식을 사용하여 계산되므로 해당 셀을 직접 변경할 수 없습니다. 수식을 편집하려면 셀을 두 번 클릭하거나 “=”로 입력하기 시작하십시오.`,

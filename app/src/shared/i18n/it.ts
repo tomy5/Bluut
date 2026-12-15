@@ -844,7 +844,6 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     readOnly: (table: string, unlock: string) => `“${table}” è in modalità solo lettura e non può essere modificato. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `“${table}” è in modalità solo lettura, quindi “${command}” non può essere annullato. ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `“${table}” è in modalità solo lettura, quindi “${command}” non può essere riprodotto. ${unlock}`,
-    enterValueToSave: "Inserisci un valore in una cella, poi salva di nuovo.",
     nothingToSave: "Impossibile salvare una cartella di lavoro vuota.",
     textTooLong: (max: string, count: string) => `Una cella può contenere fino a ${max} caratteri. Ora ne ha ${count}`,
     formulaCell: (name: string) => `“${name}” viene calcolato mediante una formula, quindi le sue celle non possono essere modificate direttamente. Per modificare la formula, fai doppio clic sulla cella o inizia a digitare con “=”`,

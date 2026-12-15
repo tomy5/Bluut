@@ -23,7 +23,35 @@ const light = vars(":root");
 const dark = vars(':root[data-theme="dark"]');
 const colorVars = [...light.keys()].filter((k) => !k.startsWith("--font"));
 
+// 文字と背景を別々に変更しても、両テーマで読める組み合わせを保つ。
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const linear = (start: number) => {
+      const c = parseInt(hex.slice(start, start + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+  };
+  const ratio = (luminance(a) + 0.05) / (luminance(b) + 0.05);
+  return Math.max(ratio, 1 / ratio);
+}
+
 describe("app.css の色の変数", () => {
+  it("操作ボタンと検索中のリンクは通常時も強調時も文字のコントラストを保つ", () => {
+    for (const [vars, grid] of [[light, LIGHT_COLORS], [dark, DARK_COLORS]] as const) {
+      for (const [text, fill] of [
+        ["--on-accent", "--accent"], ["--on-accent", "--accent-strong"],
+        ["--on-danger", "--danger-strong"], ["--on-danger", "--danger-hover"],
+        ["--danger-text", "--surface"], ["--danger-text", "--danger-soft"],
+      ] as const) {
+        expect(contrast(vars.get(text)!, vars.get(fill)!), text + " / " + fill).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const fill of [grid.findMatch, grid.findCurrent]) {
+        expect(contrast(grid.link, fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("使っている変数はすべて明るい色で決めてある", () => {
     const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]!));
     for (const name of used) expect(light.has(name), `${name} が :root にない`).toBe(true);

@@ -31,7 +31,9 @@ test("履歴に残すと未保存になり、保存して開き直すと番号�
   await openApp(page);
   await typeCell(page, "100");
   await saveBook(page, "売上");
+  await expect(await ribbonButton(page, "履歴")).toBeDisabled();
   await keepSnapshot(page, "締め前", 1);
+  await expect(page.getByRole("button", { name: "履歴", exact: true })).toBeEnabled();
   await expect(page.getByTestId("save-status")).not.toHaveAttribute("data-status", "saved");
   await typeCell(page, "200");
   const file = await saveBook(page, "売上");
@@ -97,6 +99,13 @@ test("一覧は新しい順。メモの変更と削除は ⌘Z で戻せ、消�
 
   // 2 を消しても、次は 3
   await keepSnapshot(page, "", 3);
+  await (await ribbonButton(page, "履歴")).click();
+  await list.getByRole("button", { name: "履歴 3 を削除" }).click();
+  await list.getByRole("button", { name: "履歴 1 を削除" }).click();
+  await list.getByRole("button", { name: "閉じる" }).click();
+  await expect(await ribbonButton(page, "履歴")).toBeDisabled();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(await ribbonButton(page, "履歴")).toBeEnabled();
 });
 
 test("窓が狭く、メモが長く、言葉がフランス語でも、横に動かさずに3つの操作に届く", async ({ page }) => {
@@ -148,6 +157,6 @@ test("履歴を含めずにコピーを保存すると、過去の時点にし�
   await chooseFileToOpen(page, { name: "コピー.bluut", mimeType: "application/octet-stream", buffer: readFileSync(await download.path()) });
   await expect(page.getByTestId("book-name")).toHaveText("コピー");
   await expect.poll(() => cellText(page, 0, 0)).toBe("新住所");
-  await (await ribbonButton(page, "履歴")).click();
-  await expect(page.getByRole("dialog", { name: "履歴" }).getByText("まだ履歴はありません", { exact: false })).toBeVisible();
+  await expect(await ribbonButton(page, "履歴")).toBeDisabled();
+  await expect(await ribbonButton(page, "履歴に残す")).toBeEnabled();
 });

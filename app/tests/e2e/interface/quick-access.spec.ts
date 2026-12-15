@@ -17,8 +17,8 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   await expect(save).toHaveAttribute("title", /^(⌘S|Ctrl\+S)$/);
   await expect(save).toHaveAttribute("aria-description", "保存できません");
   await save.click({ force: true });
-  await expect(page.getByRole("dialog", { name: "保存できません", exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.locator("header").getByRole("alert")).toHaveText("保存できません");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
   await expect(undo).toHaveAttribute("aria-description", "元に戻す操作はありません");
 
@@ -26,6 +26,7 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("cell-editor")).toHaveClass(/idle/);
   await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "unsaved");
   await expect(undo).toBeEnabled();
   await expect(undo).toHaveAccessibleName(/^元に戻す：[^：]+$/);
   await expect(save).toBeEnabled();

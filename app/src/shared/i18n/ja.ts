@@ -861,7 +861,6 @@ export const ja = {
     readOnly: (table: string, unlock: string) => `「${table}」は読み取り専用なので変更できません。${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `「${table}」は読み取り専用なので、「${command}」を元に戻せません。${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `「${table}」は読み取り専用なので、「${command}」をやり直せません。${unlock}`,
-    enterValueToSave: "セルに値を入力してから、もう一度保存してください。",
     nothingToSave: "保存できません",
     textTooLong: (max: string, count: string) => `1セルに入るのは${max}字までです。今は${count}字です`,
     formulaCell: (name: string) => `「${name}」は数式で計算している列なので、セルの値は直接変えられません。数式を直すときは、セルをダブルクリックするか「=」から打ってください`,

@@ -23,7 +23,8 @@ export function Modal({ title, children, footer, onClose, wide = false, closeOnO
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    const first = ref.current?.querySelector<HTMLElement>("[data-autofocus], button.primary, select, input, button");
+    // 確認時は先頭の「やめる」、ヘルプでは本文のリンクを飛ばして「閉じる」に合わせる。
+    const first = ref.current?.querySelector<HTMLElement>(":is([data-autofocus], button, select, input, textarea):not(:disabled)");
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -44,7 +45,7 @@ export function Modal({ title, children, footer, onClose, wide = false, closeOnO
       // 押したときに外かで決める（枠の中で文字を選び、外で離したときに閉じないように）
       onMouseDown={closeOnOutside ? (e) => e.target === e.currentTarget && onClose() : undefined}
     >
-      <div ref={ref} className={`modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={ref} className={`modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={keepFocusInside}>
         <h2 id={titleId} className="modal-title">
           {title}
         </h2>
@@ -55,6 +56,20 @@ export function Modal({ title, children, footer, onClose, wide = false, closeOnO
       </div>
     </div>
   );
+}
+
+/** ダイアログを表示中は、Tab で背後の表やリボンへ移動させない。 */
+function keepFocusInside(e: ReactKeyboardEvent<HTMLDivElement>) {
+  if (e.key !== "Tab" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+  const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
+    "button, input, select, textarea, a[href], [tabindex]",
+  )).filter((node) => node.tabIndex >= 0 && !node.matches(":disabled") && node.getClientRects().length > 0);
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (e.target === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first)?.focus();
+  }
 }
 
 /** 下のボタン（「やめる」「削除する」など）のあいだを ←→ で移る。端では止まる */
@@ -95,7 +110,6 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; o
           <button
             type="button"
             className={`btn primary${request.danger ? " danger" : ""}`}
-            data-autofocus
             onClick={() => {
               onClose();
               request.onConfirm();

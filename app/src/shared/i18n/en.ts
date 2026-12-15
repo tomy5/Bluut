@@ -836,7 +836,6 @@ export default {
     readOnly: (table: string, unlock: string) => `“${table}” is read-only and can’t be changed. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `“${table}” is read-only, so “${command}” can’t be undone. ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `“${table}” is read-only, so “${command}” can’t be redone. ${unlock}`,
-    enterValueToSave: "Enter a value in a cell, then save again.",
     nothingToSave: "Cannot save an empty workbook.",
     textTooLong: (max: string, count: string) => `A cell holds up to ${max} characters. It now has ${count}`,
     formulaCell: (name: string) => `“${name}” is calculated by a formula, so its cells can’t be changed directly. To edit the formula, double-click the cell or start typing with “=”`,

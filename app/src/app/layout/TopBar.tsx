@@ -14,6 +14,7 @@ export function TopBar({
   book,
   ready,
   save,
+  saveBlocked,
   canWriteInPlace,
   fileTarget,
   downloaded,
@@ -31,6 +32,7 @@ export function TopBar({
   /** 計算エンジンの準備ができたか（できるまで保存の状態は出さない） */
   ready: boolean;
   save: SaveStatus;
+  saveBlocked: { reason: string; attempt: number } | null;
   /** 手元のファイルに直接保存できるか（Chrome・Edge） */
   canWriteInPlace: boolean;
   fileTarget: BookFilesState["target"];
@@ -46,6 +48,7 @@ export function TopBar({
   onLocale: (locale: Locale) => void;
   focusGrid: () => void;
 }) {
+  const state = headerTask || savingInBackground ? "saving" : saveBlocked ? "blocked" : save;
   return (
     <div className="topbar">
       <h1 className="app-title">
@@ -64,15 +67,13 @@ export function TopBar({
               {fileTarget.name}
             </span>
           )}
-          <span className={`save-status ${headerTask || savingInBackground ? "saving" : save}`} data-testid="save-status" data-status={headerTask || savingInBackground ? "saving" : save}>
+          <span key={saveBlocked?.attempt} className={`save-status ${state}`} data-testid="save-status" data-status={state} role={state === "blocked" ? "alert" : undefined}>
             {/* 保存先のファイルがなく、まだ保存（ダウンロード）していないブックで、変更がなければ何も出さない */}
             {headerTask
               ? headerTask.label + (headerTask.total > 0 && headerTask.loaded < headerTask.total ? ` ${Math.floor((headerTask.loaded / headerTask.total) * 100)}%` : "")
               : savingInBackground
                 ? msg.app.savingProgress
-                : save === "saved" && !fileTarget?.handle && !downloaded
-                  ? ""
-                  : saveLabel(save)}
+                : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !downloaded ? "" : saveLabel(save))}
           </span>
         </>
       )}

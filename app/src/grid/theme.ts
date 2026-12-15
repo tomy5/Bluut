@@ -39,6 +39,7 @@ export const LIGHT_COLORS = {
   headerButtonHover: "#E1E6EC",
   /** 見出しの「グループ化」をオンにしている列のボタンの背景 */
   toggleOnBackground: "#DBEAFE",
+  toggleOnHover: "#BFDBFE",
   /** 行・列の縞模様（半透明なので、行と列の縞が重なったところは少し濃くなる。選んだ範囲や検索の色より目立たない） */
   stripe: "rgba(31, 35, 40, 0.055)",
   /** 検索で見つけたセル（今の1件はもっと濃く） */
@@ -47,7 +48,7 @@ export const LIGHT_COLORS = {
   /** 絞り込み中の行番号（絞り込む前の番号で、飛んでいることが分かるように色を変える） */
   filteredRowNumber: "#1D4ED8",
   /** テキストの列で、値の全体が Web のアドレスかメールアドレスのセル（Ctrl+クリックで開ける） */
-  link: "#0969DA",
+  link: "#064EAB",
   /** 計算列で計算できなかったセルの印（左上の三角） */
   formulaError: "#CF222E",
   /** % の列のバー（数字の後ろに敷くので薄く）と、100% を超えた印（右の端） */
@@ -79,11 +80,12 @@ export const DARK_COLORS: GridColors = {
   scrollThumbActive: "#768390",
   headerButtonHover: "#373E47",
   toggleOnBackground: "#213A5E",
+  toggleOnHover: "#304F77",
   stripe: "rgba(205, 217, 229, 0.06)",
-  findMatch: "#4D3D12",
-  findCurrent: "#8A6A10",
+  findMatch: "#372F1D",
+  findCurrent: "#51401B",
   filteredRowNumber: "#6CB6FF",
-  link: "#6CB6FF",
+  link: "#89C7FF",
   formulaError: "#F47067",
   percentBar: "rgba(83, 155, 245, 0.26)",
   percentBarOver: "#539BF5",

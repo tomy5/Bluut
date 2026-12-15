@@ -836,7 +836,6 @@ export default {
     readOnly: (table: string, unlock: string) => `“${table}”是只读的，不能更改。${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `“${table}”是只读的，无法撤消“${command}”。${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `“${table}”是只读的，无法恢复“${command}”。${unlock}`,
-    enterValueToSave: "请先在单元格中输入值，然后重新保存。",
     nothingToSave: "没有数据，无法保存。",
     textTooLong: (max: string, count: string) => `每个单元格最多 ${max} 个字符。当前有 ${count} 个`,
     formulaCell: (name: string) => `“${name}”是由公式计算的列，不能直接更改单元格的值。如需修改公式，请双击单元格或以“=”开头输入`,

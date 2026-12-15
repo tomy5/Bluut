@@ -842,7 +842,6 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     readOnly: (table: string, unlock: string) => `„${table}“ ist nur zum Lesen bestimmt und kann nicht geändert werden. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `„${table}“ ist nur zum Lesen bestimmt, sodass „${command}“ nicht rückgängig gemacht werden kann. ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `„${table}“ ist nur zum Lesen bestimmt, sodass „${command}“ nicht erneut ausgeführt werden kann. ${unlock}`,
-    enterValueToSave: "Geben Sie einen Wert in eine Zelle ein und speichern Sie erneut.",
     nothingToSave: "Eine leere Arbeitsmappe kann nicht gespeichert werden.",
     textTooLong: (max: string, count: string) => `Eine Zelle kann bis zu ${max} Zeichen aufnehmen. Sie hat jetzt ${count}.`,
     formulaCell: (name: string) => `„${name}“ wird mit einer Formel berechnet, daher können seine Zellen nicht direkt geändert werden. Um die Formel zu bearbeiten, klicken Sie auf die Zelle doppelt oder beginnen Sie mit der Eingabe von „=“.`,
