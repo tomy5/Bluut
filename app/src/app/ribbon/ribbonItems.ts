@@ -13,7 +13,7 @@ import {
   AddRowIcon,
   BugIcon,
   CommandPaletteIcon,
-  ExternalLinkIcon,
+  GitHubIcon,
   ColumnSettingsIcon,
   ColumnStripesIcon,
   CopyIcon,
@@ -209,7 +209,7 @@ export function createRibbonItems(
     shortcutList: { command: cmd("shortcutList"), icon: KeyboardIcon, label: msg.ribbon.shortcutList },
     formulaGuide: { command: cmd("formulaGuide"), icon: FormulaGuideIcon },
     commandPalette: { command: cmd("commandPalette"), icon: CommandPaletteIcon, title: msg.ribbon.commandPaletteTitle },
-    github: { command: cmd("github"), icon: ExternalLinkIcon, title: msg.ribbon.githubTitle, label: "GitHub", iconName: cmd("github").label },
+    github: { command: cmd("github"), icon: GitHubIcon, title: msg.ribbon.githubTitle, label: "GitHub", iconName: cmd("github").label },
     reportBug: { command: cmd("reportBug"), icon: BugIcon, title: msg.ribbon.reportBugTitle },
   };
 }

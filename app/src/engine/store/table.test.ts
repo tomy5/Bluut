@@ -17,6 +17,22 @@ function numbered(n: number): Table {
 
 const rows = (t: Table) => t.readRows(0, t.rowCount)[0];
 
+describe("Table.blankRows", () => {
+  it("削除した行を除き、並べ替え後の位置で全列が空の行だけを返す", () => {
+    const table = numbered(515);
+    const numbers = table.columns[0]!.data;
+    const text = createColumn("text");
+    text.ensureLength(515);
+    table.columns.push({ meta: meta("c2", "メモ", "text"), data: text });
+    expect(table.blankRows()).toEqual([]);
+    for (const slot of [1, 7, 8, 9, 512, 514]) numbers.set(slot, null);
+    text.set(9, "残す");
+    table.removeRows([1]);
+    table.order.subarray(0, table.rowCount).reverse();
+    expect(table.blankRows()).toEqual([0, 2, 506, 507]);
+  });
+});
+
 describe("Table.readRows", () => {
   it("型ごとの表示用の文字列を返し、空値は空文字にする", () => {
     const t = new Table("t1", "売上");

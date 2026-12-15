@@ -139,13 +139,13 @@ function licensesText(): string {
     "Copyright 2026 tomy5",
     "Apache License 2.0 で公開しています（https://www.apache.org/licenses/LICENSE-2.0）。",
     "",
-    "Bluut には、次のライブラリとフォントが入っています。それぞれのライセンスの全文を載せます。",
+    "Bluut には、次のライブラリ、アイコン、フォントが入っています。それぞれのライセンスの全文を載せます。",
   ].join("\n");
-  // アプリに入れたフォント（public/fonts）
-  const fonts = [
+  const assets = [
+    ["GitHub Octicons mark-github-16（MIT）", "=".repeat(60), readFileSync("src/app/components/octicons-LICENSE.txt", "utf-8").trim()].join("\n\n"),
     ["Noto Sans Mono（SIL Open Font License 1.1。Google Fonts から。public/fonts/NotoSansMono-*.woff2）", "=".repeat(60), readFileSync("public/fonts/OFL.txt", "utf-8").trim()].join("\n\n"),
   ];
-  return [head, ...sections, ...fonts].join("\n\n\n") + "\n";
+  return [head, ...sections, ...assets].join("\n\n\n") + "\n";
 }
 
 function licenses(): Plugin {

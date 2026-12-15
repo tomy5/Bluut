@@ -419,8 +419,7 @@ export class Workbook {
         tables.push(table);
         continue;
       }
-      const rows: number[] = [];
-      for (let r = 0; r < table.rowCount; r++) if (this.isBlankRow(table, r)) rows.push(r);
+      const rows = table.blankRows();
       let columns = table.columns.filter((c) => this.isBlankColumn(table, c) && !kept.has(c));
       if (columns.length === table.columns.length) columns = columns.slice(1);
       if (rows.length > 0 || columns.length > 0) inTables.push({ table, rows, columns });
@@ -448,11 +447,7 @@ export class Workbook {
         copy.columnStripes = table.columnStripes;
         copy.readOnly = table.readOnly;
         copy.nextColumnId = table.nextColumnId;
-        const removedRows = new Set(blank.rows);
-        const order = new Uint32Array(table.rowCount - blank.rows.length);
-        let n = 0;
-        for (let r = 0; r < table.rowCount; r++) if (!removedRows.has(r)) order[n++] = table.slot(r);
-        copy.loadOrder(order, table.slotCount);
+        copy.loadOrder(table.order.subarray(0, table.rowCount), table.slotCount, blank.rows);
         return copy;
       });
   }

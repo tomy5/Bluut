@@ -7,6 +7,8 @@ The built application (app/dist, the GitHub Pages site and the release zip) bund
 the following third-party software. Their full license texts are in licenses.txt,
 which is shipped with the application (Help > About Bluut).
 
+- GitHub Octicons mark-github-16 (MIT License), Copyright (c) 2026 GitHub Inc.
+  (https://github.com/primer/octicons).
 - React, React DOM and Scheduler (MIT License), Copyright (c) Meta Platforms, Inc. and affiliates.
 - TypeScript (Apache License 2.0), Copyright Microsoft Corporation.
 - QuickJS (MIT License), Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.

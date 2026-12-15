@@ -95,6 +95,17 @@ export abstract class Column {
     return this.nullBits.slice(from >>> 3, (to + 7) >>> 3);
   }
 
+  /** 空行候補のうち、この列も空のスロットだけを残す。候補が尽きたら false。 */
+  intersectNulls(candidates: Uint8Array): boolean {
+    let remaining = 0;
+    for (let i = 0; i < candidates.length; i++) {
+      const bits = candidates[i]! & this.nullBits[i]!;
+      candidates[i] = bits;
+      remaining |= bits;
+    }
+    return remaining !== 0;
+  }
+
   /** 保存したビット配列を書き戻す（復元用） */
   loadNullBytes(from: number, bytes: Uint8Array): void {
     this.nullBits = grow(this.nullBits, (from >>> 3) + bytes.length);

@@ -154,6 +154,26 @@ export class Table {
     return this.columns.every((c) => c.data.isNull(slot));
   }
 
+  /** 保存から除く行番号を昇順で返す。絞り込みで隠れた行も含める。 */
+  blankRows(): number[] {
+    const rows: number[] = [];
+    // 削除済みのスロットが多い表では、残っている行だけ調べる。
+    if (this.rowCount < 256 || this.slotCount > this.rowCount * 8) {
+      for (let r = 0; r < this.rowCount; r++) if (this.isBlankRow(r)) rows.push(r);
+      return rows;
+    }
+    // 8行分ずつ空値のビットを突き合わせ、最後に現在の並びで行番号に戻す。
+    const candidates = new Uint8Array(Math.ceil(this.slotCount / 8)).fill(0xff);
+    for (const column of this.columns) {
+      if (!column.data.intersectNulls(candidates)) return rows;
+    }
+    for (let r = 0; r < this.rowCount; r++) {
+      const slot = this.order[r]!;
+      if (candidates[slot >>> 3]! & (1 << (slot & 7))) rows.push(r);
+    }
+    return rows;
+  }
+
   /** 見えている行のうち、値の入っている最後の行まで（その下は空の行だけ）。下から探し、値が見つかれば止める */
   dataRows(): number {
     let n = this.viewCount();
@@ -195,12 +215,18 @@ export class Table {
     this.orderVersion++;
   }
 
-  /** 保存した表示順を書き戻す（復元用） */
-  loadOrder(order: Uint32Array, slotCount: number): void {
+  /** 行の並びをコピーする。保存時は昇順の空行番号を使い、残す行だけを順に詰める。 */
+  loadOrder(order: Uint32Array, slotCount: number, skip: readonly number[] = []): void {
     this.slotCount = slotCount;
-    this.order = new Uint32Array(Math.max(INITIAL_ORDER, order.length));
-    this.order.set(order);
-    this.rowCount = order.length;
+    this.rowCount = order.length - skip.length;
+    this.order = new Uint32Array(Math.max(INITIAL_ORDER, this.rowCount));
+    let read = 0;
+    let write = 0;
+    for (const blank of skip) {
+      while (read < blank) this.order[write++] = order[read++]!;
+      read++;
+    }
+    this.order.set(order.subarray(read), write);
     this.orderVersion++;
   }
 

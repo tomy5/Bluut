@@ -727,6 +727,44 @@ describe("空のテーブル・行・列と保存", () => {
     expect((await send({ type: "redo" })).workbook.tables[0]!.rowCount).toBe(3);
   });
 
+  it("複数の表で空行を詰めても並び順を保ち、1回の取り消し・やり直しで両方の表を復元する", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    const { tableId: copy } = await send({ type: "duplicateTable", tableId });
+    await send({ type: "sortRows", tableId, keys: [{ columnId: "c2", direction: "asc" }] });
+    for (const at of [0, 2, 3]) await send({ type: "addRows", tableId, at });
+    await send({ type: "addRows", tableId: copy, at: 2 });
+    const branches = async (id: string) => (await send({ type: "getRows", tableId: id, start: 0, count: 10 })).columns[0];
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "fileSaved", revision: file.revision, name: "売上" });
+    expect(await branches(tableId)).toEqual(["大阪", "東京"]);
+    expect(await branches(copy)).toEqual(["東京", "大阪"]);
+    await send({ type: "undo" });
+    expect(await branches(tableId)).toEqual(["", "大阪", "", "", "東京"]);
+    expect(await branches(copy)).toEqual(["東京", "大阪", ""]);
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
+    await send({ type: "redo" });
+    expect(await branches(tableId)).toEqual(["大阪", "東京"]);
+    expect(await branches(copy)).toEqual(["東京", "大阪"]);
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
+  });
+
+  it("書き込み中に先頭へ空行を挿入したら、保存時の空行の位置に移った値を消さない", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    await send({ type: "addRows", tableId, at: 1 });
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "addRows", tableId, at: 0 });
+    const done = await send({ type: "fileSaved", revision: file.revision, name: "売上" });
+    expect(done.saved).toBe(true);
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns[0]).toEqual(["", "東京", "", "大阪"]);
+  });
+
   it.each(["未確定", "確定済み", "読み取り専用"] as const)("保存後も、%sの場合は画面の行を詰めない", async (kind) => {
     const { send } = setup();
     await send({ type: "open" });
