@@ -7,7 +7,7 @@ const HEAD = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `文${i}` : `�
 const ROW = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `あ${i}` : `${i}`)).join(",");
 const DATA = `${HEAD}\n${ROW}\n${ROW}\n`;
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "全文" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "セルの値" });
 const scrollX = (page: Page) => page.evaluate(() => window.__frogel!.grid!.scrollPosition.x);
 const select = (page: Page, col: number) =>
   page.evaluate((c) => window.__frogel!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);

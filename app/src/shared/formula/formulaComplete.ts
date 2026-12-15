@@ -22,7 +22,7 @@ const MAX_SUGGESTIONS = 8;
 
 type FunctionInfo = { name: string; usage: string; description: string };
 
-/** 関数の一覧（数式の書き方のヘルプと同じもの。名前の順。今の言語の表から引く） */
+/** 関数の一覧（ヘルプの「関数一覧」と同じもの。名前の順。今の言語の表から引く） */
 export const formulaFunctions = (): readonly FunctionInfo[] =>
   guideFunctions()
     .flatMap((g) => g.entries)

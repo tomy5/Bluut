@@ -1,10 +1,10 @@
-// 健康診断：表の列ごとに、空のセル・前後に空白がある値・同じ値がほかの行にもある行・計算できない行を数える（ディスカッション #81）。
+// 健康診断：表の列ごとに、空のセル・重複する値・数式エラーの件数を数える（ディスカッション #81）。
 //
 // - 見えている行だけを数える（絞り込み中なら、条件に合う行だけ）。集計行と同じ決まり。数を押して絞り込んだあとの行の数と合わせるため
 // - 自動では直さない。数は、その列をその条件で絞り込む入口として見せる
 // - 窓を開いたときだけ数える。1列ずつ数え、列ごとに一時データを作って捨てる。途中でやめられる
 // - 同じ値は、大文字と小文字、前後の空白を区別して比べる（「重複を削除」と同じ）。数値・日付・選択肢・真偽値は値で比べる
-// - 空白だけの値は「前後の空白」に数え、「空」には数えない。空は値がないセルだけ。
+// - 空白だけの値は「空」には数えない。空は値がないセルだけ。
 //   ふつうの入力では空白だけの値は空のセルになるので、残るのは計算列の結果などだけ
 
 import type { DataCheckColumn } from "../../shared/protocol";
@@ -108,12 +108,6 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
   const { meta, data } = column;
   let empty = 0;
   for (let i = 0; i < slots.length; i++) if (data.isNull(slots[i]!)) empty++;
-  let edgeSpace: number | null = null;
-  if (meta.type === "text") {
-    const test = edgeSpaceTest(column);
-    edgeSpace = 0;
-    for (let i = 0; i < slots.length; i++) if (test(slots[i]!)) edgeSpace++;
-  }
   const marks = markDuplicates(column, slots, table.slotCount);
   let duplicated = 0;
   for (let i = 0; i < slots.length; i++) duplicated += marks[slots[i]!]!;
@@ -126,7 +120,6 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
   return {
     columnId: meta.id,
     empty,
-    edgeSpace,
     duplicated,
     errors,
     filtered: table.filters.some((f) => f.columnId === meta.id),

@@ -297,6 +297,14 @@ export const HideRepeatsAllIcon = (p: Props) => (
   </Icon>
 );
 
+export const ActiveBandsIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z" fill="currentColor" fillOpacity=".18" stroke="none" />
+    <path d="M9 2v5m6-5v5M9 17v5m6-5v5M2 9h5m-5 6h5m10-6h5m-5 6h5" />
+    <rect x="9" y="9" width="6" height="6" rx="1" />
+  </Icon>
+);
+
 /** 行の縞：枠の中の横長の帯が1つおきに塗られている */
 export const RowStripesIcon = (p: Props) => (
   <Icon {...p}>
@@ -424,7 +432,7 @@ export const KeyboardIcon = (p: Props) => (
   </Icon>
 );
 
-/** 数式の書き方：開いた本と fx */
+/** 関数一覧：開いた本と fx */
 export const FormulaGuideIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
@@ -506,15 +514,6 @@ export const SidebarIcon = (p: Props) => (
 export const PanelToggleIcon = ({ pointLeft, ...p }: Props & { pointLeft: boolean }) => (
   <Icon {...p}>
     <path d={pointLeft ? "M14 6l-6 6 6 6" : "M10 6l6 6-6 6"} />
-  </Icon>
-);
-
-/** 全文：右に開いたパネルに、何行かの文章 */
-export const TextPanelIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="M12 4v16" />
-    <path d="M14.5 8h4M14.5 11h4M14.5 14h2.5" />
   </Icon>
 );
 

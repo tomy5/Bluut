@@ -7,7 +7,7 @@
 // - 数値・通貨・時刻：範囲（以上・以下）
 // - すべての型：空のセル・空でないセル
 // - 計算列：計算できない行
-// - 最後に、健康診断と同じ2つ：テキストの列は前後に空白がある、すべての型はほかの行にも同じ値がある
+// - テキストの列は前後に空白がある、すべての型は「重複する値」
 // 「絞り込む」（Enter）で決め、「条件を消す」でこの列の条件だけを消す。Esc で閉じる。
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -27,7 +27,7 @@ const nf = new Intl.NumberFormat("ja-JP");
 
 type Kind = FilterCondition["kind"];
 
-/** 型ごとに使える条件（values は値の一覧が出せるときだけ）。計算列には「計算できない行」も足す。健康診断と同じ2つを最後に置く */
+/** 型ごとに使える条件（values は値の一覧が出せるときだけ）。計算列には「計算できない行」も足す */
 function kindsFor(column: ColumnMeta, valuesAvailable: boolean): Kind[] {
   const kinds = kindsForType(column.type, valuesAvailable);
   return [
@@ -116,7 +116,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
     };
   }, [listable, loadValues]);
 
-  // 候補数が上限を超えたら、一覧を使わない条件に切り替える。
+  // テキストの候補数が上限を超えた場合や一覧の取得に失敗した場合の代替条件。
   useEffect(() => {
     if (values && !values.ok && kind === "values") {
       if (column.type === "text") setKind("contains");
@@ -150,18 +150,20 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
   }, [onClose]);
 
   const list = values?.ok ? values : null;
-  const allKeys = useMemo(
-    () => (list ? [...list.values.map((v) => v.value), ...(list.empty > 0 ? [EMPTY_KEY] : [])] : []),
-    [list],
-  );
-  const selected = checked ?? new Set(allKeys);
-  const shown = useMemo(() => {
+  const selected = useMemo(() => {
+    if (checked) return checked;
+    const keys = new Set(list?.values.map((v) => v.value));
+    if (list?.empty) keys.add(EMPTY_KEY);
+    return keys;
+  }, [list, checked]);
+  const rows = useMemo(() => {
     if (!list) return [];
-    const q = search.trim().toLowerCase();
     const rows = list.values.map((v) => ({ key: v.value, empty: false, label: v.value === "" ? msg.filter.emptyText : v.value, count: v.count }));
     if (list.empty > 0) rows.push({ key: EMPTY_KEY, label: msg.filter.emptyCell, count: list.empty, empty: true });
-    return isDate || q === "" ? rows : rows.filter((r) => r.label.toLowerCase().includes(q));
-  }, [list, search, isDate]);
+    return rows;
+  }, [list]);
+  const q = search.trim().toLowerCase();
+  const shown = isDate || !q ? rows : rows.filter((r) => r.label.toLowerCase().includes(q));
 
   const toggle = (key: string) => {
     const next = new Set(selected);
@@ -355,13 +357,11 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
             />
             <span className="filter-label">{msg.filter.atMost}</span>
           </label>
-          <p className="filter-note">{msg.filter.rangeNote}</p>
         </>
       )}
       {values && !values.ok && column.type === "text" && (
         <p className="filter-note">{msg.filter.tooMany}</p>
       )}
-      {values && !values.ok && isDate && <p className="filter-note">{msg.filter.tooManyDates}</p>}
       {error && (
         <p className="filter-error" role="alert" data-testid="filter-error">
           {error}

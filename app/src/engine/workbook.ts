@@ -452,17 +452,36 @@ export class Workbook {
       });
   }
 
-  /** 保存に成功したとき、書き出しから除いた行を編集中の表からも除く。列とテーブルは画面から消さない */
-  removeSavedBlankRows(blanks: Blanks["inTables"]): boolean {
-    const targets = blanks.filter(({ table, rows }) => !table.readOnly && rows.length > 0);
-    if (targets.length === 0) return false;
-    const count = targets.reduce((n, { rows }) => n + rows.length, 0);
-    const steps = targets.map(({ table, rows }) => this.removeRowsStep(table, rows));
-    this.commit({
-      ...combine(steps),
-      label: msg.history.deleteRows(count, count.toLocaleString("ja-JP")),
-      neutral: true,
-    }, targets.map(({ table }) => table));
+  /** 保存成功後に空行・空列をまとめて除く。書き出し時の判定を再利用し、セルを再走査しない。 */
+  removeSavedBlanks(blanks: Blanks["inTables"]): boolean {
+    const steps: Step[] = [];
+    const tables: Table[] = [];
+    // CSV などは式を保存しないが、画面上の式に必要な列は残す。
+    const kept = blanks.some((b) => b.columns.length) ? this.formulaColumns() : null;
+    let rowCount = 0;
+    let columnCount = 0;
+    for (const { table, rows, columns } of blanks) {
+      if (table.readOnly) continue;
+      const before = steps.length;
+      if (rows.length) {
+        steps.push(this.removeRowsStep(table, rows));
+        rowCount += rows.length;
+      }
+      if (columns.length) {
+        const remove = new Set(columns.filter((column) => !kept?.has(column)));
+        const targets = table.columns.flatMap((column, index) => remove.has(column) ? [{ column, index }] : []);
+        if (targets.length) {
+          steps.push(this.removeColumnsStep(table, targets));
+          columnCount += targets.length;
+        }
+      }
+      if (steps.length > before) tables.push(table);
+    }
+    if (!steps.length) return false;
+    const labels = [];
+    if (rowCount) labels.push(msg.history.deleteRows(rowCount, rowCount.toLocaleString("ja-JP")));
+    if (columnCount) labels.push(msg.history.deleteColumns(columnCount, columnCount.toLocaleString("ja-JP")));
+    this.commit({ ...combine(steps), label: labels.join(" / "), neutral: true }, tables);
     return true;
   }
 

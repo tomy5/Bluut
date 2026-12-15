@@ -13,8 +13,6 @@ const nf = new Intl.NumberFormat("ja-JP");
 
 export function TypeIcon({ kind, currency, size = 18 }: { kind: TypeIconKind; currency?: CurrencyCode; size?: number }) {
   const spec = typeIconSpec(kind, currency);
-  // 「自動」も他の型とラベルの開始位置をそろえる。
-  if (!spec) return <i aria-hidden="true" style={{ flex: `0 0 ${size}px` }} />;
   return (
     <svg
       className="type-icon"

@@ -17,7 +17,9 @@ test("上の帯の「テーマ」のスイッチでライトとダークを切�
   // 初めは OS の色（いまはライト）
   expect(await theme(page)).toBe("light");
   const title = page.getByRole("heading", { name: "Bluut" });
-  await expect(title).toHaveCSS("color", "rgb(8, 47, 209)");
+  const topbar = page.locator(".topbar");
+  await expect(title).toHaveCSS("color", "rgb(30, 49, 89)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(237, 242, 255)");
   const light = await gridBackground(page);
   expect(light).toBe("255,255,255");
 
@@ -32,7 +34,8 @@ test("上の帯の「テーマ」のスイッチでライトとダークを切�
   // 押すとダーク：画面も表も暗くなる
   await button.click();
   await expect(button).toHaveAttribute("aria-checked", "true");
-  await expect(title).toHaveCSS("color", "rgb(165, 175, 255)");
+  await expect(title).toHaveCSS("color", "rgb(193, 206, 255)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(34, 48, 75)");
   expect(await theme(page)).toBe("dark");
   await expect.poll(() => gridBackground(page)).toBe("34,39,46");
   expect(await pageBackground(page)).not.toBe("rgb(255, 255, 255)");

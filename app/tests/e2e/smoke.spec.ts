@@ -7,7 +7,10 @@ test("空の表（1行1列）が開き、計算エンジンが起動する", asy
 
   const title = page.getByRole("heading", { name: "Bluut" });
   await expect(title).toBeVisible();
-  await expect(title.locator("img, svg")).toHaveCount(0);
+  const icon = title.locator("img");
+  await expect(icon).toBeVisible();
+  await expect(icon).toHaveAttribute("src", /\/icon\.svg$/);
+  await expect.poll(() => icon.evaluate((img) => img instanceof HTMLImageElement ? img.naturalWidth : 0)).toBeGreaterThan(0);
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   // タブの名前は、名前のない新しいブックでは「Bluut」だけ（名前が付くと「ブックの名前 - Bluut」）
   await expect(page).toHaveTitle("Bluut");
@@ -29,11 +32,11 @@ test("タブとホーム画面のアイコンを読み込める", async ({ page,
   expect(touch.ok()).toBe(true);
 });
 
-test("リボンはタブ（ファイル／ホーム／操作／表示／ヘルプ）に分かれ、ボタンはまとまりごとに並ぶ", async ({ page }) => {
+test("リボンはタブ（ファイル／ホーム／操作／表示／開発／ヘルプ）に分かれ、ボタンはまとまりごとに並ぶ", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   const tabs = page.getByRole("tablist", { name: "リボンのタブ" }).getByRole("tab");
-  await expect(tabs).toHaveText(["ファイル", "ホーム", "操作", "表示", "ヘルプ"]);
+  await expect(tabs).toHaveText(["ファイル", "ホーム", "操作", "表示", "開発", "ヘルプ"]);
   // 初めはホーム
   await expect(page.getByRole("tab", { name: "ホーム" })).toHaveAttribute("aria-selected", "true");
 
@@ -49,20 +52,20 @@ test("リボンはタブ（ファイル／ホーム／操作／表示／ヘル�
     },
     "操作": {
       行: ["上に行を追加", "下に行を追加", "行を削除", "重複を削除", "健康診断"],
-      列: ["左に列を追加", "右に列を追加", "列を削除", "列の設定"],
-      コード: ["自作関数", "マクロ"],
+      列: ["左に列を追加", "右に列を追加", "列を削除"],
     },
     表示: {
       表示形式: ["桁区切り", "パーセント"],
-      列: ["幅を合わせる", "列を固定"],
+      列: ["列の設定", "幅を合わせる", "列を固定"],
       グループ化: ["グループ化", "すべての列をグループ化"],
       縞模様: ["行の縞", "列の縞"],
+      セル: ["行と列の強調"],
       向き: ["行と列を入れ替え"],
       パネル: ["左パネル"],
-      文章: ["全文"],
       表示倍率: ["拡大", "縮小", "100%"],
     },
-    ヘルプ: { ヘルプ: ["Bluut について", "数式の書き方", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
+    開発: { コード: ["ユーザー定義関数", "マクロ"] },
+    ヘルプ: { ヘルプ: ["Bluut について", "関数一覧", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
   };
   const gridTop = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!.y;
   const top = await gridTop();
@@ -99,7 +102,7 @@ test("ヘルプの読むだけの窓は、外を押しても閉じる。中を�
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await page.getByRole("tab", { name: "ヘルプ" }).click();
   const ribbon = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
-  for (const name of ["Bluut について", "数式の書き方", "ショートカットキー", "バージョン"]) {
+  for (const name of ["Bluut について", "関数一覧", "ショートカットキー", "バージョン"]) {
     await ribbon.getByRole("button", { name, exact: true }).click();
     const dialog = page.getByRole("dialog", { name });
     await expect(dialog).toBeVisible();
@@ -127,19 +130,12 @@ test("ヘルプのタブから、このアプリの趣旨とショートカッ�
 
   await ribbon.getByRole("button", { name: "Bluut について" }).click();
   const about = page.getByRole("dialog", { name: "Bluut について" });
-  await expect(about).toContainText("表のデータを正しく、速く扱うための表計算ソフトです");
-  // バージョンは「バージョン」の画面だけに出す
-  await expect(about.getByTestId("app-version")).toHaveCount(0);
-  await expect(about.getByRole("heading", { level: 3 })).toHaveText([
-    "大事にしていること",
-    "型のアイコン",
-    "できないようにしていることと、代わりの方法",
-    "作らないもの",
-    "データの置き場所",
-    "ライセンス",
-  ]);
+  await expect(about).toContainText("列ごとにデータ型を指定できる表計算ソフトです");
+  await expect(about).toContainText("Apache License 2.0");
+  await expect(about).toContainText(/Bluut \d+\.\d+\.\d+/);
+  await expect(about.getByRole("link", { name: "ハンドブック" })).toHaveAttribute("href", /docs\/$/);
   // 使っているライブラリのライセンスの一覧を開ける
-  const href = await about.getByRole("link", { name: "使っているライブラリのライセンスの一覧" }).getAttribute("href");
+  const href = await about.getByRole("link", { name: "ライブラリのライセンス" }).getAttribute("href");
   const licenses = await page.request.get(href!);
   expect(licenses.ok()).toBe(true);
   const body = await licenses.text();

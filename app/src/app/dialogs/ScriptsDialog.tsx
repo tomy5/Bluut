@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
 import type { BookScripts, MacroPause, MacroTarget } from "../../shared/protocol";
@@ -22,6 +22,8 @@ function summary(name: string, rows: number): string {
 
 type Props = {
   offline?: boolean;
+  prepare?: () => Promise<void>;
+  onBusy?: (busy: boolean) => void;
   mode: "functions" | "macros";
   scripts: BookScripts | undefined;
   onApply: (scripts: BookScripts, expectedMacros?: BookScripts["macros"]) => Promise<void>;
@@ -33,10 +35,29 @@ export type ScriptActions = Pick<Props, "onApply" | "onRun">;
 
 type Prompt = "run" | "remove" | "discard";
 
-export function ScriptsDialog({ mode, offline = false, scripts = { functions: "", macros: [] }, onApply, onRun, onClose }: Props) {
+function MacroPanel({ title, children, footer, onClose }: ComponentProps<typeof Modal>) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { panel.current?.querySelector("textarea")?.focus(); }, []);
+  return (
+    <section ref={panel} className="macro-panel" aria-label={title}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+          event.stopPropagation();
+          onClose();
+        }
+      }}>
+      <h2 className="modal-title">{title}</h2>
+      <div className="modal-body">{children}</div>
+      <div className="modal-footer">{footer}</div>
+    </section>
+  );
+}
+
+export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts = { functions: "", macros: [] }, onApply, onRun, onClose }: Props) {
   const t = msg.scripts;
   const debug = debugMessages();
   const macro = mode === "macros";
+  const Frame = macro ? MacroPanel : Modal;
   // -1 は新規。保存済みのマクロは名前を変更しても同じ位置で更新する。
   const [index, setIndex] = useState(macro && scripts.macros.length ? 0 : -1);
   const current = scripts.macros[index];
@@ -80,6 +101,7 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
     if (!macro) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "F5" || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (document.querySelector("[role=dialog]")) return;
       e.preventDefault();
       if (e.repeat || e.isComposing) return;
       if (waiting.current) answer(true);
@@ -147,9 +169,13 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
     clearFeedback();
     setPending(true);
     try {
+      if (macro) {
+        await prepare?.();
+        onBusy?.(true);
+      }
       if (action === "run") {
         if (offline || prompt !== "run" || !source.trim()) return;
-        const result = await onRun(draft ? { source } : { name: current.name }, breakpoints, pause);
+        const result = await onRun(draft ? { source } : { name: current.name }, breakpoints, pause, scripts.macros);
         setLog(result.log);
         if (result.error) setError(result.error);
         else setOutput(t.done);
@@ -165,7 +191,7 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
         const nextName = name.trim();
         if (remove) macros.splice(target, 1);
         else macros[target] = { name: nextName, source };
-        await onApply({ ...scripts, macros });
+        await onApply({ ...scripts, macros }, scripts.macros);
         if (remove) select(-1);
         else {
           setIndex(target);
@@ -177,13 +203,14 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
       setError(message(e));
     } finally {
       if (waiting.current) answer(false);
+      onBusy?.(false);
       setPending(false);
     }
   }
 
   const promptLabel = prompt === "run" ? t.confirmRun : prompt === "remove" ? t.confirmRemove : t.discard;
   return (
-    <Modal
+    <Frame
       wide
       title={macro ? t.macros : t.functions}
       onClose={close}
@@ -277,6 +304,6 @@ export function ScriptsDialog({ mode, offline = false, scripts = { functions: ""
       </div>}
       {pending && !paused && <div role="status">{t.pending}</div>}
       {error && !prompt && <div ref={feedback} role="alert" className="script-output field-error">{error}</div>}
-    </Modal>
+    </Frame>
   );
 }

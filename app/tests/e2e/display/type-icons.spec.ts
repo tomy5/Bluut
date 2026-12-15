@@ -56,20 +56,3 @@ test("アイコンを押すと型のメニューが出て、選ぶと型が変�
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("type-menu")).toHaveCount(0);
 });
-
-test("ヘルプの「Bluut について」に、型のアイコンの一覧を載せる", async ({ page }) => {
-  await page.getByRole("tab", { name: "ヘルプ" }).click();
-  await page.getByRole("button", { name: "Bluut について" }).click();
-  await expect(page.getByTestId("type-legend").locator("li > span")).toHaveText([
-    "テキスト",
-    "数値",
-    "通貨",
-    "日付",
-    "日時",
-    "時刻",
-    "真偽値",
-    "選択肢",
-    "自動",
-    "数式。計算列のことで、値の型は数式の結果で決まります",
-  ]);
-});

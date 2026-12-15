@@ -15,7 +15,7 @@ import { Table } from "../store/table";
 import { Workbook } from "../workbook";
 import { FUNCTION_NAMES } from "./compile";
 
-// ヘルプの「数式の書き方」（src/shared/formula/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、全言語で確かめる
+// ヘルプの「関数一覧」（src/shared/formula/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、全言語で確かめる
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -53,7 +53,7 @@ function sampleBook(): Workbook {
 
 const TABLES = { ja, en, zh, fr, de, it: itMessages, ko, es } satisfies Record<Locale, typeof msg>;
 
-describe.each(Object.keys(TABLES) as Locale[])("数式の書き方（ヘルプ）：%s", (locale) => {
+describe.each(Object.keys(TABLES) as Locale[])("関数一覧（ヘルプ）：%s", (locale) => {
   beforeAll(() => setLocale(locale));
 
   it("使える関数がすべて載っていて、ない関数は載っていない", () => {

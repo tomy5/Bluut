@@ -3,7 +3,7 @@
 import { msg } from "../../shared/i18n";
 import type { CellRange } from "../../shared/protocol";
 import { TYPE_ICON_SPACE } from "../gridTypes";
-import { drawAppendButton, drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
+import { drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
 import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type PaintState } from "./paintState";
 import { FONT_FAMILY, theme } from "../theme";
 
@@ -37,10 +37,7 @@ export function paintHeaders(
       ctx.fillStyle = allRows ? c.headerSelected : c.selection;
       ctx.fillRect(x, 0, w, headerH);
     }
-    if (!meta) {
-      if (!table.readOnly) drawAppendButton(ctx, x + w / 2, (bandH + headerH) / 2, v.hoverButton === "addColumns");
-      continue;
-    }
+    if (!meta) continue;
     // 列番号（1から。Excel の A, B, C の代わり）
     ctx.font = theme.columnNumberFont;
     ctx.fillStyle = c.muted;

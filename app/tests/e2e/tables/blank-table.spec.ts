@@ -22,8 +22,8 @@ const W = [120, 120, 120, 120];
 
 // 入力用の空行の行番号欄と、空列の列名欄（下段）の中心
 const rowNumberWidth = 48;
-const rowPlus = (rows: number) => ({ x: rowNumberWidth / 2, y: HEADER_HEIGHT + ROW_HEIGHT * (rows + 0.5) });
-async function columnPlus(page: Page, count: number) {
+const rowEnd = (rows: number) => ({ x: rowNumberWidth / 2, y: HEADER_HEIGHT + ROW_HEIGHT * (rows + 0.5) });
+async function columnEnd(page: Page, count: number) {
   const cell = await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c)!, count);
   return { x: cell.x + cell.width / 2, y: HEADER_HEIGHT - ROW_HEIGHT / 2 };
 }
@@ -59,57 +59,17 @@ test("重複を削除と健康診断は、空の表では使えず、値が 0 �
   await expect(check).toBeDisabled();
 });
 
-test("下端と右端の＋で空の行と列を1つずつ追加し、操作ごとに元に戻せる", async ({ page }) => {
+test("入力用の空行と空列の見出しをクリックしても追加しない", async ({ page }) => {
   const grid = page.getByRole("grid", { name: "表" });
-  const size = page.getByTestId("table-size");
-  const row = rowPlus(1);
-  const column = await columnPlus(page, 1);
-
-  await grid.hover({ position: row });
-  await expect(grid).toHaveCSS("cursor", "pointer");
-  await grid.click({ position: row });
-  await expect(size).toHaveText("2行 × 1列");
-  await grid.hover({ position: column });
-  await expect(grid).toHaveCSS("cursor", "pointer");
-  await grid.click({ position: column });
-  await expect(size).toHaveText("2行 × 2列");
-  await expect(page.getByTestId("save-status")).toBeEmpty();
-
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(size).toHaveText("2行 × 1列");
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(size).toHaveText("1行 × 1列");
+  for (const position of [rowEnd(1), await columnEnd(page, 1)]) {
+    await grid.hover({ position });
+    await expect(grid).not.toHaveCSS("cursor", "pointer");
+    await grid.click({ position });
+    await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
+  }
 });
 
-test("＋の外で離すと追加せず、入力途中で押すと値を確定してから追加する", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
-  await grid.hover({ position: rowPlus(1) });
-  await page.mouse.down();
-  await grid.hover({ position: await columnPlus(page, 1) });
-  await page.mouse.up();
-  await clickCell(page, 1, 0, W);
-  await page.keyboard.type("123");
-  await grid.click({ position: rowPlus(1) });
-  await expect(page.getByTestId("table-size")).toHaveText("3行 × 1列");
-  await expect.poll(() => cellText(page, 1, 0)).toBe("123");
-  await expect.poll(() => selection(page)).toMatchObject({ anchor: { row: 2, col: 0 } });
-});
-
-test("先頭のセルを選んでいても＋は末尾に追加し、元の右下の値を動かさない", async ({ page }) => {
-  await importCsv(page, SMALL_CSV);
-  await waitForGridDrawn(page);
-  const grid = page.getByRole("grid", { name: "表" });
-  const size = page.getByTestId("table-size");
-  await clickCell(page, 0, 0);
-  await grid.click({ position: rowPlus(5) });
-  await expect(size).toHaveText("6行 × 4列");
-  await clickCell(page, 0, 0);
-  await grid.click({ position: await columnPlus(page, 4) });
-  await expect(size).toHaveText("6行 × 5列");
-  await expect.poll(() => cellText(page, 4, 3)).toBe("10400");
-});
-
-test("自動はアイコンなしで、列名の左の余白から型を選べる", async ({ page }) => {
+test("未確定の列は自動のアイコンから型を選べる", async ({ page }) => {
   const grid = page.getByRole("grid", { name: "表" });
   const position = { x: rowNumberWidth + 14, y: HEADER_HEIGHT - ROW_HEIGHT / 2 };
   await grid.hover({ position });
@@ -118,7 +78,7 @@ test("自動はアイコンなしで、列名の左の余白から型を選べ�
   const menu = page.getByTestId("type-menu");
   const auto = menu.getByRole("radio", { name: "自動" });
   await expect(auto).toBeChecked();
-  await expect(auto.locator("svg")).toHaveCount(0);
+  await expect(auto.locator("svg path")).toBeVisible();
   await menu.getByRole("radio", { name: "数値" }).click();
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.typeIconName(0))).toBe("数値");
 });

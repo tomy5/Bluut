@@ -74,11 +74,6 @@ export function RibbonContent({
             {R("addColumnsLeft")}
             {R("addColumns")}
             {R("deleteColumns")}
-            {R("columnSettings")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.scripts.group}>
-            {R("customFunctions")}
-            {R("macros")}
           </RibbonGroup>
         </>
       )}
@@ -89,6 +84,7 @@ export function RibbonContent({
             {R("percent")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.column}>
+            {R("columnSettings")}
             {R("fitColumns")}
             {R("freezeColumns")}
           </RibbonGroup>
@@ -100,14 +96,14 @@ export function RibbonContent({
             {R("rowStripes")}
             {R("columnStripes")}
           </RibbonGroup>
+          <RibbonGroup label={msg.ribbon.groups.cells}>
+            {R("activeBands")}
+          </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.orientation}>
             {R("transpose")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.panels}>
             {R("sidebar")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.text}>
-            {R("textPanel")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.zoom}>
             {R("zoomIn")}
@@ -115,6 +111,12 @@ export function RibbonContent({
             {R("zoomReset")}
           </RibbonGroup>
         </>
+      )}
+      {tab === "developer" && (
+        <RibbonGroup label={msg.scripts.group}>
+          {R("customFunctions")}
+          {R("macros")}
+        </RibbonGroup>
       )}
       {tab === "help" && (
         <RibbonGroup label={msg.ribbon.groups.help}>

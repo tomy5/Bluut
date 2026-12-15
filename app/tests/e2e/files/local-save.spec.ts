@@ -84,21 +84,29 @@ test("新しいブックは、初めの保存で保存先を選び、次から�
   expect((await fs(page)).files["売上.bluut"]!.lastModified).toBeGreaterThan(first.lastModified);
 });
 
-test("書き込みに失敗したら空行を残し、保存し直せたら画面とファイルから空行を除く", async ({ page }) => {
+test("書き込みに失敗したら空行と空列を残し、保存し直せたら画面とファイルから空行と空列を除く", async ({ page }) => {
   await typeFirstCell(page, "100");
   await (await ribbonButton(page, "下に行を追加")).click();
+  await (await ribbonButton(page, "右に列を追加")).click();
   const size = page.getByTestId("table-size");
-  await expect(size).toHaveText("2行 × 1列");
+  await expect(size).toHaveText("2行 × 2列");
   await setFs(page, { nextSave: "空行.bluut", failWrite: true });
   await (await ribbonButton(page, "保存")).click();
   await expect(page.getByRole("alert")).toContainText("空行.bluut");
-  await expect(size).toHaveText("2行 × 1列");
+  await expect(size).toHaveText("2行 × 2列");
 
   await setFs(page, { nextSave: "空行.bluut", failWrite: false });
   await (await ribbonButton(page, "保存")).click();
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(size).toHaveText("1行 × 1列");
-  expect((await savedBook(page, "空行.bluut")).tables[0]!.rowCount).toBe(1);
+  const saved = (await savedBook(page, "空行.bluut")).tables[0]!;
+  expect(saved.rowCount).toBe(1);
+  expect(saved.columns).toHaveLength(1);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(size).toHaveText("2行 × 2列");
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(size).toHaveText("1行 × 1列");
   await expect.poll(() => cellText(page, 0, 0)).toBe("100");
 });
 
@@ -111,7 +119,7 @@ test("書き込み中に全文を書き始めたら、保存が済んでも書�
   await setFs(page, { nextSave: "全文.bluut", holdWrite: true });
   await (await ribbonButton(page, "保存")).click();
   await waitForWrite(page);
-  await (await ribbonButton(page, "全文")).click();
+  await (await ribbonButton(page, "列の設定")).click();
   const input = page.getByTestId("text-panel-input");
   await expect(input).toHaveValue("東京");
   await input.fill("大阪");
@@ -233,7 +241,7 @@ test("ヘルプには、手元のファイルに保存することを書き、�
   const ribbon = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
   await ribbon.getByRole("button", { name: "Bluut について" }).click();
   const about = page.getByRole("dialog", { name: "Bluut について" });
-  await expect(about).toContainText("データはこのパソコンのファイルに保存され");
+  await expect(about.getByRole("link", { name: "ハンドブック" })).toBeVisible();
   await about.getByRole("button", { name: "閉じる" }).click();
   await ribbon.getByRole("button", { name: "ショートカットキー" }).click();
   const keys = page.getByRole("dialog", { name: "ショートカットキー" });

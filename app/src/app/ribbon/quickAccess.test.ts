@@ -16,9 +16,6 @@ import {
   SIDEBAR_COLLAPSED_KEY,
   loadPanelCollapsed,
   savePanelCollapsed,
-  loadPanelTab,
-  savePanelTab,
-  PANEL_TAB_KEY,
   PANEL_COLLAPSED_KEY,
 } from "./quickAccess";
 
@@ -116,15 +113,4 @@ describe("リボンと左右のパネルの表示状態", () => {
     expect(loadPanelCollapsed(s)).toBe(false);
   });
 
-  it("選んでいたタブは「列の設定」か「全文」だけを覚える。初めと、知らない値のときは「列の設定」", () => {
-    const s = memory();
-    expect(loadPanelTab(s)).toBe("column");
-    savePanelTab("text", s);
-    expect(s.data.get(PANEL_TAB_KEY)).toBe("text");
-    expect(loadPanelTab(s)).toBe("text");
-    s.data.set(PANEL_TAB_KEY, "constant");
-    expect(loadPanelTab(s)).toBe("column");
-    expect(loadPanelTab(broken)).toBe("column");
-    expect(() => savePanelTab("text", broken)).not.toThrow();
-  });
 });

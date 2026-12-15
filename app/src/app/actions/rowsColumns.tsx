@@ -1,7 +1,6 @@
 // 行・列を足す・消す・移すことと、選んだセルに入れること（今日の日付・続きを入れる・デコード・貼り付け）
 
 import type { ReactNode } from "react";
-import type { AppendButton } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import { nowFor, nowTimeFor, type CellRange, type NowText } from "../../shared/protocol";
 import { MOD, nf, switchingMessage } from "../appText";
@@ -36,10 +35,10 @@ export function rowColumnActions(
   };
 
   /**
-   * 表の終わりに空の行か列を1つ足す。末尾の＋と最後の行での Enter で使う。
+   * 最後の行で Enter、最後の列で Tab を押すと空の行・列を1つ足す。
    * 選ぶのは GridView が先にしているので、足せなかったときだけ選び直す。続けて押したときも、頼んだ順に足す
    */
-  const append = async (tableId: string, type: AppendButton, at: number) => {
+  const append = async (tableId: string, type: "addRows" | "addColumns", at: number) => {
     if (!activeTable || activeTable.id !== tableId) return;
     const back = () => setTimeout(() => grid.current?.select(selection));
     if (!engine || switching.current || lockedNotice()) {
@@ -48,6 +47,7 @@ export function rowColumnActions(
     }
     const r = await tableOp(engine.request({ type, tableId, at }));
     if (!r) back();
+    return r?.workbook.tables.find((t) => t.id === tableId);
   };
 
   /** 選んだ範囲の左（left）か右に1列だけ足し、足した列を選ぶ（何列選んでいても1列）。型は最初に入力した値で決まる */

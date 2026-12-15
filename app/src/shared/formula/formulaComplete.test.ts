@@ -6,7 +6,7 @@ const at = (text: string, columns = COLUMNS) => formulaSuggestions(text, text.le
 const labels = (text: string, columns = COLUMNS) => at(text, columns)?.items.map((i) => i.label) ?? null;
 
 describe("数式の入力の候補", () => {
-  it("関数の一覧は、数式の書き方のヘルプと同じ（名前の順）", () => {
+  it("関数の一覧は、ヘルプの「関数一覧」と同じ（名前の順）", () => {
     const names = formulaFunctions().map((f) => f.name);
     expect(names).toContain("ROUND");
     expect(names).toContain("IF");

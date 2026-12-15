@@ -104,6 +104,7 @@ export const SHORTCUTS = {
   transpose: { keys: ["KeyX"], mod: true, alt: true, shift: true },
   toggleSidebar: { keys: ["Digit1"], mod: true, alt: true },
   togglePanelCollapsed: { keys: ["Digit2"], mod: true, alt: true },
+  activeBands: { keys: ["KeyX"], mod: true, alt: true },
   rowStripes: { keys: ["Digit3"], mod: true, alt: true },
   columnStripes: { keys: ["Digit4"], mod: true, alt: true },
   addSnapshot: { keys: ["Digit1"], mod: true, alt: true, shift: true },

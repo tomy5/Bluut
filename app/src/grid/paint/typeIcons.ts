@@ -1,7 +1,7 @@
 // 列の型のアイコン（Power Query にならう）。表の見出し（Canvas）と、型を選ぶメニュー・列の設定・ヘルプ（React の SVG）の
 // 両方で同じ形を使うため、形をここに1か所で決める。DOM にも React にも依存しない。
 //
-// - テキスト：Aa　数値：1.2　通貨：コインの中にその列の通貨記号（¥ $ €）　型が未決定：アイコンなし
+// - テキスト：Aa　数値：1.2　通貨：コインの中にその列の通貨記号（¥ $ €）　型が未決定：破線の角丸四角
 // - 計算列：ƒx（数式の結果の型は名前に添える）
 // - 日付：カレンダー　日時：カレンダーと時計　時刻：時計　真偽値：チェックの付いた四角　選択肢：プルダウン
 // 言葉を使わないので、日本語を読まない人にも同じように伝わる。名前はマウスを乗せると出す。
@@ -23,6 +23,9 @@ export type TypeIconSpec =
 
 // 小さい見出しでも小数点と数字の間に余白を残す。
 const DECIMAL = ["M2 9l3.5-3v12", "M10 17.5h.3", "M14 9.5a3.7 3.7 0 1 1 6.3 2.6L14 18h8"];
+
+// 未確定の型は四隅だけを描く。小さい見出しでも線の切れ目が残るようにする。
+const AUTO = ["M9 3H6a3 3 0 0 0-3 3v3M15 3h3a3 3 0 0 1 3 3v3M21 15v3a3 3 0 0 1-3 3h-3M9 21H6a3 3 0 0 1-3-3v-3"];
 
 const COIN = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0";
 
@@ -50,7 +53,7 @@ const CHECKBOX = ["M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 
 
 const DROPDOWN = ["M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z"];
 
-export function typeIconSpec(kind: TypeIconKind, currency: CurrencyCode = "JPY"): TypeIconSpec | null {
+export function typeIconSpec(kind: TypeIconKind, currency: CurrencyCode = "JPY"): TypeIconSpec {
   switch (kind) {
     case "text":
       return { kind: "text", text: "Aa", fontSize: 17 };
@@ -69,7 +72,7 @@ export function typeIconSpec(kind: TypeIconKind, currency: CurrencyCode = "JPY")
     case "choice":
       return { kind: "path", paths: DROPDOWN, filledPath: "M7 9.5h10L12 15.5z" };
     case "auto":
-      return null;
+      return { kind: "path", paths: AUTO };
     case "formula":
       return { kind: "path", paths: FORMULA };
   }

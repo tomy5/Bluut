@@ -10,10 +10,15 @@ function dateGroups(rows: Row[], search: string) {
   const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
   const yearMonth = new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", timeZone: "UTC" });
   const day = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" });
+  // 日のラベルは月をまたいで共通。各日付の要素はその月を開いたときだけ作る。
+  const dayLabels = Array.from({ length: 31 }, (_, i) => day.format(Date.UTC(2000, 0, i + 1)));
+  const dayLabel = (row: Row) => dayLabels[Number(row.key.slice(-2)) - 1]!;
   const groups: Group[] = [];
   const shown: Row[] = [];
   const query = search.trim().toLocaleLowerCase(locale);
   // 候補は日付順。表示用の文言だけを翻訳し、選択には元の ISO 日付を使う。
+  let currentMonth = "";
+  let title = "";
   for (const row of rows) {
     if (row.empty) {
       if (row.label.toLocaleLowerCase(locale).includes(query)) {
@@ -22,12 +27,14 @@ function dateGroups(rows: Row[], search: string) {
       }
       continue;
     }
-    const date = new Date(row.key);
-    const title = yearMonth.format(date);
-    const label = day.format(date);
+    const m = row.key.slice(0, 7);
+    if (m !== currentMonth) {
+      currentMonth = m;
+      title = yearMonth.format(new Date(row.key));
+    }
     // 「1月」で「11月」、「1日」で「21日」がヒットしないよう、数字の途中からは照合しない。
     if (query && !row.key.includes(query)) {
-      const matches = [title, label].some((s) => {
+      const matches = [title, dayLabel(row)].some((s) => {
         const index = s.toLocaleLowerCase(locale).indexOf(query);
         return index === 0 || (index > 0 && !/\d/.test(s[index - 1]!));
       });
@@ -35,23 +42,21 @@ function dateGroups(rows: Row[], search: string) {
     }
     shown.push(row);
     const y = row.key.slice(0, 4);
-    const m = row.key.slice(0, 7);
     let parent = groups.at(-1);
     if (parent?.key !== y) {
-      const name = year.format(date);
+      const name = year.format(new Date(row.key));
       parent = { key: y, label: name, title: name, rows: [], children: [] };
       groups.push(parent);
     }
     let branch = parent.children.at(-1);
     if (branch?.key !== m) {
-      branch = { key: m, label: month.format(date), title, rows: [], children: [] };
+      branch = { key: m, label: month.format(new Date(row.key)), title, rows: [], children: [] };
       parent.children.push(branch);
     }
     parent.rows.push(row);
     branch.rows.push(row);
-    branch.children.push({ key: row.key, label, title: row.key, rows: [row], children: [] });
   }
-  return { groups, shown };
+  return { groups, shown, dayLabel };
 }
 
 type Props = {
@@ -62,9 +67,10 @@ type Props = {
 };
 
 export function DateFilterValues({ rows, search, selected, onSelect }: Props) {
-  const { groups, shown } = useMemo(() => dateGroups(rows, search), [rows, search, locale]);
+  const { groups, shown, dayLabel } = useMemo(() => dateGroups(rows, search), [rows, search, locale]);
   const [expanded, setExpanded] = useState(new Set<string>());
-  const searching = search.trim() !== "";
+  // 検索結果が多いときは折りたたみ、数千個のチェック欄を一度に描かない。
+  const searching = search.trim() !== "" && shown.length <= 366;
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const toggle = (key: string) => {
     const next = new Set(searching ? collapsed : expanded);
@@ -75,7 +81,7 @@ export function DateFilterValues({ rows, search, selected, onSelect }: Props) {
   };
 
   function choice(label: string, items: Row[], showCount = true) {
-    const picked = items.filter((r) => selected.has(r.key)).length;
+    const picked = items.reduce((n, r) => n + Number(selected.has(r.key)), 0);
     const partial = picked > 0 && picked < items.length;
     return (
       <label>
@@ -93,12 +99,13 @@ export function DateFilterValues({ rows, search, selected, onSelect }: Props) {
   }
 
   function item(group: Group) {
+    const isMonth = group.children.length === 0 && !group.rows[0]?.empty;
     const open = searching ? !collapsed.has(group.key) : expanded.has(group.key);
     const Arrow = open ? ChevronDownIcon : ChevronRightIcon;
     return (
       <li key={group.key}>
         <div className="date-filter-row">
-          {group.children.length > 0 && (
+          {(isMonth || group.children.length > 0) && (
             <button type="button" aria-label={group.title} aria-expanded={open} onClick={() => toggle(group.key)}>
               <Arrow size={16} />
             </button>
@@ -106,6 +113,13 @@ export function DateFilterValues({ rows, search, selected, onSelect }: Props) {
           {choice(group.label, group.rows)}
         </div>
         {open && group.children.length > 0 && <ul>{group.children.map(item)}</ul>}
+        {open && isMonth && (
+          <ul>
+            {group.rows.map((row) => (
+              <li key={row.key} className="date-filter-row">{choice(dayLabel(row), [row])}</li>
+            ))}
+          </ul>
+        )}
       </li>
     );
   }

@@ -4,12 +4,12 @@
 
 ## 通信する先
 
-表計算アプリの通信と、利用者がリンクを開いたときの移動を分けて示す。紹介ページでのアクセス集計は[企業向け資料の通信の表](../handbook/enterprise.html#communication)を参照。
+表計算アプリの通信と、利用者がリンクを開いたときの移動を分けて示す。アプリ・紹介ページ・ハンドブックにはアクセス解析を組み込まない。詳しくは[企業向け資料の通信の表](../handbook/enterprise.html#communication)を参照。
 
 | 種類 | 先 |
 | --- | --- |
 | アプリを配るための取得 | アプリを置いた場所と、同じオリジンだけ。index.html、assets/、fonts/、アイコン、theme.js、manifest.webmanifest、licenses.txt、sw.js |
-| 使う人が押したときだけの移動 | 紹介ページ、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Bluut のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、画面の言葉を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
+| 使う人が押したときだけの移動 | 紹介ページ、ハンドブック、数式リファレンス、ライセンス、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Bluut のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、画面の言葉を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
 | 紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
 | ブックの中身を送る通信 | ない |
 
@@ -50,16 +50,6 @@ tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探�
 
 通信先はブラウザの開発者ツールの「ネットワーク」で確認できる。
 
-### 紹介ページの訪問数
-
-アクセス集計は公開サイトの日英の紹介ページに限定する。ブックを扱うアプリ本体には集計用スクリプトを含めない。
-
-- `https://gc.zgo.at/count.js` を読み込み、`frogel.goatcounter.com` で集計する
-- 閲覧数、参照元、国、ブラウザ、画面サイズを集計する。Cookie は使わず、localhost は集計しない
-
-- アプリ本体・ハンドブック・社内向けの zip には入れない。2つにだけ入っていることを、tests/unit/docs/analytics.test.ts が確かめる
-- E2E で紹介ページを開くときは、gc.zgo.at への通信を止める
-
 ## 社内のサーバーに置く
 
 置き方の手順は、企業向け資料の[社内のサーバーに置く](../handbook/enterprise.html#intranet)にある。QuickJS の `.wasm` は `Content-Type: application/wasm` で配信する。
@@ -76,7 +66,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 `npm run package` が、ビルドしてから app/release/frogel-<バージョン>.zip を作る。scripts/package.ts。
 
-- 中身は frogel/ のフォルダに、dist/ のうちアプリのファイルと、LICENSE・NOTICE・README.txt。about/・docs/・images/・videos/・samples/ と .map は入れない
+- 中身は frogel/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。about/・videos/・samples/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
 - tests/unit/distribution/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
 
@@ -87,7 +77,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 - 使い方は約3,000字を目安に、画面全体の写真1枚と基本操作に絞る
 - 設計思想には製品全体の原則を、設計書の各章には個別の仕様と理由を記載する
 
-[使い方](../handbook/index.html)、[設計思想](../handbook/philosophy.html)、[企業向け資料](../handbook/enterprise.html)は `handbook.css` を共有する。ビルド時に `introSite` が `docs/handbook/` を `dist/docs/` にコピーする。Service Worker のキャッシュ対象には含めない。
+[使い方](../handbook/index.html)、[数式リファレンス](../handbook/formulas.html)、[設計思想](../handbook/philosophy.html)、[企業向け資料](../handbook/enterprise.html)は `handbook.css` を共有する。ビルド時に `introSite` が `docs/handbook/` を `dist/docs/` にコピーする。Service Worker のキャッシュ対象には含めない。
 
 - 手元と公開先の両方で開けるようにページ間のリンクは相対パスとし、画像は `../images/` から読み込む
 - 配布済みの案内から参照される [#enterprise](../handbook/index.html#enterprise) と [#screens-intranet](../handbook/index.html#screens-intranet) は残し、自動転送せず移動先へのリンクを表示する

@@ -301,7 +301,7 @@ describe("ブックのコードと履歴", () => {
   const empty = { functions: "", macros: [] };
   const macro = { name: "確認", source: 'export default function (book: Book): void { console.log("確認済み"); }' };
 
-  it("別窓からマクロを反映しても自作関数を保持し、古いマクロの反映や実行を拒否する", async () => {
+  it("エディタからマクロを反映してもユーザー定義関数を保持し、古いマクロの反映や実行を拒否する", async () => {
     const { send } = setup();
     await send({ type: "open" });
     expect(await send({ type: "setScripts", scripts: tax })).toMatchObject({ ok: true });
@@ -710,6 +710,32 @@ describe("空のテーブル・行・列と保存", () => {
     expect(opened.workbook.tables.map((t) => [t.name, t.rowCount, t.columns.length])).toEqual([["売上", 2, 2]]);
   });
 
+  it.each(["bluut", "xlsx", "csv", "tsv"] as const)("%s 保存後は空列だけでも詰め、見出し・集計式・固定範囲を保つ", async (format) => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    await send({ type: "addColumns", tableId, at: 1 });
+    const named = await send({ type: "addColumns", tableId, at: 3 });
+    await send({ type: "updateColumn", tableId, columnId: named.columnIds[0]!, changes: { name: "備考" } });
+    const formula = await send({ type: "addColumns", tableId, at: 4 });
+    await send({ type: "setSummaryFormula", tableId, columnId: formula.columnIds[0]!, formula: "1+2" });
+    await send({ type: "addColumns", tableId, at: 5 });
+    const before = await send({ type: "setFrozen", tableId, count: 2 });
+    const file = await send({ type: "fileContent", format });
+    if (!file.ok) throw new Error(file.message);
+    const done = await send({ type: "fileSaved", revision: file.revision, name: "売上" });
+    expect(done.saved).toBe(true);
+    const table = done.workbook!.tables[0]!;
+    expect(table.columns.map((c) => c.id)).toEqual(["c1", "c2", named.columnIds[0], formula.columnIds[0]]);
+    expect(table.columns[2]!.name).toBe("備考");
+    expect(table.columns[3]!.summaryFormula).toBe("1+2");
+    expect(table.frozenColumns).toBe(1);
+    const restored = (await send({ type: "undo" })).workbook.tables[0]!;
+    expect(restored.columns).toEqual(before.workbook.tables[0]!.columns);
+    expect(restored.frozenColumns).toBe(2);
+    expect((await send({ type: "redo" })).workbook.tables[0]!.columns).toEqual(table.columns);
+  });
+
   it("保存成功を確認してから途中と末尾の空行だけを除き、1回で元に戻せる", async () => {
     const { send } = setup();
     await send({ type: "open" });
@@ -765,19 +791,21 @@ describe("空のテーブル・行・列と保存", () => {
     expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns[0]).toEqual(["", "東京", "", "大阪"]);
   });
 
-  it.each(["未確定", "確定済み", "読み取り専用"] as const)("保存後も、%sの場合は画面の行を詰めない", async (kind) => {
+  it.each(["未確定", "確定済み", "読み取り専用"] as const)("保存後も、%sの場合は画面の行・列を詰めない", async (kind) => {
     const { send } = setup();
     await send({ type: "open" });
     const { tableId } = await importSales(send);
     await send({ type: "addRows", tableId, at: 1 });
     await send({ type: "addRows", tableId, at: 3 });
+    await send({ type: "addColumns", tableId, at: 2 });
     if (kind === "読み取り専用") await send({ type: "setReadOnly", tableId, on: true });
     const file = await send({ type: "fileContent", format: "bluut" });
     if (!file.ok) throw new Error(file.message);
     if (kind === "確定済み") await send({ type: "setCell", tableId, row: 1, columnId: "c1", input: "名古屋" });
-    const done = await send({ type: "fileSaved", revision: file.revision, name: "売上", keepBlankRows: kind === "未確定" });
+    const done = await send({ type: "fileSaved", revision: file.revision, name: "売上", keepBlanks: kind === "未確定" });
     expect(done.saved).toBe(kind !== "確定済み");
     expect(done.workbook).toBeUndefined();
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns).toHaveLength(3);
     expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns[0]).toEqual([
       "東京", kind === "確定済み" ? "名古屋" : "", "大阪", "",
     ]);

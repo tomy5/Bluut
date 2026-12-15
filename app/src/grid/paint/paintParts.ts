@@ -10,6 +10,36 @@ import { percentRatio } from "./percentBar";
 import { FONT_FAMILY, choiceColor, theme } from "../theme";
 import { typeIconSpec, type TypeIconKind } from "./typeIcons";
 
+/** 行と列の交点は選択色だけを残す。固定列とスクロール部分は別々に描く。 */
+export function drawActiveBands(ctx: CanvasRenderingContext2D, horizontal: Rect | null, vertical: Rect | null, clipLeft: number): Path2D {
+  ctx.fillStyle = theme.colors.activeBand;
+  ctx.beginPath();
+  if (horizontal) ctx.rect(horizontal.x, horizontal.y, horizontal.w, horizontal.h);
+  if (vertical) ctx.rect(vertical.x, vertical.y, vertical.w, vertical.h);
+  ctx.fill("evenodd");
+
+  // 通常の罫線を描いた後で重ねる。帯の両端を閉じず、固定列の境目に余分な線を引かない。
+  const edges = new Path2D();
+  if (horizontal) {
+    const { x, y, w, h } = horizontal;
+    for (const edge of [y, y + h]) {
+      const line = Math.round(edge) + 0.5;
+      edges.moveTo(x, line);
+      edges.lineTo(x + w, line);
+    }
+  }
+  if (vertical) {
+    const { x, y, w, h } = vertical;
+    for (const edge of [x, x + w]) {
+      // 左端では通常の罫線の位置が描画範囲外になるので、1px 内側に寄せる。
+      const line = Math.round(edge) + (edge === clipLeft ? 0.5 : -0.5);
+      edges.moveTo(line, y);
+      edges.lineTo(line, y + h);
+    }
+  }
+  return edges;
+}
+
 /** 表の中で改行の代わりに出す印 */
 export const NEWLINE_MARK = "↵";
 /** 1つのセルに描く文字の数の上限（一番広い列でも入りきらない数） */
@@ -143,28 +173,6 @@ export function drawErrorMark(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fill();
 }
 
-/** 行・列の末尾の＋。見出しの中央に同じ大きさで描く。 */
-export function drawAppendButton(ctx: CanvasRenderingContext2D, x: number, y: number, hover: boolean): void {
-  const c = theme.colors;
-  ctx.save();
-  if (hover) {
-    ctx.fillStyle = c.headerButtonHover;
-    ctx.beginPath();
-    ctx.roundRect(x - 12, y - 12, 24, 24, 5);
-    ctx.fill();
-  }
-  ctx.strokeStyle = hover ? c.selectionLine : c.muted;
-  ctx.lineWidth = 2;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(x - 7, y);
-  ctx.lineTo(x + 7, y);
-  ctx.moveTo(x, y - 7);
-  ctx.lineTo(x, y + 7);
-  ctx.stroke();
-  ctx.restore();
-}
-
 /** 型のアイコン（形は typeIcons.ts）。マウスを乗せると背景を付け、押せることを見せる */
 export function drawTypeIcon(
   ctx: CanvasRenderingContext2D,
@@ -181,7 +189,6 @@ export function drawTypeIcon(
     ctx.fill();
   }
   const spec = typeIconSpec(kind, currency);
-  if (!spec) return;
   // 24×24 の枠で決めた形を、16px にして真ん中に置く
   const inner = 16;
   const scale = inner / 24;

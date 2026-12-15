@@ -29,20 +29,18 @@ export type FilterCondition =
   | { kind: "notEmpty" }
   /** 計算列の、計算できない行（赤い印のある行） */
   | { kind: "formulaErrors" }
-  /** 健康診断で数える2つ（ふだんの絞り込みからも選べる） */
   | { kind: "edgeSpace" }
   | { kind: "duplicated" };
 
 /**
  * 健康診断の、1つの列の数。見えている行だけを数える。対象でない欄は null
- * - edgeSpace：テキストの列だけ。errors：計算列だけ
+ * - errors：計算列だけ
  * - duplicated：同じ値がほかの行にもある行の数（1件目も数える。空のセルは数えない）
  * - filtered：この列がすでに絞り込まれている（数は見せるが、押しても絞り込めない）
  */
 export type DataCheckColumn = {
   columnId: string;
   empty: number;
-  edgeSpace: number | null;
   duplicated: number;
   errors: number | null;
   filtered: boolean;
@@ -56,7 +54,7 @@ export type DataCheckResult =
 
 export type ColumnFilter = { columnId: string; condition: FilterCondition };
 
-/** テキスト・日付・日時の一覧に出す異なる値の数の上限。空のセルは数えない */
+/** テキストの一覧に出す異なる値の数の上限。空のセルは数えない */
 export const MAX_FILTER_VALUES = 1000;
 
 /** 列の違う値と、それぞれの行数（絞り込む前の全部の行で数える）。日付・日時は日ごとに古い順、テキストは件数の多い順 */
@@ -426,7 +424,7 @@ export type EngineRequestBody =
    */
   | { type: "fileContent"; format: FileFormat }
   /** 手元のファイルに保存できた。revision のときの中身を「保存したとき」とし、ブックの名前を name にする（以後はファイルのブック） */
-  | { type: "fileSaved"; revision: number; name: string; keepBlankRows?: boolean }
+  | { type: "fileSaved"; revision: number; name: string; keepBlanks?: boolean }
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける */
   | { type: "setBookName"; name: string }
   /** テーブル1つを CSV（UTF-8・BOM 付き）にする。値は書式を付けない元の値 */
@@ -460,7 +458,7 @@ export type EngineRequestBody =
   | { type: "reapplyFilter"; tableId: string }
   /** 値の一覧で絞り込むための、列の違う値と行数 */
   | { type: "filterValues"; tableId: string; columnId: string }
-  /** 健康診断：列ごとに、空・前後の空白・同じ値がある行・計算できない行を数える。progress は調べ終えた列の数 */
+  /** 健康診断：列ごとに、空のセル・重複する値・数式エラーの件数を数える。progress は調べ終えた列の数 */
   | { type: "dataCheck"; tableId: string }
   /** 健康診断をやめる（順番待ちの外で受け取る） */
   | { type: "cancelDataCheck" }

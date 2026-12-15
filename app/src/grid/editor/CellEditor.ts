@@ -14,7 +14,7 @@ import { FormulaAssist } from "./FormulaAssist";
 import type { Rect } from "../layout/geometry";
 import { TextCounter } from "./TextCounter";
 
-export type CommitResult = { ok: true } | { ok: false; message: string; notInChoices?: boolean };
+export type CommitResult = { ok: true; addedColumn?: boolean } | { ok: false; message: string; notInChoices?: boolean };
 export type AfterCommit = "down" | "up" | "right" | "left" | "none";
 
 export interface EditorHost {
@@ -34,7 +34,7 @@ export interface EditorHost {
   revealActive(): void;
   loadText(): Promise<string>;
   commit(text: string, addChoice: boolean): Promise<CommitResult>;
-  afterCommit(move: AfterCommit): void;
+  afterCommit(move: AfterCommit, addedColumn?: boolean): void;
   /** 入力していないときのキー（移動・消去・元に戻すなど）。処理したら true */
   idleKey(event: KeyboardEvent): boolean;
   /** 右のパネルで続けて編集する（改行を含む値のセルと、入力中の Alt+Enter・Ctrl+Enter）。draft が null ならセルの今の値 */
@@ -274,7 +274,7 @@ export class CellEditor {
     const rest = carried ? typed.slice(text.length) : "";
     const pending = carried ? queue.map((q) => ({ move: q.move, end: q.end - text.length })) : [];
     this.cancel();
-    this.host.afterCommit(move);
+    this.host.afterCommit(move, result.addedColumn);
     return this.replay(rest, pending);
   }
 

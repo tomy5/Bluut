@@ -32,16 +32,17 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
       上に行を追加: both + "A", 下に行を追加: alt + "G", 行を削除: both + "G",
       重複を削除: both + "U", 健康診断: both + "H",
       左に列を追加: both + "L", 右に列を追加: alt + "R", 列を削除: both + "R",
-      列の設定: alt + "E", 自作関数: both + "F", マクロ: both + "M",
     },
     表示: {
+      列の設定: alt + "E",
       桁区切り: alt + "5", パーセント: alt + "6", 幅を合わせる: alt + "7", 列を固定: alt + "8",
       グループ化: alt + "9", すべての列をグループ化: alt + "0", 行の縞: alt + "3", 列の縞: alt + "4",
-      行と列を入れ替え: both + "X", 左パネル: alt + "1", 全文: alt + "P",
+      行と列の強調: alt + "X", 行と列を入れ替え: both + "X", 左パネル: alt + "1",
       拡大: mod + "+", 縮小: mod + "-", "100%": mod + "0",
     },
+    開発: { ユーザー定義関数: both + "F", マクロ: both + "M" },
     ヘルプ: {
-      "Bluut について": both + "4", 数式の書き方: both + "5", ショートカットキー: both + "6",
+      "Bluut について": both + "4", 関数一覧: both + "5", ショートカットキー: both + "6",
       操作を探す: mod + "K", GitHub: both + "7", 不具合を報告: both + "8", バージョン: both + "9",
     },
   };
@@ -75,24 +76,23 @@ test("左パネルの追加ボタンにキーだけが出て、定数のキー�
   await expect(page.getByRole("dialog", { name: "ショートカットキー" }).getByRole("row", { name: /新しい定数/ })).toContainText(key);
 });
 
-test("操作タブのキーで行と列を追加できる", async ({ page }) => {
+test("ショートカットで行と列を追加できる", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyA");
   await expect(rowsOf(page)).toHaveText("6行 × 4列");
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyL");
   await expect(rowsOf(page)).toHaveText("6行 × 5列");
 });
 
-for (const [key, name] of [["U", "重複を削除"], ["H", "健康診断"], ["F", "自作関数"]] as const) {
-  test(`操作タブのキーで「${name}」を開く`, async ({ page }) => {
+for (const [key, name] of [["U", "重複を削除"], ["H", "健康診断"], ["F", "ユーザー定義関数"]] as const) {
+  test(`ショートカットで「${name}」を開く`, async ({ page }) => {
     await page.keyboard.press(`ControlOrMeta+Alt+Shift+Key${key}`);
     await expect(page.getByRole("dialog", { name })).toBeVisible();
   });
 }
 
-test("操作タブのキーでマクロの編集画面を開く", async ({ page }) => {
-  const popup = page.waitForEvent("popup");
+test("ショートカットでマクロの編集画面を開く", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyM");
-  await expect((await popup).getByRole("dialog", { name: "マクロ" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "マクロ" })).toBeVisible();
 });
 
 test("左右のパネルを個別に開閉でき、ボタンの説明とヘルプに同じキーが出る", async ({ page }) => {

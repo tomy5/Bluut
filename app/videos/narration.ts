@@ -10,7 +10,9 @@ export const INTONATION = 1.05;
 
 export const NARRATION = {
   title: "Bluut で、問い合わせの対応費用を計算します。",
-  types: "まず、入力ミスを防ぎます。",
+  autoFit: "CSVを開くと、見出しや値に合わせて列の幅が自動で整います。",
+  autoFitBenefit: "余分な余白が減り、値も見切れにくくなります。",
+  types: "次に、入力ミスを防ぎます。",
   typeIcons: "見出しのアイコンを押すと、列の型を確認できます。",
   typeNumber: "数値の列に「30分」と入力してみます。",
   typeStop: "単位があると登録できません。数字だけを入力してください。",
@@ -30,7 +32,7 @@ export const NARRATION = {
   repeatsMore: "日付も同じように、上の行と同じ値を隠します。",
   repeatsSelect: "セルを選ぶと、隠れていた名前が見えます。",
   panel: "問い合わせの本文を読みます。",
-  panelRead: "セルを選び、「表示」から「全文」を開くと、改行もそのまま読めます。",
+  panelRead: "セルを選び、「表示」から「列の設定」を開くと、改行もそのまま読めます。",
   panelEdit: "対応内容を追記し、マックではコマンドとエンターで確定します。",
   decode: "リンク先を確認します。",
   decodeBefore: "記号と英数字で表示されたアドレスを選びます。",

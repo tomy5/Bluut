@@ -175,14 +175,13 @@ const RIBBON_TAB: Record<string, string> = {
   貼り付け: "ホーム",
   切り取り: "ホーム",
   コピー: "ホーム",
-  列の設定: "操作",
   検索: "ホーム",
   置換: "ホーム",
   上に行を追加: "操作",
   下に行を追加: "操作",
   左に列を追加: "操作",
   右に列を追加: "操作",
-  数式の書き方: "ヘルプ",
+  関数一覧: "ヘルプ",
   ショートカットキー: "ヘルプ",
   拡大: "表示",
   縮小: "表示",
@@ -193,15 +192,16 @@ const RIBBON_TAB: Record<string, string> = {
   パーセント: "表示",
   重複を削除: "操作",
   健康診断: "操作",
-  自作関数: "操作",
-  マクロ: "操作",
+  ユーザー定義関数: "開発",
+  マクロ: "開発",
   左パネル: "表示",
+  列の設定: "表示",
   幅を合わせる: "表示",
   列を固定: "表示",
+  行と列の強調: "表示",
   行の縞: "表示",
   列の縞: "表示",
   集計行: "表示",
-  全文: "表示",
   行と列を入れ替え: "表示",
   GitHub: "ヘルプ",
   不具合を報告: "ヘルプ",
@@ -219,7 +219,7 @@ export async function ribbonButton(page: Page, name: string) {
 export async function startFormulaColumn(page: Page) {
   await (await ribbonButton(page, "右に列を追加")).click();
   const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("radiogroup", { name: "型" }).getByRole("radio", { name: "数式" }).click();
+  await panel.getByRole("combobox", { name: "データ型" }).selectOption("formula");
   await panel.getByRole("textbox", { name: "数式" }).waitFor();
 }
 

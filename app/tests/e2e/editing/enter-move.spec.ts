@@ -80,6 +80,41 @@ test("一番下の入力用の行で Enter を押しても、空の行を足す�
   await expect.poll(async () => (await selection(page)).anchor).toEqual({ row: 3, col: 0 });
 });
 
+test("最終列で Tab を連打すると同じ行に1列ずつ追加し、Shift+Tab は移動だけ、Enter は次の行の開始列へ", async ({ page }) => {
+  const size = page.getByTestId("table-size");
+  await clickCell(page, 1, 1, W);
+  await page.evaluate(() => {
+    for (let i = 0; i < 3; i++) document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  });
+  await expect(size).toHaveText("3行 × 5列");
+  expect((await selection(page)).anchor).toEqual({ row: 1, col: 4 });
+  await page.keyboard.press("Shift+Tab");
+  expect((await selection(page)).anchor).toEqual({ row: 1, col: 3 });
+  await page.keyboard.press("Enter");
+  expect((await selection(page)).anchor).toEqual({ row: 2, col: 1 });
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(size).toHaveText("3行 × 4列");
+});
+
+test("最終列の入力を Tab で確定し、追加された列へ続けて入力できる", async ({ page }) => {
+  await clickCell(page, 1, 1, W);
+  await page.keyboard.type("250");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("350");
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("table-size")).toHaveText("3行 × 4列");
+  await expect.poll(() => cellText(page, 1, 1)).toBe("250");
+  await expect.poll(() => cellText(page, 1, 2)).toBe("350");
+  expect((await selection(page)).anchor).toEqual({ row: 1, col: 3 });
+});
+
+test("入力用の空列で Tab を押すと、その位置に1列だけ追加する", async ({ page }) => {
+  await clickCell(page, 1, 2, [120, 120, 120]);
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("table-size")).toHaveText("3行 × 3列");
+  expect((await selection(page)).anchor).toEqual({ row: 1, col: 2 });
+});
+
 test("Tab で右へ動いたあとの Enter は、次の行の始めの列へ戻る", async ({ page }) => {
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("Tab");
@@ -87,7 +122,7 @@ test("Tab で右へ動いたあとの Enter は、次の行の始めの列へ戻
   await expect.poll(async () => (await selection(page)).anchor).toEqual({ row: 1, col: 0 });
 });
 
-test("読み取り専用のテーブルでも Enter で移れる。最後の行では行を足さない", async ({ page }) => {
+test("読み取り専用のテーブルでは Enter と Tab で行・列を足さない", async ({ page }) => {
   await page.getByRole("navigation", { name: "テーブル" }).getByRole("button", { name: "数", exact: true }).click({ button: "right" });
   await page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name: "読み取り専用にする" }).click();
   await clickCell(page, 0, 0, W);
@@ -96,5 +131,8 @@ test("読み取り専用のテーブルでも Enter で移れる。最後の行�
   await expect(page.getByTestId("notice")).not.toHaveText(/変更できません/);
   await clickCell(page, 2, 0, W);
   await page.keyboard.press("Enter");
+  await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
+  await clickCell(page, 0, 1, W);
+  await page.keyboard.press("Tab");
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
 });

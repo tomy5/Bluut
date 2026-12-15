@@ -6,7 +6,7 @@ import type { CellRange } from "../../shared/protocol";
 import { summaryLabel, type ChoiceColor } from "../../shared/schema";
 import { TextFitter } from "./ellipsis";
 import type { FilterButtonRect, GridLayout } from "../layout/GridLayout";
-import type { AppendButton, Drag, FindMarks, HeaderButton } from "../gridTypes";
+import type { Drag, FindMarks, HeaderButton } from "../gridTypes";
 import type { RowCache } from "../rowCache";
 import { rangeOf, single, type Selection } from "../layout/selection";
 import { theme } from "../theme";
@@ -18,9 +18,10 @@ export type PaintState = {
   /** 列の幅に入りきらない文字を「…」で省略する（結果を覚えておく） */
   readonly fitter: TextFitter;
   sel: Selection;
+  activeBands: boolean;
   /** マウスを乗せている見出しの列（なければ -1）と、どのボタンの上か */
   hoverCol: number;
-  hoverButton: HeaderButton | AppendButton | null;
+  hoverButton: HeaderButton | null;
   /** マウスを乗せている集計行の列（なければ -1）。集計を選んでいない列なら、薄く「集計」と出す */
   summaryHoverCol: number;
   /** 選択肢の列の、選択肢の名前 → 色の名前（実際の色は描くときに今の画面の色から取る） */
@@ -44,6 +45,7 @@ export function createPaintState(layout: Readonly<GridLayout>, cache: RowCache):
     cache,
     fitter: new TextFitter(),
     sel: single(0, 0),
+    activeBands: false,
     hoverCol: -1,
     hoverButton: null,
     summaryHoverCol: -1,
@@ -85,8 +87,7 @@ export function typeIconKind(v: Readonly<PaintState>, col: number): TypeIconKind
 /** 左の行番号に出す文字（絞り込み中は絞り込む前の番号）。まだ届いていなければ空 */
 export function rowLabel(v: Readonly<PaintState>, row: number): string {
   const table = v.layout.table;
-  if (!table || row > table.rowCount) return "";
-  if (row === table.rowCount) return isLocked(v) ? "" : "+";
+  if (!table || row >= table.rowCount) return "";
   const n = table.filter ? v.cache.getRowNumber(row) : row + 1;
   return n === undefined ? "" : n.toLocaleString("ja-JP");
 }

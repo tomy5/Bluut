@@ -89,9 +89,10 @@ test("数式の欄でテーブル名を打つと候補に出て、選ぶとそ�
   await expect.poll(() => cellText(page, 0, 1)).toBe("営業");
 });
 
-test("ヘルプの「数式の書き方」に LOOKUP・EXISTS と、例で引くテーブルを出す", async ({ page }) => {
-  await (await ribbonButton(page, "数式の書き方")).click();
-  const dialog = page.getByRole("dialog", { name: "数式の書き方" });
-  await expect(dialog.getByTestId("formula-lookup-sample")).toContainText("価格表");
-  await expect(dialog.getByRole("table").filter({ hasText: "LOOKUP(探す値, テーブル[探す列], テーブル[返す列][, 見つからないときの値])" })).toContainText("¥1,000");
+test("ヘルプの「関数一覧」に LOOKUP・EXISTS  の構文を示し、例のテーブルは出さない", async ({ page }) => {
+  await (await ribbonButton(page, "関数一覧")).click();
+  const dialog = page.getByRole("dialog", { name: "関数一覧" });
+  await expect(dialog).not.toContainText("価格表");
+  await expect(dialog).toContainText("LOOKUP(探す値, テーブル[探す列], テーブル[返す列][, 見つからないときの値])");
+  await expect(dialog).toContainText("EXISTS(探す値, テーブル[探す列])");
 });

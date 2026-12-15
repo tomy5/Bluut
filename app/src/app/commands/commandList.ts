@@ -64,12 +64,12 @@ export type CommandInput = {
     toggleColorScheme: () => void;
     panelOpen: boolean;
     toggleColumnSettings: (focusPanel: boolean) => void;
-    textPanelOpen: boolean;
-    toggleTextPanel: () => Promise<void>;
+    focusTextPanel: () => void;
     ribbonCollapsed: boolean;
     toggleRibbon: () => void;
     sidebarCollapsed: boolean;
     toggleSidebar: () => void;
+    toggleActiveBands: () => void;
     panelCollapsed: boolean;
     togglePanelCollapsed: () => void;
     setRibbonTab: Setter<RibbonTab>;
@@ -98,7 +98,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const { createTable, moveTable, startTableRename, duplicateTable, toggleReadOnly, deleteTable } = tableListOps;
   const { files, workbook, ready, save, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo } = book;
   const { save: saveNow, saveAs: saveAsNew, download: saveToFile } = files;
-  const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, textPanelOpen, toggleTextPanel } = view;
+  const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, focusTextPanel } = view;
   const { sidebarCollapsed, toggleSidebar, panelCollapsed, togglePanelCollapsed } = view;
   const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setDataCheckOpen, setSnapshotDialog, setHelp, setPaletteOpen } = view;
   const tableIndex = tables.findIndex((t) => t.id === activeId);
@@ -549,6 +549,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
     { id: "formulaGuide", shortcut: "formulaGuide", group: G.help, label: C.formulaGuide, keywords: C.formulaGuideKeywords, run: () => setHelp("formula") },
     { id: "shortcutList", shortcut: "shortcutList", group: G.help, label: C.shortcutList, keywords: C.shortcutListKeywords, run: () => setHelp("shortcuts") },
     { id: "commandPalette", group: G.help, label: C.commandPalette, shortcut: "commandPalette", run: () => setPaletteOpen(true) },
+    { id: "activeBands", group: G.view, label: msg.ribbon.activeBands, shortcut: "activeBands", run: view.toggleActiveBands },
     { id: "zoomIn", group: G.view, label: C.zoomIn, shortcut: "zoomIn", disabledReason: zoom >= ZOOM_MAX ? WHY.maxZoom : null, run: () => grid.current?.setZoom(stepZoom(zoom, 1)) },
     { id: "zoomOut", group: G.view, label: C.zoomOut, shortcut: "zoomOut", disabledReason: zoom <= ZOOM_MIN ? WHY.minZoom : null, run: () => grid.current?.setZoom(stepZoom(zoom, -1)) },
     { id: "zoomReset", group: G.view, label: C.zoomReset, shortcut: "zoomReset", run: () => grid.current?.setZoom(1) },
@@ -564,11 +565,11 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
     {
       id: "textPanel",
       group: G.view,
-      label: textPanelOpen ? C.textPanelClose : C.textPanelOpen,
+      label: C.textPanelOpen,
       keywords: C.textPanelKeywords,
       shortcut: "textPanel",
       disabledReason: noTable,
-      run: () => toggleTextPanel(),
+      run: focusTextPanel,
     },
     {
       id: "toggleSidebar",

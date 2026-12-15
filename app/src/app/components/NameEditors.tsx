@@ -89,7 +89,7 @@ export function ColumnNameEditor({
         width: rect.width,
         height: rect.height,
         fontSize: 13 * rect.zoom,
-        paddingInline: 9 * rect.zoom,
+        paddingInline: 4 * rect.zoom,
         // 列の型によらず、いつも左揃え（見出しの列名も左揃えで描いている。数値の列で右揃えだと打ちにくかった）
         textAlign: "left",
       }}

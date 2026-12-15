@@ -5,7 +5,7 @@
 // - 辞書化したテキストの列は、違う値ごとに一度だけ照らし合わせ、行には番号で当てはめる
 // - 絞り込みは見た目の設定で、データも元に戻す記録も変えない。条件は保存しない（開き直すとすべての行が見える）
 // - 止まらないよう、行を少しずつ照らし合わせ、時間がたったらほかのメッセージに順番を譲る
-// - 「ほかの行にも同じ値がある」（duplicated）は、ほかの列の条件を通った行の中で比べる。健康診断の窓が、見えている行だけを数えるのと合わせるため。
+// - 「重複する値」（duplicated）は、ほかの列の条件を通った行の中で比べる。健康診断の窓が、見えている行だけを数えるのと合わせるため。
 //   duplicated の条件が2つの列にあるときは、どちらも duplicated 以外の条件を通った行の中で比べる
 
 import {
@@ -206,7 +206,7 @@ export function countStale(table: Table, ctx: ParseContext): number {
 
 /**
  * 値の一覧で絞り込むための、列の違う値と行数（絞り込む前の全部の行で数える）。
- * 違う値が MAX_FILTER_VALUES を超えたら数えるのをやめる
+ * テキストは違う値が MAX_FILTER_VALUES を超えたら数えるのをやめる
  */
 export function filterValues(table: Table, column: TableColumn): FilterValuesResult {
   const { meta, data } = column;
@@ -237,7 +237,6 @@ export function filterValues(table: Table, column: TableColumn): FilterValuesRes
         // 1970年より前の日時も当日の午前0時に切り下げる。
         const key = meta.type === "datetime" ? Math.floor(values[slot]! / MS_PER_DAY) : values[slot]!;
         byKey.set(key, (byKey.get(key) ?? 0) + 1);
-        if (isDate && byKey.size > MAX_FILTER_VALUES) return { ok: false };
       }
     }
     if (isDate) {
@@ -263,7 +262,7 @@ export function conditionFromCell(table: Table, column: TableColumn, slot: numbe
   const { meta, data } = column;
   if (data.isNull(slot)) return { kind: "empty" };
   const text = editText(meta, data.get(slot));
-  // セルからの絞り込みでは日時の時刻まで一致させる。日付の候補数が上限を超えても範囲で開き直せる。
+  // セルからの絞り込みでは日時の時刻まで一致させる。
   if (filterFitsType("range", meta.type)) return { kind: "range", min: text, max: text };
   return { kind: "values", values: [text], empty: false };
 }

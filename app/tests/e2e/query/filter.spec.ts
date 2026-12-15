@@ -27,13 +27,22 @@ test("⇧⌘L の絞り込みで値を選ぶと、合う行だけを見せ、行
   await expect(popover).toHaveCount(0);
   await expect(page.getByTestId("table-size")).toContainText("3 / 5行を表示");
   await expect.poll(() => columnText(page, 1, 3)).toEqual(["1200", "800", "200"]);
-  await expect.poll(() => rowLabels(page, 4)).toEqual(["1", "3", "5", "+"]);
+  await expect.poll(() => rowLabels(page, 4)).toEqual(["1", "3", "5", ""]);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(0))).toBe("on");
   // 見た目だけの操作なので、元に戻す対象にしない
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
   await page.getByTestId("filter-clear-all").click();
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 2列");
   await expect.poll(() => rowLabels(page, 2)).toEqual(["1", "2"]);
+});
+
+test("「重複する値」で絞り込むと、最初の行を含む東京の3行が残る", async ({ page }) => {
+  await clickCell(page, 0, 0, W);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-kind").selectOption({ label: "重複する値" });
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("3 / 5行を表示");
+  await expect.poll(() => rowLabels(page, 3)).toEqual(["1", "3", "5"]);
 });
 
 test("見出しの絞り込みボタンから数値の範囲で絞り込み、読めない値は理由を出す。列の条件を消せる", async ({ page }) => {
@@ -97,6 +106,26 @@ test("日付の年・月を展開し、月ごとの選択と日ごとの解除�
   await page.getByTestId("filter-apply").click();
   await expect.poll(() => columnText(page, 1, 4)).toEqual(["1", "2", "5", "6"]);
 });
+
+for (const [type, time] of [["日付", ""], ["日時", " 12:30"]] as const) {
+  test(`${type}が1000日を超えても年・月を展開して最後の日を選べる`, async ({ page }) => {
+    const rows = Array.from({ length: 1001 }, (_, i) => {
+      const day = new Date(Date.UTC(2026, 0, 1 - 1000 + i)).toISOString().slice(0, 10);
+      return `${day}${time},行${i + 1}`;
+    });
+    await importCsv(page, csv("予定.csv", `${type},番号\n${rows.join("\n")}\n`));
+    await waitForGridDrawn(page);
+    await clickCell(page, 0, 0);
+    await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+    const menu = page.getByTestId("filter-popover");
+    await menu.getByRole("checkbox", { name: "すべて選ぶ" }).uncheck();
+    await menu.getByRole("button", { name: "2026年", exact: true }).click();
+    await menu.getByRole("button", { name: "2026年1月", exact: true }).click();
+    await menu.getByRole("checkbox", { name: "1日", exact: true }).check();
+    await page.getByTestId("filter-apply").click();
+    await expect.poll(() => columnText(page, 1, 1)).toEqual(["行1001"]);
+  });
+}
 
 test("日付の検索結果だけをまとめて選び、範囲指定や並べ替えにも切り替えられる", async ({ page }) => {
   await importCsv(page, csv("日程.csv", "日付,順番\n2026-02-01,1\n2026-01-02,2\n2025-01-01,3\n2026-01-01,4\n2026-11-01,5\n"));

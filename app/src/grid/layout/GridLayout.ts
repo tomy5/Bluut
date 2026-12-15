@@ -26,7 +26,6 @@ import {
   TRANSPOSED_CELL_WIDTH,
   TRANSPOSED_NAME_MIN,
   TYPE_ICON,
-  type AppendButton,
   type Hit,
 } from "../gridTypes";
 import type { Cell } from "./selection";
@@ -395,15 +394,6 @@ export class GridLayout {
   }
 
   // ---- 画面の位置から何があるかを調べる ----
-
-  /** 末尾の見出しの左クリック用。右クリックでは通常の行・列メニューを使う。 */
-  appendButton(hit: Hit, y: number): AppendButton | null {
-    const table = this.table;
-    if (!table || table.readOnly || this.transposed) return null;
-    if (hit.kind === "rowHeader" && hit.row === table.rowCount) return "addRows";
-    if (hit.kind === "header" && hit.col === table.columns.length && y >= theme.columnNumberHeight) return "addColumns";
-    return null;
-  }
 
   /** (x, y) にあるもの。buttonActive は、見出しのボタンを押せるか（見せているかどうかは選択とマウスの位置で決まるので、GridView が答える） */
   hitTest(x: number, y: number, buttonActive: (col: number, rect: FilterButtonRect) => boolean): Hit {

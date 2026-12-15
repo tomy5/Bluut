@@ -23,7 +23,7 @@ describe("前後の空白", () => {
   });
 });
 
-describe("同じ値がある行", () => {
+describe("重複する値", () => {
   it("辞書の列：1件目も含めて印を付け、空のセルには付けない。大文字と小文字、前後の空白を区別する", () => {
     const t = table([[meta("c1", "コード", "text"), ["A", "a", "A", null, null, "A ", "B"]]]);
     expect((t.columns[0]!.data as TextColumn).encoding).toBe("dict");
@@ -61,7 +61,7 @@ describe("同じ値がある行", () => {
 });
 
 describe("健康診断の数", () => {
-  it("列ごとに、空・前後の空白・同じ値がある行・計算できない行を数え、対象でない欄は null にする", async () => {
+  it("列ごとに、空のセル・重複する値・数式エラーの件数を数え、対象でない欄は null にする", async () => {
     const t = table([
       [meta("c1", "コード", "text"), ["A", " A", "A", null, "B"]],
       [meta("c2", "金額", "number"), [1, 1, null, null, 3]],
@@ -73,9 +73,9 @@ describe("健康診断の数", () => {
     t.columns[2]!.errors = { at, messages: ["", "計算できません"], count: 2 };
     const columns = await checkTable(t, control);
     expect(columns).toEqual([
-      { columnId: "c1", empty: 1, edgeSpace: 1, duplicated: 2, errors: null, filtered: false },
-      { columnId: "c2", empty: 2, edgeSpace: null, duplicated: 2, errors: null, filtered: false },
-      { columnId: "c3", empty: 2, edgeSpace: null, duplicated: 2, errors: 2, filtered: false },
+      { columnId: "c1", empty: 1, duplicated: 2, errors: null, filtered: false },
+      { columnId: "c2", empty: 2, duplicated: 2, errors: null, filtered: false },
+      { columnId: "c3", empty: 2, duplicated: 2, errors: 2, filtered: false },
     ]);
   });
 

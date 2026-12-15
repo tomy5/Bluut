@@ -76,7 +76,7 @@ test("値のある列を計算列にするときは、置き換わる数を出�
   // 商品の列を選び、列の設定の型で「数式」を選ぶ
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
   await (await ribbonButton(page, "列の設定")).click();
-  await panel(page).getByRole("radio", { name: "数式" }).click();
+  await panel(page).getByRole("combobox", { name: "データ型" }).selectOption("formula");
   await formulaInput(page).fill('[数量] & "個"');
   await expect(panel(page).getByTestId("formula-type")).toHaveText("結果の型：テキスト");
   await panel(page).getByRole("button", { name: "計算列にする" }).click();
@@ -85,9 +85,9 @@ test("値のある列を計算列にするときは、置き換わる数を出�
   await dialog.getByRole("button", { name: "置き換える" }).click();
   await expect.poll(() => cellText(page, 0, 0)).toBe("3個");
   // ほかの型は選べない
-  await expect(panel(page).getByRole("radio", { name: "数値" })).toBeDisabled();
+  await expect(panel(page).getByRole("combobox", { name: "データ型" })).toBeDisabled();
   await panel(page).getByRole("button", { name: "数式をやめる" }).click();
-  await expect(panel(page).getByRole("radio", { name: "数値" })).toBeEnabled();
+  await expect(panel(page).getByRole("combobox", { name: "データ型" })).toBeEnabled();
   expect(await cellText(page, 0, 0)).toBe("3個");
   expect(await selection(page)).toMatchObject({ anchor: { row: 0, col: 0 } });
 });
@@ -99,17 +99,18 @@ test("FULLWIDTH で全角に、HALFWIDTH で半角にする（HALFWIDTH はカ�
   await expect.poll(() => cellText(page, 0, 4)).toBe("りんご AB-1ガス");
 });
 
-test("ヘルプの「数式の書き方」に関数の一覧を出す。列の設定の数式の欄からも開ける", async ({ page }) => {
-  await (await ribbonButton(page, "数式の書き方")).click();
-  const dialog = page.getByRole("dialog", { name: "数式の書き方" });
+test("「関数一覧」に構文・説明とハンドブックへのリンクを表示する。列の設定の数式の欄からも開ける", async ({ page }) => {
+  await (await ribbonButton(page, "関数一覧")).click();
+  const dialog = page.getByRole("dialog", { name: "関数一覧" });
   await expect(dialog.getByRole("table").filter({ hasText: "ROUND(数, 小数の桁数)" })).toBeVisible();
   await expect(dialog.getByRole("table").filter({ hasText: "SUM(値[, 条件])" })).toBeVisible();
   await expect(dialog.getByRole("table").filter({ hasText: "PI()" })).toContainText("円周率");
-  await expect(dialog).not.toContainText("準備中");
+  await expect(dialog).not.toContainText("ROUND([単価] * 1.1, 0)");
+  await expect(dialog.getByRole("link")).toHaveAttribute("href", /docs\/formulas\.html(?:#.*)?$/);
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(dialog).toHaveCount(0);
   await startFormulaColumn(page);
-  await panel(page).getByRole("button", { name: "数式の書き方" }).click();
+  await panel(page).getByRole("button", { name: "関数一覧" }).click();
   await expect(dialog).toBeVisible();
 });
 

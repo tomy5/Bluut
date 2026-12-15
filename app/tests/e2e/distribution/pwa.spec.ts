@@ -73,7 +73,7 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   await page.keyboard.type("1.5");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
-  // オフラインで初めてマクロを開き、別窓・型検査・実行環境も取り置きだけで使えることを確かめる。
+  // オフラインで初めてマクロを開き、右側のエディタ・型検査・実行環境も取り置きだけで使えることを確かめる。
   const dialog = await macroEditor(page);
   await dialog.getByTestId("macro-name").fill("オフライン確認");
   await dialog.getByTestId("script-source").fill('function main(book: Book): void { console.log("表の数", book.tableNames.length); }');
@@ -90,8 +90,6 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
-  // 紹介ページの訪問数を数えるスクリプト（GoatCounter）は、テストでは読まない
-  await page.route("https://gc.zgo.at/**", (route) => route.abort());
   const appIcon = readFileSync("public/icon.svg", "utf8");
   const checkBrand = async () => {
     await expect(page).toHaveTitle(/Bluut/);
@@ -158,9 +156,9 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     expect((await response.body()).equals(original), file).toBe(true);
   }
   // ハンドブックも docs/ に載る
-  // 左の目次の上のリンクで3つのページを行き来でき、どれも見た目（handbook.css）と写真が届く
+  // 左の目次の上のリンクで各ページを行き来でき、どれも見た目（handbook.css）と写真が届く
   await page.goto("/docs/");
-  for (const [name, id] of [["ハンドブック（使い方）", "features"], ["設計思想", "usable-over-capable"], ["企業で使うとき", "intranet"]] as const) {
+  for (const [name, id] of [["ハンドブック", "features"], ["設計思想", "usable-over-capable"], ["企業で使うとき", "intranet"]] as const) {
     await page.locator(".pages").getByRole("link", { name }).click();
     await expect(page.locator(".pages [aria-current]")).toHaveText(name);
     await expect(page.locator(`#${id}`)).toBeVisible();
@@ -171,6 +169,10 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
       expect((await request.get(src)).ok(), src).toBe(true);
     }
   }
+  // アプリの関数一覧から参照する解説も配信される
+  await page.goto("/docs/formulas.html");
+  await expect(page.locator("body")).toContainText("LOOKUP");
+  await expect(page.locator("body")).toContainText("ROUND");
   // 前の URL で来ても、案内から移した先へ進める
   for (const [from, to] of [["enterprise", "enterprise.html"], ["screens-intranet", "enterprise.html#intranet"]] as const) {
     await page.goto(`/docs/#${from}`);

@@ -1,4 +1,4 @@
-// 自作関数はブックを開くときにも再計算する。ソースは実行せず、許可した構文だけを
+// ユーザー定義関数はブックを開くときにも再計算する。ソースは実行せず、許可した構文だけを
 // 引数とローカル変数から値を返す式に変換する。関数呼び出しは指定した Math の演算に限る。
 import type * as TS from "typescript-browser";
 import { functionErrors } from "../../shared/i18n/custom";

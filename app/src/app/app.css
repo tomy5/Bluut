@@ -39,7 +39,8 @@
 :root {
   color-scheme: light;
   --surface: #ffffff;
-  --brand: #082fd1; /* public/icon.svg の中央の小花 */
+  --brand: #1e3159;
+  --topbar-bg: #edf2ff;
   /** 青・赤のボタンの上の文字 */
   --on-accent: #ffffff;
   --text: #1f2328;
@@ -111,7 +112,8 @@
   --formula-string: #7ee787;
   --formula-number: #ffa657;
   --surface: #22272e;
-  --brand: #a5afff;
+  --brand: #c1ceff;
+  --topbar-bg: #22304b;
   --on-accent: #ffffff;
   --text: #dce3ea;
   --muted: #9198a1;
@@ -187,12 +189,31 @@ body,
   height: 100%;
 }
 
+.save-blocked {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: max-content;
+  max-width: 90%;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 3px 12px var(--shadow-soft);
+  pointer-events: none;
+}
+
 /* 上の帯（アプリ名・ブック名・保存の状態）とリボンをまとめた欄 */
 .app-header {
+  position: relative;
   border-bottom: 1px solid var(--border);
 }
 
 .topbar {
+  background: var(--topbar-bg);
   display: flex;
   align-items: center;
   gap: 16px;
@@ -202,7 +223,7 @@ body,
 
 /* ---- リボン（Excel のように、アイコンと名前のボタンをまとまりごとに並べる） ---- */
 
-/* リボンのタブ（ファイル・ホーム・挿入・表示）。選んだタブは下のボタンの欄とつながって見えるようにする */
+/* リボンのタブ */
 .ribbon-tabs {
   display: flex;
   align-items: center;
@@ -291,7 +312,7 @@ body,
 
 .quick-access-button.pressed {
   background: var(--selected);
-  border-color: var(--selected-border);
+  border-color: transparent;
 }
 
 .quick-access-button:is(:disabled, [aria-disabled="true"]) {
@@ -323,16 +344,16 @@ body,
   right: -2px;
 }
 
+/* リボンの選択は下線、キーボードフォーカスは背景で示す。 */
 .ribbon-tab {
   position: relative;
   height: 30px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
+  padding: 0 15px;
+  border: 0;
   background: none;
   color: var(--muted);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -342,17 +363,21 @@ body,
 }
 
 .ribbon-tab.active {
-  /* 下の欄の上の線を隠して、欄とつなげる */
-  z-index: 1;
-  margin-bottom: -1px;
-  border-color: var(--border-soft);
-  background: var(--subtle);
   color: var(--accent);
   font-weight: 600;
 }
 
+.ribbon-tab.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  border-bottom: 3px solid currentColor;
+  border-radius: 2px;
+}
+
 .ribbon-tab:focus-visible {
-  outline: 2px solid var(--accent);
+  background: var(--selected);
+  outline: 2px solid transparent;
   outline-offset: -2px;
 }
 
@@ -427,7 +452,7 @@ body,
 
 .ribbon-button.pressed {
   background: var(--selected);
-  border-color: var(--selected-border);
+  border-color: transparent;
 }
 
 /* テーマのスイッチ（上の帯の右端。「操作を探す」と言語の一覧のあいだ）。左が太陽（ライト）、右が月（ダーク）で、つまみが今のテーマのマークの下に動く */
@@ -483,6 +508,10 @@ body,
 }
 
 .app-title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   color: var(--brand);
   font-size: 19px;
@@ -775,7 +804,7 @@ body,
 
 .btn.pressed {
   background: var(--selected);
-  border-color: var(--selected-border);
+  border-color: transparent;
 }
 
 .btn.primary.danger {
@@ -992,7 +1021,7 @@ input:focus-visible {
   font-size: 12px;
 }
 
-/* ---- 右パネル（ディスカッション 109）。列の設定・全文のタブと定数の設定で幅を共有する ---- */
+/* ---- 右パネル（ディスカッション 109）。列の設定と全文を上下に並べ、定数は単独で表示する ---- */
 
 .right-panel {
   position: relative;
@@ -1008,56 +1037,17 @@ input:focus-visible {
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  padding: 6px 8px 0 8px;
+  padding: 6px 8px 0 16px;
   border-bottom: 1px solid var(--border-soft);
 }
 
-.constant-panel-heading {
+.right-panel-heading {
   flex: 1;
   margin: 0;
   padding: 4px 0 7px;
   font-size: inherit;
   line-height: 1.35;
   overflow-wrap: anywhere;
-}
-
-.right-panel-tabs {
-  display: flex;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-
-.right-panel-tab {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.right-panel-tab:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.right-panel-tab.selected {
-  /* 下の線を隠して、中身とつなげる */
-  margin-bottom: -1px;
-  border-color: var(--border-soft);
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.right-panel-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 .right-panel-header .sidebar-toggle {
@@ -1078,8 +1068,16 @@ input:focus-visible {
 
 /* ---- 全文のパネル ---- */
 
+.text-panel-heading {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: inherit;
+  border-top: 1px solid var(--border-soft);
+}
+
 .text-panel {
   flex: 1;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1112,7 +1110,7 @@ body.resizing-panel {
 
 .text-panel-input {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 60px;
   margin: 0 16px;
   padding: 8px 10px;
   border: 1px solid var(--border);
@@ -1181,54 +1179,6 @@ body.resizing-panel {
   gap: 8px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--hover);
-}
-
-.panel-section.grouping-row {
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.grouping-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.grouping-switch span {
-  display: flex;
-  width: 34px;
-  padding: 3px;
-  border-radius: 12px;
-  background: currentColor;
-}
-
-.grouping-switch span::after {
-  content: "";
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--surface);
-}
-
-.grouping-switch[aria-checked="true"] {
-  color: var(--accent);
-}
-
-.grouping-switch[aria-checked="true"] span {
-  justify-content: flex-end;
-}
-
-.grouping-switch:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .panel-section h3 {
@@ -1767,14 +1717,19 @@ body.resizing-panel {
   z-index: 20;
   box-sizing: border-box;
   margin: 0;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  /* 枠は 1px の線だけ（外側の輪を重ねると太く見えるため） */
-  outline: none;
+  border: 0;
+  border-radius: 0;
   background: var(--surface);
   color: var(--text);
   font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
   font-weight: 600;
+}
+
+/* 見出しと列の設定で、編集中の列名には下線だけを付ける。 */
+.column-name-input:focus,
+.field .column-name-field:focus {
+  outline: none;
+  border-bottom: 1px solid var(--accent);
 }
 
 /* 入力欄などを置く層。表示倍率に合わせて拡大・縮小する（GridView が transform を付ける） */
@@ -2129,25 +2084,10 @@ body.resizing-panel {
   font-size: 12px;
 }
 
-.help-points {
+.about-links {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.help-points li {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 12px;
-  border-left: 3px solid var(--selected-border);
-  background: var(--subtle);
-}
-
-.help-points span {
-  color: var(--text-2);
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .help-table {
@@ -2180,32 +2120,12 @@ body.resizing-panel {
 }
 
 .formula-guide td:first-child {
-  width: 34%;
-}
-
-.formula-guide td:last-child {
-  width: 34%;
+  width: 44%;
 }
 
 .formula-guide code {
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.formula-sample {
-  overflow-x: auto;
-}
-
-.formula-sample th,
-.formula-sample td {
-  white-space: nowrap;
-}
-
-.formula-sample-type {
-  display: block;
-  font-weight: 400;
-  font-size: 11px;
-  color: var(--muted);
 }
 
 .help-columns {
@@ -2745,22 +2665,6 @@ body.resizing-panel {
   white-space: nowrap;
 }
 
-/* ヘルプの型のアイコンの一覧 */
-.type-legend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 16px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.type-legend li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 /* 計算エンジンが落ちたとき（下の欄） */
 .engine-error {
   color: var(--danger-text);
@@ -3117,7 +3021,7 @@ body.resizing-panel {
   font-size: 13px;
 }
 
-/* ブックに保存する自作関数とマクロ */
+/* ブックに保存するユーザー定義関数とマクロ */
 .script-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3130,17 +3034,27 @@ body.resizing-panel {
   min-width: 0;
 }
 
-/* 別窓ではウィンドウの大きさをそのまま編集領域に使う。 */
-.macro-window .modal.wide {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  border-radius: 0;
-  box-shadow: none;
+/* マクロの編集中も表は独立して操作できる。 */
+.app.split { width: 50%; }
+.app.split .sidebar:not(.collapsed) { flex-basis: min(180px, 14vw); }
+.app.split .right-panel { max-width: 55%; }
+.macro-panel {
+  position: fixed;
+  inset: 0 0 0 50%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
 }
-
-.macro-window .modal-body { flex: 1; }
-.macro-window .script-source { height: max(160px, 100vh - 460px); }
+.macro-panel .modal-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.macro-panel .modal-body > * { flex: none; }
+.macro-panel .modal-body > .script-editor { flex: 1 0 160px; }
+.macro-panel .script-source { height: 100%; resize: none; }
+.macro-panel .modal-footer { flex-wrap: wrap; }
 
 .macro-tools {
   display: flex;

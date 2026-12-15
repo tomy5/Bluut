@@ -69,5 +69,5 @@ test("数式の欄：Enter で改行して字下げを引き継ぎ、Tab・Shift
   const p = await cellPoint(page, 0, 3);
   await page.mouse.dblclick(p.x, p.y);
   await expect(editor(page)).toHaveValue("=IF([数量] > 0,\n    [単価],\n    0\n)");
-  await expect(page.getByRole("complementary", { name: "全文" })).toHaveCount(0);
+  await expect(editor(page)).toBeFocused();
 });

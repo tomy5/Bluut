@@ -1,23 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// 訪問数を数えるスクリプト（GoatCounter）は、公開の場所の紹介ページ（日本語版・英語版）にだけ入れる。
-// アプリ本体とハンドブックには入れない（アプリは「データを外へ送らない」。Content-Security-Policy もそのまま）
-
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const SCRIPT = '<script data-goatcounter="https://frogel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>';
-
-describe("訪問数の計測", () => {
-  it.each(["../../../../site/about/index.html", "../../../../site/about/en/index.html"])("紹介ページ %s に入っている", (path) => {
-    expect(read(path)).toContain(SCRIPT);
-  });
-
+describe("外部スクリプト", () => {
   it.each([
     "../../../index.html",
+    "../../../../site/about/index.html",
+    "../../../../site/about/en/index.html",
     "../../../../docs/handbook/index.html",
+    "../../../../docs/handbook/formulas.html",
     "../../../../docs/handbook/philosophy.html",
     "../../../../docs/handbook/enterprise.html",
-  ])("アプリ本体・ハンドブック %s には入っていない", (path) => {
-    expect(read(path)).not.toMatch(/<script[^>]*(goatcounter|gc\.zgo\.at)/i);
+  ])("%s は外部からスクリプトを読み込まない", (path) => {
+    const html = readFileSync(new URL(path, import.meta.url), "utf8");
+    expect(html).not.toMatch(/<script\b[^>]*\ssrc\s*=\s*["']?\s*(?:https?:)?\/\//i);
   });
 });

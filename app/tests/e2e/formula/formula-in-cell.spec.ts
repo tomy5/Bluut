@@ -161,7 +161,7 @@ test("誤りのある数式を打ちかけたままヘルプを開いて閉じ�
   await page.keyboard.press("Enter");
   await expect(page.getByText("数式が途中で終わっています")).toBeVisible();
 
-  await (await ribbonButton(page, "数式の書き方")).click();
+  await (await ribbonButton(page, "関数一覧")).click();
   await page.getByRole("dialog").getByRole("button", { name: "閉じる" }).click();
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type("1");

@@ -560,10 +560,10 @@ export class BookFiles {
     }
   }
 
-  /** エンジンに保存の成功を知らせ、画面の空行が消えたら表にも反映する */
+  /** エンジンに保存の成功を知らせ、画面の空行・空列が消えたら表にも反映する */
   private async markFileSaved(engine: BookEngine, revision: number, name: string): Promise<void> {
-    const keepBlankRows = this.ui.isEditing();
-    const done = await engine.request({ type: "fileSaved", revision, name, keepBlankRows });
+    const keepBlanks = this.ui.isEditing();
+    const done = await engine.request({ type: "fileSaved", revision, name, keepBlanks });
     this.changedWhileSaving = !done.saved;
     this.ui.setBook(done.book);
     if (done.workbook) this.ui.applyWorkbook(done.workbook);

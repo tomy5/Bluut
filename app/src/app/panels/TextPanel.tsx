@@ -166,8 +166,8 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   const over = count > MAX_TEXT_LENGTH;
 
   return (
-    // 外枠・幅・タブ・開閉ボタンは右パネル（RightPanel）が持つ（ディスカッション #109）
     <aside className="text-panel" aria-label={msg.textPanel.panel} data-dirty={dirty || undefined}>
+      <h2 className="text-panel-heading">{msg.textPanel.panel}</h2>
       <textarea
         ref={textareaRef}
         className="text-panel-input"

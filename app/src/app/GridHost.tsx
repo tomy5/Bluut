@@ -7,13 +7,14 @@ type Props = {
   table: TableInfo | null;
   /** 行と列を入れ替えて表示する（読み取りのみ） */
   transposed?: boolean;
+  activeBands: boolean;
   actions: GridActions;
   onFrame?: (info: FrameInfo, table: TableInfo | null) => void;
   onReady?: (grid: GridView | null) => void;
 };
 
 /** Canvas グリッドを React の画面に置くための薄い入れ物。描画と操作は GridView に任せる */
-export function GridHost({ table, transposed = false, actions, onFrame, onReady }: Props) {
+export function GridHost({ table, transposed = false, activeBands, actions, onFrame, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<GridView | null>(null);
   const tableRef = useRef(table);
@@ -45,7 +46,6 @@ export function GridHost({ table, transposed = false, actions, onFrame, onReady 
       moveColumns: (t, start, count, to) => latest().moveColumns?.(t, start, count, to),
       contextMenu: (kind, x, y) => latest().contextMenu?.(kind, x, y),
       zoomChanged: (z) => latest().zoomChanged?.(z),
-      unfitFrozenChanged: (n) => latest().unfitFrozenChanged?.(n),
       editInTextPanel: (d) => latest().editInTextPanel?.(d),
       readOnlyBlocked: () => latest().readOnlyBlocked?.(),
       formulaBlocked: (name) => latest().formulaBlocked?.(name),
@@ -77,6 +77,10 @@ export function GridHost({ table, transposed = false, actions, onFrame, onReady 
   useEffect(() => {
     gridRef.current?.setTransposed(transposed);
   }, [transposed]);
+
+  useEffect(() => {
+    gridRef.current?.setActiveBands(activeBands);
+  }, [activeBands]);
 
   return <div ref={containerRef} className="grid-host" />;
 }

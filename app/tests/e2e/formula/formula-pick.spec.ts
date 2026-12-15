@@ -36,7 +36,7 @@ test("列の設定の数式の欄：表の列を押すと列名が入り、選�
   await press(page, 0, 2);
   await expect(formulaInput(page)).toHaveValue("[単価] * [数量]");
   expect(await selection(page)).toEqual(before);
-  await expect(page.getByRole("complementary", { name: "全文" })).toHaveCount(0);
+  await expect(formulaInput(page)).toBeFocused();
 
   // この列自身は入れない
   await page.keyboard.type(" + ");

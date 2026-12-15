@@ -16,7 +16,8 @@
     <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
       <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
       <ol class="pages">
-          <li><a href="index.html">ハンドブック（使い方）</a></li>
+          <li><a href="index.html">ハンドブック</a></li>
+          <li><a href="formulas.html">数式リファレンス</a></li>
           <li><a href="philosophy.html">設計思想</a></li>
           <li><a href="enterprise.html" aria-current="page">企業で使うとき</a></li>
       </ol>
@@ -40,7 +41,7 @@
         <h2 id="data">データの置き場所</h2>
         <ul>
           <li><strong>ブックの保存先</strong>：ブックの中身は手元のファイルに保存します。サーバーへ送信したり、ブラウザの IndexedDB に保存したりしません。</li>
-          <li><strong>ブック内のコード</strong>　自作関数は許可した構文を式に変換し、ブックを開くときにも再計算します。マクロは利用者の確認後にだけ、通信やファイル操作の機能を持たない QuickJS（WebAssembly 版）で実行します。ブックの内容は変更できるため、信頼できるマクロだけを実行してください。</li>
+          <li><strong>ブック内のコード</strong>　ユーザー定義関数は許可した構文を式に変換し、ブックを開くときにも再計算します。マクロは利用者の確認後にだけ、通信やファイル操作の機能を持たない QuickJS（WebAssembly 版）で実行します。ブックの内容は変更できるため、信頼できるマクロだけを実行してください。</li>
           <li><strong>ブラウザに残るもの</strong>：画面の言語、テーマ、クイックアクセスの設定などを保存します。オフライン起動用にアプリのファイルも保存します。旧バージョンがブラウザに保存したブックは、現在のアプリでは読み込みも削除もしません。</li>
           <li><strong>アカウントは要らない</strong>：ログインも、使う人の登録もありません。</li>
         </ul>
@@ -53,8 +54,7 @@
           <thead><tr><th>通信</th><th>中身</th></tr></thead>
           <tbody>
             <tr><td>アプリを配るための取得</td><td>アプリを置いた場所（公開版なら <code>tomy5.github.io</code>、社内に置いたらそのサーバー）から、画面・計算エンジンのプログラム、フォント、アイコンを読み込むだけです。外のフォント・アクセス解析・エラーの報告は使っていません。</td></tr>
-            <tr><td>紹介ページの訪問数</td><td>公開の場所の紹介ページ（about/）だけは、見られた回数・どこから来たか・国・ブラウザを GoatCounter で数えています。どこから見に来ているかを知るためです。Cookie は使わず、人を見分けません。ほかには入れていません。</td></tr>
-            <tr><td>使う人が押したときだけの移動</td><td>「Bluut について」の紹介ページ、「GitHub」、「不具合を報告」、セルの値の Web のアドレス（⌘・Ctrl+クリック）。新しいタブで開き、ブックのデータは送りません。「不具合を報告」を押すと、GitHub の入力画面に Bluut のバージョンとビルド日、ブラウザと OS の情報、画面の言葉を渡します。ビルド時にコミット ID を取得できた場合は、それも渡します。</td></tr>
+            <tr><td>使う人が押したときだけの移動</td><td>「Bluut について」の紹介ページ・ハンドブック・ライセンス、「関数一覧」の数式リファレンス、「GitHub」、「不具合を報告」、セルの値の Web のアドレス（⌘・Ctrl+クリック）。新しいタブで開き、ブックのデータは送りません。「不具合を報告」を押すと、GitHub の入力画面に Bluut のバージョンとビルド日、ブラウザと OS の情報、画面の言葉を渡します。ビルド時にコミット ID を取得できた場合は、それも渡します。</td></tr>
             <tr><td>ブックの中身を送る通信</td><td><strong>ありません。</strong></td></tr>
           </tbody>
         </table></div>
@@ -69,7 +69,6 @@
           <tbody>
             <tr><td>公開の場所</td><td>あります</td><td>あります（about/）</td><td>あります（docs/）</td></tr>
             <tr><td>社内向けの zip</td><td>入っています</td><td>入っていません</td><td>入っていません</td></tr>
-            <tr><td>訪問数の計測</td><td>ありません</td><td>あります</td><td>ありません</td></tr>
             <tr><td>Content-Security-Policy</td><td>付けています</td><td>付けていません</td><td>付けていません</td></tr>
           </tbody>
         </table></div>
@@ -107,7 +106,7 @@
         <h2 id="intranet">社内のサーバーに置く</h2>
         <p>Bluut は、HTML・JavaScript・フォントなどの静的なファイルだけでできています。動かすためのサーバーのプログラムやデータベースは要らず、社内の Web サーバー（IIS・nginx・Apache など）にファイルを置くだけで使えます。公開版（GitHub Pages）は、開発者が更新するたびに中身が変わります。社内で使うバージョンを決めて管理したいときは、社内のサーバーに置いてください。</p>
         <ol>
-          <li><strong>配布用の zip を用意する</strong>：ソースから <code>npm run package</code> を流すと、<code>app/release/frogel-（バージョン）.zip</code> ができます（約0.6MB）。中身は <code>frogel/</code> のフォルダで、アプリのファイルと LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。紹介ページ・ハンドブック・写真・サンプルは入れていません（公開の場所で見られます）。zip は GitHub の Releases には載せていないので、ソースから作ります。</li>
+          <li><strong>配布用の zip を用意する</strong>：ソースから <code>npm run package</code> を流すと、<code>app/release/frogel-（バージョン）.zip</code> ができます。中身は <code>frogel/</code> のフォルダで、アプリ、ハンドブックとその画像、LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。紹介ページ・動画・サンプルは入れていません（公開の場所で見られます）。zip は GitHub の Releases には載せていないので、ソースから作ります。</li>
           <li><strong>置く</strong>：<code>frogel/</code> の中身を、Web サーバーの好きな場所にそのまま置きます。置く場所のパスは自由です（例：<code>https://intra.example.co.jp/tools/frogel/</code>）。どこに置いても同じファイルで動きます。</li>
           <li><strong>HTTPS で配る</strong>：アプリとしてのインストール、ネットにつながらないときの起動（Service Worker）、手元のファイルへの上書き保存（Chrome・Edge）は、ブラウザが HTTPS のときしか使わせません。HTTP で配ると、表を開く・直す・ダウンロードで保存することはできますが、これらは使えません。</li>
           <li><strong>ファイルの種類（Content-Type）を確かめる</strong>：多くのサーバーは初めから正しく返します。返さないときは、下の表のとおりに設定します。</li>
@@ -143,7 +142,7 @@
         <h2 id="license">ライセンスと費用</h2>
         <ul>
           <li><strong>Apache License 2.0</strong>：費用はかからず、会社の仕事でも使えます。ソースコードはすべて <a href="https://github.com/tomy5/bluut">GitHub</a> で読めます。</li>
-          <li><strong>中に入っているもの</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans Mono（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」のライセンスの一覧にあります。開発だけで使うものも含めた一覧は、ソースから <code>npm run licenses</code> で出せます。</li>
+          <li><strong>中に入っているもの</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans Mono（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」からライセンスのリンクを開くと読めます。開発だけで使うものも含めた一覧は、ソースから <code>npm run licenses</code> で出せます。</li>
         </ul>
 
         <hr>

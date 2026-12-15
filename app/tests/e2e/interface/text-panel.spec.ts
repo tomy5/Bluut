@@ -7,7 +7,7 @@ const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短い�
 
 const drawn = (page: Page, row: number, col: number) =>
   page.evaluate(([r, c]) => window.__frogel!.grid!.cellDrawnText(r!, c!), [row, col]);
-const panel = (page: Page) => page.getByRole("complementary", { name: "全文" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "セルの値" });
 const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
 const panelInput = (page: Page) => page.getByTestId("text-panel-input");
 
@@ -21,11 +21,10 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await expect.poll(() => drawn(page, 0, 1)).toBe("1行目↵2行目");
   await expect.poll(() => drawn(page, 2, 1)).toBe("上↵中↵下");
 
-  // 「全文」で開くと、選んでいるセルの全文が出る。上下に移ると中身も変わる
-  // テキストの列のセルを押しても自動では開かない。「全文」で開く（ボタンも押した見た目になる。ディスカッション #109）
+  // 列の設定を開くまで、全文も表示しない
   await clickCell(page, 0, 1, W);
   await expect(panel(page)).toHaveCount(0);
-  const button = await ribbonButton(page, "全文");
+  const button = await ribbonButton(page, "列の設定");
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(panelInput(page)).toHaveValue("1行目\n2行目");
@@ -69,7 +68,7 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await expect(panel(page)).toContainText("テキストの列だけ、ここで書けます");
 
   // ショートカットで閉じる
-  await page.keyboard.press("ControlOrMeta+Alt+p");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
   await expect(panel(page)).toBeHidden();
   await expect(button).toHaveAttribute("aria-pressed", "false");
 });
@@ -121,8 +120,6 @@ test("入力中の Alt+Enter は右のパネルに移って続きを書く。改
 test("左の境界線を引っ張ると、右パネルの幅が変わる。上限は窓の幅の半分", async ({ page }) => {
   await clickCell(page, 0, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+p");
-  // 見出しに「全文」や「1行目・メモ」の文字は出さない（「全文」はタブの名前だけ）
-  await expect(panel(page).getByRole("heading")).toHaveCount(0);
   const width = async () => Math.round((await rightPanel(page).boundingBox())!.width);
   expect(await width()).toBe(320);
   const handle = (await page.getByTestId("panel-resizer").boundingBox())!;
@@ -152,12 +149,10 @@ test("左の境界線を引っ張ると、右パネルの幅が変わる。上�
   await page.getByTestId("panel-resizer").focus();
   await page.keyboard.press("ArrowLeft");
   await expect.poll(width).toBe(256);
-  // 閉じて開き直しても、幅は覚えている。タブを切り替えても同じ幅
-  await page.keyboard.press("ControlOrMeta+Alt+p");
+  // 閉じて開き直しても、幅は覚えている
+  await page.keyboard.press("ControlOrMeta+Alt+Digit2");
   await expect(panel(page)).toBeHidden();
-  await (await ribbonButton(page, "全文")).click();
-  await expect.poll(width).toBe(256);
-  await rightPanel(page).getByRole("tab", { name: "列の設定" }).click();
+  await (await ribbonButton(page, "列の設定")).click();
   await expect.poll(width).toBe(256);
 });
 

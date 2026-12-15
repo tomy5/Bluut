@@ -6,7 +6,7 @@ import type { ColumnMeta } from "../../shared/schema";
 import { moveTarget } from "../layout/geometry";
 import { FILL_HANDLE_SIZE, type Drag } from "../gridTypes";
 import { paintHeaders, paintSummary, paintSummaryLabel } from "./paintHeaders";
-import { drawAppendButton, drawCellValue, drawErrorMark, roundRect } from "./paintParts";
+import { drawActiveBands, drawCellValue, drawErrorMark, roundRect } from "./paintParts";
 import { fillHandleAt, isRepeatHidden, rowLabel, stickyRepeat, type PaintState } from "./paintState";
 import { paintTransposed } from "./paintTransposed";
 import { rangeOf } from "../layout/selection";
@@ -66,8 +66,7 @@ export function paintGrid(ctx: CanvasRenderingContext2D, v: Readonly<PaintState>
   for (let r = rows.first; r < rows.last; r++) {
     const y = v.layout.rowTop(r) + theme.rowHeight / 2;
     const label = rowLabel(v, r);
-    if (label === "+") drawAppendButton(ctx, left / 2, y, v.hoverButton === "addRows");
-    else ctx.fillText(label, left - theme.cellPaddingX, y);
+    ctx.fillText(label, left - theme.cellPaddingX, y);
   }
   ctx.restore();
 
@@ -154,7 +153,19 @@ function paintRegion(
   ctx.rect(clipLeft, headerH, clipRight - clipLeft, bodyH);
   ctx.clip();
 
+  const lastX = Math.min(clipRight, v.layout.columnX(cols.last - 1) + v.layout.widths[cols.last - 1]!);
+  const bottom = Math.min(headerH + bodyH, v.layout.rowTop(rows.last));
   paintStripes(ctx, v, cols, rows);
+  const { row, col } = v.sel.anchor;
+  let bandEdges: Path2D | undefined;
+  if (v.activeBands && row === v.sel.focus.row && col === v.sel.focus.col) {
+    bandEdges = drawActiveBands(
+      ctx,
+      row >= rows.first && row < rows.last ? { x: clipLeft, y: v.layout.rowTop(row), w: lastX - clipLeft, h: rowH } : null,
+      col >= cols.first && col < cols.last ? { x: v.layout.columnX(col), y: headerH, w: v.layout.widths[col]!, h: bottom - headerH } : null,
+      clipLeft,
+    );
+  }
   paintFindMarks(ctx, v, cols, rows);
 
   // セルの値
@@ -179,8 +190,6 @@ function paintRegion(
   ctx.strokeStyle = c.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  const lastX = Math.min(clipRight, v.layout.columnX(cols.last - 1) + v.layout.widths[cols.last - 1]!);
-  const bottom = Math.min(headerH + bodyH, v.layout.rowTop(rows.last));
   // 「グループ化」列では、隠している行（上の行と同じ値）の上の横線を引かない（結合したセルのように見せる）
   const merged: { col: number; rank: number; x0: number; x1: number }[] = [];
   for (let col = cols.first; col < cols.last; col++) {
@@ -212,6 +221,10 @@ function paintRegion(
     ctx.lineTo(x, bottom);
   }
   ctx.stroke();
+  if (bandEdges) {
+    ctx.strokeStyle = c.activeBandLine;
+    ctx.stroke(bandEdges);
+  }
 
   // 選択した範囲
   const c0 = Math.max(cols.first, range.colStart);
@@ -247,7 +260,6 @@ function paintRegion(
     ctx.stroke();
   }
   // 選択中のセル
-  const { row, col } = v.sel.anchor;
   if (col >= cols.first && col < cols.last && row >= rows.first && row < rows.last) {
     ctx.strokeStyle = c.selectionLine;
     ctx.lineWidth = 2;

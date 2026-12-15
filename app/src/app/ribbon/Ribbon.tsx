@@ -5,9 +5,9 @@ import { msg } from "../../shared/i18n";
 import { ChevronDownIcon, ChevronUpIcon } from "../components/icons";
 import { withShortcut } from "../commands/shortcuts";
 
-export type RibbonTab = "file" | "home" | "actions" | "view" | "help";
+export type RibbonTab = "file" | "home" | "actions" | "view" | "developer" | "help";
 
-const RIBBON_TAB_IDS: readonly RibbonTab[] = ["file", "home", "actions", "view", "help"];
+const RIBBON_TAB_IDS: readonly RibbonTab[] = ["file", "home", "actions", "view", "developer", "help"];
 
 /** リボンのタブ（名前は今の言語で） */
 const ribbonTabs = () => RIBBON_TAB_IDS.map((id) => ({ id, label: msg.ribbon.tabs[id] }));

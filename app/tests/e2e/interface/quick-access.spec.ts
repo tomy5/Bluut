@@ -15,15 +15,19 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   // 押せないときもキーだけを表示し、理由は読み上げ用の説明に残す
   const save = bar(page).getByRole("button", { name: "保存" });
   await expect(save).toHaveAttribute("title", /^(⌘S|Ctrl\+S)$/);
-  await expect(save).toHaveAttribute("aria-description", /値が何もないので、保存するものがありません/);
+  await expect(save).toHaveAttribute("aria-description", /値がないため保存できません/);
+  await save.click({ force: true });
+  await expect(page.getByTestId("save-blocked")).toHaveText("値がないため保存できません");
   await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
   await expect(undo).toHaveAttribute("aria-description", "元に戻す操作はありません");
 
   await page.keyboard.type("abc");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("cell-editor")).toHaveClass(/idle/);
+  await expect(page.getByTestId("save-blocked")).toBeHidden();
   await expect(undo).toBeEnabled();
   await expect(undo).toHaveAccessibleName(/^元に戻す：[^：]+$/);
+  await expect(save).toBeEnabled();
   await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
   await undo.click();
   await expect(bar(page).getByRole("button", { name: "やり直す" })).toBeEnabled();

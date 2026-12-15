@@ -67,7 +67,7 @@
 
 基本操作を通して確認する `smoke.spec.ts`、共通の操作をまとめた `helpers.ts`、型定義の `global.d.ts` は `tests/e2e/` 直下にある。
 
-E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` を読み込む。別ウィンドウを含め、未処理の例外があるとテストは失敗する。数式の操作には `formula/helpers.ts`、保存先と書き込みの制御には `files/fakeFs.ts`、マクロの別窓には `interface/macroEditor.ts` を使える。
+E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` を読み込む。別ウィンドウを含め、未処理の例外があるとテストは失敗する。数式の操作には `formula/helpers.ts`、保存先と書き込みの制御には `files/fakeFs.ts`、マクロエディタには `interface/macroEditor.ts` を使える。
 
 実行時はポート 4173 を空けておく。毎回ビルドした内容を専用のサーバーで確認する。失敗の再現には、例えば `npx playwright test local-save.spec.ts --repeat-each=3 --trace retain-on-failure` を使う。失敗時の記録は `test-results/e2e/` に残る。
 

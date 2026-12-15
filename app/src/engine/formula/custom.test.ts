@@ -18,7 +18,7 @@ function RATIO(value: number, count: number): number {
   return value / count;
 }`;
 
-describe("ブックの自作関数", () => {
+describe("ブックのユーザー定義関数", () => {
   it("同じ表で複数の関数を呼べる。定数は毎回計算し、別の表には漏れない", async () => {
     const table = new Table("t1", "表");
     table.customFunctions = await compileFunctions(source);

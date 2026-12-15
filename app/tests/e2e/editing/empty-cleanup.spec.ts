@@ -11,10 +11,13 @@ const tableList = (page: Page) => page.getByRole("navigation", { name: "テー�
 test("値が何もないブックは保存もダウンロードもできない。⌘S では理由を出す", async ({ page }) => {
   const save = await ribbonButton(page, "保存");
   await expect(save).toBeDisabled();
-  await expect(save).toHaveAttribute("aria-description", /値が何もないので、保存するものがありません/);
+  await save.click({ force: true });
+  await expect(page.getByTestId("save-blocked")).toHaveText("値がないため保存できません");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(save).toHaveAttribute("aria-description", /値がないため保存できません/);
   await expect(await ribbonButton(page, "ダウンロード")).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByTestId("notice")).toHaveText("保存：値が何もないので、保存するものがありません");
+  await expect(page.getByTestId("notice")).toHaveText("保存：値がないため保存できません");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

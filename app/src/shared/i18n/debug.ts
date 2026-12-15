@@ -4,7 +4,6 @@ const messages = {
   ja: {
     offline: "元のブックとの接続が切れました。必要なコードをコピーし、ブックからマクロを開き直してください。",
     busy: "元のブックで入力や操作を完了してから、もう一度お試しください。",
-    focus: "マクロ画面に戻る",
     console: "コンソール",
     noLog: "ログはありません。",
     hint: "行番号をクリックすると、ブレークポイントを設定・解除できます。",
@@ -18,7 +17,6 @@ const messages = {
   en: {
     offline: "Disconnected from the original workbook. Copy any code you need, then reopen the macro editor from the workbook.",
     busy: "Finish editing the workbook and try again.",
-    focus: "Return to macro editor",
     console: "Console",
     noLog: "No log output.",
     hint: "Click a line number to set or clear a breakpoint.",
@@ -32,7 +30,6 @@ const messages = {
   zh: {
     offline: "与原工作簿的连接已断开。请复制所需代码，然后从工作簿重新打开宏编辑器。",
     busy: "请先完成工作簿中的操作，然后重试。",
-    focus: "返回宏编辑器",
     console: "控制台",
     noLog: "暂无日志。",
     hint: "点击行号即可设置或取消断点。",
@@ -46,7 +43,6 @@ const messages = {
   fr: {
     offline: "Connexion au classeur d’origine perdue. Copiez le code à conserver et rouvrez l’éditeur depuis le classeur.",
     busy: "Terminez les opérations dans le classeur et réessayez.",
-    focus: "Revenir à l’éditeur de macros",
     console: "Console",
     noLog: "Aucun message.",
     hint: "Cliquez sur un numéro de ligne pour ajouter ou retirer un point d’arrêt.",
@@ -60,7 +56,6 @@ const messages = {
   de: {
     offline: "Die Verbindung zur ursprünglichen Arbeitsmappe wurde unterbrochen. Kopieren Sie den benötigten Code und öffnen Sie den Makro-Editor erneut über die Arbeitsmappe.",
     busy: "Schließen Sie die Bearbeitung in der Arbeitsmappe ab und versuchen Sie es erneut.",
-    focus: "Zurück zum Makro-Editor",
     console: "Konsole",
     noLog: "Keine Protokollausgabe.",
     hint: "Klicken Sie auf eine Zeilennummer, um einen Haltepunkt zu setzen oder zu entfernen.",
@@ -74,7 +69,6 @@ const messages = {
   it: {
     offline: "Connessione alla cartella di lavoro originale interrotta. Copia il codice da conservare e riapri l’editor delle macro dalla cartella di lavoro.",
     busy: "Completa le modifiche nella cartella di lavoro e riprova.",
-    focus: "Torna all’editor delle macro",
     console: "Console",
     noLog: "Nessun messaggio.",
     hint: "Fai clic sul numero di riga per impostare o rimuovere un punto di interruzione.",
@@ -88,7 +82,6 @@ const messages = {
   ko: {
     offline: "원본 통합 문서와 연결이 끊어졌습니다. 필요한 코드를 복사한 후 통합 문서에서 매크로 편집기를 다시 여세요.",
     busy: "통합 문서에서 작업을 마친 후 다시 시도하세요.",
-    focus: "매크로 편집기로 돌아가기",
     console: "콘솔",
     noLog: "출력된 로그가 없습니다.",
     hint: "줄 번호를 클릭하면 중단점을 설정하거나 해제할 수 있습니다.",
@@ -102,7 +95,6 @@ const messages = {
   es: {
     offline: "Se perdió la conexión con el libro original. Copia el código que quieras conservar y vuelve a abrir el editor de macros desde el libro.",
     busy: "Termina de editar el libro y vuelve a intentarlo.",
-    focus: "Volver al editor de macros",
     console: "Consola",
     noLog: "No hay mensajes.",
     hint: "Haz clic en un número de línea para añadir o quitar un punto de interrupción.",

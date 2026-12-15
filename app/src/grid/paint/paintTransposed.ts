@@ -2,7 +2,7 @@
 
 import { visibleRows } from "../layout/geometry";
 import { TRANSPOSED_CELL_WIDTH, TYPE_ICON, TYPE_ICON_SPACE } from "../gridTypes";
-import { drawCellValue, drawErrorMark, drawTypeIcon } from "./paintParts";
+import { drawActiveBands, drawCellValue, drawErrorMark, drawTypeIcon } from "./paintParts";
 import { isHovered, rowLabel, typeIconKind, type PaintState } from "./paintState";
 import { rangeOf } from "../layout/selection";
 import { theme } from "../theme";
@@ -47,6 +47,11 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
     ctx.fillStyle = c.stripe;
     if (table.rowStripes) for (let r = rows.first + (rows.first % 2 === 0 ? 1 : 0); r < rows.last; r += 2) ctx.fillRect(xOf(r), y0, cw, y1 - y0);
     if (table.columnStripes) for (let col = cols.first + (cols.first % 2 === 0 ? 1 : 0); col < cols.last; col += 2) ctx.fillRect(x0, yOf(col), x1 - x0, rowH);
+    const { row, col } = v.sel.anchor;
+    let bandEdges: Path2D | undefined;
+    if (v.activeBands && row === v.sel.focus.row && col === v.sel.focus.col) {
+      bandEdges = drawActiveBands(ctx, { x: x0, y: yOf(col), w: x1 - x0, h: rowH }, { x: xOf(row), y: y0, w: cw, h: y1 - y0 }, left);
+    }
     // 検索で見つけたセル
     const found = v.found;
     if (found && found.rows.length > 0) {
@@ -103,6 +108,10 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
       ctx.lineTo(x, y1);
     }
     ctx.stroke();
+    if (bandEdges) {
+      ctx.strokeStyle = c.activeBandLine;
+      ctx.stroke(bandEdges);
+    }
     // 選んだ範囲（元の行は横、元の列は縦）
     const r0 = Math.max(rows.first, range.rowStart);
     const r1 = Math.min(rows.last, range.rowEnd, nRows);
@@ -135,7 +144,6 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
       }
       ctx.stroke();
     }
-    const { row, col } = v.sel.anchor;
     if (row >= rows.first && row < rows.last && col >= cols.first && col < cols.last) {
       ctx.strokeStyle = c.selectionLine;
       ctx.lineWidth = 2;

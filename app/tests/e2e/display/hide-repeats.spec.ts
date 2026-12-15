@@ -55,21 +55,9 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   // 見た目の設定なので、元に戻す記録には残さない
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
 
-  // 列の設定のスイッチでも切り替えられ、保存して開き直しても残る
+  // 見出しを選び、リボンで再び有効にすると、保存して開き直しても残る
   await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + 22);
-  const toggle = page.getByRole("complementary", { name: "列の設定" }).getByRole("switch", { name: "グループ化" });
-  await expect(toggle).not.toBeChecked();
-  await expect(toggle).toHaveText("オフ");
-  await toggle.click();
-  await expect(toggle).toBeChecked();
-  await expect(toggle).toHaveText("オン");
-  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "true");
-  await toggle.press("Space");
-  await expect(toggle).not.toBeChecked();
-  await expect(toggle).toHaveText("オフ");
-  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "false");
-  await toggle.press("Enter");
-  await expect(toggle).toBeChecked();
+  await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   const saved = await saveBook(page);
   // 新しいページで開き直す（「新規」は新しいタブで開くので、同じタブを読み込み直す）

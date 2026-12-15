@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluut 数式リファレンス</title>
+  <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
+  <link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span><strong class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</strong> 数式リファレンス</span></header>
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+      <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
+      <ol class="pages">
+          <li><a href="index.html">ハンドブック</a></li>
+          <li><a href="formulas.html" aria-current="page">数式リファレンス</a></li>
+          <li><a href="philosophy.html">設計思想</a></li>
+          <li><a href="enterprise.html">企業で使うとき</a></li>
+      </ol>
+      <p class="toc-title">目次</p>
+      <ol>
+          <li class="toc-top"><a href="#start">数式を入力する</a></li>
+          <li class="toc-top"><a href="#syntax">参照と演算子</a></li>
+          <li class="toc-top"><a href="#logic">条件</a></li>
+          <li class="toc-top"><a href="#numbers">数値</a></li>
+          <li class="toc-top"><a href="#text">文字列</a></li>
+          <li class="toc-top"><a href="#dates">日付と時刻</a></li>
+          <li class="toc-top"><a href="#aggregate">集計</a></li>
+          <li class="toc-top"><a href="#lookup">ほかのテーブルを参照する</a></li>
+          <li class="toc-top"><a href="#custom">ユーザー定義関数</a></li>
+          <li class="toc-top"><a href="#errors">計算できないとき</a></li>
+      </ol>
+    </nav>
+    <main class="doc">
+        <h1><span class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</span> 数式リファレンス</h1>
+        <p class="doc-lead">各行の金額を出すには <code>[単価] * [数量]</code>、合計を出すには <code>SUM([金額])</code> と書きます。目次から目的に合う関数を探せます。</p>
+
+        <h2 id="start">数式を入力する</h2>
+        <p>新しい列を選び、「列の設定」の「データ型」で「数式」を選びます。式を入力して「計算列にする」を押すと、すべての行に同じ式が適用されます。値が入っている列を計算列にすると、元の値は計算結果に置き換わります。</p>
+        <p>数式欄の先頭の <code>=</code> は省略できます。データ型が「自動」の空の列では、セルに <code>=</code> から入力しても計算列を作れます。関数名の大文字と小文字は区別しません。</p>
+        <p>以下の例では、表に次の1行だけがあり、今日の日付を 2026-12-09 とします。式を試すときは列名を手元の表に合わせてください。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">商品</th><th scope="col">コード</th><th scope="col">単価</th><th scope="col">数量</th><th scope="col">日付</th><th scope="col">納期</th><th scope="col">受付</th><th scope="col">支払済</th><th scope="col">備考</th></tr></thead>
+            <tbody><tr><td>りんごジュース</td><td>ab-012</td><td>¥980</td><td>3</td><td>2026-12-09</td><td>2026-12-20</td><td>2026-12-09 09:30:15</td><td>FALSE</td><td>空欄</td></tr></tbody>
+          </table>
+        </div>
+
+        <h2 id="syntax">参照と演算子</h2>
+        <ul>
+          <li><code>[数量]</code> は同じ行の「数量」列の値です。集計関数の中では対象の行すべてを参照します。</li>
+          <li><code>{税率}</code> はブックで共有する定数です。税額は <code>[単価] * [数量] * {税率}</code> と書けます。</li>
+          <li>文字列は <code>"東京"</code> のように二重引用符で囲みます。改行は <code>\n</code>、タブは <code>\t</code>、バックスラッシュ自体は <code>\\</code> と書きます。</li>
+          <li>先に計算する部分は <code>([単価] + 100) * [数量]</code> のように括弧で囲みます。</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">記号と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr><td><code>+ - * /</code><br>足す・引く・掛ける・割る</td><td><code>[単価] * [数量]</code> → ¥2,940</td></tr>
+              <tr><td><code>^</code><br>べき乗</td><td><code>[数量] ^ 2</code> → 9</td></tr>
+              <tr><td><code>&amp;</code><br>文字をつなぐ。空の値は何もない文字としてつなぐ</td><td><code>[商品] &amp; "×" &amp; [数量]</code> → りんごジュース×3</td></tr>
+              <tr><td><code>= &lt;&gt;</code><br>等しい・等しくない。空どうしは等しい</td><td><code>[備考] = ""</code> → TRUE</td></tr>
+              <tr><td><code>&lt; &lt;= &gt; &gt;=</code><br>大小を比べる</td><td><code>[単価] &gt;= 1000</code> → FALSE</td></tr>
+              <tr><td><code>AND OR NOT</code><br>かつ・または・でない</td><td><code>[数量] &gt; 0 AND NOT [支払済]</code> → TRUE</td></tr>
+              <tr><td><code>日付 ± 数</code><br>日数を足す・引く。日付 − 日付は日数</td><td><code>[納期] - [日付]</code> → 11</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="logic">条件</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr id="fn-if"><td><code>IF(条件, 当てはまるとき, 当てはまらないとき)</code><br>条件で値を分ける。3つ目を省くと、当てはまらないときは空</td><td><code>IF([数量] &gt;= 10, "大口", "小口")</code> → 小口</td></tr>
+              <tr id="fn-ifs"><td><code>IFS(条件1, 値1, 条件2, 値2, …)</code><br>前から順に確かめ、最初に当てはまった条件の値。最後に TRUE を置くと「どれでもないとき」になる</td><td><code>IFS([数量] &gt;= 10, "大", [数量] &gt;= 3, "中", TRUE, "小")</code> → 中</td></tr>
+              <tr id="fn-and"><td><code>AND(条件1, 条件2, …)</code><br>すべて当てはまれば TRUE</td><td><code>AND([数量] &gt; 0, [単価] &lt; 1000)</code> → TRUE</td></tr>
+              <tr id="fn-or"><td><code>OR(条件1, 条件2, …)</code><br>どれか1つでも当てはまれば TRUE</td><td><code>OR([数量] = 0, [備考] = "至急")</code> → FALSE</td></tr>
+              <tr id="fn-not"><td><code>NOT(条件)</code><br>TRUE と FALSE を逆にする</td><td><code>NOT([支払済])</code> → TRUE</td></tr>
+              <tr id="fn-isblank"><td><code>ISBLANK(値)</code><br>空なら TRUE</td><td><code>ISBLANK([備考])</code> → TRUE</td></tr>
+              <tr id="fn-ifblank"><td><code>IFBLANK(値, 空のときの値)</code><br>空なら代わりの値、空でなければその値</td><td><code>IFBLANK([備考], "なし")</code> → なし</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="numbers">数値</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr id="fn-round"><td><code>ROUND(数, 小数の桁数)</code><br>四捨五入する。桁数を -1 にすると10の位に丸める</td><td><code>ROUND([単価] * 1.1, 0)</code> → ¥1,078</td></tr>
+              <tr id="fn-floor"><td><code>FLOOR(数, 単位)</code><br>単位の倍数に切り捨てる。単位を省くと 1</td><td><code>FLOOR([単価], 100)</code> → ¥900</td></tr>
+              <tr id="fn-ceiling"><td><code>CEILING(数, 単位)</code><br>単位の倍数に切り上げる。単位を省くと 1</td><td><code>CEILING([単価], 100)</code> → ¥1,000</td></tr>
+              <tr id="fn-abs"><td><code>ABS(数)</code><br>マイナスを取った絶対値</td><td><code>ABS([数量] - 10)</code> → 7</td></tr>
+              <tr id="fn-min"><td><code>MIN(値1, 値2, …)</code><br>同じ行の値を比べ、最小値を返します。引数が1つのときは列全体を集計します</td><td><code>MIN([数量], 2)</code> → 2</td></tr>
+              <tr id="fn-sqrt"><td><code>SQRT(数)</code><br>平方根。[数] ^ 0.5 と同じ。マイナスの数には使えない</td><td><code>SQRT([数量])</code> → 1.7320508076</td></tr>
+              <tr id="fn-pi"><td><code>PI()</code><br>円周率。例では数量を半径として円の面積を求めます</td><td><code>PI() * [数量] ^ 2</code> → 28.2743338823</td></tr>
+              <tr id="fn-exp"><td><code>EXP(数)</code><br>ネイピア数 e の何乗か。EXP(1) が e の値 2.7182818285</td><td><code>EXP(1)</code> → 2.7182818285</td></tr>
+              <tr id="fn-ln"><td><code>LN(数)</code><br>e を底とする自然対数。0 以下の数には使えない</td><td><code>LN(EXP(2))</code> → 2</td></tr>
+              <tr id="fn-mod"><td><code>MOD(数, 割る数)</code><br>割った余り。符号は割る数に合わせる</td><td><code>MOD([数量], 2)</code> → 1</td></tr>
+              <tr id="fn-max"><td><code>MAX(値1, 値2, …)</code><br>同じ行の値を比べ、最大値を返します。引数が1つのときは列全体を集計します</td><td><code>MAX([日付], [納期])</code> → 2026-12-20</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="text">文字列</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr id="fn-len"><td><code>LEN(テキスト)</code><br>文字数</td><td><code>LEN([商品])</code> → 7</td></tr>
+              <tr id="fn-left"><td><code>LEFT(テキスト, 文字数)</code><br>左から何文字か取り出す。文字数を省くと 1</td><td><code>LEFT([商品], 3)</code> → りんご</td></tr>
+              <tr id="fn-right"><td><code>RIGHT(テキスト, 文字数)</code><br>右から何文字か取り出す。文字数を省くと 1</td><td><code>RIGHT([商品], 4)</code> → ジュース</td></tr>
+              <tr id="fn-mid"><td><code>MID(テキスト, 何文字目から, 文字数)</code><br>先頭を1文字目として、指定した位置から文字を取り出します</td><td><code>MID([商品], 4, 2)</code> → ジュ</td></tr>
+              <tr id="fn-upper"><td><code>UPPER(テキスト)</code><br>英字を大文字にする</td><td><code>UPPER([コード])</code> → AB-012</td></tr>
+              <tr id="fn-lower"><td><code>LOWER(テキスト)</code><br>英字を小文字にする</td><td><code>LOWER("ABC")</code> → abc</td></tr>
+              <tr id="fn-trim"><td><code>TRIM(テキスト)</code><br>前後の空白を取り、続いた空白を1つにする</td><td><code>TRIM("  りんご  ")</code> → りんご</td></tr>
+              <tr id="fn-fullwidth"><td><code>FULLWIDTH(テキスト)</code><br>英字・数字・記号・空白・半角カタカナを全角にする。ｶﾞ は ガ になる</td><td><code>FULLWIDTH("AB-12")</code> → ＡＢ－１２</td></tr>
+              <tr id="fn-halfwidth"><td><code>HALFWIDTH(テキスト)</code><br>全角の英字・数字・記号・空白を半角にする。カタカナは全角のまま</td><td><code>HALFWIDTH("ＡＢ－１２")</code> → AB-12</td></tr>
+              <tr id="fn-contains"><td><code>CONTAINS(テキスト, 探す文字)</code><br>探す文字が含まれていれば TRUE。大文字と小文字は区別する</td><td><code>CONTAINS([商品], "ジュース")</code> → TRUE</td></tr>
+              <tr id="fn-replace"><td><code>REPLACE(テキスト, 探す文字, 置き換える文字)</code><br>探す文字をすべて置き換える。"" に置き換えると消える。改行は \n、タブは \t と書く。\n は Windows の改行にも当たる</td><td><code>REPLACE([コード], "-", "")</code> → ab012</td></tr>
+              <tr id="fn-text"><td><code>TEXT(値, "形")</code><br>数や日付、時刻を指定した書式の文字列に変換します</td><td><code>TEXT([日付], "yyyy-MM")</code> → 2026-12</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>TEXT</code> の書式は二重引用符で囲みます。数には <code>"0"</code>、<code>"0.00"</code>、<code>"#,##0"</code>、<code>"#,##0.00"</code>、<code>"0%"</code>、<code>"0.0%"</code> が使えます。日付や時刻には <code>"yyyy-MM-dd"</code> や <code>"HH:mm"</code> など、列で選べる書式を使います。</p>
+
+        <h2 id="dates">日付と時刻</h2>
+        <p><code>DATEADD</code> と <code>DATEDIFF</code> の単位には <code>"year"</code>、<code>"month"</code>、<code>"day"</code> を指定します。日時には <code>"hour"</code>、<code>"minute"</code>、<code>"second"</code> も使えます。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr id="fn-today"><td><code>TODAY()</code><br>今日の日付。ブックを開いたときと、表を変えたときに新しくなる</td><td><code>TODAY()</code> → 2026-12-09</td></tr>
+              <tr id="fn-year"><td><code>YEAR(日付)</code><br>年</td><td><code>YEAR([日付])</code> → 2026</td></tr>
+              <tr id="fn-month"><td><code>MONTH(日付)</code><br>月</td><td><code>MONTH([日付])</code> → 12</td></tr>
+              <tr id="fn-day"><td><code>DAY(日付)</code><br>日</td><td><code>DAY([日付])</code> → 9</td></tr>
+              <tr id="fn-date"><td><code>DATE(年, 月, 日)</code><br>年・月・日から日付を作ります。存在しない日付はエラーになります</td><td><code>DATE(YEAR([日付]), MONTH([日付]), 1)</code> → 2026-12-01</td></tr>
+              <tr id="fn-weekday"><td><code>WEEKDAY(日付)</code><br>ISO と同じ曜日の番号。月曜が 1、日曜が 7</td><td><code>WEEKDAY([日付])</code> → 3</td></tr>
+              <tr id="fn-hour"><td><code>HOUR(日時または時刻)</code><br>0〜23 の時</td><td><code>HOUR([受付])</code> → 9</td></tr>
+              <tr id="fn-minute"><td><code>MINUTE(日時または時刻)</code><br>分</td><td><code>MINUTE([受付])</code> → 30</td></tr>
+              <tr id="fn-second"><td><code>SECOND(日時または時刻)</code><br>秒</td><td><code>SECOND([受付])</code> → 15</td></tr>
+              <tr id="fn-dateadd"><td><code>DATEADD(日付, 足す数, "単位")</code><br>日付や日時に指定した単位で加算します。月を足して同じ日がない場合は月末になります</td><td><code>DATEADD([日付], 1, "month")</code> → 2027-01-09</td></tr>
+              <tr id="fn-datediff"><td><code>DATEDIFF(始め, 終わり, "単位")</code><br>終わりから始めを引いた差を、指定した単位で返します</td><td><code>DATEDIFF([日付], [納期], "day")</code> → 11</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="aggregate">集計</h2>
+        <p>計算列の中で使う集計関数は、絞り込んでも全行が対象です。表示中の行だけを集計するには、表の下の集計行で「式で書く…」を選びます。集計行では、列名は集計関数の括弧の中にだけ書けます。</p>
+        <p>2つ目の引数の条件は省略できます。たとえば <code>SUM([数量], [支払済] = FALSE)</code> は未払いの行の数量だけを合計します。集計関数の中に別の集計関数は書けません。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr id="fn-sum"><td><code>SUM(値, 条件)</code><br>合計。条件を指定すると一致した行だけを集計します。例では単価の合計に占める割合を求めます</td><td><code>[単価] / SUM([単価])</code> → 1</td></tr>
+              <tr id="fn-average"><td><code>AVERAGE(値, 条件)</code><br>平均。空の値は数えない</td><td><code>AVERAGE([単価] * [数量])</code> → ¥2,940</td></tr>
+              <tr id="fn-median"><td><code>MEDIAN(値, 条件)</code><br>数値・通貨・日付・日時・時刻の中央値</td><td><code>MEDIAN([数量])</code> → 3</td></tr>
+              <tr id="fn-count"><td><code>COUNT(値, 条件)</code><br>空でない行の数。条件だけを書くと、条件に合う行の数</td><td><code>COUNT([数量] &gt;= 3)</code> → 1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><a href="#fn-min">MIN</a> と <a href="#fn-max">MAX</a> も、引数が1つか、2つ目が条件のときは集計関数です。<code>MIN([数量])</code> は列の最小値、<code>MAX([納期], NOT [支払済])</code> は未払いの行で最も遅い納期を返します。</p>
+        <p>空の値は集計から除きます。ゼロ除算などのエラーがある場合は集計結果もエラーになります。</p>
+
+        <h2 id="lookup">ほかのテーブルを参照する</h2>
+        <p>例では別のテーブル「価格表」の「コード」が <code>ab-012</code> の行に、定価 ¥1,000 が入っています。テーブル名に空白があるときは <code>'商品 価格表'[コード]</code> のように一重引用符で囲みます。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
+            <tbody>
+              <tr id="fn-lookup"><td><code>LOOKUP(探す値, テーブル[探す列], テーブル[返す列], 見つからないときの値)</code><br>探す値と一致する行から値を取り出します。見つからない場合は4つ目の引数を返します。省くとエラーになります</td><td><code>LOOKUP([コード], 価格表[コード], 価格表[定価])</code> → ¥1,000</td></tr>
+              <tr id="fn-exists"><td><code>EXISTS(探す値, テーブル[探す列])</code><br>探す列に探す値があれば TRUE</td><td><code>EXISTS([コード], 価格表[コード])</code> → TRUE</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>絞り込みにかかわらず全行を探し、大文字と小文字、全角と半角を区別します。一致が複数あると <code>LOOKUP</code> はエラー、<code>EXISTS</code> は TRUE です。探す値が空のときはそれぞれエラーと FALSE になります。</p>
+
+        <h2 id="custom">ユーザー定義関数</h2>
+        <p>「開発」タブの「ユーザー定義関数」で TypeScript の関数を定義すると、そのブックの数式から呼び出せます。次の例は、1万円以上の注文を1割引にします。</p>
+        <pre><code>function DISCOUNT(total: number): number {
+  if (total &gt;= 10000) return total * 0.9;
+  return total;
+}</code></pre>
+        <p>数式では <code>DISCOUNT([単価] * [数量])</code> と書きます。引数と戻り値には <code>number</code>、<code>string</code>、<code>boolean</code> を指定します。ブックを変更する処理にはマクロを使います。</p>
+
+        <h2 id="errors">計算できないとき</h2>
+        <ul>
+          <li>セルの左上に赤い三角があるときは、値が空のまま計算されたり、0で割ったりしていないか確認します。数量が空なら0として扱う場合は <code>IFBLANK([数量], 0)</code> と書きます。</li>
+          <li>文字をつなぐには <code>&amp;</code> を使います。数値として計算する列は、列の設定でデータ型を確認してください。</li>
+          <li>式を入れる列自身を参照すると循環参照になります。たとえば「金額」列を使って構成比を求める式 <code>[金額] / SUM([金額])</code> は別の列に入れます。</li>
+        </ul>
+        <p><a href="index.html">ハンドブックに戻る</a></p>
+    </main>
+  </div>
+</body>
+</html>

@@ -103,20 +103,16 @@ describe("絞り込みの条件", () => {
     expect(filterFitsType("values", "time")).toBe(false);
   });
 
-  it("日時の候補数の上限は時刻の種類ではなく日数で数える", () => {
-    const times = Array.from({ length: MAX_FILTER_VALUES + 1 }, (_, i) => i);
-    const t = testTable("t1", "受付", [[meta("c1", "日時", "datetime"), times]]);
-    expect(filterValues(t, t.columns[0]!)).toEqual({ ok: true, values: [{ value: "1970-01-01", count: times.length }], empty: 0 });
-  });
-
-  it("日付の種類数が上限ちょうどなら空欄や重複を含めて一覧を出し、上限を超えても範囲で絞り込める", async () => {
-    const dates = Array.from({ length: MAX_FILTER_VALUES }, (_, i) => i);
-    const table = (last: number) => testTable("t1", "予定", [[meta("c1", "日付", "date"), [...dates, null, last]]]);
-    const full = table(0);
-    expect(filterValues(full, full.columns[0]!)).toMatchObject({ ok: true, empty: 1 });
-    const over = table(MAX_FILTER_VALUES);
-    expect(filterValues(over, over.columns[0]!)).toEqual({ ok: false });
-    expect(await rowsMatching(over, [on("c1", { kind: "range", min: "1970-01-01", max: "1970-01-02" })])).toEqual([0, 1]);
+  it.each(["date", "datetime"] as const)("%s はテキストの候補数上限を超えても一覧と範囲で絞り込める", async (type) => {
+    const days = Array.from({ length: MAX_FILTER_VALUES + 1 }, (_, i) => type === "date" ? i : i * 86_400_000);
+    const t = testTable("t1", "予定", [[meta("c1", "予定", type), [...days, null]]]);
+    const result = filterValues(t, t.columns[0]!);
+    expect(result).toMatchObject({ ok: true, empty: 1 });
+    if (!result.ok) return;
+    expect(result.values).toHaveLength(days.length);
+    const values = result.values.map(({ value }) => value);
+    expect(await rowsMatching(t, [on("c1", { kind: "values", values, empty: false })])).toHaveLength(days.length);
+    expect(await rowsMatching(t, [on("c1", { kind: "range", min: "1970-01-01", max: "1970-01-02" })])).toEqual([0, 1]);
   });
 
   it("空のセル・空でないセルはすべての型で使え、型に合わない条件は理由を返す", async () => {
@@ -189,14 +185,14 @@ describe("健康診断の条件", () => {
     expect(await rowsMatching(t, [on("c1", { kind: "edgeSpace" })])).toEqual([0, 2, 5]);
   });
 
-  it("ほかの行にも同じ値がある：1件目も見せ、空のセルは見せない", async () => {
+  it("重複する値：1件目も見せ、空のセルは見せない", async () => {
     const t = sales();
     expect(await rowsMatching(t, [on("c2", { kind: "duplicated" })])).toEqual([]);
     expect(await rowsMatching(t, [on("c4", { kind: "duplicated" })])).toEqual([0, 1, 3, 4]);
     expect(await rowsMatching(t, [on("c3", { kind: "duplicated" })])).toEqual([0, 1, 2, 4]);
   });
 
-  it("ほかの行にも同じ値がある：ほかの列の条件を通った行の中で比べる", async () => {
+  it("重複する値：ほかの列の条件を通った行の中で比べる", async () => {
     const t = codes();
     expect(await rowsMatching(t, [on("c1", { kind: "duplicated" })])).toEqual([0, 1, 2, 3]);
     // 東だけにすると、A は1行しか残らないので重複でない

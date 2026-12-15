@@ -5,7 +5,7 @@ import { message } from "../appText";
 import type { ActionContext, Setter } from "./context";
 
 /** 右に出すパネル（一度に1つ）：列の設定か、選んだセルの全文か、定数の設定 */
-export type SidePanel = "column" | "text" | "constant" | null;
+export type SidePanel = "column" | "constant" | null;
 
 export function constantActions(
   ctx: ActionContext,

@@ -4,7 +4,7 @@ import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
 import { PanelToggle } from "./components/PanelToggle";
 import { DownloadIcon } from "./components/icons";
-import type { MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
+import type { BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { ContextMenuKind, FrameInfo, GridActions } from "../grid/gridTypes";
 import { single, type Selection } from "../grid/layout/selection";
@@ -18,18 +18,17 @@ import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
 import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
-import { Modal, ConfirmDialog, type ConfirmRequest } from "./components/Modal";
+import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesShortcut } from "./commands/shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./ribbon/RibbonButtons";
-import { loadPanelCollapsed, loadPanelTab, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, savePanelTab, saveRibbonCollapsed, saveSidebarCollapsed, type PanelTab } from "./ribbon/quickAccess";
+import { loadActiveBands, saveActiveBands, loadPanelCollapsed, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./ribbon/quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
 import { SortDialog } from "./dialogs/SortDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
-import { openMacroWindow } from "./dialogs/MacroWindow";
 import { debugMessages } from "../shared/i18n/debug";
 import { ScriptsDialog, type ScriptActions } from "./dialogs/ScriptsDialog";
 import { DataCheckDialog } from "./dialogs/DataCheckDialog";
@@ -80,6 +79,8 @@ declare global {
 const debug = new URLSearchParams(location.search).has("debug");
 
 /** 表の入力欄のほかの入力欄（検索の欄・列の設定など）にフォーカスがある */
+// マクロ実行時は inert で表をロックする。window で受けるショートカットも止める。
+const workbookBlocked = () => !!document.querySelector("[role=dialog], .app[inert]");
 const typingElsewhere = () => !!document.activeElement?.closest("input, select, textarea:not(.cell-editor), [contenteditable]");
 
 export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Locale[] }) {
@@ -88,27 +89,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [workbook, setWorkbook] = useState<WorkbookInfo>(EMPTY_WORKBOOK);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(single(0, 0));
-  /**
-   * 右パネルの表示：列の設定か、選んだセルの全文か、定数の設定。
-   * 「列の設定」「全文」はブラウザに覚える。定数の設定はタブと分け、戻り先を保持する
-   */
-  const [sidePanel, setSidePanelState] = useState<NonNullable<SidePanel>>(() => loadPanelTab());
-  /** 定数を開く前に選んでいた「列の設定」か「全文」（定数を消したときや、別のブックを開いたときに戻す先） */
-  const baseTab = useRef<PanelTab>(sidePanel === "text" ? "text" : "column");
-  const setSidePanel = useCallback((tab: NonNullable<SidePanel>) => {
-    if (tab !== "constant") {
-      baseTab.current = tab;
-      savePanelTab(tab);
-    }
-    setSidePanelState(tab);
-  }, []);
-  /** 定数の設定を閉じて、前の「列の設定」か「全文」に戻す */
-  const leaveConstant = useCallback(() => setSidePanelState((s) => (s === "constant" ? baseTab.current : s)), []);
+  const [sidePanel, setSidePanel] = useState<NonNullable<SidePanel>>("column");
+  const leaveConstant = useCallback(() => setSidePanel("column"), []);
   /** 定数の設定で開いている定数の id */
   const [constantId, setConstantId] = useState<string | null>(null);
   const [constantFocus, setConstantFocus] = useState(0);
   const panelOpen = sidePanel === "column";
-  const textPanelOpen = sidePanel === "text";
   /**
    * 右パネルを閉じているか（ディスカッション #109）。閉じると、右は開く矢印だけの細い欄になる。初めは閉じておく。
    * 列の見出し・リボン・⌥⌘P などで使う人が開いたときは広げる。ブックには入れず、ブラウザに覚える
@@ -116,8 +102,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [panelCollapsed, setPanelCollapsed] = useState(() => loadPanelCollapsed());
   useEffect(() => savePanelCollapsed(panelCollapsed), [panelCollapsed]);
   /**
-   * true：右パネルを「列の設定」のタブで開く。
-   * false：別のブックを開いたときなど。定数の設定を開いていれば前のタブに戻す。開閉は変えない
+   * true：右パネルを「列の設定」で開く。
+   * false：別のブックを開いたときなど。定数の設定を開いていれば列の設定に戻す。開閉は変えない
    */
   const setPanelOpen = useCallback(
     (open: boolean) => {
@@ -128,7 +114,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     },
     [setSidePanel, leaveConstant],
   );
-  /** 定数の操作から：「constant」なら定数の設定を開き、null なら元のタブに戻す */
+  /** 定数の操作から：「constant」なら定数の設定を開き、null なら列の設定に戻す */
   const openSidePanel = useCallback(
     (v: SidePanel | ((s: SidePanel) => SidePanel)) => {
       const next = typeof v === "function" ? v("constant") : v;
@@ -196,7 +182,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** 使えない操作をしようとしたとき、理由を下の欄に出す（ショートカットキー・押せないボタン・右クリックのメニュー） */
-  const showReason = useCallback((name: string, reason: string) => setNotice(msg.app.labeled(name, reason)), []);
+  const [saveBlocked, setSaveBlocked] = useState<{ reason: string } | null>(null);
+  const showReason = useCallback((name: string, reason: string) => {
+    setNotice(msg.app.labeled(name, reason));
+    if (reason === msg.engineCommon.nothingToSave || name === msg.commands.save || name === msg.commands.saveAs) {
+      setSaveBlocked({ reason });
+    }
+  }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<{ kind: ContextMenuKind; x: number; y: number } | null>(null);
@@ -236,6 +228,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
   useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
   // 左パネル（テーブルと定数の一覧）を閉じているか。ブックには入れず、ブラウザに覚える（ディスカッション #109）
+  const [activeBands, setActiveBands] = useState(loadActiveBands);
+  useEffect(() => saveActiveBands(activeBands), [activeBands]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
   useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
   const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
@@ -247,24 +241,28 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const closeHelp = () => {
     setHelp(null);
     requestAnimationFrame(() => {
-      if (grid.current?.isEditing && !document.querySelector("[role=dialog]")) grid.current.focus();
+      if (grid.current?.isEditing && !workbookBlocked()) grid.current.focus();
     });
   };
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
-  const popup = useRef<ReturnType<typeof openMacroWindow>>(null);
+  const [functionsOpen, setFunctionsOpen] = useState(false);
+  const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean } | null>(null);
   const [macroBusy, setMacroBusy] = useState(false);
-  useEffect(() => () => popup.current?.disconnect(), []);
-  useEffect(() => { popup.current?.check(workbook.scripts); }, [workbook.scripts]);
-  const [scriptMode, setScriptMode] = useState<"functions" | "macros" | null>(null);
+  const macroBook = useRef(0);
+  useEffect(() => {
+    if (macroPanel && !macroPanel.offline &&
+        JSON.stringify(macroPanel.scripts.macros) !== JSON.stringify(workbook.scripts?.macros ?? [])) {
+      setMacroPanel({ ...macroPanel, offline: true });
+    }
+  }, [workbook.scripts, macroPanel]);
   const [dataCheckOpen, setDataCheckOpen] = useState(false);
   /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
   /** 表の表示倍率（1 = 100%） */
   const [zoom, setZoom] = useState(1);
   /** 固定する設定だが、表に入りきらないので固定していない列の数 */
-  const [unfitFrozen, setUnfitFrozen] = useState(0);
   /** 行と列を入れ替えて表示しているか（読み取りのみ）。テーブルごとには覚えず、ブックを開き直すと元の表示に戻る */
   const [transposed, setTransposed] = useState(false);
   /** テーマ（ライト・ダーク） */
@@ -350,7 +348,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       // 起動したら、すぐ1つ目のセルに打てるようにする（ほかを押していなければ）
       requestAnimationFrame(() => {
         const idle = document.activeElement === document.body || document.activeElement === null;
-        if (idle && !document.querySelector("[role=dialog]")) grid.current?.focus();
+        if (idle && !workbookBlocked()) grid.current?.focus();
       });
     })().catch((e: unknown) => {
       if (active) setStatus({ kind: "failed", message: message(e) });
@@ -493,8 +491,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         askTruncate: (title, text, label) => askTruncate(title, text, label),
         fitWidth: (meta, texts) => grid.current?.fitWidth(meta, texts) ?? meta.width,
         showBook: (opened, keepView) => showBookRef.current(opened, keepView),
-        isEditing: () => !!grid.current?.isEditing || textPanel.current?.hasDraft() === true,
-        isInteracting: () => !!grid.current?.isEditing || document.querySelector("[role=dialog]") !== null,
+        isEditing: () => !!grid.current?.isEditing || textPanel.current?.hasDraft() === true ||
+          !!document.activeElement?.matches(".column-name-input, .column-name-field"),
+        isInteracting: () => !!grid.current?.isEditing || workbookBlocked(),
         measureLoad: (tableId, startedAt) => {
           timing.current = { tableId, startedAt };
           setLoadSeconds(null);
@@ -567,7 +566,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") return;
       e.preventDefault();
       // ダイアログ（名前の入力など）が出ているあいだは保存しない
-      if (document.querySelector("[role=dialog]")) return;
+      if (workbookBlocked()) return;
       void saveNow();
     };
     window.addEventListener("keydown", onKey, true);
@@ -609,7 +608,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     const onKey = (e: KeyboardEvent) => {
       const reload = e.key === "F5" || ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "r");
       if (!reload) return;
-      if (scriptMode) {
+      if (functionsOpen || macroPanel) {
         e.preventDefault();
         return;
       }
@@ -625,7 +624,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [confirmDiscard, unsavedAsk, scriptMode]);
+  }, [confirmDiscard, unsavedAsk, functionsOpen, macroPanel]);
 
   // ---- ブック ----
 
@@ -635,8 +634,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
    */
   const showBook = useCallback(
     (next: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo }, keepView = false) => {
-      popup.current?.disconnect();
-      popup.current = null;
+      macroBook.current++;
+      setMacroPanel((panel) => panel && { ...panel, offline: true });
       let activate = next.activeTableId ?? undefined;
       keptView.current = null;
       if (keepView && grid.current) {
@@ -663,7 +662,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       // ブックを開いたら、すぐ1つ目のセルに打てるようにする（ダイアログが閉じてフォーカスを戻したあとに）。
       // そのあいだに別のダイアログ（操作を探すなど）や入力欄（検索の欄など）を開いていたら、そちらの入力を奪わない
       requestAnimationFrame(() => {
-        if (!document.querySelector("[role=dialog]") && !typingElsewhere()) grid.current?.focus();
+        if (!workbookBlocked() && !typingElsewhere()) grid.current?.focus();
       });
     },
     [apply, transposed],
@@ -689,7 +688,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "o") return;
       e.preventDefault();
-      if (document.querySelector("[role=dialog]") || status.kind !== "ready" || busy) return;
+      if (workbookBlocked() || status.kind !== "ready" || busy) return;
       void files.chooseToOpen();
     };
     window.addEventListener("keydown", onKey, true);
@@ -701,7 +700,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.isComposing || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]") || document.querySelector("[role=dialog]")) return;
+      if (target?.closest("input, textarea, select, [contenteditable]") || workbookBlocked()) return;
       const k = e.key.toLowerCase();
       if (k === "z") {
         e.preventDefault();
@@ -723,7 +722,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (matchesShortcut(e, SHORTCUTS.commandPalette)) {
         e.preventDefault();
         e.stopPropagation();
-        if (!document.querySelector("[role=dialog]")) setPaletteOpen(true);
+        if (!workbookBlocked()) setPaletteOpen(true);
         return;
       }
       const command = commandsRef.current.find((c) => c.shortcut && !handledElsewhere.has(c.id) && matchesShortcut(e, SHORTCUTS[c.shortcut]));
@@ -735,14 +734,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       e.preventDefault();
       e.stopPropagation();
       // ダイアログや、名前などの入力欄（セルの入力は除く）を使っているあいだは行わない
-      if (document.querySelector("[role=dialog]")) return;
+      if (workbookBlocked()) return;
       const target = e.target as HTMLElement | null;
       // 検索の欄の中では、検索・置換のショートカット（置換の段の開け閉めなど）だけを行う
       if (target?.closest(".find-bar")) {
         if (!FIND_COMMANDS.has(command.id)) return;
       } else if (target?.closest(".text-panel")) {
         // 全文のパネルの中では、パネルを閉じるショートカットだけを行う
-        if (command.id !== "textPanel" && command.id !== "togglePanelCollapsed") return;
+        if (command.id !== "columnSettings" && command.id !== "togglePanelCollapsed") return;
       } else if (target?.closest("input, select, textarea:not(.cell-editor), [contenteditable]")) return;
       // 最初のセルの入力中や確定の直後は、描画済みのブックがまだ空のことがある。
       const checkBlank = command.id === "saveAs" || command.id === "download";
@@ -855,14 +854,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       moveColumns: (_tableId, start, count, to) => columnsDropped.current(start, count, to),
       contextMenu: (kind, x, y) => setMenu({ kind, x, y }),
       zoomChanged: (z) => setZoom(z),
-      unfitFrozenChanged: (n) => setUnfitFrozen(n),
       readOnlyBlocked: () => setNotice(lockRef.current ?? transposedMessage()),
       formulaBlocked: (name) => setNotice(formulaCellMessage(name)),
       fillDown: (tableId, range) => void fillDown.current(tableId, range),
       append: (tableId, type, at) => append.current?.(tableId, type, at),
       editInTextPanel: (draft) => {
         setPanelCollapsed(false);
-        setSidePanel("text");
+        setSidePanel("column");
         if (draft) setTextDraft((d) => ({ ...draft, n: (d?.n ?? 0) + 1 }));
         else setTextPanelFocus((n) => n + 1);
       },
@@ -944,7 +942,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting });
 
   const openedConstant = sidePanel === "constant" ? workbook.constants.find((c) => c.id === constantId) : undefined;
-  // 元に戻すなどで開いている定数がなくなったら、定数の設定を閉じて前のタブに戻す
+  // 元に戻すなどで開いている定数がなくなったら、定数の設定を閉じて列の設定に戻す
   useEffect(() => {
     if (sidePanel === "constant" && !openedConstant) leaveConstant();
   }, [sidePanel, openedConstant, leaveConstant]);
@@ -1016,37 +1014,18 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setSelection(single(0, 0));
     grid.current?.focus();
   };
-  /** 全文の書きかけを確定する。確定できなければ false（理由はパネルに出る）。全文のタブを出していなければ何もしない */
-  const commitTextPanel = async () => !(textPanelOpen && !panelCollapsed && textPanel.current && !(await textPanel.current.commit()));
-  /**
-   * リボンなどの「列の設定」：列の設定のタブで見えていれば右パネルを閉じ、そうでなければ列の設定のタブで開く。
-   * 開くときはパネルへ、閉じるときは表へフォーカスを移す
-   */
+  const commitTextPanel = async () => (await textPanel.current?.commit()) ?? true;
   const toggleColumnSettings = (focusPanel: boolean) => {
     if (panelOpen && !panelCollapsed) {
-      setPanelCollapsed(true);
-      grid.current?.focus();
-    } else {
-      void selectPanelTab("column").then((ok) => ok && focusPanel && setPanelFocus((n) => n + 1));
+      void togglePanelCollapsed();
+      return;
     }
+    setPanelOpen(true);
+    if (focusPanel) setPanelFocus((n) => n + 1);
   };
-  /** リボン・⌥⌘P の「全文」：全文のタブで見えていれば書きかけを確定して閉じ、そうでなければ全文のタブで開く */
-  const toggleTextPanel = async () => {
-    if (textPanelOpen && !panelCollapsed) {
-      if (!(await commitTextPanel())) return;
-      setPanelCollapsed(true);
-      grid.current?.focus();
-    } else await selectPanelTab("text");
-  };
-  /**
-   * タブを選ぶ。全文から離れるときは、書きかけを先に確定する（確定できなければ切り替えない）。
-   * 「列の設定」「全文」を選ぶと、定数の設定を閉じる
-   */
-  const selectPanelTab = async (tab: PanelTab): Promise<boolean> => {
-    if (tab !== sidePanel && !(await commitTextPanel())) return false;
-    setPanelCollapsed(false);
-    setSidePanel(tab);
-    return true;
+  const focusTextPanel = () => {
+    setPanelOpen(true);
+    setTextPanelFocus((n) => n + 1);
   };
   /** 右パネルを開閉する。閉じるときは、全文の書きかけを先に確定する（確定できなければ閉じない） */
   const togglePanelCollapsed = async () => {
@@ -1060,11 +1039,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   // パネルを閉じたら、セルから渡した書きかけの文章を捨てる（次に開いたとき、前の書きかけが出ないように）
   useEffect(() => {
-    if (!textPanelOpen || panelCollapsed) setTextDraft(null);
-  }, [textPanelOpen, panelCollapsed]);
-  // テキストの列に移っても、タブも開閉も変えない（2026-12-13 に開発者が決めた。ディスカッション #109）。
-  // 前は全文のパネルを自動で開いていたが、列の設定を触っている途中に全文へ飛ばされないようにした。全文はタブ・⌥⌘P・Alt+Enter で開く
-  /** 検索の欄を開く（開いていれば、その欄にフォーカスする） */
+    if (!panelOpen || panelCollapsed) {
+      setTextDraft(null);
+      setTextPanelFocus(0);
+      setPanelFocus(0);
+    }
+  }, [panelOpen, panelCollapsed]);
   /** 検索の欄を開く。replace（置換のショートカット）なら、開いている欄の置換の段を開け閉めする */
   const openFind = (replace: boolean) => {
     if (!findBar) setFindBar({ replace });
@@ -1096,6 +1076,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     onApply: async (scripts, expectedMacros) => {
       const result = await engine.request({ type: "setScripts", scripts, ...(expectedMacros && { expectedMacros }) });
       if (!result.ok) throw new Error(result.message);
+      if (expectedMacros) setMacroPanel({ scripts, offline: false });
       apply(result.workbook);
     },
     onRun: async (target, lines, pause, expectedMacros) => {
@@ -1117,11 +1098,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     },
   };
 
-  const prepareMacro = useRef<() => Promise<boolean>>(async () => false);
-  prepareMacro.current = async () => {
-    const available = () => !switching.current && !busyRef.current && !document.querySelector("[role=dialog]");
-    if (!available() || (grid.current && !(await grid.current.commitEdit()))) return false;
-    return await commitTextPanel() && available();
+  const prepareMacro = async () => {
+    const bookId = macroBook.current;
+    const available = () => bookId === macroBook.current && !switching.current && !busyRef.current && !workbookBlocked();
+    if (!available() || (grid.current && !(await grid.current.commitEdit())) || !(await commitTextPanel()) || !available()) {
+      throw new Error(debugMessages().busy);
+    }
   };
 
   const commands = createCommands({
@@ -1149,12 +1131,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       // 閉じているあいだは、見えていないので「開いていない」として、ボタンの押した印と名前を決める
       panelOpen: panelOpen && !panelCollapsed,
       toggleColumnSettings,
-      textPanelOpen: textPanelOpen && !panelCollapsed,
-      toggleTextPanel,
+      focusTextPanel,
       ribbonCollapsed,
       toggleRibbon,
       sidebarCollapsed,
       toggleSidebar,
+      toggleActiveBands: () => setActiveBands((on) => !on),
       panelCollapsed,
       togglePanelCollapsed: () => void togglePanelCollapsed(),
       setRibbonTab,
@@ -1167,12 +1149,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       openScripts: async (mode) => {
         if (grid.current && !(await grid.current.commitEdit())) return;
         if (!(await commitTextPanel()) || switching.current || busyRef.current) return;
-        if (mode === "macros" && scriptActions) {
-          if (popup.current?.focus()) return;
-          popup.current = openMacroWindow(book.name, workbook.scripts, scriptActions, () => prepareMacro.current(), setMacroBusy);
-          if (popup.current) return;
-        }
-        setScriptMode(mode);
+        if (mode === "functions") setFunctionsOpen(true);
+        else if (macroPanel) document.querySelector<HTMLTextAreaElement>(".macro-panel textarea")?.focus();
+        else setMacroPanel({ scripts: workbook.scripts ?? { functions: "", macros: [] }, offline: false });
       },
       setSnapshotDialog,
       setHelp,
@@ -1182,17 +1161,27 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const commandById = new Map(commands.map((c) => [c.id, c]));
   const cmd = (id: string): Command => commandById.get(id)!;
 
-  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen: panelOpen && !panelCollapsed, textPanelOpen: textPanelOpen && !panelCollapsed, sidebarCollapsed, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
+  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen: panelOpen && !panelCollapsed, sidebarCollapsed, activeBands, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
   // 登録できるボタンと、開き直したときに復元できるボタンの定義を共通にする
   const [quickAccess, setQuickAccess] = useState(() => loadQuickAccess((id) => Object.hasOwn(ribbonItems, id)));
   const { moveQuick, quickMenuItems } = quickAccessMenu({ quickAccess, setQuickAccess, setError });
   const openQuickMenu: QuickAccessMenuOpener = (id, x, y, from) => setQuickMenu({ id, x, y, from });
+  const saveReason = cmd("save").disabledReason;
+  useEffect(() => {
+    if (!saveBlocked) return;
+    if (saveBlocked.reason !== saveReason) {
+      setSaveBlocked(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setSaveBlocked(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [saveBlocked, saveReason]);
   const commandsRef = useRef(commands);
   commandsRef.current = commands;
 
   return (
     <ShowReason value={showReason}>
-    <div className="app">
+    <div className={macroPanel ? "app split" : "app"} inert={macroBusy}>
       <header className="app-header">
         <TopBar
           book={book}
@@ -1241,6 +1230,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           />
         </Ribbon>
         <QuickAccessBar ids={quickAccess} items={ribbonItems} onMenu={openQuickMenu} onMove={moveQuick} />
+        {saveBlocked && (
+          <div className="save-blocked" data-testid="save-blocked" aria-hidden="true">{saveBlocked.reason}</div>
+        )}
       </header>
       <div className="workspace">
         <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}>
@@ -1294,7 +1286,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         >
           <div className="table-body">
             <div className="grid-area">
-              <GridHost table={activeTable} transposed={transposed} actions={gridActions} onFrame={onFrame} onReady={onReady} />
+              <GridHost table={activeTable} activeBands={activeBands} transposed={transposed} actions={gridActions} onFrame={onFrame} onReady={onReady} />
               {findBar && activeTable && engine && (
                 <FindBar
                   key="find"
@@ -1376,23 +1368,36 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               </aside>
             ) : (
               <RightPanel
-                tabs={[
-                  { id: "column", label: msg.columnPanel.title },
-                  { id: "text", label: msg.textPanel.panel },
-                ]}
-                selected={sidePanel}
+                constant={sidePanel === "constant"}
                 onBack={leaveConstant}
-                onSelect={(tab) => void selectPanelTab(tab)}
                 onCollapse={() => void togglePanelCollapsed()}
                 width={panelWidth}
                 onResize={setPanelWidth}
               >
-                {(textPanelOpen || panelOpen) && lockMessage !== null && (
+                {panelOpen && lockMessage !== null && (
                   <p className="panel-note right-panel-locked" data-testid="panel-locked">
                     {lockMessage}
                   </p>
                 )}
-                {textPanelOpen && lockMessage === null && activeTable && engine && (
+                {openedConstant && constantOps && (
+                  <ConstantPanel constant={openedConstant} ops={constantOps} focusRequest={constantFocus} onLeave={() => grid.current?.focus()} />
+                )}
+                {panelOpen && lockMessage === null && activeTable && panelOps && (
+                  <ColumnPanel
+                    table={activeTable}
+                    colIndex={activeCol}
+                    ops={panelOps}
+                    focusRequest={panelFocus}
+                    formulaRequest={formulaRequest}
+                    summaryFormulaRequest={summaryFormulaRequest}
+                    onFormulaGuide={() => setHelp("formula")}
+                    onColumnPicker={setColumnPicker}
+                    constants={workbook.constants}
+                    tables={formulaTables}
+                    onLeave={() => grid.current?.focus()}
+                  />
+                )}
+                {panelOpen && lockMessage === null && activeTable && engine && (
                   <TextPanel
                     ref={textPanel}
                     table={activeTable}
@@ -1403,25 +1408,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     draft={textDraft}
                     focusRequest={textPanelFocus}
                     onDone={() => grid.current?.focus()}
-                  />
-                )}
-                {openedConstant && constantOps && (
-                  <ConstantPanel constant={openedConstant} ops={constantOps} focusRequest={constantFocus} onLeave={() => grid.current?.focus()} />
-                )}
-                {panelOpen && lockMessage === null && activeTable && panelOps && (
-                  <ColumnPanel
-                    table={activeTable}
-                    colIndex={activeCol}
-                    unfitFrozen={unfitFrozen}
-                    ops={panelOps}
-                    focusRequest={panelFocus}
-                    formulaRequest={formulaRequest}
-                    summaryFormulaRequest={summaryFormulaRequest}
-                    onFormulaGuide={() => setHelp("formula")}
-                    onColumnPicker={setColumnPicker}
-                    constants={workbook.constants}
-                    tables={formulaTables}
-                    onLeave={() => grid.current?.focus()}
                   />
                 )}
               </RightPanel>
@@ -1464,14 +1450,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onClose={() => setDuplicateDialog(false)}
         />
       )}
-      {scriptMode && scriptActions && (
-        <ScriptsDialog mode={scriptMode} scripts={workbook.scripts} {...scriptActions} onClose={() => setScriptMode(null)} />
-      )}
-      {macroBusy && (
-        <Modal title={msg.scripts.macros} onClose={() => popup.current?.focus()}
-          footer={<button className="btn primary" onClick={() => popup.current?.focus()}>{debugMessages().focus}</button>}>
-          <p role="status">{msg.scripts.pending}</p>
-        </Modal>
+      {functionsOpen && scriptActions && (
+        <ScriptsDialog mode="functions" scripts={workbook.scripts} {...scriptActions} onClose={() => setFunctionsOpen(false)} />
       )}
       {dataCheckOpen && activeTable && engine && (
         <DataCheckDialog
@@ -1611,6 +1591,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         />
       )}
     </div>
+    {macroPanel && scriptActions && (
+      <ScriptsDialog mode="macros" scripts={macroPanel.scripts} offline={macroPanel.offline}
+        {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
+        onClose={() => { setMacroPanel(null); grid.current?.focus(); }} />
+    )}
     </ShowReason>
   );
 }

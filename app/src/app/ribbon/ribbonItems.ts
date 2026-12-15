@@ -40,13 +40,13 @@ import {
   HistoryIcon,
   SnapshotIcon,
   CopyWithoutHistoryIcon,
+  ActiveBandsIcon,
   RowStripesIcon,
   SaveAsIcon,
   SaveIcon,
   SearchIcon,
   SortMultiIcon,
   SidebarIcon,
-  TextPanelIcon,
   ThousandsIcon,
   TransposeIcon,
   UndoIcon,
@@ -64,8 +64,8 @@ export function createRibbonItems(
     workbook,
     FILE_SAVE,
     panelOpen,
-    textPanelOpen,
     sidebarCollapsed,
+    activeBands,
     transposed,
     allHideRepeats,
     frozenHere,
@@ -76,8 +76,8 @@ export function createRibbonItems(
     workbook: WorkbookInfo;
     FILE_SAVE: boolean;
     panelOpen: boolean;
-    textPanelOpen: boolean;
     sidebarCollapsed: boolean;
+    activeBands: boolean;
     transposed: boolean;
     allHideRepeats: boolean;
     frozenHere: boolean;
@@ -188,13 +188,6 @@ export function createRibbonItems(
       title: msg.ribbon.transposeTitle,
       pressed: transposed,
     },
-    textPanel: {
-      command: cmd("textPanel"),
-      icon: TextPanelIcon,
-      label: msg.ribbon.textPanel,
-      title: msg.ribbon.textPanelTitle,
-      pressed: textPanelOpen,
-    },
     sidebar: {
       command: cmd("toggleSidebar"),
       icon: SidebarIcon,
@@ -202,6 +195,7 @@ export function createRibbonItems(
       title: msg.ribbon.sidebarTitle,
       pressed: !sidebarCollapsed,
     },
+    activeBands: { command: cmd("activeBands"), icon: ActiveBandsIcon, pressed: activeBands },
     rowStripes: { command: cmd("rowStripes"), icon: RowStripesIcon, label: msg.ribbon.rowStripes, pressed: !!activeTable?.rowStripes },
     columnStripes: { command: cmd("columnStripes"), icon: ColumnStripesIcon, label: msg.ribbon.columnStripes, pressed: !!activeTable?.columnStripes },
     about: { command: cmd("about"), icon: InfoIcon },

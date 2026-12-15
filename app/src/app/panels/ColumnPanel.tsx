@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { flushSync } from "react-dom";
 import type { ColumnChanges, FormulaPreview, TableInfo, TypeChangePreview } from "../../shared/protocol";
 import {
+  COLUMN_TYPES,
   CHOICE_COLOR_ORDER,
   CHOICE_COLORS,
   CURRENCIES,
@@ -27,7 +28,7 @@ import { renderFormulaHighlight } from "../../grid/editor/formulaHighlightDom";
 import { IS_MAC } from "../commands/shortcuts";
 import { applyColumnPick, applySuggestion, argumentHint, columnPickRange, formulaSuggestions, type ArgumentHint, type ColumnPick, type ConstantHint, type FormulaSuggestions, type TableHint } from "../../shared/formula/formulaComplete";
 import { typeIconLabel } from "../../grid/paint/typeIcons";
-import { requestTypeChange, TypeChoices } from "../components/TypeIcon";
+import { requestTypeChange } from "../components/TypeIcon";
 import { msg } from "../../shared/i18n";
 
 const nf = new Intl.NumberFormat("ja-JP");
@@ -69,7 +70,6 @@ export type PanelOps = {
   setSummaryFormula(columnId: string, formula: string | null): Promise<string | null>;
   /** 計算列の、計算できない行だけに絞り込む */
   filterFormulaErrors(columnId: string): void;
-  setFrozen(count: number): void;
   deleteColumn(columnId: string): void;
   confirm(request: ConfirmRequest): void;
 };
@@ -77,8 +77,6 @@ export type PanelOps = {
 type Props = {
   table: TableInfo;
   colIndex: number;
-  /** 固定する設定だが、表に入りきらないので固定していない列の数 */
-  unfitFrozen?: number;
   ops: PanelOps;
   /** Esc で表に戻る。パネルは閉じない（閉じるのは右パネルの矢印だけ。ディスカッション #109） */
   onLeave: () => void;
@@ -91,7 +89,7 @@ type Props = {
    * 列を選び直すのと同時に頼むので、どの列かを一緒に渡す
    */
   summaryFormulaRequest?: { columnId: string; n: number } | null;
-  /** ヘルプの「数式の書き方」を開く */
+  /** ヘルプの「関数一覧」を開く */
   onFormulaGuide?: () => void;
   /** 数式の欄で打っているあいだ、表の列を押したら呼ぶもの（列名を入れたら true）を表に渡す。欄から離れたら null */
   onColumnPicker?: (picker: ((col: number) => boolean) | null) => void;
@@ -101,8 +99,8 @@ type Props = {
   tables?: readonly TableHint[];
 };
 
-/** 右の列の設定：名前・型・書式・選択肢・固定・削除 */
-export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
+/** 右の列の設定：名前・データ型・書式・選択肢・削除 */
+export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
   const column = table.columns[colIndex];
   const ref = useRef<HTMLElement>(null);
   /** 数式の欄を出している（まだ計算列でない）列の id */
@@ -145,6 +143,7 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onLeave, fo
       <TypeField
         column={column}
         undecided={undecided}
+        showFormula={showFormula}
         ops={ops}
         onFormula={() => {
           setFormulaFor(column.id);
@@ -186,40 +185,6 @@ export function ColumnPanel({ table, colIndex, unfitFrozen = 0, ops, onLeave, fo
         />
       )}
       {column.type === "choice" && <ChoiceEditor key={`choices-${column.id}`} column={column} ops={ops} />}
-      <section className="panel-section grouping-row">
-        <h3>{msg.columnPanel.repeats}</h3>
-        <button
-          type="button"
-          role="switch"
-          className="grouping-switch"
-          aria-label={msg.columnPanel.repeats}
-          aria-checked={!!column.hideRepeats}
-          onClick={() => void ops.update(column.id, { hideRepeats: !column.hideRepeats })}
-        >
-          {column.hideRepeats ? msg.columnPanel.groupingOn : msg.columnPanel.groupingOff}
-          <span aria-hidden="true" />
-        </button>
-      </section>
-      <section className="panel-section">
-        <h3>{msg.columnPanel.freeze}</h3>
-        {table.frozenColumns > 0 && (
-          <p className="panel-note">
-            {unfitFrozen > 0
-              ? msg.columnPanel.frozenPartly(table.frozenColumns, Math.max(0, table.frozenColumns - unfitFrozen))
-              : msg.columnPanel.frozen(table.frozenColumns)}
-          </p>
-        )}
-        <div className="panel-row">
-          <button type="button" className="btn" onClick={() => ops.setFrozen(colIndex + 1)}>
-            {msg.columnPanel.freezeHere}
-          </button>
-          {table.frozenColumns > 0 && (
-            <button type="button" className="btn" onClick={() => ops.setFrozen(0)}>
-              {msg.columnPanel.unfreeze}
-            </button>
-          )}
-        </div>
-      </section>
       <section className="panel-section">
         <ActionButton
           name={msg.columnPanel.delete}
@@ -260,6 +225,7 @@ function NameField({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
       <label className="field">
         <span>{msg.columnPanel.name}</span>
         <input
+          className="column-name-field"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onBlur={() => void commit()}
@@ -278,7 +244,7 @@ function NameField({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
   );
 }
 
-function TypeField({ column, undecided, ops, onFormula }: { column: ColumnMeta; undecided: boolean; ops: PanelOps; onFormula: () => void }) {
+function TypeField({ column, undecided, showFormula, ops, onFormula }: { column: ColumnMeta; undecided: boolean; showFormula: boolean; ops: PanelOps; onFormula: () => void }) {
   const [checking, setChecking] = useState(false);
 
   const change = async (type: ColumnType) => {
@@ -292,10 +258,23 @@ function TypeField({ column, undecided, ops, onFormula }: { column: ColumnMeta; 
 
   return (
     <section className="panel-section">
-      <div className="field">
+      <label className="field">
         <span>{msg.columnPanel.type}</span>
-        <TypeChoices column={column} undecided={undecided} disabled={checking} onChoose={(type) => void change(type)} onFormula={onFormula} />
-      </div>
+        <select
+          value={showFormula ? "formula" : undecided ? "auto" : column.type}
+          disabled={checking || showFormula}
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            if (value === "formula") return onFormula();
+            const type = COLUMN_TYPES.find((t) => t === value);
+            if (type) void change(type);
+          }}
+        >
+          {undecided && <option value="auto" disabled>{typeIconLabel("auto")}</option>}
+          {COLUMN_TYPES.map((type) => <option key={type} value={type}>{typeIconLabel(type)}</option>)}
+          <option value="formula">{typeIconLabel("formula")}</option>
+        </select>
+      </label>
       {column.formula !== undefined && (
         <p className="panel-note">
           {msg.columnPanel.formulaType(typeIconLabel(column.type, column.format.currency))}
@@ -626,8 +605,8 @@ function FormulaField({
             onClick={() =>
               void set_(null).then((problem) => {
                 setError(problem);
-                // 集計の式をやめたら欄も閉じる
-                if (problem === null && summary) onCancel();
+                // 式を解除したら編集中の状態も消し、データ型を再び選べるようにする
+                if (problem === null) onCancel();
               })
             }
           >

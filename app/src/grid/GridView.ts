@@ -14,7 +14,6 @@ import {
   TYPE_ICON_SPACE,
   clampZoom,
   pickableColumn,
-  type AppendButton,
   type FindMarks,
   type FrameInfo,
   type GridActions,
@@ -88,8 +87,9 @@ export class GridView {
    * 足した行の続きに足していけるよう、選んだセルを先に新しい行へ動かしておく（0 なら頼んでいない）
    */
   private appendedRows = 0;
-  /** 画面側に知らせた、表に入りきらずに固定していない列の数 */
-  private unfitFrozen = 0;
+  // Tab を連打したときの追加先。入力を確定する前に、追加した列の ID を受け取る。
+  private appendedColumns = 0;
+  private pendingColumn: Promise<TableInfo | undefined> | undefined;
   private readonly frameListeners = new Set<(info: FrameInfo) => void>();
 
   constructor(
@@ -166,27 +166,24 @@ export class GridView {
     this.prepareColumns();
     this.measureRowNumbers();
     // 行や列が減ってはみ出したら収める（画面側にも知らせる）
+    const revealAdded = sameTable && this.appendedColumns > 0 && table.columns.length >= this.appendedColumns;
+    if (!sameTable || revealAdded) {
+      this.appendedColumns = 0;
+      this.pendingColumn = undefined;
+    }
     if (!sameTable || !table || table.rowCount >= this.appendedRows) this.appendedRows = 0;
     if (table) {
       const [rows, cols] = this.selectableSize();
-      this.setSelection(clampSelection(this.view.sel, Math.max(rows, this.appendedRows), cols), sameTable);
+      this.setSelection(clampSelection(this.view.sel, Math.max(rows, this.appendedRows), Math.max(cols, this.appendedColumns)), sameTable);
+      if (revealAdded) this.reveal(this.view.sel.focus);
     }
     this.scrollTo(this.layout.scrollX, this.layout.scrollY);
-    this.notifyUnfitFrozen();
     this.invalidate();
   }
 
   /** 左から count 列を固定すると、今の広さで実際に固定できる列の数（入りきらなければ count より少ない） */
   fittingFrozen(count: number): number {
     return this.layout.fittingFrozen(count);
-  }
-
-  /** 固定できている列の数が変わったら、画面側に知らせる（列の設定に出す） */
-  private notifyUnfitFrozen(): void {
-    const count = this.layout.unfitFrozen();
-    if (count === this.unfitFrozen) return;
-    this.unfitFrozen = count;
-    this.actions.unfitFrozenChanged?.(count);
   }
 
   /** 行番号の欄の幅（いちばん大きい行番号が入る幅） */
@@ -201,7 +198,6 @@ export class GridView {
   /** アプリに入れたフォント（Noto Sans Mono）を読み込み終えたら、測り直して描き直す（読み込む前はほかのフォントで描いているため） */
   private readonly onFontsLoaded = (): void => {
     this.measureRowNumbers();
-    this.notifyUnfitFrozen();
     this.invalidate();
   };
 
@@ -237,6 +233,8 @@ export class GridView {
   select(selection: Selection): void {
     if (!this.table) return;
     this.appendedRows = 0;
+    this.appendedColumns = 0;
+    this.pendingColumn = undefined;
     const [rows, cols] = this.selectableSize();
     this.setSelection(clampSelection(selection, rows, cols));
     this.reveal(this.view.sel.focus);
@@ -420,6 +418,12 @@ export class GridView {
     return this.layout.zoom;
   }
 
+  setActiveBands(enabled: boolean): void {
+    if (this.view.activeBands === enabled) return;
+    this.view.activeBands = enabled;
+    this.invalidate();
+  }
+
   /** 表示倍率を変える（ZOOM_MIN〜ZOOM_MAX）。スクロール位置（左上の行・列）は保つ */
   setZoom(zoom: number): void {
     const next = clampZoom(zoom);
@@ -449,10 +453,12 @@ export class GridView {
     // 列名は列番号の帯の下の段の真ん中に、型のアイコンの右から描いている。入力欄もアイコンの右に重ねる
     const top = theme.columnNumberHeight + (theme.headerHeight - theme.columnNumberHeight - 22) / 2;
     const textRight = this.layout.headerButtonRect(col)?.x ?? x + w;
+    // 入力欄の背景で型アイコンを隠さず、編集前と同じ位置から文字を描く。
+    const textLeft = x + TYPE_ICON_SPACE + theme.cellPaddingX - 4;
     return {
-      left: box.left + (x + TYPE_ICON_SPACE) * z,
+      left: box.left + textLeft * z,
       top: box.top + top * z,
-      width: (textRight - x - TYPE_ICON_SPACE) * z,
+      width: (textRight - textLeft) * z,
       height: 22 * z,
       zoom: z,
     };
@@ -559,7 +565,6 @@ export class GridView {
     // 狭くなって選んだセルが右に隠れたら（右のパネルを開いたときなど）、見えるところまでスクロールする。
     // 広くなって固定する列が増え、その下に隠れたときも同じ
     if (wasShown && (layout.width < before || layout.frozen > frozenBefore) && !layout.isColumnShown(col)) this.reveal(this.view.sel.anchor);
-    this.notifyUnfitFrozen();
     this.invalidate(true);
   }
 
@@ -594,11 +599,20 @@ export class GridView {
   }
 
   /** Tab で横へ動く。続けて Tab で動いているあいだは、始めの列を覚えておく */
-  private tabMove(dCol: number): void {
+  private tabMove(dCol: number, addedColumn = false): void {
     const { anchor } = this.view.sel;
     const continuing = this.tabRun !== null && this.tabRun.at.row === anchor.row && this.tabRun.at.col === anchor.col;
     const originCol = continuing ? this.tabRun!.originCol : anchor.col;
-    this.moveSelection(0, dCol, false);
+    const table = this.table;
+    const count = Math.max(table?.columns.length ?? 0, this.appendedColumns);
+    if (table && dCol > 0 && !addedColumn && !this.locked && anchor.col >= count - 1) {
+      this.appendedColumns = count + 1;
+      this.pendingColumn = this.actions.append?.(table.id, "addColumns", count);
+      this.setSelection(single(anchor.row, count));
+      this.reveal(this.view.sel.anchor);
+    } else {
+      this.moveSelection(0, dCol, false);
+    }
     this.tabRun = { originCol, at: { ...this.view.sel.anchor } };
   }
 
@@ -818,12 +832,6 @@ export class GridView {
         return;
       }
     }
-    const button = this.layout.appendButton(hit, y);
-    if (button) {
-      this.view.drag = { kind: "append", button, tableId: table.id };
-      this.canvas.setPointerCapture(event.pointerId);
-      return;
-    }
     // 入力中なら先に確定する（型に合わなければ選択を動かさない）
     if (this.editor.isEditing) {
       this.commitThen(() => this.onPointerDown(event));
@@ -1040,16 +1048,15 @@ export class GridView {
         return;
       }
       if (this.setLinkHover(hit, event)) return;
-      const append = this.layout.appendButton(hit, y);
       this.canvas.style.cursor =
         hit.kind === "resize"
           ? "col-resize"
-          : append || hit.kind === "filterButton" || hit.kind === "typeIcon"
+          : hit.kind === "filterButton" || hit.kind === "typeIcon"
             ? "pointer"
             : hit.kind === "header" && this.movableSelection(hit.col)
               ? "grab"
               : "default";
-      if (event.pointerType === "mouse") this.setHover(hit, append);
+      if (event.pointerType === "mouse") this.setHover(hit);
       return;
     }
     const table = this.table;
@@ -1101,40 +1108,11 @@ export class GridView {
     this.invalidate();
   }
 
-  private appendAtEnd(tableId: string, button: AppendButton, enterCol?: number): void {
-    const table = this.table;
-    if (!table || table.id !== tableId || this.locked) return;
-    const { anchor } = this.view.sel;
-    this.tabRun = null;
-    if (button === "addRows") {
-      const at = Math.max(table.rowCount, this.appendedRows);
-      this.appendedRows = at + 1;
-      this.actions.append?.(table.id, button, at);
-      this.setSelection(single(at, enterCol ?? Math.min(anchor.col, this.lastDataCol())));
-    } else {
-      const at = table.columns.length;
-      this.actions.append?.(table.id, button, at);
-      this.setSelection(single(Math.min(anchor.row, this.lastDataRow()), at));
-    }
-    this.reveal(this.view.sel.anchor);
-  }
-
   private readonly onPointerUp = (event: PointerEvent): void => {
     const drag = this.view.drag;
     if (!drag) return;
     if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
     this.view.drag = null;
-    if (drag.kind === "append") {
-      const { x, y } = this.localPoint(event);
-      this.setHover({ kind: "none" });
-      this.canvas.style.cursor = "default";
-      if (event.type !== "pointerup" || x < 0 || this.layout.appendButton(this.hitTest(x, y), y) !== drag.button) return;
-      // 入力の確定でも表が広がるので、追加位置は確定後に求める。
-      const add = () => this.appendAtEnd(drag.tableId, drag.button);
-      if (this.editor.isEditing) this.commitThen(add);
-      else add();
-      return;
-    }
     if (drag.kind === "move" && this.table) {
       this.canvas.style.cursor = "default";
       if (!drag.active) {
@@ -1198,7 +1176,7 @@ export class GridView {
   }
 
   /** マウスを乗せている見出しの列を覚え、変わったら描き直す。ボタンの上なら、押すと何が起きるかを出す */
-  private setHover(hit: Hit, append: AppendButton | null = null): void {
+  private setHover(hit: Hit): void {
     const col =
       hit.kind === "header" ||
       hit.kind === "filterButton" ||
@@ -1206,14 +1184,12 @@ export class GridView {
       hit.kind === "resize"
         ? hit.col
         : -1;
-    const button = hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : append;
+    const button = hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : null;
     if (col === this.view.hoverCol && button === this.view.hoverButton) return;
     this.view.hoverCol = col;
     this.view.hoverButton = button;
     const meta = this.table?.columns[col];
-    if (append) {
-      this.canvas.title = msg.commands[append];
-    } else if (meta && button === "type") {
+    if (meta && button === "type") {
       this.canvas.title = msg.grid.typeButton(this.typeIconTitle(col));
     } else if (meta && button === "filter") {
       this.canvas.title = isFiltered(this.view, col) ? msg.grid.filterChange(meta.name) : msg.grid.filterBy(meta.name);
@@ -1321,6 +1297,7 @@ export class GridView {
         this.moveSelection(0, mod ? -far : -1, e.shiftKey, mod);
         return true;
       case "Tab":
+        if (mod || e.altKey) return false;
         this.tabMove(e.shiftKey ? -1 : 1);
         return true;
       case "Enter":
@@ -1334,7 +1311,11 @@ export class GridView {
           const run = this.tabRun;
           const { anchor } = this.view.sel;
           const col = run && run.at.row === anchor.row && run.at.col === anchor.col ? run.originCol : anchor.col;
-          this.appendAtEnd(table.id, "addRows", col);
+          this.tabRun = null;
+          this.appendedRows = rowsNow + 1;
+          this.actions.append?.(table.id, "addRows", rowsNow);
+          this.setSelection(single(rowsNow, col));
+          this.reveal(this.view.sel.anchor);
           return true;
         }
         if (!e.shiftKey && this.returnFromTabRun()) return true;
@@ -1471,6 +1452,11 @@ export class GridView {
       return this.actions.getEditText(table.id, this.view.sel.anchor.row, meta.id);
     },
     commit: async (text: string, addChoice: boolean): Promise<CommitResult> => {
+      if (this.pendingColumn) {
+        const updated = await this.pendingColumn;
+        if (!updated || updated.id !== this.table?.id) return { ok: false, message: msg.check.columnNotFound };
+        this.setTable(updated);
+      }
       const table = this.table;
       const { row, col } = this.view.sel.anchor;
       if (!table || row > table.rowCount || col > table.columns.length) return { ok: true };
@@ -1480,11 +1466,11 @@ export class GridView {
       // 空の行・列に入力して表が広がったら、次の移動（Enter で下へ など）の前に広げておく
       if (result.table && this.table?.id === result.table.id) this.setTable(result.table);
       this.patchCell(row, col, result.display);
-      return { ok: true };
+      return { ok: true, addedColumn: !meta && !!result.table?.columns[col] };
     },
-    afterCommit: (move: AfterCommit) => {
+    afterCommit: (move: AfterCommit, addedColumn = false) => {
       if (move === "right" || move === "left") {
-        this.tabMove(move === "right" ? 1 : -1);
+        this.tabMove(move === "right" ? 1 : -1, addedColumn);
         return;
       }
       if (move === "down" && this.returnFromTabRun()) return;

@@ -7,7 +7,7 @@ const DATA = 'コード,支店,金額\nA,東京,100\nA,大阪,\n"B ",東京,300\
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "健康診断：コード" });
 const size = (page: Page) => page.getByTestId("table-size");
-/** 窓の表の、列の名前の行のセルの文字（列・空・前後の空白・同じ値がある行・計算できない） */
+/** 窓の表の、列の名前の行のセルの文字（列・空・重複する値・数式エラー） */
 const rowOf = (page: Page, name: string) => dialog(page).getByTestId("data-check-table").locator("tbody tr").filter({ hasText: name });
 const cellsOf = async (page: Page, name: string) => (await rowOf(page, name).locator("th, td").allInnerTexts()).map((s) => s.trim());
 
@@ -26,45 +26,46 @@ test("列ごとの数を並べ、対象でない欄は －。数を押すと窓�
   await expect(size(page)).toHaveText("5行 × 3列");
   await openCheck(page);
   await expect(dialog(page).getByTestId("data-check-status")).toHaveText("5 行を調べました。");
-  expect(await cellsOf(page, "コード")).toEqual(["コード", "0", "1", "2", "－"]);
-  // 支店は値が2つだけなので、読み込むときに選択肢の列になる。前後の空白はテキストの列だけ
-  expect(await cellsOf(page, "支店")).toEqual(["支店", "0", "－", "5", "－"]);
-  expect(await cellsOf(page, "金額")).toEqual(["金額", "1", "－", "2", "－"]);
+  await expect(dialog(page).getByRole("columnheader")).toHaveText(["列", "空", "重複する値", "数式エラー"]);
+  expect(await cellsOf(page, "コード")).toEqual(["コード", "0", "2", "－"]);
+  // 支店は値が2つだけなので、読み込むときに選択肢の列になる
+  expect(await cellsOf(page, "支店")).toEqual(["支店", "0", "5", "－"]);
+  expect(await cellsOf(page, "金額")).toEqual(["金額", "1", "2", "－"]);
   // 0 は押せない。0 でない数はボタン
-  await expect(rowOf(page, "コード").getByRole("button")).toHaveCount(2);
+  await expect(rowOf(page, "コード").getByRole("button")).toHaveCount(1);
 
-  // コードの「同じ値がある行」の 2 を押すと、A の2行に絞り込む
-  await rowOf(page, "コード").getByRole("button", { name: /同じ値がある行/ }).click();
+  // コードの「重複する値」の 2 を押すと、A の2行に絞り込む
+  await rowOf(page, "コード").getByRole("button", { name: /重複する値/ }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(size(page)).toContainText("2 / 5行を表示");
 });
 
-test("前後の空白を押すと、空白のある行に絞り込む。絞り込み中に開くと見えている行だけを数え、その列の数は押せない", async ({ page }) => {
+test("空の件数を押すと、空のセルがある行に絞り込む。絞り込み中に開くと見えている行だけを数え、その列の数は押せない", async ({ page }) => {
   await openCheck(page);
-  await rowOf(page, "コード").getByRole("button", { name: /前後の空白/ }).click();
+  await rowOf(page, "金額").getByRole("button", { name: /空/ }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(size(page)).toContainText("1 / 5行を表示");
 
   await openCheck(page);
   await expect(dialog(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 1 行だけを調べました。");
-  expect(await cellsOf(page, "コード")).toEqual(["コード", "0", "1", "0", "－"]);
-  await rowOf(page, "コード").getByRole("button", { name: /前後の空白/ }).click();
-  await expect(dialog(page).getByTestId("data-check-reason")).toHaveText("「コード」は絞り込み中です。この列の条件を消してから押してください");
+  expect(await cellsOf(page, "金額")).toEqual(["金額", "1", "0", "－"]);
+  await rowOf(page, "金額").getByRole("button", { name: /空/ }).click();
+  await expect(dialog(page).getByTestId("data-check-reason")).toHaveText("「金額」は絞り込み中です。この列の条件を消してから押してください");
   await expect(dialog(page)).toBeVisible();
   await expect(size(page)).toContainText("1 / 5行を表示");
 });
 
-test("「ほかの行にも同じ値がある」は、ほかの列の絞り込みを通った行の中で比べ、窓の数と行の数が合う", async ({ page }) => {
-  // 金額の「同じ値がある行」で 300 の2行に絞ってから、ほかの列を数える
+test("「重複する値」は、ほかの列の絞り込みを通った行の中で比べ、窓の数と行の数が合う", async ({ page }) => {
+  // 金額の「重複する値」で 300 の2行に絞ってから、ほかの列を数える
   await openCheck(page);
-  await rowOf(page, "金額").getByRole("button", { name: /同じ値がある行/ }).click();
+  await rowOf(page, "金額").getByRole("button", { name: /重複する値/ }).click();
   await expect(size(page)).toContainText("2 / 5行を表示");
   await openCheck(page);
   await expect(dialog(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 2 行だけを調べました。");
   // 見えているのは "B " と B の2行。前後の空白を区別するので、同じ値ではない
-  expect(await cellsOf(page, "コード")).toEqual(["コード", "0", "1", "0", "－"]);
-  expect(await cellsOf(page, "支店")).toEqual(["支店", "0", "－", "2", "－"]);
-  await rowOf(page, "支店").getByRole("button", { name: /同じ値がある行/ }).click();
+  expect(await cellsOf(page, "コード")).toEqual(["コード", "0", "0", "－"]);
+  expect(await cellsOf(page, "支店")).toEqual(["支店", "0", "2", "－"]);
+  await rowOf(page, "支店").getByRole("button", { name: /重複する値/ }).click();
   await expect(size(page)).toContainText("2 / 5行を表示");
 });
 

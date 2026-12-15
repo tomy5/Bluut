@@ -65,8 +65,8 @@ export interface GridActions {
   clearCells(tableId: string, range: CellRange): void;
   /** 選んだ範囲の値の続きを、その下から最後の行まで入れる（右下のつまみのダブルクリック） */
   fillDown?(tableId: string, range: CellRange): void;
-  /** 末尾の＋、または最後の行での Enter。追加先の選択は GridView が先に行う */
-  append?(tableId: string, type: AppendButton, at: number): void;
+  /** 最後の行での Enter と最後の列での Tab。追加先の選択は GridView が先に行う */
+  append?(tableId: string, type: "addRows" | "addColumns", at: number): Promise<TableInfo | undefined> | undefined;
   /** transposed なら、行と列を入れ替えた並び（見えているとおり）でクリップボードへ入れる */
   copyCells(tableId: string, range: CellRange, cut: boolean, transposed?: boolean): void;
   pasteCells(tableId: string, row: number, col: number, values: string[][]): void;
@@ -94,8 +94,6 @@ export interface GridActions {
   contextMenu?(kind: ContextMenuKind, x: number, y: number): void;
   /** 表示倍率が変わった（Ctrl+ホイール、トラックパッドのピンチ） */
   zoomChanged?(zoom: number): void;
-  /** 固定する設定だが、表に入りきらないので固定していない列の数が変わった */
-  unfitFrozenChanged?(count: number): void;
   /** 行と列を入れ替えた表示（読み取りのみ）で、値を変える操作をしようとした */
   readOnlyBlocked?(): void;
   /** 計算列のセルに入力しようとした（理由を出す） */
@@ -108,10 +106,7 @@ export interface GridActions {
   formulaTables?(): TableHint[];
 }
 
-export type AppendButton = "addRows" | "addColumns";
-
 export type Drag =
-  | { kind: "append"; button: AppendButton; tableId: string }
   | { kind: "scroll"; axis: "x" | "y"; pointerOffset: number }
   | { kind: "cells" }
   | { kind: "rows" }

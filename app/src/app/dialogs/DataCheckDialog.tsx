@@ -5,12 +5,11 @@ import type { DataCheckColumn, DataCheckResult, FilterCondition } from "../../sh
 
 type Column = { id: string; name: string };
 /** 窓の欄。押したときに使う絞り込みの条件の種類 */
-type Check = "empty" | "edgeSpace" | "duplicated" | "formulaErrors";
+type Check = "empty" | "duplicated" | "formulaErrors";
 
 const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckColumn) => number | null }[] = [
   { key: "empty", label: () => msg.dataCheck.empty, count: (c) => c.empty },
-  { key: "edgeSpace", label: () => msg.dataCheck.edgeSpace, count: (c) => c.edgeSpace },
-  { key: "duplicated", label: () => msg.dataCheck.duplicated, count: (c) => c.duplicated },
+  { key: "duplicated", label: () => msg.filter.kinds.duplicated, count: (c) => c.duplicated },
   { key: "formulaErrors", label: () => msg.dataCheck.errors, count: (c) => c.errors },
 ];
 

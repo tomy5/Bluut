@@ -28,6 +28,8 @@ const CAPTIONS = {
   ja: NARRATION,
   en: {
     title: "Calculate support costs with Bluut",
+    autoFit: "When you open a CSV, Bluut sizes each column to fit its heading and values.",
+    autoFitBenefit: "This leaves less empty space and keeps more of each value in view.",
     types: "① Every column has a type",
     typeIcons: "The icon left of the name shows the type. Click it to change the type",
     typeNumber: "“Minutes” is a number column. Type “30 min” into it and…",
@@ -48,7 +50,7 @@ const CAPTIONS = {
     repeatsMore: "Groups are easy to see. Unlike merged cells, every row keeps its value",
     repeatsSelect: "The selected cell shows its value. Sorting and formulas work as before",
     panel: "⑥ Long text in the side panel",
-    panelRead: "Select a cell and choose View → Full text to read it with line breaks",
+    panelRead: "Select a cell and choose View → Column settings to read it with line breaks",
     panelEdit: "Add to it right in the panel and press ⌘Enter",
     decode: "⑦ Decode URLs",
     decodeBefore: "URLs with non-English text often turn into %E3%83%98… and can’t be read",
@@ -150,27 +152,13 @@ test("紹介動画", async ({ page }, info) => {
   const grid = page.locator('[role="grid"]');
   await expect(grid).toBeVisible();
 
-  // 先に表を開き、列の幅を整えておく（ここまでは動画から切る）
+  // CSV を開いたときの自動調整をそのまま見せる。撮影用に列幅を変更しない。
   const text = readFileSync(`../site/samples/csv/${d.file}`, "utf8");
   await chooseFileToOpen(page, csv(`${d.name}.csv`, text));
   await expect(page.getByTestId("book-name")).toHaveText(d.name);
   await waitForGridDrawn(page);
   const box = (await grid.boundingBox())!;
   const cellBox = (row: number, col: number) => page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]);
-  /** 列の見出しの右の境目をドラッグして、幅を width にする */
-  const setWidth = async (col: number, width: number) => {
-    // 自動調整で右端が画面外に出た列も、境目が見える位置までスクロールする
-    await page.evaluate((col) => window.__frogel!.grid!.select({ anchor: { row: 0, col }, focus: { row: 0, col } }), col);
-    const b = (await cellBox(0, col))!;
-    if (b.width === width) return;
-    await page.mouse.move(box.x + b.x + b.width - 1, box.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(box.x + b.x + width - 1, box.y + 20, { steps: 4 });
-    await page.mouse.up();
-  };
-  for (const [col, width] of [[0, 112], [1, 120], [2, 120], [3, 124], [4, 290], [5, 300]] as const) await setWidth(col, width);
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
-  await waitForGridDrawn(page);
   await page.mouse.move(640, 600);
   await pause(400);
   // ここから使う
@@ -242,6 +230,18 @@ test("紹介動画", async ({ page }, info) => {
   await hide();
   await pause(300);
 
+  // 短い担当名と、より幅のある日付を順に示す。
+  await show("autoFit");
+  for (const col of [1, 0]) {
+    const cell = await center(0, col);
+    await moveTo(page, cell.x, cell.y);
+    await pause(1200);
+  }
+  await show("autoFitBenefit");
+  await moveTo(page, 640, 550);
+  await pause(3000);
+  await hide();
+
   // ① 列ごとの型
   await chapter("types");
   await show("typeIcons");
@@ -278,7 +278,7 @@ test("紹介動画", async ({ page }, info) => {
   await pause(300);
   await clickLocator(page.getByRole("banner").getByRole("button", { name: t.commands.addColumns, exact: true }).first());
   await pause(300);
-  await clickLocator(page.getByRole("radiogroup", { name: t.typeChange.group }).getByRole("radio", { name: t.types.formula }));
+  await page.getByRole("combobox", { name: t.columnPanel.type }).selectOption("formula");
   const formula = page.getByRole("textbox", { name: t.columnPanel.formula });
   await expect(formula).toBeFocused();
   await formula.fill("");
@@ -405,7 +405,7 @@ test("紹介動画", async ({ page }, info) => {
   await hide();
   await pause(300);
 
-  // ⑥ 本文のセルを選び、「表示」から「全文」を開く
+  // ⑥ 本文のセルを選び、「表示」から「列の設定」を開く
   await closeSidePanels();
   await chapter("panel");
   await show("panelRead");
@@ -414,8 +414,8 @@ test("紹介動画", async ({ page }, info) => {
   await pause(400);
   await page.keyboard.press("ArrowRight");
   await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
-  const fullText = page.getByRole("banner").getByRole("button", { name: t.ribbon.textPanel, exact: true });
-  await clickLocator(fullText);
+  const columnSettings = page.getByRole("banner").getByRole("button", { name: t.ribbon.columnSettings, exact: true });
+  await clickLocator(columnSettings);
   const panelInput = page.getByTestId("text-panel-input");
   await expect(panelInput).toBeVisible();
   await pause(1800);
@@ -434,8 +434,8 @@ test("紹介動画", async ({ page }, info) => {
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(5, 6))).toContain("12/5");
   await pause(2400);
-  // パネルを閉じる（「表示」タブの「全文」）
-  await clickLocator(fullText);
+  // パネルを閉じる（「表示」タブの「列の設定」）
+  await clickLocator(columnSettings);
   await expect(panelInput).toBeHidden();
   await hide();
   await pause(300);
@@ -467,7 +467,7 @@ test("紹介動画", async ({ page }, info) => {
   await chapter("move");
   await show("moveHow");
   if (await panelInput.isVisible()) {
-    await clickLocator(page.getByRole("banner").getByRole("button", { name: t.ribbon.textPanel, exact: true }).first());
+    await clickLocator(page.getByRole("banner").getByRole("button", { name: t.ribbon.columnSettings, exact: true }).first());
     await expect(panelInput).toBeHidden();
   }
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));

@@ -60,11 +60,11 @@ test("暗い画面", async ({ page }) => {
   await page.screenshot({ path: `${OUT}/dark.png` });
 });
 
-test("全文のパネル", async ({ page }) => {
+test("右パネルのセルの値", async ({ page }) => {
   await open(page, "02_引用符と改行.csv");
-  // 改行を含む2行目の住所を選び、「表示」タブの「全文」で右パネルを開く
+  // 改行を含む2行目の住所を選び、「表示」タブの「列の設定」で右パネルを開く
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 1, col: 1 }, focus: { row: 1, col: 1 } }));
-  await (await ribbonButton(page, "全文")).click();
+  await (await ribbonButton(page, "列の設定")).click();
   await expect(page.getByTestId("text-panel-input")).toHaveValue(/梅田ビル/);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(200);

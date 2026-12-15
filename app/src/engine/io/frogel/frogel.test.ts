@@ -246,7 +246,7 @@ describe("専用ファイル（.bluut）", () => {
     ).toBe("テーブル「表」の列「金額」の値のデータの大きさが合いません");
   });
 
-  it("形式5の自作関数の構文が壊れていても、編集中の値と元に戻す履歴を保つ", async () => {
+  it("形式5のユーザー定義関数の構文が壊れていても、編集中の値と元に戻す履歴を保つ", async () => {
     const zip = await ZipReader.open(await writeFrogel(sample().wb));
     const invalid = await rewriteManifest(zip, (m) => {
       m.version = 5;

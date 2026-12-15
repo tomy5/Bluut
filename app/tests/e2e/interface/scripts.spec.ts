@@ -22,8 +22,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function functionEditor(page: Page) {
-  await (await ribbonButton(page, "自作関数")).click();
-  return page.getByRole("dialog", { name: "自作関数", exact: true });
+  await (await ribbonButton(page, "ユーザー定義関数")).click();
+  return page.getByRole("dialog", { name: "ユーザー定義関数", exact: true });
 }
 
 async function apply(dialog: Locator, source: string) {
@@ -44,7 +44,14 @@ async function reopen(page: Page) {
   await waitForGridDrawn(page);
 }
 
-test("自作関数の分岐を計算列に適用し、保存後もコードと計算結果を保持する", async ({ page }) => {
+test("以前の名前でもユーザー定義関数を検索できる", async ({ page }) => {
+  await page.keyboard.press("ControlOrMeta+KeyK");
+  await page.keyboard.type("自作関数");
+  await page.getByRole("option", { name: /ユーザー定義関数/ }).click();
+  await expect(page.getByRole("dialog", { name: "ユーザー定義関数" })).toBeVisible();
+});
+
+test("ユーザー定義関数の分岐を計算列に適用し、保存後もコードと計算結果を保持する", async ({ page }) => {
   const dialog = await functionEditor(page);
   await expect(dialog.getByTestId("script-source")).toHaveValue(/^function TAX\(/);
   await apply(dialog, tax);
@@ -104,10 +111,8 @@ test("実行ボタンは編集中のコードを確認後に動かし、ブッ�
   await expect(dialog.getByTestId("script-source")).toHaveValue(triple);
   await expect(dialog.getByRole("button", { name: "ブックに反映" })).toBeEnabled();
   await dialog.getByRole("button", { name: "閉じる" }).click();
-  await Promise.all([
-    dialog.page().waitForEvent("close"),
-    dialog.getByRole("button", { name: "破棄して閉じる" }).click(),
-  ]);
+  await dialog.getByRole("button", { name: "破棄して閉じる" }).click();
+  await expect(dialog).toBeHidden();
 
   await reopen(page);
   await expect.poll(() => cellText(page, 0, 0)).toBe("387");
@@ -206,11 +211,10 @@ test("金額を書き換えた後のブレークポイントで中止すると�
   await expect.poll(() => cellText(page, 1, 0)).toBe("-20");
 });
 
-test("マクロの下書きを残して親の表を編集し、同じ窓から最新の値に対して実行する", async ({ page, context }) => {
+test("マクロの下書きを残して左の表を編集し、右のエディタから最新の値に対して実行する", async ({ page, context }) => {
   const dialog = await macroEditor(page);
   await dialog.getByTestId("macro-name").fill("金額を倍にする");
   await dialog.getByTestId("script-source").fill(double);
-  await page.bringToFront();
   await clickCell(page, 0, 0, [120, 160]);
   await page.keyboard.type("150");
   await page.keyboard.press("Enter");
@@ -225,36 +229,31 @@ test("マクロの下書きを残して親の表を編集し、同じ窓から�
   await expect(dialog.getByRole("status")).toContainText("更新完了");
   await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
   await expect.poll(() => cellText(page, 0, 0)).toBe("300");
-  expect(context.pages()).toHaveLength(2);
+  expect(context.pages()).toHaveLength(1);
   await closeMacro(dialog);
 });
 
-test("ポップアップを拒否した場合は親画面のダイアログでマクロを実行できる", async ({ page, context }) => {
-  await page.evaluate(() => { window.open = () => null; });
-  await (await ribbonButton(page, "マクロ")).click();
-  const dialog = page.getByRole("dialog", { name: "マクロ", exact: true });
-  await dialog.getByTestId("macro-name").fill("金額を倍にする");
-  await apply(dialog, double);
-  await runWithF5(dialog);
-  await expect(dialog.getByRole("status")).toContainText("更新完了");
-  await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
-  await dialog.getByRole("button", { name: "閉じる" }).click();
-  await expect(dialog).toBeHidden();
-  expect(context.pages()).toHaveLength(1);
-  await expect.poll(() => cellText(page, 0, 0)).toBe("258");
-});
-
-test("親タブを閉じてもマクロの下書きを読めるがブックには反映できない", async ({ page }) => {
-  const dialog = await macroEditor(page);
-  await dialog.getByTestId("macro-name").fill("作成中");
-  await dialog.getByTestId("script-source").fill(double);
-  const applyButton = dialog.getByRole("button", { name: "ブックに反映" });
-  await expect(applyButton).toBeEnabled();
-  await page.close();
-  await expect(applyButton).toBeDisabled();
-  await expect(dialog.getByTestId("macro-name")).toHaveValue("作成中");
-  await expect(dialog.getByTestId("script-source")).toBeVisible();
-  await expect(dialog.getByTestId("script-source")).toHaveValue(double);
+test("開発タブから右半分にエディタを開き、閉じると表の幅が戻る", async ({ page }) => {
+  const grid = page.getByRole("grid");
+  const width = (await grid.boundingBox())!.width;
+  await page.getByRole("tab", { name: "操作", exact: true }).click();
+  await expect(page.getByRole("banner").getByRole("button", { name: /マクロ|ユーザー定義関数/ })).toHaveCount(0);
+  const editor = await macroEditor(page);
+  await expect(page.getByRole("tab", { name: "開発", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(editor.getByTestId("script-source")).toBeFocused();
+  for (const w of [1280, 960]) {
+    await page.setViewportSize({ width: w, height: 720 });
+    const box = (await editor.boundingBox())!;
+    expect(box.x).toBe(w / 2);
+    expect(box.width).toBe(w / 2);
+    const table = (await grid.boundingBox())!;
+    expect(table.width).toBeGreaterThan(150);
+    expect(table.x + table.width).toBeLessThanOrEqual(box.x);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await editor.getByTestId("script-source").press("Escape");
+  await expect(editor).toBeHidden();
+  await expect.poll(async () => (await grid.boundingBox())!.width).toBe(width);
 });
 
 test("別のブックに切り替えると、前のブック用の下書きは残し、反映と実行を止める", async ({ page }) => {
@@ -269,7 +268,7 @@ test("別のブックに切り替えると、前のブック用の下書きは�
   await expect.poll(() => cellText(page, 0, 0)).toBe("21");
 });
 
-test("一時停止中にマクロの窓を閉じたら変更を破棄し、元のブックを操作できる", async ({ page }) => {
+test("一時停止中にマクロを中止してエディタを閉じたら変更を破棄し、元のブックを操作できる", async ({ page }) => {
   const dialog = await debugMacro(page);
   await dialog.getByTestId("breakpoint-5").click();
   const run = dialog.getByRole("button", { name: "実行", exact: true });
@@ -278,7 +277,10 @@ test("一時停止中にマクロの窓を閉じたら変更を破棄し、元�
   await run.click();
   await dialog.getByRole("button", { name: "実行する" }).click();
   await expect(dialog.getByTestId("macro-watch")).toBeVisible();
-  await dialog.page().close();
+  await expect(page.locator(".app")).toHaveAttribute("inert", "");
+  await dialog.getByRole("button", { name: "中止" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("中止");
+  await closeMacro(dialog);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => cellText(page, 0, 0)).toBe("129");
   await clickCell(page, 0, 0, [120, 160]);

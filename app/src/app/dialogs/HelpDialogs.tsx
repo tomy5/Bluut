@@ -1,10 +1,7 @@
-import { TYPE_LABELS, COLUMN_TYPES } from "../../shared/schema";
 import { Modal } from "../components/Modal";
-import { TypeIcon } from "../components/TypeIcon";
-import { typeIconLabel } from "../../grid/paint/typeIcons";
 import { IS_MAC, SHORTCUTS, formatShortcut, type ShortcutId } from "../commands/shortcuts";
 import { canSaveToFiles } from "../files/localFile";
-import { guideFunctions, guideLookupTable, guideOperators, guideSampleRow, type GuideGroup } from "../../shared/formula/formulaGuide";
+import { guideFunctions } from "../../shared/formula/formulaGuide";
 import { locale, msg } from "../../shared/i18n";
 import { RichText } from "../components/RichText";
 
@@ -48,80 +45,19 @@ export function VersionDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** 「Bluut について」：このアプリの趣旨と目的、考え方 */
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   const h = msg.help;
-  const types = COLUMN_TYPES.map((t) => TYPE_LABELS[t]).join(h.typeSeparator);
-  const points: [string, string][] = [
-    [h.typedTitle, h.typedText(types)],
-    [h.fastTitle, h.fastText],
-    [h.namesTitle, h.namesText],
-    [h.correctTitle, h.correctText],
-  ];
+  const base = import.meta.env.BASE_URL;
   return (
-    <Modal title={msg.commands.about} wide closeOnOutside onClose={onClose} footer={<CloseFooter onClose={onClose} />}>
+    <Modal title={msg.commands.about} closeOnOutside onClose={onClose} footer={<CloseFooter onClose={onClose} />}>
       <div className="help">
-        <p className="help-lead">
-          <RichText text={h.aboutLead} />
-        </p>
-        <p>
-          <RichText text={h.aboutIntro(introUrl())} />
-        </p>
-
-        <h3>{h.principlesTitle}</h3>
-        <ul className="help-points">
-          {points.map(([title, text]) => (
-            <li key={title}>
-              <strong>{title}</strong>
-              <span>
-                <RichText text={text} />
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <h3>{h.typeIconsTitle}</h3>
-        <p>{h.typeIconsText}</p>
-        <ul className="type-legend" data-testid="type-legend">
-          {([...COLUMN_TYPES, "auto", "formula"] as const).map((kind) => (
-            <li key={kind}>
-              <TypeIcon kind={kind} />
-              <span>
-                {typeIconLabel(kind)}
-                {kind === "formula" && h.typeIconFormula}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <h3>{h.preventTitle}</h3>
-        <table className="help-table">
-          <thead>
-            <tr>
-              <th scope="col">{h.preventUsual}</th>
-              <th scope="col">{h.preventOurs}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {h.preventRows.map(([usual, ours]) => (
-              <tr key={usual}>
-                <td>{usual}</td>
-                <td>{ours}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <h3>{h.notMakingTitle}</h3>
-        <p>{h.notMakingText}</p>
-
-        <h3>{h.dataTitle}</h3>
-        <p>{canSaveToFiles() ? h.dataFiles : h.dataDownload}</p>
-
-        <h3>{h.licenseTitle}</h3>
-        <p>
-          <RichText text={h.licenseText(`${import.meta.env.BASE_URL}licenses.txt`)} />
-        </p>
+        <p className="help-lead">{h.aboutLead}</p>
+        <p className="help-version">Bluut {__APP_BUILD__.version} · Apache License 2.0</p>
+        <div className="about-links">
+          <a href={introUrl()} target="_blank" rel="noopener noreferrer">{h.aboutIntro}</a>
+          <a href={`${base}docs/`} target="_blank" rel="noopener noreferrer">{h.handbook}</a>
+          <a href={`${base}licenses.txt`} target="_blank" rel="noopener noreferrer">{h.licenseTitle}</a>
+        </div>
       </div>
     </Modal>
   );
@@ -137,7 +73,7 @@ const SHORTCUT_ORDER: ShortcutId[] = [
   "textPanel", "moveColumnsLeft", "moveColumnsRight", "sortAscending", "sortDescending", "sortMulti", "filter", "fillDown",
   "insertToday", "insertNow", "toggleTheme", "transpose", "toggleRibbon",
   "thousands", "percent", "fitColumns", "freezeColumns", "hideRepeats", "hideRepeatsAll",
-  "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "newTable", "newConstant", "previousTable", "nextTable",
+  "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "activeBands", "newTable", "newConstant", "previousTable", "nextTable",
   "moveTableUp", "moveTableDown", "zoomIn", "zoomOut", "zoomReset",
   "about", "formulaGuide", "shortcutList", "github", "reportBug", "version",
 ];
@@ -221,105 +157,30 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** 書き方・説明・例と結果の表（計算の記号と、関数の分類ごと） */
-function GuideTable({ group, caption = true }: { group: GuideGroup; caption?: boolean }) {
-  const h = msg.help;
-  return (
-    <table className="help-table formula-guide" aria-label={group.title}>
-      {caption && <caption>{group.title}</caption>}
-      <thead>
-        <tr>
-          <th scope="col">{h.formulaHeadUsage}</th>
-          <th scope="col">{h.formulaHeadDescription}</th>
-          <th scope="col">{h.formulaHeadExample}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {group.entries.map((e) => (
-          <tr key={e.name}>
-            <td>
-              <code>{e.usage}</code>
-            </td>
-            <td>{e.description}</td>
-            <td>
-              <code>{e.example}</code> → <strong>{e.result}</strong>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-/** 「数式の書き方」：計算列の数式の決まりと、使える関数の一覧 */
 export function FormulaGuideDialog({ onClose }: { onClose: () => void }) {
   const h = msg.help;
-  const sample = guideSampleRow();
-  const lookup = guideLookupTable();
   return (
     <Modal title={msg.commands.formulaGuide} wide closeOnOutside onClose={onClose} footer={<CloseFooter onClose={onClose} />}>
       <div className="help" data-testid="formula-guide">
-        <p className="help-lead">{h.formulaLead}</p>
-        <h3>{h.formulaRulesTitle}</h3>
-        <ul>
-          {[...h.formulaRules, h.formulaEditorKeys(IS_MAC ? "⌘Enter" : "Ctrl+Enter")].map((rule) => (
-            <li key={rule}>
-              <RichText text={rule} />
-            </li>
-          ))}
-        </ul>
-        <h3>{h.formulaSampleTitle}</h3>
-        <p>{h.formulaSampleText}</p>
-        <div className="formula-sample">
-          <table className="help-table">
+        <p><a href={`${import.meta.env.BASE_URL}docs/formulas.html`} target="_blank" rel="noopener noreferrer">{h.formulaReference}</a></p>
+        {guideFunctions().map((group) => (
+          <table key={group.title} className="help-table formula-guide">
+            <caption>{group.title}</caption>
             <thead>
               <tr>
-                {sample.map((c) => (
-                  <th key={c.name} scope="col">
-                    {c.name}
-                    <span className="formula-sample-type">{TYPE_LABELS[c.type]}</span>
-                  </th>
-                ))}
+                <th scope="col">{h.formulaHeadUsage}</th>
+                <th scope="col">{h.formulaHeadDescription}</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                {sample.map((c) => (
-                  <td key={c.name}>{c.value === "" ? h.formulaEmpty : c.type === "currency" ? `¥${c.value}` : c.value}</td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>{h.formulaLookupSampleText}</p>
-        <div className="formula-sample">
-          <table className="help-table" data-testid="formula-lookup-sample">
-            <caption>{lookup.name}</caption>
-            <thead>
-              <tr>
-                {lookup.columns.map((c) => (
-                  <th key={c.name} scope="col">
-                    {c.name}
-                    <span className="formula-sample-type">{TYPE_LABELS[c.type]}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {lookup.rows.map((r) => (
-                <tr key={r[0]}>
-                  {lookup.columns.map((c, i) => (
-                    <td key={c.name}>{c.type === "currency" ? `¥${r[i]}` : r[i]}</td>
-                  ))}
+              {group.entries.map((entry) => (
+                <tr key={entry.name}>
+                  <td><code>{entry.usage}</code></td>
+                  <td>{entry.description}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-        <h3>{h.formulaOperatorsTitle}</h3>
-        <GuideTable group={guideOperators()} caption={false} />
-        <h3>{h.formulaFunctionsTitle}</h3>
-        {guideFunctions().map((g) => (
-          <GuideTable key={g.title} group={g} />
         ))}
       </div>
     </Modal>

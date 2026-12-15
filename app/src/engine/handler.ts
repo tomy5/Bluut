@@ -109,7 +109,7 @@ export function createEngine(options: EngineOptions = {}) {
   /** 中身が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
   let revision = 0;
   /** いちばん新しく作った、手元のファイルに書く中身（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの中身とする */
-  let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp; blankRows: Blanks["inTables"] } | null = null;
+  let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp; blanks: Blanks["inTables"] } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
 
   /** 型に合わない入力などを、エラーではなく結果として返す操作 */
@@ -429,7 +429,7 @@ export function createEngine(options: EngineOptions = {}) {
     // 数式も書くのは .bluut だけなので、数式が使う空の列を残すのも .bluut だけ
     const keepFormulaColumns = format === "bluut";
     const blanks = wb.findBlanks(keepFormulaColumns);
-    lastContent = { revision: at, wb, stamp: wb.contentStamp(), blankRows: blanks.inTables.filter(({ rows }) => rows.length > 0) };
+    lastContent = { revision: at, wb, stamp: wb.contentStamp(), blanks: blanks.inTables };
     const tables = wb.tablesWithoutBlanks(keepFormulaColumns, blanks);
     const fileName = `${safeFileName(bookName)}.${format}`;
     try {
@@ -460,15 +460,15 @@ export function createEngine(options: EngineOptions = {}) {
    * 手元のファイルに書けた。今の中身が、書いた中身（fileContent のとき）と同じなら「保存済み」にする。
    * 書いているあいだに変わっていても、比べる元は書いた中身に替える（前に保存した中身のままだと、元に戻したときにファイルと違うのに「保存済み」になる）
    */
-  function fileSaved(at: number, name: string, keepBlankRows: boolean): EngineResult {
+  function fileSaved(at: number, name: string, keepBlanks: boolean): EngineResult {
     if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
     bookName = name.trim().slice(0, MAX_BOOK_NAME) || bookName;
     bookNamed = true;
-    const { stamp, blankRows } = lastContent;
+    const { stamp, blanks } = lastContent;
     lastContent = null;
     wb.markSaved(stamp);
-    // 保存に使った行番号は、書き込み中に行を足した・値を入力したなどの場合はもう使えない。
-    const cleaned = !keepBlankRows && revision === at && wb.removeSavedBlankRows(blankRows);
+    // 書き込み中に表が変わった場合は、保存時の行・列の位置を使わない。
+    const cleaned = !keepBlanks && revision === at && wb.removeSavedBlanks(blanks);
     status = currentStatus();
     notify({ type: "saveStatus", status });
     return { ok: true, book: bookInfo(), saved: !wb.contentChanged(), ...(cleaned && { workbook: wb.info() }) };
@@ -622,7 +622,7 @@ export function createEngine(options: EngineOptions = {}) {
   let dataCheckGeneration = 0;
 
   /**
-   * 開いている表の列ごとに、空・前後の空白・同じ値がある行・計算できない行を数える（見えている行だけ）。
+   * 開いている表の列ごとに、空のセル・重複する値・数式エラーの件数を数える（見えている行だけ）。
    * 順番待ちの中で行うので、数えているあいだに表は変わらない。窓を閉じたら途中でやめる
    */
   async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void): Promise<DataCheckResult> {
@@ -660,7 +660,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "fileContent":
         return fileContent(request.format, onProgress);
       case "fileSaved":
-        return fileSaved(request.revision, request.name, request.keepBlankRows === true);
+        return fileSaved(request.revision, request.name, request.keepBlanks === true);
       case "setBookName":
         return setBookName(request.name);
       case "exportCsv":
@@ -800,7 +800,7 @@ export function createEngine(options: EngineOptions = {}) {
         return tryEdit(() => wb.updateConstant(request.constantId, request.changes));
       case "setScripts": {
         try {
-          // 別窓で編集中に変わった関数は保持し、マクロが入れ替わっていたら反映しない。
+          // マクロの編集中に変わった関数は保持し、マクロが入れ替わっていたら反映しない。
           if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
             return { ok: false, message: debugMessages().offline };
           }

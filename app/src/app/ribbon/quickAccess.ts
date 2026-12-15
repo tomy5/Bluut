@@ -6,9 +6,9 @@ import { msg } from "../../shared/i18n";
 /** localStorage のキー */
 export const QUICK_ACCESS_KEY = "frogel.quickAccess";
 export const RIBBON_COLLAPSED_KEY = "frogel.ribbonCollapsed";
+const ACTIVE_BANDS_KEY = "bluut.activeBands";
 export const SIDEBAR_COLLAPSED_KEY = "frogel.sidebarCollapsed";
 export const PANEL_COLLAPSED_KEY = "frogel.panelCollapsed";
-export const PANEL_TAB_KEY = "frogel.panelTab";
 
 /** 初めて開いたときに入れておくボタン（Excel と同じ） */
 export const DEFAULT_QUICK_ACCESS: readonly string[] = ["save", "undo", "redo"];
@@ -82,6 +82,22 @@ export function saveRibbonCollapsed(collapsed: boolean, storage: Pick<Storage, "
   }
 }
 
+export function loadActiveBands(): boolean {
+  try {
+    return safeStorage()?.getItem(ACTIVE_BANDS_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function saveActiveBands(enabled: boolean): void {
+  try {
+    safeStorage()?.setItem(ACTIVE_BANDS_KEY, String(enabled));
+  } catch {
+    // 保存できなくても現在の画面では切り替えられる
+  }
+}
+
 /** 左パネルを閉じているか（ディスカッション #109）。読めなければ開いている */
 export function loadSidebarCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
   try {
@@ -114,25 +130,6 @@ export function loadPanelCollapsed(storage: Pick<Storage, "getItem"> | null = sa
 export function savePanelCollapsed(collapsed: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
   try {
     storage?.setItem(PANEL_COLLAPSED_KEY, String(collapsed));
-  } catch {
-    // 覚えられなくても、今の画面では使える
-  }
-}
-
-/** 右パネルで選んでいたタブ。覚えるのは「列の設定」と「全文」だけ。定数の設定は保存しない */
-export type PanelTab = "column" | "text";
-
-export function loadPanelTab(storage: Pick<Storage, "getItem"> | null = safeStorage()): PanelTab {
-  try {
-    return storage?.getItem(PANEL_TAB_KEY) === "text" ? "text" : "column";
-  } catch {
-    return "column";
-  }
-}
-
-export function savePanelTab(tab: PanelTab, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
-  try {
-    storage?.setItem(PANEL_TAB_KEY, tab);
   } catch {
     // 覚えられなくても、今の画面では使える
   }

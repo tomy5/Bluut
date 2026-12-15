@@ -36,7 +36,7 @@
 
 | 読む人 | 文書 |
 | --- | --- |
-| 使う人 | [ハンドブック](docs/handbook/index.html)・[変更の履歴](docs/CHANGELOG.md) |
+| 使う人 | [ハンドブック](docs/handbook/index.html)・[数式リファレンス](docs/handbook/formulas.html)・[変更の履歴](docs/CHANGELOG.md) |
 | 考え方を知りたい人 | [設計思想](docs/handbook/philosophy.html) |
 | 社内で配る人 | [企業で使うとき](docs/handbook/enterprise.html) |
 | 開発する人 | [設計書](docs/design/README.md) |

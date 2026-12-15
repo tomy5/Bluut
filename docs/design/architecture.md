@@ -50,7 +50,7 @@ flowchart LR
 
 ## 計算エンジン
 
-[Workbook](../../app/src/engine/workbook.ts) がテーブル・定数・自作関数・マクロを管理する。ブラウザからの要求は [handler.ts](../../app/src/engine/handler.ts) が受け付ける。計算エンジンは DOM や React に依存しないため、マクロや単体テストでも同じ処理を利用できる。
+[Workbook](../../app/src/engine/workbook.ts) がテーブル・定数・ユーザー定義関数・マクロを管理する。ブラウザからの要求は [handler.ts](../../app/src/engine/handler.ts) が受け付ける。計算エンジンは DOM や React に依存しないため、マクロや単体テストでも同じ処理を利用できる。
 
 ### 列単位のデータ管理
 
@@ -73,7 +73,7 @@ flowchart LR
 
 ### マクロからの利用
 
-ブック内の[自作関数](formula.md#自作関数)は計算エンジンで式として評価する。ブック内のマクロは利用者の指示で Worker 内の QuickJS が実行し、マクロ API を通じてブックのコピーを操作する。TypeScript の解析器と QuickJS は必要なときに読み込む。
+ブック内の[ユーザー定義関数](formula.md#ユーザー定義関数)は計算エンジンで式として評価する。ブック内のマクロは利用者の指示で Worker 内の QuickJS が実行し、マクロ API を通じてブックのコピーを操作する。TypeScript の解析器と QuickJS は必要なときに読み込む。
 
 VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実行する。ブラウザで開いている編集中のブックとは別にファイルを読み書きするため、同じファイルを更新するときは外部変更の検出も関係する。[マクロの設計](macro.md)を参照。
 
