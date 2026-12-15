@@ -60,15 +60,19 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("空ブックの保存ダイアログを開いたまま背後の操作へフォーカスを移さない", async ({ page }) => {
+test("「Bluut について」で Tab と Shift+Tab はダイアログ内を循環する", async ({ page }) => {
   await openApp(page);
-  await page.keyboard.press("ControlOrMeta+s");
-  const close = page.getByRole("dialog").getByRole("button", { name: "閉じる" });
+  await page.getByRole("tab", { name: "ヘルプ" }).click();
+  const about = page.getByRole("button", { name: "Bluut について", exact: true });
+  await about.click();
+  const dialog = page.getByRole("dialog", { name: "Bluut について" });
+  const close = dialog.getByRole("button", { name: "閉じる" });
   await expect(close).toBeFocused();
-  for (const key of ["Tab", "Shift+Tab"]) {
-    await page.keyboard.press(key);
-    await expect(close).toBeFocused();
-  }
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("link").first()).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(dialog).toBeHidden();
+  await expect(about).toBeFocused();
 });

@@ -48,9 +48,10 @@ const CAPTIONS = {
     repeats: "⑤ Group",
     repeatsHow: "Right-click a column to hide values that repeat the row above",
     repeatsMore: "Groups are easy to see. Unlike merged cells, every row keeps its value",
-    repeatsSelect: "The selected cell shows its value. Sorting and formulas work as before",
+    repeatsSelect: "Select a cell to see the hidden name.",
+    activeBands: "On the View tab, turn on Highlight row and column to track the selected cell.",
     panel: "⑥ Read long text in the right panel",
-    panelRead: "Select a cell, open the right panel and expand the field below the column settings.",
+    panelRead: "Open the right panel. The field grows to fit the text and preserves line breaks.",
     panelEdit: "Add a note in the field and press ⌘Enter on Mac.",
     decode: "⑦ Decode URLs",
     decodeBefore: "URLs with non-English text often turn into %E3%83%98… and can’t be read",
@@ -353,6 +354,9 @@ test("紹介動画", async ({ page }, info) => {
   await constantField("value").press("Enter");
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 4))).toBe("900");
   await pause(3000);
+  // パネルを閉じても編集対象は残るため、先に定数の設定から戻る。
+  await clickLocator(page.getByRole("button", { name: t.constant.back, exact: true }));
+  await expect(page.getByTestId("text-panel-input")).toBeVisible();
   await closeSidePanels();
   await hide();
   await pause(300);
@@ -417,29 +421,35 @@ test("紹介動画", async ({ page }, info) => {
   await hide();
   await pause(300);
 
+  // 同じ担当の別の問い合わせを選び、強調が選択セルに追従する様子を見せる。
+  await show("activeBands");
+  await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
+  const bands = page.getByRole("banner").getByRole("button", { name: t.ribbon.activeBands, exact: true }).first();
+  await clickLocator(bands);
+  await expect(bands).toHaveAttribute("aria-pressed", "true");
+  await pause(1000);
+  await clickCell(4, 3);
+  await pause(1300);
+  await clickCell(5, 4);
+  await pause(1600);
+  await hide();
+
   // ⑥ 本文を選んで右パネルの「セルの値」を広げる
   await closeSidePanels();
   await chapter("panel");
   await show("panelRead", false, true);
   // URL のセルを押し、→ で本文の列へ（表も本文の列まで動く）
-  await clickCell(3, 5);
+  await clickCell(5, 5);
   await pause(400);
   await page.keyboard.press("ArrowRight");
   await clickLocator(page.getByTestId("panel-expand"));
   const panelInput = page.getByTestId("text-panel-input");
-  const toggle = page.getByTestId("text-panel-toggle");
   await expect(panelInput).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(panelInput).toHaveAttribute("rows", "4");
-  await pause(600);
-  await clickLocator(toggle);
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(panelInput).toHaveAttribute("rows", "8");
-  await pause(1800);
-  await clickCell(4, 6);
-  await pause(1300);
-  await page.keyboard.press("ArrowDown");
-  await pause(1600);
+  await expect(page.getByTestId("text-panel-toggle")).toHaveAttribute("aria-expanded", "false");
+  const body = await page.evaluate(() => window.__frogel!.grid!.cellText(5, 6));
+  if (!body) throw new Error("撮影対象の問い合わせ本文がありません");
+  await expect(panelInput).toHaveValue(body);
+  await pause(4600);
   await show("panelEdit", false, true);
   await clickLocator(panelInput);
   await page.keyboard.press("ControlOrMeta+End");
@@ -450,9 +460,6 @@ test("紹介動画", async ({ page }, info) => {
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(5, 6))).toContain("12/5");
   await pause(2400);
   await hide();
-  await clickLocator(toggle);
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(panelInput).toHaveAttribute("rows", "4");
   await clickLocator(page.getByTestId("panel-collapse"));
   await expect(panelInput).toBeHidden();
   await waitForGridDrawn(page);
