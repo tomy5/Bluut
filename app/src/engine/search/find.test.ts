@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { SearchHits, SearchTask } from "../../shared/protocol";
+import { searchBlock } from "./searchBlock";
 import { meta, testTable } from "../../../tests/unit/engine/table";
 import type { ColumnMeta } from "../../shared/schema";
 import { createColumn, type TextColumn } from "../store/column";
@@ -311,5 +313,76 @@ describe("WorkerRunner", () => {
     respond = true;
     expect(Array.from(await runner.test({ query: "a", regex: true }, ["a"]))).toEqual([1]);
     expect(made).toHaveLength(2);
+  });
+});
+
+describe("数値の並列検索", () => {
+  const rows = 100_000;
+  const origin = BLOCK_ROWS * 3;
+  function largeTable() {
+    const values = Array<number | null>(rows).fill(null);
+    values[1] = 9999;
+    values[origin + BLOCK_ROWS] = 9999;
+    values[origin + BLOCK_ROWS * 2] = 9999;
+    const names = Array<string | null>(rows).fill(null);
+    names[origin + BLOCK_ROWS] = "９９９９";
+    return testTable("t", "表", [[meta("a", "数値", "number"), values], [meta("b", "文字", "text"), names]]);
+  }
+
+  it("数値の検索語を編集用の書式で照合し、空セルを無視する", () => {
+    const rate = meta("a", "率", "number");
+    rate.format.percent = true;
+    const hits = searchBlock({ first: 20, width: 4, columns: [
+      { col: 0, meta: rate, needle: "25%", values: Float64Array.of(NaN, 0.25) },
+      { col: 1, meta: meta("b", "日付", "date"), needle: "2025-12", values: Float64Array.of(20_428, NaN) },
+      { col: 2, meta: meta("c", "日時", "datetime"), needle: "01:02:03.004", values: Float64Array.of(3_723_004, 0) },
+      { col: 3, meta: meta("d", "通貨", "currency"), needle: "123", values: Float64Array.of(-123, NaN) },
+    ] });
+    expect(Array.from(hits).sort((a, b) => a - b)).toEqual([81, 82, 83, 84]);
+  });
+
+  it.each([false, true])("順不同の返答や失敗後の再検索でも起点と結果順を守る（失敗 %s）", async (fail) => {
+    const t = largeTable();
+    const first: { row: number; col: number }[] = [];
+    let created = 0;
+    let stopped = 0;
+    class Child {
+      id = ++created;
+      onmessage!: (event: { data: SearchHits }) => void;
+      onerror!: (event: Event) => void;
+      terminate() { stopped++; }
+      postMessage(task: SearchTask, transfer: ArrayBuffer[]) {
+        const copy = structuredClone(task, { transfer });
+        const answer = () => {
+          if (fail && this.id === 1) this.onerror(new Event("error"));
+          else this.onmessage({ data: searchBlock(copy) });
+        };
+        if (this.id === 1) setTimeout(answer, 0);
+        else queueMicrotask(answer);
+      }
+    }
+    const result = await findInTable(t, { query: "９９９９", regex: false }, new LocalRunner(), control(), undefined,
+      { row: origin, col: 0, onFirst: (cell) => first.push(cell) },
+      { concurrency: 2, createWorker: () => new Child() as unknown as Worker });
+    expect(first).toEqual([{ row: origin + BLOCK_ROWS, col: 0 }]);
+    expect(Array.from(result!.rows)).toEqual([1, origin + BLOCK_ROWS, origin + BLOCK_ROWS, origin + BLOCK_ROWS * 2]);
+    expect(Array.from(result!.cols)).toEqual([0, 0, 1, 0]);
+    expect(t.columns[0]!.data.value(1)).toBe(9999);
+    expect(created).toBe(2);
+    expect(stopped).toBe(created);
+  });
+
+  it("子Workerの応答待ちに取り消したら、部分結果を返さず終了する", async () => {
+    const controller = new AbortController();
+    let stopped = 0;
+    const result = await findInTable(largeTable(), { query: "9999", regex: false }, new LocalRunner(), control(), undefined, undefined, {
+      signal: controller.signal, concurrency: 2,
+      createWorker: () => ({
+        postMessage() { queueMicrotask(() => controller.abort()); },
+        terminate() { stopped++; },
+      }) as unknown as Worker,
+    });
+    expect(result).toBeNull();
+    expect(stopped).toBe(2);
   });
 });

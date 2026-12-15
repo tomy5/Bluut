@@ -45,6 +45,7 @@ import { compileSearch } from "./search/matcher";
 import { LocalRunner } from "./search/runner";
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
+import type { WorkerGroup } from "./parallel";
 import { checkTable } from "./query/dataCheck";
 import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/protocol";
 import { msg } from "../shared/i18n";
@@ -54,6 +55,10 @@ export type Emit = (message: EngineMessage) => void;
 export type EngineOptions = {
   /** リクエストと関係なく画面へ知らせる */
   onEvent?: (event: EngineEvent) => void;
+  dataCheckWorkers?: WorkerGroup;
+  formulaWorkers?: WorkerGroup;
+  sortWorkers?: WorkerGroup;
+  searchWorkers?: WorkerGroup;
   /**
    * 正規表現の照らし合わせの受け持ちを作る。Worker では検索用の Worker に任せ、時間がかかりすぎたら止める。
    * ないとき（単体テスト）は同じスレッドで照らし合わせる
@@ -129,13 +134,13 @@ export function createEngine(options: EngineOptions = {}) {
   /**
    * ブックを切り替え、最初のテーブルを開く。テーブルがなければ（新しいブック）空の表を1つ用意する。開いたところを「保存済み」とする
    */
-  function switchBook(next: Workbook, name: string, named: boolean): string | null {
+  function switchBook(next: Workbook, name: string, named: boolean, calculated = false): string | null {
     wb = next;
     saveCache = new Map();
     bookName = name;
     bookNamed = named;
     // 計算列は式だけを保存しているので、開いたら計算する（TODAY() も今日の日付になる）
-    wb.recalc();
+    if (!calculated) wb.recalc();
     const activeTableId = wb.tables[0]?.id ?? wb.createTable(false);
     // 開いたときの状態を「保存したとき」とする。ここから中身が変われば「未保存」にする
     // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
@@ -358,7 +363,9 @@ export function createEngine(options: EngineOptions = {}) {
       if (!(e instanceof FileFormatError)) throw e;
       return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
     }
-    const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
+    const workers = options.formulaWorkers;
+    if (workers) await next.recalcParallel(workers);
+    const activeTableId = switchBook(next, bookNameFromFile(fileName), true, !!workers);
     return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo() };
   }
 
@@ -514,8 +521,9 @@ export function createEngine(options: EngineOptions = {}) {
   /** 正規表現は（あれば）検索用の Worker で、ふつうの検索は同じスレッドで照らし合わせる（爆発しないため） */
   const runnerFor = (query: FindQuery): MatchRunner =>
     query.regex ? (regexRunner ??= options.createRegexRunner?.() ?? localRunner) : localRunner;
-  /** 検索の番号。新しい検索が来たら増やし、前の検索はそれを見てやめる */
-  let findGeneration = 0;
+  // 全行の再計算中は新旧の値が混ざるため、検索も完了を待つ。
+  let recalculating: Promise<void> | undefined;
+  let activeFind: AbortController | undefined;
 
   /**
    * テーブルを探す。順番待ちの外で呼ばれ、少しずつ進めてほかのメッセージに順番を譲る。
@@ -528,7 +536,11 @@ export function createEngine(options: EngineOptions = {}) {
     onProgress: (done: number, total: number) => void,
     onFirst: (cell: FindFirst) => void,
   ): Promise<FindResult> {
-    const generation = ++findGeneration;
+    activeFind?.abort();
+    activeFind = new AbortController();
+    const { signal } = activeFind;
+    if (recalculating) await recalculating;
+    if (signal.aborted) return { status: "stopped" };
     const compiled = compileSearch(query);
     if (!compiled.ok) return { status: "error", message: compiled.message };
     const current = wb;
@@ -536,16 +548,17 @@ export function createEngine(options: EngineOptions = {}) {
     if (!table) return { status: "stopped" };
     const unchanged = tableStamp(table);
     const control = {
-      shouldStop: () => generation !== findGeneration || wb !== current || !current.tables.includes(table) || !unchanged(),
+      shouldStop: () => signal.aborted || wb !== current || !current.tables.includes(table) || !unchanged(),
       pause: yieldToEvents,
       onProgress,
     };
     try {
-      const found = await findInTable(table, query, runnerFor(query), control, undefined, from && { ...from, onFirst: (cell) => !control.shouldStop() && onFirst(cell) });
+      const found = await findInTable(table, query, runnerFor(query), control, undefined, from && { ...from, onFirst: (cell) => !control.shouldStop() && onFirst(cell) },
+        options.searchWorkers && { ...options.searchWorkers, signal });
       if (!found || control.shouldStop()) return { status: "stopped" };
       return { status: "done", ...found };
     } catch (e) {
-      if (generation !== findGeneration) return { status: "stopped" };
+      if (signal.aborted) return { status: "stopped" };
       if (e instanceof SearchTimeoutError) return { status: "error", message: e.message };
       throw e;
     }
@@ -620,17 +633,20 @@ export function createEngine(options: EngineOptions = {}) {
 
   // ---- 健康診断 ----
 
-  /** 健康診断の番号。やめる知らせ（cancelDataCheck）が来たら増やし、調べている途中の健康診断はそれを見てやめる */
-  let dataCheckGeneration = 0;
+  let activeCheck: AbortController | undefined;
 
   /**
    * 開いている表の列ごとに、空のセル・重複する値・数式エラーの件数を数える（見えている行だけ）。
    * 順番待ちの中で行うので、数えているあいだに表は変わらない。窓を閉じたら途中でやめる
    */
   async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void): Promise<DataCheckResult> {
-    const generation = ++dataCheckGeneration;
+    activeCheck?.abort();
+    activeCheck = new AbortController();
+    const { signal } = activeCheck;
     const table = wb.table(tableId);
-    const columns = await checkTable(table, { shouldStop: () => generation !== dataCheckGeneration, pause: yieldToEvents, onProgress });
+    const workers = options.dataCheckWorkers;
+    const columns = await checkTable(table, { shouldStop: () => signal.aborted, pause: yieldToEvents, onProgress },
+      workers && { ...workers, signal });
     if (!columns) return { status: "stopped" };
     return { status: "done", rows: table.viewCount(), filtered: table.filtered, columns };
   }
@@ -740,7 +756,7 @@ export function createEngine(options: EngineOptions = {}) {
         wb.deleteRows(request.tableId, request.start, request.end);
         return { workbook: wb.info() };
       case "sortRows":
-        wb.sortRows(request.tableId, request.keys);
+        await wb.sortRows(request.tableId, request.keys, options.sortWorkers);
         return { workbook: wb.info() };
       case "countDuplicates":
         try {
@@ -789,7 +805,20 @@ export function createEngine(options: EngineOptions = {}) {
       case "previewFormula":
         return wb.previewFormula(request.tableId, request.columnId, request.formula);
       case "setFormula":
-        return tryEdit(() => wb.setFormula(request.tableId, request.columnId, request.formula));
+        try {
+          const pending = wb.setFormula(request.tableId, request.columnId, request.formula, options.formulaWorkers);
+          if (pending) {
+            activeFind?.abort();
+            recalculating = pending;
+            await pending;
+          }
+          return { ok: true, workbook: wb.info() };
+        } catch (e) {
+          if (!(e instanceof EditError)) throw e;
+          return { ok: false, message: e.message };
+        } finally {
+          recalculating = undefined;
+        }
       case "previewSummaryFormula":
         return wb.previewSummaryFormula(request.tableId, request.columnId, request.formula);
       case "setSummaryFormula":
@@ -880,7 +909,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "find":
         return find(request.tableId, request.query, request.from, onProgress, (data) => emit({ id: request.id, kind: "partial", data }));
       case "cancelFind":
-        findGeneration++;
+        activeFind?.abort();
         return {};
       case "replaceCell":
         return replaceCell(request.tableId, request.row, request.col, request.query, request.replacement);
@@ -906,7 +935,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "dataCheck":
         return dataCheck(request.tableId, onProgress);
       case "cancelDataCheck":
-        dataCheckGeneration++;
+        activeCheck?.abort();
         return {};
       case "filterValues": {
         const table = wb.table(request.tableId);

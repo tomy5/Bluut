@@ -1,13 +1,15 @@
+import { requestWorker, type WorkerGroup } from "../parallel";
 // 健康診断：表の列ごとに、空のセル・重複する値・数式エラーの件数を数える（ディスカッション #81）。
 //
 // - 見えている行だけを数える（絞り込み中なら、条件に合う行だけ）。集計行と同じ決まり。数を押して絞り込んだあとの行の数と合わせるため
 // - 自動では直さない。数は、その列をその条件で絞り込む入口として見せる
-// - 窓を開いたときだけ数える。1列ずつ数え、列ごとに一時データを作って捨てる。途中でやめられる
+// - 窓を開いたときだけ数える。一時データは処理中の列だけに持つ。途中でやめられる
 // - 同じ値は、大文字と小文字、前後の空白を区別して比べる（「重複を削除」と同じ）。数値・日付・選択肢・真偽値は値で比べる
 // - 空白だけの値は「空」には数えない。空は値がないセルだけ。
 //   ふつうの入力では空白だけの値は空のセルになるので、残るのは計算列の結果などだけ
 
-import type { DataCheckColumn } from "../../shared/protocol";
+import { countDuplicates } from "./countDuplicates";
+import type { DataCheckColumn, DuplicateValues, DuplicateCount } from "../../shared/protocol";
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import type { JobControl } from "../search/find";
@@ -59,10 +61,9 @@ export function markDuplicates(column: TableColumn, slots: ArrayLike<number>, sl
   return marks;
 }
 
-/** 診断時は件数だけを返し、絞り込み時は該当スロットにも印を付ける。 */
-function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks?: Uint8Array): number {
+/** 絞り込みでは該当する行の位置に印を付ける。 */
+function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks: Uint8Array): void {
   const values = data.values;
-  let count = 0;
   let n = 0;
   let min = Infinity;
   let max = -Infinity;
@@ -76,7 +77,7 @@ function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks?: 
     if (v < min) min = v;
     if (v > max) max = v;
   }
-  if (n < 2) return 0;
+  if (n < 2) return;
   // 日付・選択肢・連番などの狭い整数範囲は、最初のスロット + 1 を直接引く。
   // 一時配列は下の並べ替え用と同じバイト数までに抑える。
   if (integers && max - min < 2 * n) {
@@ -88,17 +89,11 @@ function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks?: 
       const previous = first[key]!;
       if (previous === 0) first[key] = slot + 1;
       else {
-        // 2件目を見つけたときだけ、1件目も数える。
-        if (previous !== 0xffffffff) {
-          count++;
-          if (marks) marks[previous - 1] = 1;
-          first[key] = 0xffffffff;
-        }
-        count++;
-        if (marks) marks[slot] = 1;
+        marks[previous - 1] = 1;
+        marks[slot] = 1;
       }
     }
-    return count;
+    return;
   }
 
   // 小数や値の幅が広い列は並べ替え、同じ値が隣にあるかを二分探索で見る。
@@ -109,13 +104,6 @@ function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks?: 
     if (!data.isNull(slot)) sorted[n++] = values[slot]!;
   }
   sorted.sort();
-  if (!marks) {
-    // 数えるだけなら元のスロットへの照合は不要。
-    for (let i = 0; i < n; i++) {
-      if (sorted[i] === sorted[i - 1] || sorted[i] === sorted[i + 1]) count++;
-    }
-    return count;
-  }
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i]!;
     if (data.isNull(slot)) continue;
@@ -128,12 +116,8 @@ function numericDuplicates(data: TypedColumn, slots: ArrayLike<number>, marks?: 
       if (sorted[mid]! < v) lo = mid + 1;
       else hi = mid;
     }
-    if (sorted[lo + 1] === v) {
-      marks[slot] = 1;
-      count++;
-    }
+    if (sorted[lo + 1] === v) marks[slot] = 1;
   }
-  return count;
 }
 
 /** 前後に空白がある値か、を照らし合わせる関数（テキストの列。辞書化した列は、違う値ごとに一度だけ調べる） */
@@ -156,18 +140,57 @@ export function visibleSlots(table: Table): Uint32Array {
   return slots;
 }
 
-/** 1つの列の数 */
-export function checkColumn(table: Table, column: TableColumn, slots: Uint32Array): DataCheckColumn {
-  const { meta, data } = column;
-  let empty = 0;
-  for (let i = 0; i < slots.length; i++) if (data.isNull(slots[i]!)) empty++;
-  let duplicated = 0;
-  if (data instanceof TextColumn) {
-    const marks = markDuplicates(column, slots, table.slotCount);
-    for (let i = 0; i < slots.length; i++) duplicated += marks[slots[i]!]!;
-  } else {
-    duplicated = numericDuplicates(data as TypedColumn, slots);
+function copyValues(data: TypedColumn, slots: Uint32Array): DuplicateValues {
+  const values = new Float64Array(slots.length);
+  let n = 0;
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i]!;
+    if (!data.isNull(slot)) values[n++] = data.values[slot]!;
   }
+  return values.subarray(0, n);
+}
+
+export function checkColumn(table: Table, column: TableColumn, slots: Uint32Array): DataCheckColumn {
+  const { data } = column;
+  if (!(data instanceof TextColumn)) {
+    const values = copyValues(data as TypedColumn, slots);
+    return resultFor(table, column, slots, slots.length - values.length, countDuplicates(values));
+  }
+  // 件数だけなら行ごとの印は不要。初回・2回目・それ以降を区別し、1回の走査で数える。
+  let empty = 0;
+  let duplicated = 0;
+  if (data.encoding === "dict") {
+    const seen = new Uint8Array(data.dictionary().length);
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i]!;
+      if (data.isNull(slot)) { empty++; continue; }
+      const key = data.code(slot);
+      if (!seen[key]) seen[key] = 1;
+      else {
+        duplicated += seen[key] === 1 ? 2 : 1;
+        seen[key] = 2;
+      }
+    }
+  } else {
+    const seen = new Map<string, boolean>();
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i]!;
+      if (data.isNull(slot)) { empty++; continue; }
+      const value = data.get(slot);
+      const repeated = seen.get(value);
+      if (repeated === undefined) seen.set(value, false);
+      else if (repeated) duplicated++;
+      else {
+        duplicated += 2;
+        seen.set(value, true);
+      }
+    }
+  }
+  return resultFor(table, column, slots, empty, duplicated);
+}
+
+function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty: number, duplicated: number): DataCheckColumn {
+  const { meta } = column;
   let errors: number | null = null;
   if (meta.formula !== undefined) {
     errors = 0;
@@ -183,17 +206,59 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
   };
 }
 
-/** 表のすべての列を、1列ずつ数える。進み具合は調べ終えた列の数。途中でやめたら null */
-export async function checkTable(table: Table, control: JobControl): Promise<DataCheckColumn[] | null> {
+/** 完了順に進捗を送り、結果は元の列順で返す。 */
+export async function checkTable(table: Table, control: JobControl, options?: WorkerGroup): Promise<DataCheckColumn[] | null> {
   const slots = visibleSlots(table);
-  const columns: DataCheckColumn[] = [];
   const total = table.columns.length;
+  const results = new Array<DataCheckColumn>(total);
+  const stopped = () => control.shouldStop() || options?.signal?.aborted;
+  let done = 0;
   control.onProgress?.(0, total);
+  const numeric: number[] = [];
+  const local: number[] = [];
   for (let i = 0; i < total; i++) {
-    if (control.shouldStop()) return null;
-    columns.push(checkColumn(table, table.columns[i]!, slots));
-    control.onProgress?.(i + 1, total);
-    await control.pause();
+    if (table.columns[i]!.data instanceof TextColumn) local.push(i);
+    else numeric.push(i);
   }
-  return control.shouldStop() ? null : columns;
+  const workers = options && slots.length >= 100_000 ? Math.min(numeric.length, options.concurrency) : 0;
+  let next = 0;
+  async function runWorker(config: WorkerGroup) {
+    if (stopped()) return;
+    let worker: Worker;
+    try {
+      worker = config.createWorker();
+    } catch {
+      return;
+    }
+    try {
+      while (!stopped() && next < numeric.length) {
+        const i = numeric[next++]!;
+        const column = table.columns[i]!;
+        const values = copyValues(column.data as TypedColumn, slots);
+        // 転送後は配列を読めないので空の件数を先に確定する。
+        const empty = slots.length - values.length;
+        const count = await requestWorker<DuplicateCount>(worker, values, [values.buffer], config.signal);
+        if (count === null || !Number.isInteger(count) || count < 0 || count > slots.length - empty || stopped()) return;
+        results[i] = resultFor(table, column, slots, empty, count);
+        control.onProgress?.(++done, total);
+      }
+    } finally {
+      worker.terminate();
+    }
+  }
+  async function runLocal(indices: number[]) {
+    for (const i of indices) {
+      if (stopped()) return;
+      if (results[i]) continue;
+      results[i] = checkColumn(table, table.columns[i]!, slots);
+      control.onProgress?.(++done, total);
+      await control.pause();
+    }
+  }
+  if (options && workers >= 2) {
+    await Promise.all([...Array.from({ length: workers }, () => runWorker(options)), runLocal(local)]);
+  }
+  // 小さい表では全列、子 Worker が使えなかった場合は未完了の列だけを調べる。
+  if (!stopped() && done < total) await runLocal([...table.columns.keys()]);
+  return stopped() ? null : results;
 }

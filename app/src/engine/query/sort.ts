@@ -1,3 +1,6 @@
+import type { SortPositions } from "../../shared/protocol";
+import { requestWorker, type WorkerGroup } from "../parallel";
+import { mergeRuns, sortRun } from "./sortRun";
 import type { ColumnMeta } from "../../shared/schema";
 import type { Column, TextColumn, TypedColumn } from "../store/column";
 
@@ -8,6 +11,7 @@ import type { Column, TextColumn, TypedColumn } from "../store/column";
  */
 
 export type SortDirection = "asc" | "desc";
+type SortColumn = { meta: ColumnMeta; data: Column; direction: SortDirection };
 
 /** 文字の比べ方（日本語の並び。「2」は「10」より前） */
 export const textCollator = new Intl.Collator("ja", { numeric: true });
@@ -24,7 +28,7 @@ const RANK_LIMIT = 2 ** 32;
  * 表示順 order の先頭 n 行を、keys の列で並べ替えた表示順（スロットの並び）を返す。
  * 1つ目の列で並べ、同じ値の行は2つ目の列で、…。すべて同じ行は今の順のまま（安定）。
  */
-export function sortOrder(order: Uint32Array, n: number, keys: { meta: ColumnMeta; data: Column; direction: SortDirection }[]): Uint32Array {
+export function sortOrder(order: Uint32Array, n: number, keys: SortColumn[]): Uint32Array {
   let combined: Ranks | null = null;
   for (const key of keys) {
     const next = columnRanks(order, n, key.meta, key.data, key.direction);
@@ -34,6 +38,94 @@ export function sortOrder(order: Uint32Array, n: number, keys: { meta: ColumnMet
   const out = new Uint32Array(n);
   for (let i = 0; i < n; i++) out[i] = order[positions[i]!]!;
   return out;
+}
+
+/** 数値の広い範囲を区間ごとに並べ、結果を統合する。副キーから順に安定ソートする。 */
+export async function sortOrderParallel(order: Uint32Array, n: number, keys: SortColumn[], workers?: WorkerGroup): Promise<Uint32Array> {
+  const numeric = (key: SortColumn) => ["number", "currency", "datetime", "time"].includes(key.meta.type);
+  if (!workers || !(workers.concurrency >= 2) || n < 250_000 || !keys.some(numeric)) return sortOrder(order, n, keys);
+  const pool: Worker[] = [];
+  let current = order;
+  try {
+    for (let k = keys.length - 1; k >= 0; k--) {
+      const key = keys[k]!;
+      if (!numeric(key)) {
+        current = sortOrder(current, n, [key]);
+        continue;
+      }
+      const data = key.data as TypedColumn;
+      const raw = new Float64Array(n);
+      let min = Infinity;
+      let max = -Infinity;
+      let integers = true;
+      for (let i = 0; i < n; i++) {
+        const slot = current[i]!;
+        if (data.isNull(slot)) {
+          raw[i] = Infinity;
+          continue;
+        }
+        const value = key.direction === "asc" ? data.values[slot]! : -data.values[slot]!;
+        if (!Number.isFinite(value)) return sortOrder(order, n, keys);
+        if (!Number.isSafeInteger(value)) integers = false;
+        if (value < min) min = value;
+        if (value > max) max = value;
+        raw[i] = value;
+      }
+      // 狭い整数範囲なら1回の計数ソートが速い。
+      let positions: Uint32Array;
+      if (integers && max - min < n) {
+        if (min > max) continue;
+        const count = max - min + 1;
+        for (let i = 0; i < n; i++) raw[i] = raw[i] === Infinity ? count : raw[i]! - min;
+        positions = sortPositions({ ranks: raw, max: count }, n);
+      } else {
+        if (!pool.length) {
+          try {
+            for (let i = 0; i < Math.min(3, workers.concurrency); i++) pool.push(workers.createWorker());
+          } catch {
+            return sortOrder(order, n, keys);
+          }
+        }
+        const merged = await parallelPositions(raw, pool, workers.signal);
+        if (!merged) return sortOrder(order, n, keys);
+        positions = merged;
+      }
+      const next = new Uint32Array(n);
+      for (let i = 0; i < n; i++) next[i] = current[positions[i]!]!;
+      current = next;
+    }
+    return current === order ? order.slice(0, n) : current;
+  } finally {
+    for (const worker of pool) worker.terminate();
+  }
+}
+
+async function parallelPositions(raw: Float64Array, pool: Worker[], signal?: AbortSignal): Promise<Uint32Array | null> {
+  // 親も最後の区間を受け持つ。転送するのは各区間の写しだけ。
+  const size = Math.ceil(raw.length / (pool.length + 1));
+  const pending = pool.map((worker, index) => {
+    const part = raw.slice(index * size, (index + 1) * size);
+    return requestWorker<SortPositions>(worker, part, [part.buffer], signal);
+  });
+  const last = sortRun(raw.slice(pool.length * size));
+  const runs = [...await Promise.all(pending), last];
+  const parts: Uint32Array[] = [];
+  for (const [i, run] of runs.entries()) {
+    const start = i * size;
+    if (!(run instanceof Uint32Array) || run.length !== Math.min(size, raw.length - start)) return null;
+    // 区間の外や重複した位置を含む応答では、行を失わないよう逐次処理に戻す。
+    const seen = new Uint8Array(run.length);
+    for (let j = 0; j < run.length; j++) {
+      const position = run[j]!;
+      if (position >= run.length || seen[position]) return null;
+      seen[position] = 1;
+      run[j] = start + position;
+    }
+    parts.push(run);
+  }
+  const left = mergeRuns(raw, parts[0]!, parts[1]!);
+  const right = parts[3] ? mergeRuns(raw, parts[2]!, parts[3]) : parts[2]!;
+  return mergeRuns(raw, left, right);
 }
 
 function identity(n: number): Uint32Array {

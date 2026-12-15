@@ -1,3 +1,5 @@
+import { parallelFormula } from "./parallelFormula";
+import type { WorkerGroup } from "../parallel";
 // テーブルの計算列を計算する。
 // 計算列（meta.formula のある列）は、ほかの列と同じく型付きの列に値を持ち、行ごとのエラーの理由を別に持つ。
 // 既存セルだけの変更では行内で完結する計算をその行に限定する。依存先を先に計算する
@@ -244,6 +246,28 @@ export function recalcBook(tables: readonly Table[], today: number, constants: F
   for (const { table, column } of order(tables)) {
     const scope = recalcColumn(table, column, today, constants, tables, edit, changes);
     if (edit && scope) changes.set(keyOf(table, column), scope);
+  }
+}
+
+/** 全列の再計算。依存する列を先に確定し、同じ列の中で独立した行だけを分担する。 */
+export async function recalcBookParallel(tables: readonly Table[], today: number, constants: FormulaConstants, group: WorkerGroup) {
+  const workers: Worker[] = [];
+  try {
+    for (const { table, column } of order(tables)) {
+      if (table.rowCount >= 300_000 && group.concurrency >= 2) {
+        try {
+          const compiled = checkFormula(table, column, column.meta.formula!, today, constants, tables);
+          const shape = columnShapeOf(compiled.type);
+          if (shape.type === column.meta.type && (!shape.currency || shape.currency === column.meta.format.currency)
+            && await parallelFormula(table, column, compiled, today, group, workers)) continue;
+        } catch (e) {
+          if (!(e instanceof FormulaError)) throw e;
+        }
+      }
+      recalcColumn(table, column, today, constants, tables, undefined, new Map());
+    }
+  } finally {
+    for (const worker of workers) worker.terminate();
   }
 }
 

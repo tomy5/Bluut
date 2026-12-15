@@ -7,8 +7,25 @@ declare const self: DedicatedWorkerGlobalScope;
 
 const post = (message: EngineMessage) => self.postMessage(message);
 
+const concurrency = Math.min(3, Math.max(0, (navigator.hardwareConcurrency || 1) - 1));
 const engine = createEngine({
   onEvent: (event) => post({ id: 0, kind: "event", event }),
+  formulaWorkers: {
+    concurrency,
+    createWorker: () => new Worker(new URL("./formula/formulaWorker.ts", import.meta.url), { type: "module" }),
+  },
+  sortWorkers: {
+    concurrency,
+    createWorker: () => new Worker(new URL("./query/sortWorker.ts", import.meta.url), { type: "module" }),
+  },
+  searchWorkers: {
+    concurrency,
+    createWorker: () => new Worker(new URL("./search/searchWorker.ts", import.meta.url), { type: "module" }),
+  },
+  dataCheckWorkers: {
+    concurrency,
+    createWorker: () => new Worker(new URL("./query/duplicateWorker.ts", import.meta.url), { type: "module" }),
+  },
   // 正規表現は検索用の Worker で照らし合わせ、時間がかかりすぎたら Worker ごと止める（このエンジンは待たされない）
   createRegexRunner: () => new WorkerRunner(() => new Worker(new URL("./search/regexWorker.ts", import.meta.url), { type: "module" })),
 });

@@ -40,7 +40,7 @@ describe("重複する値", () => {
     expect(marked(marks, 7)).toEqual([1, 0, 1, 0, 0, 0, 0]);
   });
 
-  it("辞書をやめた列でも、同じに数える", () => {
+  it("辞書をやめた列でも、同じに数える", async () => {
     const n = DICT_MIN_SIZE_TO_GIVE_UP * 3;
     const values = Array.from({ length: n }, (_, i) => (i === 1 ? "コード0" : i === 2 ? null : `コード${i}`));
     const t = table([[meta("c1", "コード", "text"), values]]);
@@ -48,6 +48,7 @@ describe("重複する値", () => {
     const marks = markDuplicates(t.columns[0]!, visibleSlots(t), t.slotCount);
     expect(marked(marks, 4)).toEqual([1, 1, 0, 0]);
     expect(marks.reduce((a, b) => a + b, 0)).toBe(2);
+    expect((await checkTable(t, control))?.[0]).toMatchObject({ empty: 1, duplicated: 2 });
   });
 
   it("数値・日付・真偽値は値で比べる", () => {
@@ -120,5 +121,84 @@ describe("健康診断の数", () => {
     });
     expect(result).toBeNull();
     expect(seen).toEqual([0, 1]);
+  });
+});
+
+describe("健康診断の並列処理", () => {
+  function largeTable() {
+    return table([
+      [meta("a", "金額", "number"), Array.from({ length: 100_000 }, (_, i) => i === 0 ? null : i === 2 ? 1 : i)],
+      [meta("b", "日付", "date"), Array(100_000).fill(20_428)],
+    ]);
+  }
+
+  // 実際の転送と同様に、渡したバッファは送信側から使えなくする。
+  function workers() {
+    const pending: { values: Float64Array; worker: FakeWorker }[] = [];
+    let ready!: () => void;
+    const bothPosted = new Promise<void>((resolve) => { ready = resolve; });
+    class FakeWorker {
+      onmessage?: (event: { data: number }) => void;
+      onerror?: (event: Event) => void;
+      stopped = false;
+      terminate() { this.stopped = true; }
+      postMessage(data: Float64Array, transfer: ArrayBuffer[]) {
+        pending.push({ worker: this, values: structuredClone(data, { transfer }) });
+        if (pending.length === 2) ready();
+      }
+    }
+    const options = { concurrency: 2, createWorker: () => new FakeWorker() as unknown as Worker };
+    return { pending, bothPosted, options };
+  }
+
+  it("小さい表や並列数1では Worker を起動しない", async () => {
+    let created = 0;
+    const createWorker = () => {
+      created++;
+      throw new Error("起動不要");
+    };
+    const small = table([[meta("a", "値", "number"), [1, 1]], [meta("b", "数", "number"), [2, 3]]]);
+    expect((await checkTable(small, control, { concurrency: 2, createWorker }))?.map((c) => c.duplicated)).toEqual([2, 0]);
+    expect((await checkTable(largeTable(), control, { concurrency: 1, createWorker }))?.map((c) => c.duplicated)).toEqual([2, 100_000]);
+    expect(created).toBe(0);
+  });
+
+  it("2列を同時に渡し、返答が逆順でも元の列順と値を保つ", async () => {
+    const t = largeTable();
+    const { pending, bothPosted, options } = workers();
+    const progress: number[] = [];
+    const result = checkTable(t, { ...control, onProgress: (done) => progress.push(done) }, options);
+    await bothPosted;
+    expect(pending[0]!.worker).not.toBe(pending[1]!.worker);
+    for (const { worker, values } of [...pending].reverse()) {
+      worker.onmessage!({ data: values.length === 99_999 ? 2 : 100_000 });
+    }
+    expect(await result).toMatchObject([
+      { columnId: "a", empty: 1, duplicated: 2 },
+      { columnId: "b", empty: 0, duplicated: 100_000 },
+    ]);
+    expect(progress).toEqual([0, 1, 2]);
+    expect(t.columns.map((c) => c.data.value(3))).toEqual([3, 20_428]);
+    expect(pending.every(({ worker }) => worker.stopped)).toBe(true);
+  });
+
+  it("Worker で失敗しても元の列を使って数え直す", async () => {
+    const t = largeTable();
+    const { pending, bothPosted, options } = workers();
+    const result = checkTable(t, control, options);
+    await bothPosted;
+    for (const { worker } of pending) worker.onerror?.(new Event("error"));
+    expect(await result).toMatchObject([{ empty: 1, duplicated: 2 }, { empty: 0, duplicated: 100_000 }]);
+    expect(pending.every(({ worker }) => worker.stopped)).toBe(true);
+  });
+
+  it("診断を閉じると応答を待たずに全 Worker を止め、部分結果を返さない", async () => {
+    const { pending, bothPosted, options } = workers();
+    const controller = new AbortController();
+    const result = checkTable(largeTable(), control, { ...options, signal: controller.signal });
+    await bothPosted;
+    controller.abort();
+    expect(await result).toBeNull();
+    expect(pending.every(({ worker }) => worker.stopped)).toBe(true);
   });
 });

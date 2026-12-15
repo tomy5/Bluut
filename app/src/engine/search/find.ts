@@ -17,7 +17,10 @@
 
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
-import { editText, MS_PER_DAY, partsFromDatetime, ymdFromDays } from "../types/values";
+import { editText } from "../types/values";
+import { numericText } from "./searchBlock";
+import { requestWorker, type WorkerGroup } from "../parallel";
+import type { SearchHits, SearchTask } from "../../shared/protocol";
 import { MAX_FIND_RESULTS } from "../../shared/protocol";
 import { foldWidth, type SearchOptions } from "./matcher";
 import { msg } from "../../shared/i18n";
@@ -80,24 +83,6 @@ type ColumnSource =
    */
   | { kind: "rows"; text: (slot: number) => string | null; chars: string | null; shape?: "number" | "date" };
 
-const pad2 = (n: number) => (n < 10 ? `0${n}` : String(n));
-
-/** 日（1970-01-01 からの日数）を ISO の形の文字にする。同じ日は1回だけ作る（日付の列は違う日が少ない） */
-function dayFormatter(): (days: number) => string {
-  const cache = new Map<number, string>();
-  return (days) => {
-    let text = cache.get(days);
-    if (text === undefined) {
-      const [y, m, d] = ymdFromDays(days);
-      text = `${y}-${pad2(m)}-${pad2(d)}`;
-      // 違う日が多すぎる列で取り置きが大きくなりすぎないように
-      if (cache.size >= 100_000) cache.clear();
-      cache.set(days, text);
-    }
-    return text;
-  };
-}
-
 function sourceOf({ meta, data }: TableColumn, options: SearchOptions): ColumnSource {
   if (data instanceof TextColumn && data.encoding === "dict") {
     const text = data;
@@ -116,71 +101,19 @@ function sourceOf({ meta, data }: TableColumn, options: SearchOptions): ColumnSo
     const values = (data as TypedColumn).values;
     return { kind: "domain", values: ["FALSE", "TRUE"], code: (slot) => (data.isNull(slot) ? -1 : values[slot]!) };
   }
-  const values = (data as TypedColumn).values;
-  // 通常の日付・日時には数字が5桁連続する部分がない。ファイル由来の
-  // 範囲外の年やミリ秒未満の値は、通常どおり編集文字で確認する。
-  if ((meta.type === "date" || meta.type === "datetime") && !options.regex && /[0-9]{5}/.test(foldWidth(options.query))) {
-    const unit = meta.type === "date" ? MS_PER_DAY : 1;
-    const from = Date.UTC(1000, 0, 1) / unit;
-    const to = Date.UTC(10000, 0, 1) / unit;
-    return {
-      kind: "rows",
-      chars: meta.type === "date" ? "0123456789-" : "0123456789-:. ",
-      shape: "date",
-      text: (slot) => {
-        const v = values[slot]!;
-        if (data.isNull(slot) || (v >= from && v < to && Number.isInteger(v))) return null;
-        return editText(meta, v);
-      },
-    };
-  }
-  if (meta.type === "date") {
-    const day = dayFormatter();
-    return { kind: "rows", text: (slot) => (data.isNull(slot) ? null : day(values[slot]!)), chars: "0123456789-", shape: "date" };
-  }
-  if (meta.type === "datetime") {
-    // editText と同じ形（秒・ミリ秒は 0 でなければ出す）。日付の部分は違う日ごとに1回だけ作る
-    const day = dayFormatter();
-    return {
-      kind: "rows",
-      text: (slot) => {
-        if (data.isNull(slot)) return null;
-        const { days, h, m, s, ms } = partsFromDatetime(values[slot]!);
-        const seconds = ms !== 0 ? `:${pad2(s)}.${String(ms).padStart(3, "0")}` : s !== 0 ? `:${pad2(s)}` : "";
-        return `${day(days)} ${pad2(h)}:${pad2(m)}${seconds}`;
-      },
-      chars: "0123456789-:. ",
-      shape: "date",
-    };
-  }
   if (data instanceof TextColumn) {
     return { kind: "rows", text: (slot) => data.isNull(slot) ? null : data.get(slot), chars: null };
   }
+  const values = (data as TypedColumn).values;
+  const format = numericText(meta, options.regex ? "" : foldWidth(options.query));
   const numeric = meta.type === "number" || meta.type === "currency";
-  // 数字だけを探すとき、桁数が足りない整数を文字に変換しない。
-  // ％表示、小数、指数表記になり得る16桁以上の数は通常の変換を通す。
-  if (numeric && !meta.format.percent && !options.regex) {
-    const digits = foldWidth(options.query);
-    if (/^[0-9]{2,}$/.test(digits)) {
-      const min = 10 ** Math.min(digits.length - 1, 15);
-      return {
-        kind: "rows",
-        chars: "0123456789-.%e",
-        shape: "number",
-        text: (slot) => {
-          if (data.isNull(slot)) return null;
-          const v = values[slot]!;
-          if (Number.isInteger(v) && Math.abs(v) < min) return null;
-          return editText(meta, v);
-        },
-      };
-    }
-  }
+  const date = meta.type === "date" || meta.type === "datetime";
   return {
     kind: "rows",
-    text: (slot) => (data.isNull(slot) ? null : editText(meta, data.get(slot))),
-    chars: numeric ? "0123456789-.%e" : meta.type === "time" ? "0123456789:." : null,
+    text: (slot) => data.isNull(slot) ? null : format(values[slot]!),
+    chars: numeric ? "0123456789-.%e" : meta.type === "date" ? "0123456789-" : meta.type === "datetime" ? "0123456789-:. " : "0123456789:.",
     ...(numeric && { shape: "number" as const }),
+    ...(date && { shape: "date" as const }),
   };
 }
 
@@ -270,6 +203,7 @@ export async function findInTable(
   control: JobControl,
   limit = MAX_FIND_RESULTS,
   start?: FindStart,
+  workers?: WorkerGroup,
 ): Promise<FoundCells | null> {
   const step = pacer(control);
   const columns = table.columns.map((column) => sourceOf(column, options));
@@ -290,14 +224,52 @@ export async function findInTable(
   const rowCount = table.viewCount();
   const blockCount = Math.ceil(rowCount / BLOCK_ROWS);
 
+  // 大きな表の通常検索だけを分担する。文字列は複製せず、親で検索する。
+  const needles = columns.map((source, col) => {
+    if (source.kind !== "rows" || source.chars === null || plain[col] === "skip") return null;
+    const query = columnQuery(source, options);
+    return query === "skip" ? null : foldWidth(query.query);
+  });
+  const targets = needles.flatMap((needle, col) => needle ? [{ col, needle }] : []);
+  const pool: Worker[] = [];
+  const pending = new Map<number, Promise<SearchHits | null>>();
+  const cancel = new AbortController();
+  const abort = () => cancel.abort();
+  const stopWorkers = () => {
+    cancel.abort();
+    workers?.signal?.removeEventListener("abort", abort);
+    for (const worker of pool) worker.terminate();
+    pool.length = 0;
+    pending.clear();
+  };
+
+  function dispatch(worker: Worker, block: number) {
+    const first = block * BLOCK_ROWS;
+    const size = Math.min(rowCount - first, BLOCK_ROWS);
+    const task: SearchTask = {
+      first, width,
+      columns: targets.map(({ col, needle }) => {
+        const { meta, data } = table.columns[col]!;
+        const raw = (data as TypedColumn).values;
+        const values = new Float64Array(size);
+        for (let i = 0; i < size; i++) {
+          const slot = table.viewSlot(first + i);
+          values[i] = data.isNull(slot) ? NaN : raw[slot]!;
+        }
+        return { col, meta, needle, values };
+      }),
+    };
+    pending.set(block, requestWorker<SearchHits>(worker, task, task.columns.map((c) => c.values.buffer), cancel.signal));
+  }
+
   /** 1つのかたまりで見つけたセル（行 × 列の数 + 列。小さい順）。やめたら null */
-  const scanBlock = async (block: number): Promise<number[] | null> => {
+  const scanBlock = async (block: number, remote?: Promise<SearchHits | null>): Promise<number[] | null> => {
     const first = block * BLOCK_ROWS;
     const end = Math.min(rowCount, first + BLOCK_ROWS);
     const keys: number[] = [];
     for (let c = 0; c < width; c++) {
       const match = plain[c];
-      if (match === "skip") continue;
+      if (match === "skip" || (remote && needles[c])) continue;
       const source = columns[c]!;
       if (source.kind === "domain") {
         const hits = domainHits[c]!;
@@ -329,6 +301,15 @@ export async function findInTable(
       for (let k = 0; k < texts.length; k++) if (hits[k] === 1) keys.push(at[k]! * width + c);
       if (await step()) return null;
     }
+    if (remote) {
+      const hits = await remote;
+      if (control.shouldStop() || workers?.signal?.aborted) return null;
+      if (!(hits instanceof Float64Array)) {
+        stopWorkers();
+        return scanBlock(block);
+      }
+      for (const key of hits) keys.push(key);
+    }
     keys.sort((a, b) => a - b);
     return keys;
   };
@@ -340,25 +321,44 @@ export async function findInTable(
   let total = 0;
   let firstSent = !start;
   let done = 0;
-  for (let i = 0; i < blockCount; i++) {
-    const block = (startBlock + i) % blockCount;
-    const keys = await scanBlock(block);
-    if (!keys) return null;
-    found[block] = keys;
-    total += keys.length;
-    if (!firstSent && keys.length > 0) {
-      // 起点のかたまりでは起点より後ろのセルだけ。端を回ったあとは、そのかたまりの最初のセル
-      const first = block === startBlock && i === 0 ? keys.find((k) => k >= anchor) : keys[0];
-      if (first !== undefined) {
-        firstSent = true;
-        start!.onFirst({ row: Math.floor(first / width), col: first % width });
+  try {
+    for (let i = 0; i < blockCount; i++) {
+      const block = (startBlock + i) % blockCount;
+      // 起点のブロックは先に自分で調べ、最初の通知を起動待ちにしない。
+      if (i === 1 && workers && workers.concurrency >= 2 && rowCount >= 100_000 && !options.regex &&
+          options.query.length >= 3 && targets.length > 0 && targets.length <= 32) {
+        if (workers.signal?.aborted) return null;
+        workers.signal?.addEventListener("abort", abort);
+        try {
+          for (let j = 0; j < Math.min(workers.concurrency, blockCount - 1); j++) pool.push(workers.createWorker());
+        } catch {
+          stopWorkers();
+        }
+        pool.forEach((worker, j) => dispatch(worker, (block + j) % blockCount));
       }
+      const keys = await scanBlock(block, pending.get(block));
+      pending.delete(block);
+      if (!keys) return null;
+      found[block] = keys;
+      total += keys.length;
+      if (!firstSent && keys.length > 0) {
+        // 起点のかたまりでは起点より後ろのセルだけ。端を回ったあとは、そのかたまりの最初のセル
+        const first = block === startBlock && i === 0 ? keys.find((k) => k >= anchor) : keys[0];
+        if (first !== undefined) {
+          firstSent = true;
+          start!.onFirst({ row: Math.floor(first / width), col: first % width });
+        }
+      }
+      done += Math.min(rowCount, (block + 1) * BLOCK_ROWS) - block * BLOCK_ROWS;
+      control.onProgress?.(done, rowCount);
+      // 上限を超えたら、残りは探さない（結果は上の行から上限までにするので、足りなければ下で上のかたまりを探す）
+      if (total > limit) break;
+      if (await step()) return null;
+      // 返答が前後しても検索順に取り出し、空いた Worker に次のブロックを渡す。
+      if (pool.length && i + pool.length < blockCount) dispatch(pool[(i - 1) % pool.length]!, (block + pool.length) % blockCount);
     }
-    done += Math.min(rowCount, (block + 1) * BLOCK_ROWS) - block * BLOCK_ROWS;
-    control.onProgress?.(done, rowCount);
-    // 上限を超えたら、残りは探さない（結果は上の行から上限までにするので、足りなければ下で上のかたまりを探す）
-    if (total > limit) break;
-    if (await step()) return null;
+  } finally {
+    stopWorkers();
   }
   // 起点のかたまりの、起点より前のセルしか当たらなかったとき
   if (!firstSent && found[startBlock]?.length) start!.onFirst({ row: Math.floor(found[startBlock]![0]! / width), col: found[startBlock]![0]! % width });

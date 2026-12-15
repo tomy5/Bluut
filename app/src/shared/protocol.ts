@@ -46,6 +46,31 @@ export type DataCheckColumn = {
   filtered: boolean;
 };
 
+/** 健康診断の子 Worker。表示中の空でない値を受け取り、重複に該当する行数を返す。 */
+export type DuplicateValues = Float64Array<ArrayBuffer>;
+export type DuplicateCount = number;
+
+export type SortRun = Float64Array<ArrayBuffer>;
+export type SortPositions = Uint32Array<ArrayBuffer>;
+
+export type SearchTask = {
+  columns: { col: number; meta: ColumnMeta; values: Float64Array<ArrayBuffer>; needle: string }[];
+  width: number;
+  first: number;
+};
+export type SearchHits = Float64Array<ArrayBuffer>;
+
+export type FormulaTask = {
+  source: string;
+  today: number;
+  inputs: {
+    meta: ColumnMeta;
+    values: Float64Array | Int32Array | Uint8Array | Uint16Array;
+    nulls: Uint8Array;
+  }[];
+};
+export type FormulaValues = Float64Array<ArrayBuffer>;
+
 /** 健康診断の結果。rows：調べた行の数。filtered：絞り込み中で、見えている行だけを調べた */
 export type DataCheckResult =
   | { status: "done"; rows: number; filtered: boolean; columns: DataCheckColumn[] }

@@ -15,6 +15,31 @@ for (const [lang, html, actions, left, right, view] of [
   ["ko", "ko", "작업", "왼쪽 패널 닫기", "오른쪽 패널 닫기", "보기"],
   ["es", "es", "Acciones", "Cerrar panel izquierdo", "Cerrar panel derecho", "Vista"],
 ] as const) {
+  test(`${lang} のリボンは狭い画面でも操作名とグループ名が重ならず、タブ間で高さが揃う`, async ({ page }) => {
+    await page.setViewportSize({ width: 840, height: 700 });
+    await page.goto(`/?debug&lang=${lang}`);
+    await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+    const tabs = page.locator(".ribbon-tab");
+    const heights = new Set<number>();
+    for (const tab of await tabs.all()) {
+      if (await tab.getAttribute("aria-selected") !== "true") await tab.click();
+      const toolbar = page.locator(".ribbon-toolbar");
+      await expect(toolbar).toBeVisible();
+      const layout = await toolbar.evaluate((element) => {
+        const clipped = [...element.querySelectorAll(".ribbon-label, .ribbon-group-label")].filter(label => {
+          const rect = label.getBoundingClientRect();
+          const parent = label.parentElement!.getBoundingClientRect();
+          return rect.left < parent.left || rect.right > parent.right || rect.bottom > parent.bottom
+            || label.scrollWidth > label.clientWidth || label.scrollHeight > label.clientHeight;
+        });
+        return { height: element.clientHeight, clipped: clipped.map(label => label.textContent) };
+      });
+      expect(layout.clipped).toEqual([]);
+      heights.add(layout.height);
+    }
+    expect(heights.size).toBe(1);
+  });
+
   test(`${lang} で左右のパネルを閉じる文言が揃い、行と列の縞のキーは言語に依存しない`, async ({ page }) => {
     await page.goto(`/?debug&lang=${lang}`);
     await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();

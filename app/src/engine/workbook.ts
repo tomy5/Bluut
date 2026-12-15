@@ -1,3 +1,5 @@
+import type { WorkerGroup } from "./parallel";
+import { sortOrderParallel } from "./query/sort";
 import type { BookScripts } from "../shared/protocol";
 import type { CustomFunctions } from "./formula/custom";
 import { scriptMessages } from "../shared/i18n/bookScripts";
@@ -43,7 +45,7 @@ import { countStale } from "./query/filter";
 import { inferType } from "./types/infer";
 import { FormulaError, columnShapeOf, todayDays, typeName } from "./formula/compile";
 import { closeParens, formulasOf, referencedConstants, referencedNames, renameColumnInFormula, renameConstantInFormula, renameTableInFormula, rewriteFormulas, type FormulaKey } from "./formula/parse";
-import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, tableUsersOf } from "./formula/recalc";
+import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, recalcBookParallel, tableUsersOf } from "./formula/recalc";
 import { editText, formatValue, parseInput, type CellRaw, type ParseContext } from "./types/values";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
@@ -493,6 +495,11 @@ export class Workbook {
   }
 
   /** 計算列をすべて計算し直す（値を変える操作のあと・開いたあと）。計算列がなければ何もしない */
+  async recalcParallel(group: WorkerGroup): Promise<void> {
+    for (const table of this.tables) table.customFunctions = this.functions;
+    await recalcBookParallel(this.tables, todayDays(), this.constants, group);
+  }
+
   recalc(command?: Command): void {
     const today = todayDays();
     for (const table of this.tables) table.customFunctions = this.functions;
@@ -1274,7 +1281,7 @@ export class Workbook {
    * keys の列の値で、テーブル全体の行を並べ替える（その時の1回だけ。元に戻すと前の順に戻る）。
    * 1つ目の列で並べ、同じ値の行は2つ目の列で、…
    */
-  sortRows(tableId: string, keys: SortKey[]): void {
+  sortRows(tableId: string, keys: SortKey[], workers?: WorkerGroup): void | Promise<void> {
     const table = this.editable(tableId);
     if (keys.length === 0) throw new EditError(msg.workbook.chooseSortColumn);
     const seen = new Set<string>();
@@ -1287,21 +1294,27 @@ export class Workbook {
     });
     const before = table.order.slice(0, table.rowCount);
     const markBefore = table.sorted();
-    const after = table.sortedOrder(keys.map((k, i) => ({ columnIndex: columns[i]!.index, direction: k.direction })));
-    const markAfter = keys.map((k) => ({ columnId: k.columnId, direction: k.direction }));
-    const apply = () => {
-      table.setOrder(after);
-      table.markSorted(markAfter);
+    const finish = (after: Uint32Array) => {
+      const markAfter = keys.map((k) => ({ columnId: k.columnId, direction: k.direction }));
+      const apply = () => {
+        table.setOrder(after);
+        table.markSorted(markAfter);
+      };
+      apply();
+      this.commit({
+        label: sortLabel(keys.map((k, i) => ({ name: columns[i]!.name, direction: k.direction }))),
+        undo: () => {
+          table.setOrder(before);
+          table.markSorted(markBefore);
+        },
+        redo: apply,
+      }, table);
     };
-    apply();
-    this.commit({
-      label: sortLabel(keys.map((k, i) => ({ name: columns[i]!.name, direction: k.direction }))),
-      undo: () => {
-        table.setOrder(before);
-        table.markSorted(markBefore);
-      },
-      redo: apply,
-    }, table);
+    if (workers && workers.concurrency >= 2) {
+      const inputs = keys.map((k, i) => ({ ...table.columns[columns[i]!.index]!, direction: k.direction }));
+      return sortOrderParallel(table.order, table.rowCount, inputs, workers).then(finish);
+    }
+    finish(table.sortedOrder(keys.map((k, i) => ({ columnIndex: columns[i]!.index, direction: k.direction }))));
   }
 
   // ---- 列 ----
@@ -1675,11 +1688,17 @@ export class Workbook {
    * 列に数式を付ける（計算列にする）・数式を直す。formula が null なら数式をやめる（今の値はそのまま残し、ふつうの列にする）。
    * 数式が正しくなければ EditError
    */
-  setFormula(tableId: string, columnId: string, formula: string | null): void {
+  setFormula(tableId: string, columnId: string, formula: string | null, workers?: WorkerGroup): void | Promise<void> {
     const table = this.editable(tableId);
     const { column } = this.column(table, columnId);
     const change = this.formulaChange(table, column, formula);
-    if (change) this.commit(change, table);
+    if (!change) return;
+    if (workers && workers.concurrency >= 2 && table.rowCount >= 300_000) {
+      this.commandTables.set(change, [table]);
+      this.history.push(change);
+      return this.recalcParallel(workers).then(() => this.onChange?.());
+    }
+    this.commit(change, table);
   }
 
   /** 集計行の集計の式を確かめる（列の設定で入力しているあいだに使う）。正しければ結果の型の名前を返す */
