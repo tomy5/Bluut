@@ -5,21 +5,21 @@ import { waitForGridDrawn } from "../helpers";
 
 const languageNames = ["日本語", "English", "简体中文", "Français", "Deutsch", "Italiano", "한국어", "Español"];
 
-for (const [lang, html, home, left, right, view] of [
-  ["ja", "ja", "ホーム", "左パネルを閉じる", "右パネルを閉じる", "表示"],
-  ["en", "en", "Home", "Close left panel", "Close right panel", "View"],
-  ["zh", "zh-Hans", "开始", "关闭左侧面板", "关闭右侧面板", "视图"],
-  ["fr", "fr", "Accueil", "Fermer le panneau gauche", "Fermer le panneau droit", "Affichage"],
-  ["de", "de", "Start", "Linken Bereich schließen", "Rechten Bereich schließen", "Ansicht"],
-  ["it", "it", "Home", "Chiudi pannello sinistro", "Chiudi pannello destro", "Visualizza"],
-  ["ko", "ko", "홈", "왼쪽 패널 닫기", "오른쪽 패널 닫기", "보기"],
-  ["es", "es", "Inicio", "Cerrar panel izquierdo", "Cerrar panel derecho", "Vista"],
+for (const [lang, html, actions, left, right, view] of [
+  ["ja", "ja", "操作", "左パネルを閉じる", "右パネルを閉じる", "表示"],
+  ["en", "en", "Actions", "Close left panel", "Close right panel", "View"],
+  ["zh", "zh-Hans", "操作", "关闭左侧面板", "关闭右侧面板", "视图"],
+  ["fr", "fr", "Actions", "Fermer le panneau gauche", "Fermer le panneau droit", "Affichage"],
+  ["de", "de", "Aktionen", "Linken Bereich schließen", "Rechten Bereich schließen", "Ansicht"],
+  ["it", "it", "Azioni", "Chiudi pannello sinistro", "Chiudi pannello destro", "Visualizza"],
+  ["ko", "ko", "작업", "왼쪽 패널 닫기", "오른쪽 패널 닫기", "보기"],
+  ["es", "es", "Acciones", "Cerrar panel izquierdo", "Cerrar panel derecho", "Vista"],
 ] as const) {
   test(`${lang} で左右のパネルを閉じる文言が揃い、行と列の縞のキーは言語に依存しない`, async ({ page }) => {
     await page.goto(`/?debug&lang=${lang}`);
     await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
     await expect(page.locator("html")).toHaveAttribute("lang", html);
-    await expect(page.getByRole("tab", { name: home, exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: actions, exact: true })).toBeVisible();
     await expect(page.getByTestId("sidebar-toggle")).toHaveAccessibleName(left);
     await page.getByTestId("panel-expand").click();
     await expect(page.getByTestId("panel-collapse")).toHaveAccessibleName(right);
@@ -75,7 +75,7 @@ test.describe("ブラウザの言語が英語なら", () => {
     await page.goto("/?debug");
     await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("tab", { name: "Home" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Actions" })).toBeVisible();
   });
 });
 
@@ -85,7 +85,7 @@ test.describe("ブラウザの言語がオーストリアのドイツ語なら",
     await page.goto("/?debug");
     await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await expect(page.getByRole("tab", { name: "Start", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Aktionen", exact: true })).toBeVisible();
     const sidebar = page.getByRole("complementary").filter({ hasText: "Tabelle1" });
     await expect(sidebar).toBeVisible();
     for (const [name, id, view] of [["Italiano", "it", "Visualizza"], ["한국어", "ko", "보기"], ["Español", "es", "Vista"]] as const) {
@@ -97,7 +97,7 @@ test.describe("ブラウザの言語がオーストリアのドイツ語なら",
     }
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
-    await expect(page.getByRole("tab", { name: "Inicio", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Acciones", exact: true })).toBeVisible();
     await expect(page.getByRole("complementary").filter({ hasText: "Tabla1" })).toBeVisible();
   });
 });
@@ -107,7 +107,7 @@ test("?lang=fr で開くとフランス語。上の帯の右端の言語の一�
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await waitForGridDrawn(page);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-  await expect(page.getByRole("tab", { name: "Accueil" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Actions" })).toBeVisible();
   // リボンのタブを開かなくても、上の帯にいつも見えている
   const button = page.getByRole("banner").getByRole("button", { name: "Langue : Français" });
   await expect(button).toBeVisible();
@@ -120,14 +120,14 @@ test("?lang=fr で開くとフランス語。上の帯の右端の言語の一�
   expect(await page.evaluate(() => localStorage.getItem("frogel.locale"))).toBe("ja");
 
   await page.goto("/?debug");
-  await expect(page.getByRole("tab", { name: "ホーム" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "操作" })).toBeVisible();
 });
 
 test("英語の画面では、リボン・操作を探す・表の読み上げの名前も英語。日本語に切り替えると表の名前も戻る", async ({ page }) => {
   await page.goto("/?debug&lang=en");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await waitForGridDrawn(page);
-  await expect(page.getByRole("button", { name: "Sort", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Find", exact: true })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Tables" })).toBeVisible();
   await expect(page.getByRole("grid", { name: "Table" })).toBeVisible();
 
@@ -143,8 +143,8 @@ test("英語の画面では、リボン・操作を探す・表の読み上げ�
   // 選んだあとは言語のメニューを閉じ、表にフォーカスを戻す
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(page.getByTestId("cell-editor")).toBeFocused();
-  await page.getByRole("tab", { name: "ホーム" }).click();
-  await expect(page.getByRole("button", { name: "並べ替え", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "操作" }).click();
+  await expect(page.getByRole("button", { name: "検索", exact: true })).toBeVisible();
 });
 
 test("英語の画面では、ヘルプ（関数一覧・Bluut について）も英語。関数の構文も新しいテーブルの名前も英語", async ({ page }) => {

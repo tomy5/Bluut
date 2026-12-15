@@ -12,12 +12,14 @@ test("値が何もないブックは保存もダウンロードもできない�
   const save = await ribbonButton(page, "保存");
   await expect(save).toBeDisabled();
   await save.click({ force: true });
-  await expect(page.getByTestId("save-blocked")).toHaveText("値がないため保存できません");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const dialog = page.getByRole("dialog", { name: "値がないため保存できません" });
+  await expect(dialog).toContainText("セルに値を入力してから、もう一度保存してください。");
+  await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(save).toHaveAttribute("aria-description", /値がないため保存できません/);
   await expect(await ribbonButton(page, "ダウンロード")).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByTestId("notice")).toHaveText("保存：値がないため保存できません");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

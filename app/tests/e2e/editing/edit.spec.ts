@@ -194,7 +194,7 @@ test("行の追加と削除。何行選んでいても、足すのは1行だけ"
   await page.keyboard.down("Shift");
   await page.mouse.click(box.x + 20, box.y + HEADER_HEIGHT + 1 * 28 + 14);
   await page.keyboard.up("Shift");
-  await (await ribbonButton(page, "2行を削除")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyG");
   await expect(page.getByTestId("table-size")).toHaveText("4行 × 4列");
   await expect.poll(() => cellText(page, 0, 2)).toBe("");
   expect(await cellText(page, 1, 2)).toBe("クリアファイル, 10枚");

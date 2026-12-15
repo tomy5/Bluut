@@ -70,7 +70,6 @@ export type PanelOps = {
   setSummaryFormula(columnId: string, formula: string | null): Promise<string | null>;
   /** 計算列の、計算できない行だけに絞り込む */
   filterFormulaErrors(columnId: string): void;
-  deleteColumn(columnId: string): void;
   confirm(request: ConfirmRequest): void;
 };
 
@@ -99,13 +98,12 @@ type Props = {
   tables?: readonly TableHint[];
 };
 
-/** 右の列の設定：名前・データ型・書式・選択肢・削除 */
+/** 右の列の設定：名前・データ型・書式・選択肢 */
 export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
   const column = table.columns[colIndex];
   const ref = useRef<HTMLElement>(null);
   /** 数式の欄を出している（まだ計算列でない）列の id */
   const [formulaFor, setFormulaFor] = useState<string | null>(null);
-  const lastColumn = table.columns.length <= 1 ? msg.columnPanel.lastColumn : null;
   const [formulaFocus, setFormulaFocus] = useState(0);
   useEffect(() => {
     if (formulaRequest === 0 || !column) return;
@@ -185,25 +183,6 @@ export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, f
         />
       )}
       {column.type === "choice" && <ChoiceEditor key={`choices-${column.id}`} column={column} ops={ops} />}
-      <section className="panel-section">
-        <ActionButton
-          name={msg.columnPanel.delete}
-          reason={lastColumn}
-          className="btn danger-outline"
-          title={lastColumn ?? undefined}
-          onClick={() =>
-            ops.confirm({
-              title: msg.columnPanel.deleteTitle,
-              message: <p>{msg.columnPanel.deleteMessage(column.name)}</p>,
-              confirmLabel: msg.columnPanel.deleteConfirm,
-              danger: true,
-              onConfirm: () => ops.deleteColumn(column.id),
-            })
-          }
-        >
-          {msg.columnPanel.delete}
-        </ActionButton>
-      </section>
     </aside>
   );
 }

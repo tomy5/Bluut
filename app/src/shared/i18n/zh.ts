@@ -151,7 +151,6 @@ export default {
     panel: "单元格值",
     text: "单元格值",
     editHint: (key: string) => `按 ${key} 或单击面板外部确认，按 Esc 取消`,
-    textOnly: "只有文本列可以在这里编辑",
   },
   cellEditor: {
     input: "单元格输入",
@@ -339,11 +338,7 @@ export default {
   },
   columnPanel: {
     title: "列设置",
-    lastColumn: "不能删除最后一列",
-    deleteTitle: "删除列",
-    deleteMessage: (name: string) => `是否删除列“${name}”？可以用“撤消”取消。`,
     deleteConfirm: "删除",
-    delete: "删除此列",
     name: "列名",
     type: "数据类型",
     formulaType: (type: string) => `当前类型：${type}`,
@@ -560,6 +555,7 @@ export default {
     reasons: {
       loading: "加载时不能使用",
       noTable: "没有表。请用左侧列表中的“＋”添加",
+      noColumnValues: "目标列中没有值。",
       noRowValues: "目标行中没有值。",
       nothingToUndo: "没有可撤消的操作",
       nothingToRedo: "没有可恢复的操作",
@@ -771,15 +767,13 @@ export default {
     theme: "主题",
   },
   ribbon: {
-    tabs: { file: "文件", home: "开始", actions: "操作", view: "视图", developer: "开发", help: "帮助" },
+    tabs: { file: "文件", actions: "操作", view: "视图", developer: "开发", help: "帮助" },
     groups: {
       book: "工作簿",
       save: "保存",
       history: "历史",
       edit: "编辑",
-      clipboard: "剪贴板",
       find: "查找",
-      sortFilter: "排序和筛选",
       column: "列",
       numberFormat: "数字格式",
       grouping: "分组",
@@ -844,6 +838,7 @@ export default {
     readOnly: (table: string, unlock: string) => `“${table}”是只读的，不能更改。${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `“${table}”是只读的，无法撤消“${command}”。${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `“${table}”是只读的，无法恢复“${command}”。${unlock}`,
+    enterValueToSave: "请先在单元格中输入值，然后重新保存。",
     nothingToSave: "没有数据，无法保存。",
     textTooLong: (max: string, count: string) => `每个单元格最多 ${max} 个字符。当前有 ${count} 个`,
     formulaCell: (name: string) => `“${name}”是由公式计算的列，不能直接更改单元格的值。如需修改公式，请双击单元格或以“=”开头输入`,

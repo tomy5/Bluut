@@ -1,5 +1,6 @@
 // 選択範囲から決まる値（どの行・列が対象か、消せるか）
 
+import { msg } from "../../shared/i18n";
 import type { Selection } from "../../grid/layout/selection";
 import type { CellRange, TableInfo } from "../../shared/protocol";
 
@@ -42,5 +43,14 @@ export function selectionInfo(activeTable: TableInfo | null, selection: Selectio
 
   const canDeleteColumns = !!activeTable && !!dataRange && selectedCols > 0 && dataRange.colStart < activeTable.dataColumns;
 
-  return { range, activeCol, dataRange, selectedRows, selectedCols, canDeleteRows, canDeleteColumns };
+  // グループ化は選択の起点、デコードと幅調整は選択した列のいずれかに値が必要。
+  const why = msg.commands.reasons;
+  const values = activeTable?.columnHasValues ?? [];
+  const hasValues = dataRange && values.slice(dataRange.colStart, dataRange.colEnd).some(Boolean);
+  const emptyReason = hasValues ? null : why.noColumnValues;
+  const groupReason = activeCol >= values.length ? why.hideRepeatsSelect : values[activeCol] ? null : why.noColumnValues;
+  const decodeReason = selectedRows === 0 || selectedCols === 0 ? why.decodeSelect : emptyReason;
+  const fitReason = selectedCols === 0 ? why.fitSelect : emptyReason;
+
+  return { range, activeCol, dataRange, selectedRows, selectedCols, canDeleteRows, canDeleteColumns, groupReason, decodeReason, fitReason };
 }

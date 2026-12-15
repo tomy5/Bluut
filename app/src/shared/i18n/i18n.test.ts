@@ -86,12 +86,12 @@ describe("画面の言葉", () => {
   });
 
   it("言語を変えると msg と locale が入れ替わる", async () => {
-    expect(msg.ribbon.tabs.home).toBe("ホーム");
+    expect(msg.ribbon.tabs.actions).toBe("操作");
     await setLocale("fr");
     expect(locale).toBe("fr");
-    expect(msg.ribbon.tabs.home).toBe("Accueil");
+    expect(msg.ribbon.tabs.actions).toBe("Actions");
     await setLocale("ja");
-    expect(msg.ribbon.tabs.home).toBe("ホーム");
+    expect(msg.ribbon.tabs.actions).toBe("操作");
   });
 
   it("ブラウザの言語から、訳がそろった言語を選ぶ。合わなければ英語（英語がまだなら日本語）", () => {

@@ -94,6 +94,7 @@ export class Table {
   private filterVersion = 0;
   /** 見えている行 → 表示順の位置（絞り込み中だけ。表示順か見せる行が変わったら作り直す） */
   private viewCache: { orderVersion: number; shownVersion: number; rowCount: number; positions: Uint32Array } | null = null;
+  private emptyCache = new WeakMap<Column, { version: number; orderVersion: number; empty: boolean }>();
   private decimalsCache = new WeakMap<Column, { version: number; orderVersion: number; key: string; digits: number; exponent: boolean }>();
 
   constructor(
@@ -108,6 +109,7 @@ export class Table {
       ? { conditions: this.filters, totalRows: this.rowCount, stale: countStale?.(this) ?? 0, outdated: this.filterOutdated, version: this.filterVersion }
       : undefined;
     const dataRows = this.dataRows();
+    const columnHasValues = this.columns.map((c) => !this.isEmpty(c.data));
     return {
       id: this.id,
       name: this.name,
@@ -118,10 +120,10 @@ export class Table {
       columnStripes: this.columnStripes,
       summary: this.summary(dataRows, summaryContext),
       columns: this.columns.map((c) => c.meta),
-      undecided: this.columns.filter((c) => c.meta.autoType && this.isEmpty(c.data)).map((c) => c.meta.id),
+      columnHasValues,
+      undecided: this.columns.filter((c, i) => c.meta.autoType && !columnHasValues[i]).map((c) => c.meta.id),
       dataRows,
-      // 表示中の行だけで判断できないときに限り、絞り込み前の列を調べる。
-      hasValues: dataRows > 0 || (filter !== undefined && this.columns.some((c) => !this.isEmpty(c.data))),
+      hasValues: columnHasValues.some(Boolean),
       dataColumns: this.dataColumns(),
       ...(this.sorted() && { sorted: this.sorted()! }),
       ...(filter && { filter }),
@@ -190,8 +192,14 @@ export class Table {
 
   /** 列のどの行にも値がない（消した行は見ない）。値が見つかったところで止める */
   isEmpty(data: Column): boolean {
-    for (let r = 0; r < this.rowCount; r++) if (!data.isNull(this.order[r]!)) return false;
-    return true;
+    // 別の列を編集するたびに、空の列や先頭に空白が続く列を走査し直さない。
+    const cached = this.emptyCache.get(data);
+    if (cached && cached.version === data.version && cached.orderVersion === this.orderVersion) return cached.empty;
+    let r = 0;
+    while (r < this.rowCount && data.isNull(this.order[r]!)) r++;
+    const empty = r === this.rowCount;
+    this.emptyCache.set(data, { version: data.version, orderVersion: this.orderVersion, empty });
+    return empty;
   }
 
   slot(row: number): number {

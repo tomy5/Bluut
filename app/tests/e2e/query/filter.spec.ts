@@ -214,7 +214,7 @@ test("絞り込み中の貼り付け・行の削除は見えている行だけ�
   await expect.poll(() => columnText(page, 1, 3)).toEqual(["1", "2", "3"]);
   // 見えている 2 行目を消す
   await clickCell(page, 1, 0, W);
-  await (await ribbonButton(page, "行を削除")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyG");
   await expect(page.getByTestId("table-size")).toContainText("2 / 4行を表示");
   await page.keyboard.press("ControlOrMeta+f");
   await expect(page.getByTestId("find-filtered")).toHaveText("絞り込み中の行だけを探し、置き換えます");
@@ -224,8 +224,12 @@ test("絞り込み中の貼り付け・行の削除は見えている行だけ�
   await expect.poll(() => columnText(page, 1, 4)).toEqual(["1", "300", "500", "3"]);
 });
 
-test("ホームタブの「絞り込み」でも、選んだ列の絞り込みを開く", async ({ page }) => {
+test("以前登録したクイックアクセスの「絞り込み」で選んだ列の絞り込みを開く", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("frogel.quickAccess", JSON.stringify(["filter"])));
+  await openApp(page);
+  await importCsv(page, csv("売上.csv", SALES));
+  await waitForGridDrawn(page);
   await clickCell(page, 0, 1, W);
-  await (await ribbonButton(page, "絞り込み")).click();
+  await page.getByRole("toolbar", { name: "クイックアクセスツールバー" }).getByRole("button", { name: "絞り込み" }).click();
   await expect(page.getByTestId("filter-popover")).toContainText("「金額」で絞り込む");
 });

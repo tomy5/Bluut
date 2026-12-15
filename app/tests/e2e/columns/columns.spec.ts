@@ -327,8 +327,9 @@ test("列の追加・固定・削除", async ({ page }) => {
   await (await ribbonButton(page, "列を固定")).click();
   await expect(page.getByTestId("notice")).toHaveText("左から2列を固定しました");
 
-  await panel.getByRole("button", { name: "この列を削除" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "削除する" }).click();
+  await expect(panel.getByRole("button", { name: "この列を削除" })).toHaveCount(0);
+  await clickCell(page, 0, 1);
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyR");
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
 });
 

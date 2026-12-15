@@ -65,7 +65,7 @@ test("表の中では改行を「↵」にして1行で見せ、「全文」の�
   await clickCell(page, 0, 2, W);
   await expect(panelInput(page)).toHaveValue("3");
   await expect(panelInput(page)).toHaveAttribute("readonly", "");
-  await expect(panel(page)).toContainText("テキストの列だけ、ここで書けます");
+  await expect(panel(page)).not.toContainText("テキストの列だけ、ここで書けます");
 
   // ショートカットで閉じる
   await page.keyboard.press("ControlOrMeta+Alt+Digit2");

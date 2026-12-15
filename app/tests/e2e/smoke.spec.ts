@@ -32,27 +32,23 @@ test("タブとホーム画面のアイコンを読み込める", async ({ page,
   expect(touch.ok()).toBe(true);
 });
 
-test("リボンはタブ（ファイル／ホーム／操作／表示／開発／ヘルプ）に分かれ、ボタンはまとまりごとに並ぶ", async ({ page }) => {
+test("リボンはタブ（ファイル／操作／表示／開発／ヘルプ）に分かれ、ボタンはまとまりごとに並ぶ", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   const tabs = page.getByRole("tablist", { name: "リボンのタブ" }).getByRole("tab");
-  await expect(tabs).toHaveText(["ファイル", "ホーム", "操作", "表示", "開発", "ヘルプ"]);
-  // 初めはホーム
-  await expect(page.getByRole("tab", { name: "ホーム" })).toHaveAttribute("aria-selected", "true");
+  await expect(tabs).toHaveText(["ファイル", "操作", "表示", "開発", "ヘルプ"]);
+  // 初めは操作
+  await expect(page.getByRole("tab", { name: "操作" })).toHaveAttribute("aria-selected", "true");
 
   const ribbon = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
   const layout: Record<string, Record<string, string[]>> = {
     // Chrome では手元のファイルに保存でき、形式は「名前を付けて保存」で選ぶので、ダウンロードは出ない
     ファイル: { ブック: ["新規", "開く"], 保存: ["保存", "名前を付けて保存"], 履歴: ["履歴に残す", "履歴", "履歴なしで保存"] },
-    ホーム: {
+    操作: {
       編集: ["元に戻す", "やり直す"],
-      クリップボード: ["貼り付け", "切り取り", "コピー"],
-      並べ替えと絞り込み: ["並べ替え", "絞り込み"],
       検索: ["検索"],
-    },
-    "操作": {
-      行: ["上に行を追加", "下に行を追加", "行を削除", "重複を削除", "健康診断"],
-      列: ["左に列を追加", "右に列を追加", "列を削除"],
+      行: ["上に行を追加", "下に行を追加", "重複を削除", "健康診断"],
+      列: ["左に列を追加", "右に列を追加"],
     },
     表示: {
       表示形式: ["桁区切り", "パーセント"],

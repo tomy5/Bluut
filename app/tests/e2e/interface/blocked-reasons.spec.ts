@@ -7,6 +7,8 @@ const W = [120, 120];
 const notice = (page: Page) => page.getByTestId("notice");
 
 test.beforeEach(async ({ page }) => {
+  // 以前クイックアクセスに登録した操作は、ホームから外れても使える。
+  await page.addInitScript(() => localStorage.setItem("frogel.quickAccess", JSON.stringify(["copy", "cut", "paste"])));
   await openApp(page);
   await importCsv(page, csv("売上.csv", DATA));
   await waitForGridDrawn(page);
@@ -38,7 +40,7 @@ test("読み取り専用のテーブルでは、使えないボタンと右ク�
   await page.getByRole("navigation", { name: "テーブル" }).getByRole("button", { name: /売上/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "読み取り専用にする" }).click();
   await clickCell(page, 0, 0, W);
-  await (await ribbonButton(page, "切り取り")).click({ force: true });
+  await page.getByRole("toolbar", { name: "クイックアクセスツールバー" }).getByRole("button", { name: "切り取り" }).click({ force: true });
   await expect(notice(page)).toHaveText(/^切り取り：「売上」は読み取り専用なので変更できません/);
   await (await ribbonButton(page, "下に行を追加")).click({ force: true });
   await expect(notice(page)).toHaveText(/^下に行を追加：「売上」は読み取り専用/);
@@ -104,15 +106,10 @@ test("右下の拡大は、一番大きくすると理由を出す", async ({ pa
   await expect(page.getByTestId("zoom-value")).toHaveText("200%");
 });
 
-test("最後の1列の削除も、押すと理由を出す", async ({ page }) => {
+test("最後の1列をショートカットで削除しようとすると理由を出す", async ({ page }) => {
   await clickCell(page, 0, 0, W);
-  await (await ribbonButton(page, "列を削除")).focus();
-  await (await ribbonButton(page, "列の設定")).click();
-  const panel = page.getByRole("complementary", { name: "列の設定" });
-  await panel.getByRole("button", { name: "この列を削除" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "削除する" }).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyR");
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 1列");
-  await panel.getByRole("button", { name: "この列を削除" }).click({ force: true });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(notice(page)).toHaveText("この列を削除：最後の列は削除できません");
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyR");
+  await expect(page.getByTestId("error")).toContainText("すべての列は削除できません");
 });

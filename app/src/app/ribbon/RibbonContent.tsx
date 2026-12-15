@@ -41,39 +41,24 @@ export function RibbonContent({
           </RibbonGroup>
         </>
       )}
-      {tab === "home" && (
+      {tab === "actions" && (
         <>
           <RibbonGroup label={msg.ribbon.groups.edit}>
             {R("undo")}
             {R("redo")}
           </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.clipboard}>
-            {R("paste")}
-            {R("cut")}
-            {R("copy")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.sortFilter}>
-            {R("sortMulti")}
-            {R("filter")}
-          </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.find}>
             {R("find")}
           </RibbonGroup>
-        </>
-      )}
-      {tab === "actions" && (
-        <>
           <RibbonGroup label={msg.ribbon.groups.row}>
             {R("addRowsAbove")}
             {R("addRows")}
-            {R("deleteRows")}
             {R("removeDuplicates")}
             {R("dataCheck")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.column}>
             {R("addColumnsLeft")}
             {R("addColumns")}
-            {R("deleteColumns")}
           </RibbonGroup>
         </>
       )}

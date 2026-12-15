@@ -119,6 +119,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     },
     headerProgress: () => ({ progress: () => {}, done: () => {} }),
     notice: (t) => notices.push(t),
+    showReason: (name, reason) => notices.push(name + reason),
     error: (t) => errors.push(t),
     fail: (e) => errors.push(String(e)),
     openDownloadMenu: () => downloadMenu++,

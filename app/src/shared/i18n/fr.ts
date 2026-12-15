@@ -151,7 +151,6 @@ export default {
     panel: "Valeur de la cellule",
     text: "Valeur de la cellule",
     editHint: (key: string) => `${key} ou un clic hors du panneau pour valider, Échap pour annuler`,
-    textOnly: "Seules les colonnes de texte peuvent être modifiées ici",
   },
   cellEditor: {
     input: "Saisie de la cellule",
@@ -339,11 +338,7 @@ export default {
   },
   columnPanel: {
     title: "Paramètres de colonne",
-    lastColumn: "La dernière colonne ne peut pas être supprimée",
-    deleteTitle: "Supprimer la colonne",
-    deleteMessage: (name: string) => `Supprimer la colonne « ${name} » ? Vous pouvez revenir en arrière avec Annuler.`,
     deleteConfirm: "Supprimer",
-    delete: "Supprimer cette colonne",
     name: "Nom de colonne",
     type: "Type de données",
     formulaType: (type: string) => `Type actuel : ${type}`,
@@ -560,6 +555,7 @@ export default {
     reasons: {
       loading: "Indisponible pendant le chargement",
       noTable: "Aucun tableau. Ajoutez-en un avec « + » dans la liste de gauche",
+      noColumnValues: "Les colonnes sélectionnées ne contiennent aucune valeur.",
       noRowValues: "Les lignes concernées ne contiennent aucune valeur.",
       nothingToUndo: "Rien à annuler",
       nothingToRedo: "Rien à rétablir",
@@ -771,15 +767,13 @@ export default {
     theme: "Thème",
   },
   ribbon: {
-    tabs: { file: "Fichier", home: "Accueil", actions: "Actions", view: "Affichage", developer: "Développeur", help: "Aide" },
+    tabs: { file: "Fichier", actions: "Actions", view: "Affichage", developer: "Développeur", help: "Aide" },
     groups: {
       book: "Classeur",
       save: "Enregistrer",
       history: "Historique",
       edit: "Édition",
-      clipboard: "Presse-papiers",
       find: "Rechercher",
-      sortFilter: "Trier et filtrer",
       column: "Colonnes",
       numberFormat: "Format des nombres",
       grouping: "Regroupement",
@@ -844,6 +838,7 @@ export default {
     readOnly: (table: string, unlock: string) => `« ${table} » est en lecture seule et ne peut pas être modifié. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `« ${table} » est en lecture seule : impossible d’annuler « ${command} ». ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `« ${table} » est en lecture seule : impossible de rétablir « ${command} ». ${unlock}`,
+    enterValueToSave: "Saisissez une valeur dans une cellule, puis réessayez d’enregistrer.",
     nothingToSave: "Impossible d’enregistrer un classeur vide.",
     textTooLong: (max: string, count: string) => `Une cellule contient au plus ${max} caractères. Elle en a ${count}`,
     formulaCell: (name: string) => `« ${name} » est calculée par une formule : ses cellules ne peuvent pas être modifiées directement. Pour modifier la formule, double-cliquez sur la cellule ou commencez la saisie par « = »`,

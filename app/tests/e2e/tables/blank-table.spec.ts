@@ -238,8 +238,6 @@ test("右クリックのメニューで行や列を足したり消したりす�
 
 test("作ったばかりのテーブル（空の1行1列）には消せる行も列もないので、削除はオフ", async ({ page }) => {
   await clickCell(page, 0, 0, W);
-  await expect(await ribbonButton(page, "行を削除")).toBeDisabled();
-  await expect(await ribbonButton(page, "列を削除")).toBeDisabled();
   const cell = await cellCenter(page, 0, 0, W);
   await rightClick(page, cell.x, cell.y);
   const menu = page.getByRole("menu", { name: "セルのメニュー" });
@@ -253,8 +251,9 @@ test("作ったばかりのテーブル（空の1行1列）には消せる行も
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 0)).toBe("A");
   await clickCell(page, 0, 0, W);
-  await expect(await ribbonButton(page, "行を削除")).toBeEnabled();
-  await expect(await ribbonButton(page, "列を削除")).toBeEnabled();
+  await rightClick(page, cell.x, cell.y);
+  await expect(menu.getByRole("menuitem", { name: "行を削除" })).toBeEnabled();
+  await expect(menu.getByRole("menuitem", { name: "列を削除" })).toBeEnabled();
 });
 
 test("すべての列は消せず、理由と代わりの方法を出す", async ({ page }) => {

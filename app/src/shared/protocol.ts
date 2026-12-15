@@ -105,6 +105,8 @@ export type TableInfo = {
   columns: ColumnMeta[];
   /** 型がまだ決まっていない列（autoType で、値が1つもない列）の id */
   undecided: string[];
+  /** 各列に値があるか。絞り込みで隠れた行も含め、列名は含めない */
+  columnHasValues: boolean[];
   /**
    * 見えている行のうち、値の入っている最後の行まで（その下は空の行だけ）。これより下の行は、
    * 表の下の空の行と同じに見えるので消せない

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { columnText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { columnText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
 
 // 商品（文字）・金額（数値）・日付。金額の5行目は空
 const SALES = "商品,金額,日付\n品10,300,2026/03/01\nりんご,100,2026/01/15\n品2,500,2025/12/31\nみかん,100,2026/02/01\nぶどう,,2026/04/01\n";
@@ -155,7 +155,8 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   expect(await sortState(page, 0)).toBe("asc");
 
   // 開き直すと今の指定が入っている。商品を上に動かすと、商品の順が先になる
-  await (await ribbonButton(page, "並べ替え")).click();
+  const menu = await openHeaderMenu(page, 1);
+  await menu.getByRole("button", { name: /^複数の列で並べ替え/ }).click();
   await expect(dialog.getByRole("listitem")).toHaveCount(2);
   await dialog.getByRole("listitem").nth(1).getByRole("button", { name: "上へ" }).click();
   await expect(dialog.getByLabel("1番目に並べる列").locator("option:checked")).toHaveText("商品");

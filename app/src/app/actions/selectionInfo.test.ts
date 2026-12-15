@@ -3,7 +3,7 @@ import type { TableInfo } from "../../shared/protocol";
 import { selectionInfo } from "./selectionInfo";
 
 /** 10行×3列の表。値が入っているのは6行目・2列目まで */
-const table = { rowCount: 10, dataRows: 6, dataColumns: 2, columns: [{ id: "a" }, { id: "b" }, { id: "c" }] } as unknown as TableInfo;
+const table = { rowCount: 10, dataRows: 6, dataColumns: 2, columnHasValues: [true, true, false], columns: [{ id: "a" }, { id: "b" }, { id: "c" }] } as unknown as TableInfo;
 const select = (r1: number, c1: number, r2 = r1, c2 = c1) => selectionInfo(table, { anchor: { row: r1, col: c1 }, focus: { row: r2, col: c2 } });
 
 describe("選択範囲から決まる値（selectionInfo）", () => {

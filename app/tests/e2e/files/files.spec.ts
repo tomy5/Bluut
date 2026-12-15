@@ -110,7 +110,7 @@ test("「ダウンロード」にフォーカスを移すとメニューが出�
   await expect.poll(() => cellText(page, 0, 3)).toBe("9600");
 
   // フォーカスを外すと閉じる。⌥⌘S（Ctrl+Alt+S）でも開いて最初の項目へ移る
-  await page.getByRole("tab", { name: "ホーム" }).click();
+  await page.getByRole("tab", { name: "操作" }).click();
   await page.keyboard.press("ControlOrMeta+Alt+KeyS");
   await expect(page.getByRole("tab", { name: "ファイル" })).toHaveAttribute("aria-selected", "true");
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
@@ -121,9 +121,9 @@ test("「ダウンロード」にフォーカスを移すとメニューが出�
 for (const key of ["ControlOrMeta+Shift+KeyS", "ControlOrMeta+Alt+KeyS"]) {
   test(`直接保存できない環境でリボンを隠しても、${key} で形式を選んでダウンロードできる`, async ({ page }) => {
     await importCsv(page, SMALL_CSV);
-    await page.getByRole("tab", { name: "ホーム" }).click();
+    await page.getByRole("tab", { name: "操作" }).click();
     await page.getByRole("button", { name: "リボンを隠す" }).click();
-    await expect(page.getByRole("tabpanel", { name: "ホーム" })).toBeHidden();
+    await expect(page.getByRole("tabpanel", { name: "操作" })).toBeHidden();
 
     await page.keyboard.press(key);
     const menu = page.getByRole("menu", { name: "ダウンロードする形式" });

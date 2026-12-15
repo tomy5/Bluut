@@ -6,18 +6,15 @@ import { message } from "../appText";
 import { NEW_COLUMN } from "../components/NameEditors";
 import type { ActionContext, Setter } from "./context";
 import type { ColumnPopover, filterActions } from "./filter";
-import type { rowColumnActions } from "./rowsColumns";
 
 export function columnActions(
   ctx: ActionContext,
   {
-    deleteColumns,
     setFilter,
     typeMenu,
     setTypeMenu,
     setRenamingColumn,
   }: {
-    deleteColumns: ReturnType<typeof rowColumnActions>["deleteColumns"];
     setFilter: ReturnType<typeof filterActions>["setFilter"];
     typeMenu: ColumnPopover | null;
     setTypeMenu: Setter<ColumnPopover | null>;
@@ -69,7 +66,6 @@ export function columnActions(
             }
           },
           filterFormulaErrors: (columnId) => void setFilter(columnId, { kind: "formulaErrors" }).then((problem) => problem && setError(problem)),
-          deleteColumn: (columnId) => deleteColumns([columnId]),
           confirm: setConfirm,
         }
       : null;

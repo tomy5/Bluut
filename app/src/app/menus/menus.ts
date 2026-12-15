@@ -69,7 +69,7 @@ export function gridMenu(
       reason: canDeleteColumns ? null : WHY.deleteColumnsSelect,
       onSelect: () => deleteColumns(selectedColumnIds()),
     };
-    const decodeItem: MenuItem = { kind: "item", label: msg.commands.decode, title: msg.commands.decodeDescription, reason: selectedRows === 0 || selectedCols === 0 ? WHY.decodeSelect : null, onSelect: () => void decodeUrls() };
+    const decodeItem: MenuItem = { kind: "item", label: msg.commands.decode, title: msg.commands.decodeDescription, reason: ctx.decodeReason, onSelect: () => void decodeUrls() };
     const filterOffItems: MenuItem[] = activeTable?.filter
       ? [{ kind: "item", label: msg.app.clearFilterMenu, onSelect: () => void clearFilter() }]
       : [];
@@ -84,10 +84,10 @@ export function gridMenu(
             kind: "item",
             label: activeTable?.columns[activeCol]?.hideRepeats ? msg.commands.showRepeats : msg.commands.hideRepeats,
             shortcut: formatShortcut(SHORTCUTS.hideRepeats),
-            reason: onEmptyColumn ? WHY.hideRepeatsSelect : null,
+            reason: ctx.groupReason,
             onSelect: () => void toggleHideRepeats(),
           },
-          { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: selectedCols === 0 ? WHY.fitSelect : null, onSelect: fitting.fitSelectedColumns },
+          { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: ctx.fitReason, onSelect: fitting.fitSelectedColumns },
           decodeItem,
           { kind: "separator" },
           deleteColumnItem,

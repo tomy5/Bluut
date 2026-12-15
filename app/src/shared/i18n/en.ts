@@ -151,7 +151,6 @@ export default {
     panel: "Cell value",
     text: "Cell value",
     editHint: (key: string) => `Press ${key} or click outside the panel to confirm, Esc to cancel`,
-    textOnly: "Only text columns can be edited here",
   },
   cellEditor: {
     input: "Cell input",
@@ -339,11 +338,7 @@ export default {
   },
   columnPanel: {
     title: "Column settings",
-    lastColumn: "The last column can’t be deleted",
-    deleteTitle: "Delete column",
-    deleteMessage: (name: string) => `Delete the column “${name}”? You can reverse this with Undo.`,
     deleteConfirm: "Delete",
-    delete: "Delete this column",
     name: "Column name",
     type: "Data type",
     formulaType: (type: string) => `Current type: ${type}`,
@@ -560,6 +555,7 @@ export default {
     reasons: {
       loading: "Not available while loading",
       noTable: "There are no tables. Add one with “+” in the list on the left",
+      noColumnValues: "The target columns contain no values.",
       noRowValues: "The target rows contain no values.",
       nothingToUndo: "Nothing to undo",
       nothingToRedo: "Nothing to redo",
@@ -771,15 +767,13 @@ export default {
     theme: "Theme",
   },
   ribbon: {
-    tabs: { file: "File", home: "Home", actions: "Actions", view: "View", developer: "Developer", help: "Help" },
+    tabs: { file: "File", actions: "Actions", view: "View", developer: "Developer", help: "Help" },
     groups: {
       book: "Workbook",
       save: "Save",
       history: "History",
       edit: "Edit",
-      clipboard: "Clipboard",
       find: "Find",
-      sortFilter: "Sort & Filter",
       column: "Columns",
       numberFormat: "Number format",
       grouping: "Grouping",
@@ -844,6 +838,7 @@ export default {
     readOnly: (table: string, unlock: string) => `“${table}” is read-only and can’t be changed. ${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `“${table}” is read-only, so “${command}” can’t be undone. ${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `“${table}” is read-only, so “${command}” can’t be redone. ${unlock}`,
+    enterValueToSave: "Enter a value in a cell, then save again.",
     nothingToSave: "Cannot save an empty workbook.",
     textTooLong: (max: string, count: string) => `A cell holds up to ${max} characters. It now has ${count}`,
     formulaCell: (name: string) => `“${name}” is calculated by a formula, so its cells can’t be changed directly. To edit the formula, double-click the cell or start typing with “=”`,

@@ -191,21 +191,19 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
           {error}
         </p>
       )}
-      <div className="text-panel-footer">
-        <span className="panel-note">
-          {editable || dirty
-            ? msg.textPanel.editHint(IS_MAC ? "⌘Enter" : "Ctrl+Enter")
-            : msg.textPanel.textOnly}
-        </span>
-        {count > TEXT_COUNT_SHOWN_FROM && (
-          <span
-            className={`text-panel-count${over ? " over" : count > TEXT_COUNT_WARN_FROM ? " warn" : ""}`}
-            data-testid="text-panel-count"
-          >
-            {count.toLocaleString("ja-JP")} / {MAX_TEXT_LENGTH.toLocaleString("ja-JP")}
-          </span>
-        )}
-      </div>
+      {(editable || dirty || count > TEXT_COUNT_SHOWN_FROM) && (
+        <div className="text-panel-footer">
+          {(editable || dirty) && <span className="panel-note">{msg.textPanel.editHint(IS_MAC ? "⌘Enter" : "Ctrl+Enter")}</span>}
+          {count > TEXT_COUNT_SHOWN_FROM && (
+            <span
+              className={`text-panel-count${over ? " over" : count > TEXT_COUNT_WARN_FROM ? " warn" : ""}`}
+              data-testid="text-panel-count"
+            >
+              {count.toLocaleString("ja-JP")} / {MAX_TEXT_LENGTH.toLocaleString("ja-JP")}
+            </span>
+          )}
+        </div>
+      )}
     </aside>
   );
 });

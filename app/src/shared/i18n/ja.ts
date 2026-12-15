@@ -162,7 +162,6 @@ export const ja = {
     panel: "セルの値",
     text: "セルの値",
     editHint: (key: string) => `${key} かパネルの外を押すと確定、Esc で取り消し`,
-    textOnly: "テキストの列だけ、ここで書けます",
   },
   /** セルの入力欄（grid/editor/CellEditor.ts） */
   cellEditor: {
@@ -360,11 +359,7 @@ export const ja = {
   /** 列の設定（app/panels/ColumnPanel.tsx） */
   columnPanel: {
     title: "列の設定",
-    lastColumn: "最後の列は削除できません",
-    deleteTitle: "列の削除",
-    deleteMessage: (name: string) => `列「${name}」を削除しますか？「元に戻す」で取り消せます。`,
     deleteConfirm: "削除する",
-    delete: "この列を削除",
     name: "列名",
     type: "データ型",
     formulaType: (type: string) => `現在のデータ型：${type}`,
@@ -582,6 +577,7 @@ export const ja = {
     reasons: {
       loading: "読み込み中は使えません",
       noTable: "テーブルがありません。左の一覧の「＋」で足してください",
+      noColumnValues: "対象の列に値がありません",
       noRowValues: "対象の行に値がありません",
       nothingToUndo: "元に戻す操作はありません",
       nothingToRedo: "やり直す操作はありません",
@@ -795,15 +791,13 @@ export const ja = {
   },
   /** リボンのまとまりとボタン（App.tsx） */
   ribbon: {
-    tabs: { file: "ファイル", home: "ホーム", actions: "操作", view: "表示", developer: "開発", help: "ヘルプ" },
+    tabs: { file: "ファイル", actions: "操作", view: "表示", developer: "開発", help: "ヘルプ" },
     groups: {
       book: "ブック",
       save: "保存",
       history: "履歴",
       edit: "編集",
-      clipboard: "クリップボード",
       find: "検索",
-      sortFilter: "並べ替えと絞り込み",
       column: "列",
       numberFormat: "表示形式",
       grouping: "グループ化",
@@ -869,6 +863,7 @@ export const ja = {
     readOnly: (table: string, unlock: string) => `「${table}」は読み取り専用なので変更できません。${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `「${table}」は読み取り専用なので、「${command}」を元に戻せません。${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `「${table}」は読み取り専用なので、「${command}」をやり直せません。${unlock}`,
+    enterValueToSave: "セルに値を入力してから、もう一度保存してください。",
     nothingToSave: "値がないため保存できません",
     textTooLong: (max: string, count: string) => `1セルに入るのは${max}字までです。今は${count}字です`,
     formulaCell: (name: string) => `「${name}」は数式で計算している列なので、セルの値は直接変えられません。数式を直すときは、セルをダブルクリックするか「=」から打ってください`,

@@ -160,8 +160,6 @@ export async function openSaved(page: Page, file: SavedFile): Promise<void> {
 
 /** リボンのボタンがあるタブ */
 const RIBBON_TAB: Record<string, string> = {
-  並べ替え: "ホーム",
-  絞り込み: "ホーム",
   新規: "ファイル",
   開く: "ファイル",
   保存: "ファイル",
@@ -170,13 +168,10 @@ const RIBBON_TAB: Record<string, string> = {
   履歴に残す: "ファイル",
   履歴: "ファイル",
   履歴なしで保存: "ファイル",
-  元に戻す: "ホーム",
-  やり直す: "ホーム",
-  貼り付け: "ホーム",
-  切り取り: "ホーム",
-  コピー: "ホーム",
-  検索: "ホーム",
-  置換: "ホーム",
+  元に戻す: "操作",
+  やり直す: "操作",
+  検索: "操作",
+  置換: "操作",
   上に行を追加: "操作",
   下に行を追加: "操作",
   左に列を追加: "操作",
@@ -207,9 +202,9 @@ const RIBBON_TAB: Record<string, string> = {
   不具合を報告: "ヘルプ",
 };
 
-/** リボンのボタン。そのボタンのあるタブを開いてから返す（「2行を削除」などの削除は行と列） */
+/** リボンのボタン。そのボタンのあるタブを開いてから返す */
 export async function ribbonButton(page: Page, name: string) {
-  const tab = RIBBON_TAB[name] ?? (name.endsWith("を削除") ? "操作" : undefined);
+  const tab = RIBBON_TAB[name];
   if (!tab) throw new Error(`リボンのタブが未登録です。ボタン名「${name}」`);
   await page.getByRole("tab", { name: tab, exact: true }).click();
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });

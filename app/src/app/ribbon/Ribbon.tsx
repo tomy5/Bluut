@@ -5,9 +5,9 @@ import { msg } from "../../shared/i18n";
 import { ChevronDownIcon, ChevronUpIcon } from "../components/icons";
 import { withShortcut } from "../commands/shortcuts";
 
-export type RibbonTab = "file" | "home" | "actions" | "view" | "developer" | "help";
+export type RibbonTab = "file" | "actions" | "view" | "developer" | "help";
 
-const RIBBON_TAB_IDS: readonly RibbonTab[] = ["file", "home", "actions", "view", "developer", "help"];
+const RIBBON_TAB_IDS: readonly RibbonTab[] = ["file", "actions", "view", "developer", "help"];
 
 /** リボンのタブ（名前は今の言語で） */
 const ribbonTabs = () => RIBBON_TAB_IDS.map((id) => ({ id, label: msg.ribbon.tabs[id] }));
@@ -25,7 +25,7 @@ export function RibbonGroup({ label, children }: { label: string; children: Reac
 }
 
 /**
- * リボン。上にタブ（ファイル／ホーム／操作／表示／ヘルプ）を並べ、選んだタブのボタンだけを下に出す。
+ * リボン。上にタブ（ファイル／操作／表示／開発／ヘルプ）を並べ、選んだタブのボタンだけを下に出す。
  * タブは ←→ で移り、Home・End で端へ（選ぶとすぐ切り替わる）。
  * 隠しているとき（collapsed）はタブの行だけを出し、タブを押すとそのタブのボタンを表の上に重ねて一時的に出す
  * （ボタンを押す・外を押す・Esc で、また隠れる。表は動かない）。右端の ∧∨ のボタンで、隠す・戻すを切り替える

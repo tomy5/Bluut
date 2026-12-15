@@ -18,7 +18,7 @@ import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
 import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
-import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
+import { Modal, ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesShortcut } from "./commands/shortcuts";
@@ -181,11 +181,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [emptySave, setEmptySave] = useState(false);
   /** 使えない操作をしようとしたとき、理由を下の欄に出す（ショートカットキー・押せないボタン・右クリックのメニュー） */
   const [saveBlocked, setSaveBlocked] = useState<{ reason: string } | null>(null);
   const showReason = useCallback((name: string, reason: string) => {
     setNotice(msg.app.labeled(name, reason));
-    if (reason === msg.engineCommon.nothingToSave || name === msg.commands.save || name === msg.commands.saveAs) {
+    if (reason === msg.engineCommon.nothingToSave) {
+      setEmptySave(true);
+    } else if (name === msg.commands.save || name === msg.commands.saveAs) {
       setSaveBlocked({ reason });
     }
   }, []);
@@ -222,7 +225,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const columnEdgeDoubleClicked = useRef<(columnIds: string[]) => void>(() => {});
   /** 見出しのドラッグで列を移す */
   const columnsDropped = useRef<(start: number, count: number, to: number) => void>(() => {});
-  const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
+  const [ribbonTab, setRibbonTab] = useState<RibbonTab>("actions");
   /** リボンを隠しているか（タブの行だけを出す）。ブラウザに覚えさせる */
   const [ribbonCollapsed, setRibbonCollapsed] = useState(() => loadRibbonCollapsed());
   const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
@@ -448,6 +451,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         },
         applyWorkbook: apply,
         isBlank: () => blankRef.current,
+        showReason,
         commitEdit: async () => !grid.current || (await grid.current.commitEdit()),
         confirm: ({ paragraphs, ...rest }) =>
           new Promise<boolean>((resolve) =>
@@ -728,7 +732,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       const command = commandsRef.current.find((c) => c.shortcut && !handledElsewhere.has(c.id) && matchesShortcut(e, SHORTCUTS[c.shortcut]));
       if (!command) return;
       // 絞り込み欄では選択中のセルではなく、欄を開いた列を並べ替える。
-      if ((command.id === "sortAscending" || command.id === "sortDescending") &&
+      if ((command.id === "sortAscending" || command.id === "sortDescending" || command.id === "sortMulti") &&
           e.target instanceof Element && e.target.closest(".filter-popover")) return;
       // ブラウザの同じキーの動き（拡大・縮小など）は止める
       e.preventDefault();
@@ -899,10 +903,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const sorting = sortDuplicateActions(ctx, { setSortDialog });
   const { sortByKeys, countDuplicates, removeDuplicates, sortDialogInitial } = sorting;
   const rowColumns = rowColumnActions(ctx, { askConfirm, setFormulaRequest });
-  const { insertColumns, openFormulaEditor, deleteColumns } = rowColumns;
+  const { insertColumns, openFormulaEditor } = rowColumns;
   const filtering = filterActions(ctx, { filterOpen, setFilterOpen });
   const { closeFilter, setFilter, clearFilter, reapplyFilter } = filtering;
-  const columnOps = columnActions(ctx, { deleteColumns, setFilter, typeMenu, setTypeMenu, setRenamingColumn });
+  const columnOps = columnActions(ctx, { setFilter, typeMenu, setTypeMenu, setRenamingColumn });
   const fitting = fitColumnActions(ctx, { askConfirm, setBusy });
   const { panelOps, allHideRepeats, frozenHere, closeTypeMenu, finishColumnRename, tabColumnRename } = columnOps;
   const summaryOps = summaryActions(ctx, {
@@ -1343,7 +1347,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     sortBlocked={lockMessage}
                     onSort={(direction) => {
                       closeFilter();
-                      void sortByKeys([{ columnId: column.id, direction }]);
+                      if (direction === "multi") sorting.openSortDialog();
+                      else void sortByKeys([{ columnId: column.id, direction }]);
                     }}
                     onClose={closeFilter}
                   />
@@ -1431,6 +1436,15 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         onZoom={(z) => grid.current?.setZoom(z)}
       />
 
+      {emptySave && (
+        <Modal
+          title={msg.engineCommon.nothingToSave}
+          onClose={() => setEmptySave(false)}
+          footer={<button type="button" className="btn primary" onClick={() => setEmptySave(false)}>{msg.help.close}</button>}
+        >
+          <p>{msg.engineCommon.enterValueToSave}</p>
+        </Modal>
+      )}
       {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
       {unsavedAsk && (
         <UnsavedDialog

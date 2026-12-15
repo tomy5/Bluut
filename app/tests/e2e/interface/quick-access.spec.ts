@@ -17,14 +17,15 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
   await expect(save).toHaveAttribute("title", /^(⌘S|Ctrl\+S)$/);
   await expect(save).toHaveAttribute("aria-description", /値がないため保存できません/);
   await save.click({ force: true });
-  await expect(page.getByTestId("save-blocked")).toHaveText("値がないため保存できません");
+  await expect(page.getByRole("dialog", { name: "値がないため保存できません" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(undo).toHaveAttribute("title", /^(⌘Z|Ctrl\+Z)$/);
   await expect(undo).toHaveAttribute("aria-description", "元に戻す操作はありません");
 
   await page.keyboard.type("abc");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("cell-editor")).toHaveClass(/idle/);
-  await expect(page.getByTestId("save-blocked")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(undo).toBeEnabled();
   await expect(undo).toHaveAccessibleName(/^元に戻す：[^：]+$/);
   await expect(save).toBeEnabled();
@@ -35,29 +36,29 @@ test("初めは保存・元に戻す・やり直す。押すとリボンと同�
 
 test("リボンのボタンを右クリックして足す・外す。押せないボタンでも足せる。開き直しても覚えている", async ({ page }) => {
   await openApp(page);
-  await (await ribbonButton(page, "コピー")).click({ button: "right" });
+  await (await ribbonButton(page, "検索")).click({ button: "right" });
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
-  expect(await names(page)).toEqual(["保存", "元に戻す", "やり直す", "コピー"]);
+  expect(await names(page)).toEqual(["保存", "元に戻す", "やり直す", "検索"]);
 
   // 押せないボタンも足せる。値のない列では押せない「桁区切り」を足す
   const clear = await ribbonButton(page, "桁区切り");
   await expect(clear).toBeDisabled();
   await clear.click({ button: "right", force: true });
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
-  expect(await names(page)).toEqual(["保存", "元に戻す", "やり直す", "コピー", "桁区切り"]);
+  expect(await names(page)).toEqual(["保存", "元に戻す", "やり直す", "検索", "桁区切り"]);
 
   // すでにあるボタンをリボンで右クリックすると、外すメニューになる
   await (await ribbonButton(page, "元に戻す")).click({ button: "right", force: true });
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーから削除" }).click();
-  expect(await names(page)).toEqual(["保存", "やり直す", "コピー", "桁区切り"]);
+  expect(await names(page)).toEqual(["保存", "やり直す", "検索", "桁区切り"]);
 
   await openApp(page);
-  expect(await names(page)).toEqual(["保存", "やり直す", "コピー", "桁区切り"]);
+  expect(await names(page)).toEqual(["保存", "やり直す", "検索", "桁区切り"]);
 });
 
-test("絞り込み・健康診断・履歴の3操作・左パネルも、開き直して同じ順に使える", async ({ page }) => {
+test("重複を削除・健康診断・履歴の3操作・左パネルも、開き直して同じ順に使える", async ({ page }) => {
   await openApp(page);
-  const added = ["絞り込み", "健康診断", "履歴に残す", "履歴", "履歴なしで保存", "左パネル"];
+  const added = ["重複を削除", "健康診断", "履歴に残す", "履歴", "履歴なしで保存", "左パネル"];
   for (const name of added) {
     await (await ribbonButton(page, name)).click({ button: "right", force: true });
     await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
@@ -76,9 +77,9 @@ test("ツールバーのボタンを右クリックして、左右へ移す・�
   await menu(page).getByRole("menuitem", { name: "右へ移動" }).click();
   expect(await names(page)).toEqual(["元に戻す", "保存", "やり直す"]);
 
-  await (await ribbonButton(page, "コピー")).click({ button: "right" });
+  await (await ribbonButton(page, "検索")).click({ button: "right" });
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
-  await bar(page).getByRole("button", { name: "コピー" }).focus();
+  await bar(page).getByRole("button", { name: "検索" }).focus();
   await page.keyboard.press("Shift+F10");
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーから削除" }).click();
   await bar(page).getByRole("button", { name: "保存" }).click({ button: "right", force: true });
@@ -94,15 +95,15 @@ test("ツールバーのボタンを右クリックして、左右へ移す・�
 
 test("ドラッグで並べ替える", async ({ page }) => {
   await openApp(page);
-  await (await ribbonButton(page, "コピー")).click({ button: "right" });
+  await (await ribbonButton(page, "検索")).click({ button: "right" });
   await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
-  const from = (await bar(page).getByRole("button", { name: "コピー" }).boundingBox())!;
+  const from = (await bar(page).getByRole("button", { name: "検索" }).boundingBox())!;
   const to = (await bar(page).getByRole("button", { name: "保存" }).boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 5 });
   await page.mouse.up();
-  expect(await names(page)).toEqual(["コピー", "保存", "元に戻す", "やり直す"]);
+  expect(await names(page)).toEqual(["検索", "保存", "元に戻す", "やり直す"]);
 });
 
 test("12個までしか入らない。超えて足そうとすると理由を出す", async ({ page }) => {
@@ -147,12 +148,12 @@ test("隠しているときにタブを押すと重ねて出し、ボタンを�
   await expect(panel(page)).toBeHidden();
   await expect(page.getByTestId("zoom-value")).toHaveText("110%");
 
-  await page.getByRole("tab", { name: "ホーム" }).click();
+  await page.getByRole("tab", { name: "操作" }).click();
   await expect(panel(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
 
-  await page.getByRole("tab", { name: "ホーム" }).click();
+  await page.getByRole("tab", { name: "操作" }).click();
   await expect(panel(page)).toBeVisible();
   await page.getByRole("grid", { name: "表" }).click({ position: { x: 200, y: 180 } });
   await expect(panel(page)).toBeHidden();

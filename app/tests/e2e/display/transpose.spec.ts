@@ -18,6 +18,8 @@ async function clickTransposed(page: Page, row: number, col: number, shift = fal
 }
 
 test.beforeEach(async ({ page }) => {
+  // 以前クイックアクセスに登録した操作は、ホームから外れても使える。
+  await page.addInitScript(() => localStorage.setItem("frogel.quickAccess", JSON.stringify(["copy", "cut", "paste"])));
   await openApp(page);
   await importCsv(page, csv("支店別.csv", DATA));
   await waitForGridDrawn(page);
@@ -98,13 +100,13 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   expect(await cellText(page, 0, 2)).toBe("500");
 
   // 値や並びを変えるボタンは使えない（理由は読み上げ用の説明に残す）
-  for (const name of ["貼り付け", "切り取り", "列の設定", "桁区切り"]) {
-    const b = await ribbonButton(page, name);
+  const quick = page.getByRole("toolbar", { name: "クイックアクセスツールバー" });
+  for (const b of [quick.getByRole("button", { name: "貼り付け" }), quick.getByRole("button", { name: "切り取り" }), await ribbonButton(page, "列の設定"), await ribbonButton(page, "桁区切り")]) {
     await expect(b).toBeDisabled();
     await expect(b).toHaveAttribute("aria-description", new RegExp(`^${MESSAGE}`));
   }
   // コピーは使える
-  await expect(await ribbonButton(page, "コピー")).toBeEnabled();
+  await expect(quick.getByRole("button", { name: "コピー" })).toBeEnabled();
   // ショートカットキーで行おうとしても、理由を出す
   await page.getByRole("grid", { name: "表" }).click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("ControlOrMeta+Alt+o");

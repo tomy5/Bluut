@@ -44,7 +44,7 @@ const loaders: Record<Exclude<Locale, "ja">, () => Promise<{ default: Messages }
   es: () => import("./es"),
 };
 
-/** 今の言語の文言。`msg.ribbon.home` のように使う（言語を変えると中身が入れ替わる） */
+/** 今の言語の文言。`msg.ribbon.tabs.actions` のように使う（言語を変えると中身が入れ替わる） */
 export let msg: Messages = ja;
 /** 今の言語 */
 export let locale: Locale = "ja";

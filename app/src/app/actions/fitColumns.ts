@@ -26,6 +26,10 @@ export function fitColumnActions(
       return;
     }
     const table = activeTable;
+    // 見出しの境界のダブルクリック、複数列の一括調整でも空の列は変えない。
+    const populated = new Set(table.columns.filter((_, i) => table.columnHasValues[i]).map((c) => c.id));
+    columnIds = columnIds.filter((id) => populated.has(id));
+    if (!columnIds.length) return;
     const rows = table.filter?.totalRows ?? table.rowCount;
     const large = rows >= FIT_WARN_ROWS;
     if (large && !(await askConfirm({ title: msg.app.fitWarnTitle, message: msg.app.fitWarn(nf.format(rows), columnIds.length), confirmLabel: msg.app.fitRun }))) {

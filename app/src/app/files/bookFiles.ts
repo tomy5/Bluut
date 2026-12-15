@@ -55,6 +55,7 @@ export type BookFilesUi = {
   applyWorkbook(workbook: WorkbookInfo): void;
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
+  showReason(name: string, reason: string): void;
   /** 入力中のセルを確定する。型に合わなければ false */
   commitEdit(): Promise<boolean>;
   confirm(ask: ConfirmAsk): Promise<boolean>;
@@ -427,7 +428,7 @@ export class BookFiles {
       return false;
     }
     if (this.ui.isBlank()) {
-      this.ui.notice(msg.app.labeled(msg.commands.save, nothingToSave()));
+      this.ui.showReason(msg.commands.save, nothingToSave());
       return false;
     }
     if (!this.access.canWriteInPlace) return this.downloadBook();
@@ -450,7 +451,7 @@ export class BookFiles {
       return false;
     }
     if (this.ui.isBlank()) {
-      this.ui.notice(msg.app.labeled(msg.commands.saveAs, nothingToSave()));
+      this.ui.showReason(msg.commands.saveAs, nothingToSave());
       return false;
     }
     return this.saveAsFile();

@@ -15,12 +15,13 @@ import type { ColumnMeta } from "../../shared/schema";
 import type { FilterCondition, FilterValuesResult } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
 import { DateFilterValues } from "./DateFilterValues";
-import { SortAscendingIcon, SortDescendingIcon } from "../components/icons";
+import { SortAscendingIcon, SortDescendingIcon, SortMultiIcon } from "../components/icons";
 import { formatShortcut, matchesShortcut, SHORTCUTS } from "../commands/shortcuts";
 
 const sortOptions = [
   { command: "sortAscending", direction: "asc", Icon: SortAscendingIcon },
   { command: "sortDescending", direction: "desc", Icon: SortDescendingIcon },
+  { command: "sortMulti", direction: "multi", Icon: SortMultiIcon },
 ] as const;
 
 const nf = new Intl.NumberFormat("ja-JP");
@@ -81,7 +82,7 @@ type Props = {
   /** 条件を決める（null ならこの列の条件を消す）。うまくいかなければ理由を返す */
   apply: (condition: FilterCondition | null) => Promise<string | null>;
   sortBlocked: string | null;
-  onSort: (direction: "asc" | "desc") => void;
+  onSort: (direction: "asc" | "desc" | "multi") => void;
   onClose: () => void;
 };
 
