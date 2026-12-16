@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ColumnChanges, EngineRequestBody, EngineResultMap } from "../shared/protocol";
 import { createEngine, type EngineOptions } from "./handler";
 import { SearchTimeoutError } from "./search/find";
+import { LocalRunner } from "./search/runner";
+import { inspectColumn } from "./validation";
+import { meta, testTable } from "../../tests/unit/engine/table";
 
 async function setup(options: EngineOptions = {}) {
   const engine = createEngine(options);
@@ -177,6 +180,26 @@ describe("既存データの入力規則違反", () => {
     expect((await edit("B12")).ok).toBe(false);
     await send({ type: "undo" });
     expect((await edit("B12")).ok).toBe(true);
+  });
+
+  it("辞書列の正規表現は違反を行ごとに数え、空欄と削除した行には印を付けない", async () => {
+    const pattern = ["A01", "B12", null, "a01", "  "];
+    const values = Array.from({ length: 10_000 }, (_, i) => pattern[i % pattern.length] ?? null);
+    const table = testTable("t1", "在庫", [[meta("c1", "コード", "text", { validation: code }), values]]);
+    const column = table.columns[0]!;
+    const runner = new LocalRunner();
+    const inspect = () => inspectColumn(table, column, column.meta, () => runner);
+    const expected = Uint8Array.from(values, (value) => value === "B12" || value === "a01" ? 1 : 0);
+    const before = await inspect();
+    expect(before.count).toBe(4_000);
+    expect(before.marks).toEqual(expected);
+
+    // 途中の行を削除しても、残った行の印は元のスロットに対応する。
+    table.removeRows([1, 2, 9_998]);
+    expected[1] = expected[9_998] = 0;
+    const after = await inspect();
+    expect(after.count).toBe(3_998);
+    expect(after.marks).toEqual(expected);
   });
 
   it("規則の設定・変更・解除と値の訂正・取り消しに合わせて、違反セルを更新する", async () => {

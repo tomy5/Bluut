@@ -3,6 +3,7 @@ import type { ColumnMeta } from "../shared/schema";
 import { graphemeCount } from "../shared/textLimit";
 import { compileSearch, MAX_QUERY_LENGTH } from "./search/matcher";
 import { SearchTimeoutError, type MatchRunner } from "./search/find";
+import { TextColumn } from "./store/column";
 import type { Table, TableColumn } from "./store/table";
 import { defaultContext, editText, parseInput } from "./types/values";
 
@@ -122,6 +123,25 @@ export async function inspectColumn(table: Table, column: TableColumn, meta: Col
     for (let i = 0; i < length; i++) {
       const value = data.value(slotAt(i));
       if (typeof value === "number" && !inRange(value, rule)) mark(i);
+    }
+  } else if (data instanceof TextColumn && data.encoding === "dict" && data.dictionary().length * 4 < length) {
+    // 繰り返しの多い列は、現存する値だけを1回ずつ検査し、違反を元の行に戻す。
+    const dict = data.dictionary();
+    const codes: number[] = [];
+    const state = new Uint8Array(dict.length);
+    for (let i = 0; i < length; i++) {
+      const slot = table.slot(i);
+      if (data.isNull(slot)) continue;
+      const code = data.code(slot);
+      if (!state[code]) {
+        state[code] = 1;
+        codes.push(code);
+      }
+    }
+    await checkInputs(meta, codes.map((code) => dict[code]!), runner, (i) => { state[codes[i]!] = 2; });
+    for (let i = 0; i < length; i++) {
+      const slot = table.slot(i);
+      if (!data.isNull(slot) && state[data.code(slot)] === 2) mark(i);
     }
   } else {
     function* texts() {

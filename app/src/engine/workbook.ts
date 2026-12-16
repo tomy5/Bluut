@@ -1284,7 +1284,8 @@ export class Workbook {
     const values: string[] = [];
     for (let row = 0; row < table.rowCount; row++) {
       const value = data.value(table.slot(row));
-      if (typeof value === "string") values.push(value);
+      // 選択肢を推定しないため、連続する同じ値は型の判定に1回だけ使う。
+      if (typeof value === "string" && value !== values[values.length - 1]) values.push(value);
     }
     const ctx = this.context();
     const inferred = inferType(values, ctx, "clipboard");
@@ -1292,13 +1293,20 @@ export class Workbook {
     const next = { ...meta, type: inferred.type, format: inferred.format, options: inferred.options };
     const converted = createColumn(next.type);
     converted.ensureLength(table.slotCount);
+    let previous: string | undefined;
+    let parsedValue: CellRaw;
     for (let row = 0; row < table.rowCount; row++) {
       const slot = table.slot(row);
       const value = data.value(slot);
       if (value === null) continue;
-      const parsed = parseInput(next, String(value), ctx);
-      if (!parsed.ok || parsed.value === null) return null;
-      converted.set(slot, parsed.value);
+      if (typeof value !== "string") return null;
+      if (value !== previous) {
+        const parsed = parseInput(next, value, ctx);
+        if (!parsed.ok || parsed.value === null) return null;
+        parsedValue = parsed.value;
+        previous = value;
+      }
+      converted.set(slot, parsedValue!);
     }
     try {
       return this.changeTypeStep(table, column, next, converted);

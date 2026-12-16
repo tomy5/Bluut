@@ -62,6 +62,39 @@ describe("widestTexts", () => {
     expect(widest("choice", [1, 3, null], {}, options)).toEqual(["名古屋", "東京"]);
   });
 
+  it("同じ列の再計測では、書き換えた値と、行の削除・復元を反映する", () => {
+    const table = tableOf("text", ["短い", "更新前の値"]);
+    const column = table.columns[0]!;
+    const samples = () => widestTexts(table, column);
+    expect(samples()).toEqual(["更新前の値", "短い"]);
+    column.data.set(table.slot(1), "更新後の長い値");
+    expect(samples()).toEqual(["更新後の長い値", "短い"]);
+    const removed = table.removeRows([1]);
+    expect(samples()).toEqual(["短い"]);
+    table.restoreRows([1], removed);
+    expect(samples()).toEqual(["更新後の長い値", "短い"]);
+  });
+
+  it("値が同じでも桁区切りを変更したら表示用の候補を更新する", () => {
+    const table = tableOf("number", [1234567], { thousands: false });
+    const column = table.columns[0]!;
+    expect(widestTexts(table, column)).toEqual(["1234567"]);
+    column.meta = { ...column.meta, format: { ...column.meta.format, thousands: true } };
+    expect(widestTexts(table, column)).toEqual(["1,234,567"]);
+  });
+
+  it("選択肢の番号が同じでも名前を変更したら新しい名前で幅を比べる", () => {
+    const table = tableOf("choice", [1, 2], {}, [
+      { id: 1, label: "東京", color: "blue" },
+      { id: 2, label: "名古屋", color: "green" },
+    ]);
+    const column = table.columns[0]!;
+    expect(widestTexts(table, column)).toEqual(["名古屋", "東京"]);
+    const options = column.meta.options.map((option) => option.id === 1 ? { ...option, label: "東京本店" } : option);
+    column.meta = { ...column.meta, options };
+    expect(widestTexts(table, column)).toEqual(["東京本店", "名古屋"]);
+  });
+
   it("日付は表示の形で返し、真偽値はチェックの絵なので何も返さない", () => {
     expect(widest("date", [0])).toEqual(["1970-01-01"]);
     expect(widest("boolean", [1, 0])).toEqual([]);

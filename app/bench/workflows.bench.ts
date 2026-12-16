@@ -10,6 +10,7 @@ import { readXlsx } from "../src/engine/io/excel/xlsxReader";
 import { regionToTable } from "../src/engine/io/excel/sheetGrid";
 import { packBook, writeFrogel, readFrogelInto } from "../src/engine/io/frogel/frogel";
 import { defaultContext } from "../src/engine/types/values";
+import { widestTexts } from "../src/engine/query/widest";
 import { Workbook } from "../src/engine/workbook";
 import { parseClipboard } from "../src/shared/tsv";
 
@@ -33,6 +34,11 @@ for (const rows of [100_000, 1_000_000]) {
     const wb = new Workbook(defaultContext);
     wb.addTable(table);
     const group = process.env.BLUUT_PROFILE;
+    if (!group || group === "width") {
+      const samples = () => table.columns.map((c) => widestTexts(table, c));
+      const first = await measure(rows, "width-first", samples);
+      expect(await measure(rows, "width-repeat", samples)).toEqual(first);
+    }
     if (!group || group === "clip") {
       const clip = await measure(rows, "table-copy", () => tableToClipboard(table));
       const restored = await measure(rows, "table-paste", () => tableFromClipboardHtml(clip.html));

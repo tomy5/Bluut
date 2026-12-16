@@ -60,8 +60,35 @@ class Widest {
   }
 }
 
+// 幅だけを変更した後も、値・行順・表示書式が同じなら候補を使い回せる。
+type Samples = {
+  data: TableColumn["data"];
+  version: number;
+  order: number;
+  format: TableColumn["meta"]["format"];
+  options: TableColumn["meta"]["options"];
+  type: TableColumn["meta"]["type"];
+  texts: string[];
+};
+const samples = new WeakMap<Table, WeakMap<TableColumn, Samples>>();
+
 /** 列の中で、見た目の幅が広そうな値（表示用の文字）。空なら値がない。真偽値はチェックの絵なので、いつも空 */
 export function widestTexts(table: Table, column: TableColumn): string[] {
+  const { data, meta: { format, options, type } } = column;
+  let cache = samples.get(table);
+  if (!cache) {
+    cache = new WeakMap();
+    samples.set(table, cache);
+  }
+  const last = cache.get(column);
+  if (last && last.data === data && last.version === data.version && last.order === table.orderVersion &&
+      last.format === format && last.options === options && last.type === type) return last.texts.slice();
+  const texts = measureCandidates(table, column);
+  cache.set(column, { data, version: data.version, order: table.orderVersion, format, options, type, texts });
+  return texts.slice();
+}
+
+function measureCandidates(table: Table, column: TableColumn): string[] {
   const { meta, data } = column;
   if (meta.type === "boolean") return [];
   const widest = new Widest();
