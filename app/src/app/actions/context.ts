@@ -14,7 +14,7 @@ import { selectionInfo, type SelectionInfo } from "./selectionInfo";
 
 export type Setter<T> = Dispatch<SetStateAction<T>>;
 
-export type Busy = { label: string; loaded: number; total: number };
+export type Busy = { label: string; loaded: number; total: number; cancel?: () => void };
 
 /** App が渡す材料 */
 export type ActionBase = {

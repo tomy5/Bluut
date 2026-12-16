@@ -64,7 +64,7 @@ export type BookFilesUi = {
   /** 名前のないブックをダウンロードする前に名前を聞く。やめたら null */
   askBookName(): Promise<string | null>;
   /** 上の帯に進み具合を出す */
-  headerProgress(label: string): { progress: Progress; done(): void };
+  headerProgress(label: string, cancel?: () => void): { progress: Progress; done(): void };
   notice(text: string): void;
   error(text: string): void;
   fail(e: unknown): void;
@@ -85,7 +85,7 @@ export type BookFilesUi = {
   /** 表の真ん中に進み具合を出している（ほかの読み込みなどの途中）か */
   isBusy(): boolean;
   /** 表の真ん中の進み具合（null で消す） */
-  setBusy(busy: { label: string; loaded: number; total: number } | null): void;
+  setBusy(busy: { label: string; loaded: number; total: number; cancel?: () => void } | null): void;
   /** ブックを切り替えている途中か（そのあいだは表への入力を受け付けない） */
   setSwitching(on: boolean): void;
   /** 10万字を超えるセルを切り詰めて開くか聞く */
@@ -114,6 +114,10 @@ export function withRenamed(done: string, renamed: readonly RenamedName[]): stri
   const shown = renamed.slice(0, 3).map((r) => (r.kind === "sheet" ? msg.app.renamedSheet(r.from, r.to) : msg.app.renamedTable(r.from, r.to)));
   const more = renamed.length > 3 ? msg.app.renamedMore(renamed.length - 3) : "";
   return msg.app.sentences(done, msg.app.renamedNotice(shown.join(msg.app.listSeparator) + more));
+}
+
+function isAbort(e: unknown): boolean {
+  return e instanceof DOMException && e.name === "AbortError";
 }
 
 /** CSV・TSV（区切りは計算エンジンがファイル名と中身から決める） */
@@ -271,25 +275,30 @@ export class BookFiles {
     const startedAt = performance.now();
     const label = msg.app.opening(file.name);
     const header = reload ? this.ui.headerProgress(msg.app.reloading(file.name)) : null;
-    if (!reload) this.ui.setBusy({ label, loaded: 0, total: 0 });
+    const controller = reload ? null : new AbortController();
+    const cancel = () => controller?.abort();
+    const onProgress: Progress = header ? header.progress : (loaded, total) => this.ui.setBusy({ label, loaded, total, cancel });
+    if (!reload) onProgress(0, 0);
     try {
-      const onProgress = header ? header.progress : (loaded: number, total: number) => this.ui.setBusy({ label, loaded, total });
       const request = { file, fileName: file.name };
       let r = kind
-        ? await engine.request({ type: kind, ...request }, onProgress)
-        : { notice: null, ...(await engine.request({ type: "openFile", ...request }, onProgress)) };
+        ? await engine.request({ type: kind, ...request }, onProgress, undefined, controller?.signal)
+        : { notice: null, ...(await engine.request({ type: "openFile", ...request }, onProgress, undefined, controller?.signal)) };
       // 10万字を超えるセルがあれば、切り詰めて開くか聞いてから開き直す（黙って削らない）
       if (kind && !r.ok && "needTruncate" in r && r.needTruncate) {
+        if (controller?.signal.aborted) return;
         this.ui.setBusy(null);
         if (!(await this.ui.askTruncate(msg.app.openTitle(file.name), r.message, msg.app.truncateOpen))) return;
-        this.ui.setBusy({ label, loaded: 0, total: 0 });
-        r = await engine.request({ type: kind, ...request, truncateLongText: true }, onProgress);
+        onProgress(0, 0);
+        r = await engine.request({ type: kind, ...request, truncateLongText: true }, onProgress, undefined, controller?.signal);
       }
       if (!r.ok) {
-        this.ui.error(r.message);
+        if (!controller?.signal.aborted) this.ui.error(r.message);
         return;
       }
       if ("widthSamples" in r) {
+        // Worker がブックを切り替えた後の列幅調整は中断しない。
+        this.ui.setBusy({ label, loaded: 0, total: 0 });
         const { widthSamples } = r;
         const tables = r.workbook.tables.map((table, i) => ({
           tableId: table.id,
@@ -315,7 +324,7 @@ export class BookFiles {
       this.ui.notice(reload ? msg.app.reloadedOutside(file.name) : (r.notice ?? msg.app.opened(file.name)));
       if (!reload) this.ui.focusGrid();
     } catch (e) {
-      this.ui.fail(e);
+      if (reload || !isAbort(e)) this.ui.fail(e);
     } finally {
       this.ui.setSwitching(false);
       header?.done();
@@ -496,19 +505,22 @@ export class BookFiles {
     // ブック全体のファイルは、ブックの名前がファイルの名前になる（CSV・TSV はテーブルの名前）
     if (!table && !(await this.ensureBookName())) return;
     // 表の真ん中には出さず、上の帯に「書き出し中… 45%」と出す（ブックのダウンロードは「保存中…」）
-    const busyView = this.ui.headerProgress(table || format === "xlsx" ? msg.app.exportingProgress : msg.app.savingProgress);
+    const controller = new AbortController();
+    const label = table || format === "xlsx" ? msg.app.exportingProgress : msg.app.savingProgress;
+    const busyView = this.ui.headerProgress(label, () => controller.abort());
     try {
       const onProgress = busyView.progress;
       let renamed: RenamedName[] = [];
       let r;
       if (table && tableId) {
-        r = await engine.request({ type: "exportCsv", tableId, delimiter: format === "tsv" ? "\t" : "," }, onProgress);
+        r = await engine.request({ type: "exportCsv", tableId, delimiter: format === "tsv" ? "\t" : "," }, onProgress, undefined, controller.signal);
       } else if (format === "xlsx") {
-        r = await engine.request({ type: "exportXlsx" }, onProgress);
+        r = await engine.request({ type: "exportXlsx" }, onProgress, undefined, controller.signal);
         if (r.ok) renamed = r.renamed;
       } else {
-        r = await engine.request({ type: "saveFile" }, onProgress);
+        r = await engine.request({ type: "saveFile" }, onProgress, undefined, controller.signal);
       }
+      controller.signal.throwIfAborted();
       if (!r.ok) {
         this.ui.error(r.message);
         return;
@@ -516,7 +528,7 @@ export class BookFiles {
       this.access.download(r.file, r.fileName);
       this.ui.notice(withRenamed(msg.app.downloaded(r.fileName), renamed));
     } catch (e) {
-      this.ui.fail(e);
+      if (!isAbort(e)) this.ui.fail(e);
     } finally {
       busyView.done();
     }

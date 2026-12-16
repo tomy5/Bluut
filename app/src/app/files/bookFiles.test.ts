@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Progress } from "../engineClient";
 import { FileWriteError } from "./localFile";
 import { msg } from "../../shared/i18n";
 import type { BookInfo, EngineRequestBody, FileFormat } from "../../shared/protocol";
@@ -20,8 +21,10 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
   /** 保存しているあいだに中身が変わったことにする */
   let changed = false;
   const engine: BookEngine = {
-    request: (async (body: EngineRequestBody) => {
+    request: (async (body: EngineRequestBody, progress?: Progress, _partial?: unknown, signal?: AbortSignal) => {
       requests.push(body);
+      progress?.(1, 2);
+      signal?.throwIfAborted();
       switch (body.type) {
         case "fileContent":
           if (hold) await hold();
@@ -459,6 +462,53 @@ describe("BookFiles：Chrome・Edge の保存（手元のファイル）", () =>
 });
 
 const file = (name: string, size = 10) => new File(["x".repeat(size)], name);
+
+describe("BookFiles：進行中の処理をキャンセル", () => {
+  it.each(["売上.csv", "売上.xlsx", "売上.bluut"])("%s の読込を中止すると元のブックと保存先を保つ", async (name) => {
+    const { u, files } = localBook();
+    const previous = opened("元.bluut", "bluut");
+    files.bookOpened(previous);
+    let busy = false;
+    u.ui.setBusy = (view) => {
+      busy = view !== null;
+      if (view?.loaded) view.cancel?.();
+    };
+    await files.open({ file: file(name), handle: handle(name) });
+    expect(files.getState().target).toBe(previous);
+    expect(u.shown).toEqual([]);
+    expect(u.errors).toEqual([]);
+    expect(u.notices).toEqual([]);
+    expect(u.switching).toEqual([true, false]);
+    expect(busy).toBe(false);
+  });
+
+  it("長いセルを切り詰める確認を終えた後の再読込も中止できる", async () => {
+    const { u, files, e } = localBook({ truncate: true });
+    u.ui.setBusy = (view) => {
+      if (u.truncateAsks.length && view?.loaded) view.cancel?.();
+    };
+    await files.open({ file: file("長文.csv", 200), handle: null });
+    expect(e.types()).toEqual(["openCsv", "openCsv"]);
+    expect(u.shown).toEqual([]);
+    expect(u.errors).toEqual([]);
+    expect(u.notices).toEqual([]);
+  });
+
+  it.each(["csv", "tsv", "xlsx", "bluut"] as const)("%s の作成を中止するとダウンロードも成功通知も行わない", async (format) => {
+    const { u, files, f } = localBook();
+    u.setBook({ name: "元", named: true });
+    let done = false;
+    u.ui.headerProgress = (_label, cancel) => ({
+      progress: () => cancel?.(),
+      done: () => { done = true; },
+    });
+    await files.download(format);
+    expect(f.downloads).toEqual([]);
+    expect(u.notices).toEqual([]);
+    expect(u.errors).toEqual([]);
+    expect(done).toBe(true);
+  });
+});
 
 describe("BookFiles：開く", () => {
   it("開いたブックを表示し、Chrome・Edge なら開いたファイルを保存先として覚える（Excel は本文のフォントも）。CSV・Excel は表が描けるまでを測る", async () => {

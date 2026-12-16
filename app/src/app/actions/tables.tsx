@@ -148,20 +148,30 @@ export function tableActions(
     }
   };
 
+  const clipboardTask = (label: string) => {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    const progress = (loaded: number, total: number) => setBusy({ label, loaded, total, cancel });
+    progress(0, 0);
+    return { signal: controller.signal, progress };
+  };
+
   /** テーブルをまるごとクリップボードにコピーする（左の一覧で ⌘C）。行が多ければ先に確かめる */
   const copyTableToClipboard = (table: TableInfo) => {
     if (!engine) return;
     const rows = table.filter?.totalRows ?? table.rowCount;
     const run = () => {
       const label = msg.app.copyingTable(table.name);
-      setBusy({ label, loaded: 0, total: 0 });
-      const data = engine.request({ type: "copyTable", tableId: table.id }).then((r) => {
+      const { signal, progress } = clipboardTask(label);
+      const data = engine.request({ type: "copyTable", tableId: table.id }, progress, undefined, signal).then((r) => {
+        signal.throwIfAborted();
+        setBusy({ label, loaded: 0, total: 0 });
         if (!r.ok) throw new Error(r.message);
         return r;
       });
       writeClipboardTable(data)
         .then(async () => setNotice(msg.app.copiedTable(table.name, (await data).rows.toLocaleString("ja-JP"), `${MOD}V`)))
-        .catch((e: unknown) => setError(msg.app.copyFailed(message(e))))
+        .catch((e: unknown) => { if (!signal.aborted) setError(msg.app.copyFailed(message(e))); })
         .finally(() => setBusy(null));
     };
     if (rows <= TABLE_COPY_WARN_ROWS) {
@@ -188,18 +198,18 @@ export function tableActions(
       return;
     }
     const label = msg.app.pasting;
-    setBusy({ label, loaded: 0, total: 0 });
+    const { signal, progress } = clipboardTask(label);
     const request = { type: "pasteTable", afterTableId: after, html, text } as const;
     engine
-      .request(request)
+      .request(request, progress, undefined, signal)
       .then(async (first) => {
         let r = first;
         // 10万字を超えるセルがあれば、切り詰めて貼るか聞いてから頼み直す
         if (!r.ok && r.needTruncate) {
           setBusy(null);
           if (!(await askTruncate(msg.app.pasteTableTitle, r.message, msg.app.truncatePaste))) return;
-          setBusy({ label, loaded: 0, total: 0 });
-          r = await engine.request({ ...request, truncateLongText: true });
+          progress(0, 0);
+          r = await engine.request({ ...request, truncateLongText: true }, progress, undefined, signal);
         }
         if (!r.ok) {
           setError(r.message);
@@ -211,7 +221,7 @@ export function tableActions(
         // 続けて貼り付け・コピーできるよう、一覧の貼ったテーブルにフォーカスを置く（一覧に描かれてから）
         setFocusTableItem(r.tableId);
       })
-      .catch(fail)
+      .catch((e: unknown) => { if (!signal.aborted) fail(e); })
       .finally(() => setBusy(null));
   };
 

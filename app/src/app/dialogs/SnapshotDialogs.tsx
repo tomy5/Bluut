@@ -27,25 +27,32 @@ export function byteSize(bytes: number): string {
 }
 
 /** メモを添えて、今の中身を履歴に残す。メモは空でもよい。add は、うまくいけば null、断られたら理由を返す */
-export function AddSnapshotDialog({ add, onClose }: { add: (memo: string) => Promise<string | null>; onClose: () => void }) {
+export function AddSnapshotDialog({ add, onClose }: { add: (memo: string, signal: AbortSignal, progress: (done: number, total: number) => void) => Promise<string | null>; onClose: () => void }) {
   const [memo, setMemo] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
+  const [task, setTask] = useState<AbortController | null>(null);
+  const [percent, setPercent] = useState(0);
+  const running = task !== null;
+  const cancel = () => task ? task.abort() : onClose();
   const submit = async () => {
     if (running) return;
-    setRunning(true);
-    const reason = await add(memo);
-    setRunning(false);
+    const controller = new AbortController();
+    setTask(controller);
+    setPercent(0);
+    const reason = await add(memo, controller.signal, (done, total) => {
+      if (total > 0) setPercent(Math.floor(100 * done / total));
+    });
+    setTask(null);
     if (reason === null) onClose();
     else setError(reason);
   };
   return (
     <Modal
       title={msg.snapshotDialog.addTitle}
-      onClose={onClose}
+      onClose={cancel}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={cancel}>
             {msg.snapshotDialog.cancel}
           </button>
           <button type="button" className="btn primary" disabled={running} onClick={() => void submit()}>
@@ -66,6 +73,7 @@ export function AddSnapshotDialog({ add, onClose }: { add: (memo: string) => Pro
           <span>{msg.snapshotDialog.memoLabel}</span>
           <input
             data-autofocus
+            disabled={running}
             data-testid="snapshot-memo"
             aria-invalid={error !== null}
             aria-describedby={error ? "snapshot-memo-error" : "snapshot-memo-hint"}
@@ -77,6 +85,7 @@ export function AddSnapshotDialog({ add, onClose }: { add: (memo: string) => Pro
             }}
           />
         </label>
+        {running && <progress aria-label={msg.snapshotDialog.addTitle} value={percent} max={100} />}
         <p id="snapshot-memo-hint" className="snapshot-hint">
           {msg.snapshotDialog.memoHint}
         </p>

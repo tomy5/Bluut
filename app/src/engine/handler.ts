@@ -54,6 +54,8 @@ import { msg } from "../shared/i18n";
 
 export type Emit = (message: EngineMessage) => void;
 
+const cancelled = () => ({ ok: false, cancelled: true, message: msg.filter.cancel } as const);
+
 export type EngineOptions = {
   /** リクエストと関係なく画面へ知らせる */
   onEvent?: (event: EngineEvent) => void;
@@ -194,6 +196,7 @@ export function createEngine(options: EngineOptions = {}) {
     fileName: string,
     onProgress: (done: number, total: number) => void,
     truncateLongText = false,
+    signal?: AbortSignal,
   ): Promise<EngineResult> {
     // .tsv はタブ区切り、.csv はカンマ区切り、.txt などは1行目から決める
     const delimiter = delimiterFromFileName(fileName);
@@ -204,6 +207,8 @@ export function createEngine(options: EngineOptions = {}) {
       const next = new Workbook(defaultContext);
       next.loadTables([table]);
       const widthSamples = importWidthSamples(next);
+      if (signal) await yieldToEvents();
+      signal?.throwIfAborted();
       const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
       return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), widthSamples, notice };
     } catch (e) {
@@ -252,6 +257,7 @@ export function createEngine(options: EngineOptions = {}) {
     fileName: string,
     onProgress: (done: number, total: number) => void,
     truncateLongText = false,
+    signal?: AbortSignal,
   ): Promise<EngineResult> {
     const fail = (message: string): EngineResult => ({ ok: false, message: msg.handler.cantOpen(fileName, message) });
     try {
@@ -302,6 +308,8 @@ export function createEngine(options: EngineOptions = {}) {
       const opened = msg.handler.opened(fileName, tables.map((t) => msg.handler.quotedTable(t.name)).join(msg.handler.tableSeparator));
       const notice = list.length > 0 ? [opened, ...list].join(msg.handler.sentenceSeparator) : null;
       const widthSamples = importWidthSamples(next);
+      if (signal) await yieldToEvents();
+      signal?.throwIfAborted();
       const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
       return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), widthSamples, notice, font: read.font?.name ?? null };
     } catch (e) {
@@ -311,11 +319,11 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   /** テーブルをまるごとクリップボードの形にする */
-  async function copyTable(tableId: string): Promise<EngineResult> {
+  async function copyTable(tableId: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     const table = wb.tables.find((t) => t.id === tableId);
     if (!table) return { ok: false, message: msg.handler.tableNotFound };
     try {
-      const { text, html } = await tableToClipboard(table, wb.constants);
+      const { text, html } = await tableToClipboard(table, wb.constants, onProgress);
       return { ok: true, text, html, rows: table.rowCount };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -324,12 +332,15 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   /** クリップボードの中身をテーブルとして貼る（Bluut のテーブルならそのまま、ほかはタブ区切りの表として読む） */
-  async function pasteTable(afterTableId: string | null, html: string, text: string, truncateLongText = false): Promise<EngineResult> {
+  async function pasteTable(
+    afterTableId: string | null, html: string, text: string, truncateLongText: boolean | undefined,
+    onProgress: (done: number, total: number) => void, signal?: AbortSignal,
+  ): Promise<EngineResult> {
     let notice: string | null = null;
     let source: Table | null;
     let constants: BookConstant[] = [];
     try {
-      const copied = await tableFromClipboardHtml(html);
+      const copied = await tableFromClipboardHtml(html, onProgress);
       source = copied?.table ?? null;
       constants = copied?.constants ?? [];
     } catch (e) {
@@ -340,7 +351,7 @@ export function createEngine(options: EngineOptions = {}) {
       if (text.trim() === "") return { ok: false, message: msg.handler.nothingToPaste };
       try {
         const delimiter = isClipboardCsv(text.replace(/^\uFEFF/, "")) ? "," : "\t";
-        const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), delimiter, undefined, truncateLongText, "clipboard");
+        const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), delimiter, onProgress, truncateLongText, "clipboard");
         if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
         ({ table: source, notice } = loaded);
       } catch (e) {
@@ -350,6 +361,8 @@ export function createEngine(options: EngineOptions = {}) {
     }
     let pasted;
     try {
+      if (signal) await yieldToEvents();
+      signal?.throwIfAborted();
       pasted = wb.pasteTable(source, afterTableId, constants);
     } catch (e) {
       if (!(e instanceof EditError)) throw e;
@@ -359,7 +372,7 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   /** 専用ファイルを新しいブックとして開く。開けなければ今のブックのまま、理由を返す */
-  async function openFile(file: Blob, fileName: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
+  async function openFile(file: Blob, fileName: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EngineResult> {
     const next = new Workbook(defaultContext);
     try {
       await readFrogelInto(next, file, onProgress);
@@ -368,7 +381,10 @@ export function createEngine(options: EngineOptions = {}) {
       return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
     }
     const workers = options.formulaWorkers;
+    signal?.throwIfAborted();
     if (workers) await next.recalcParallel(workers);
+    if (signal) await yieldToEvents();
+    signal?.throwIfAborted();
     const activeTableId = switchBook(next, bookNameFromFile(fileName), true, !!workers);
     return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo() };
   }
@@ -379,10 +395,12 @@ export function createEngine(options: EngineOptions = {}) {
    * 今の状態を、名前を付けて履歴に残す。名前を先に確かめてから、列を書き出して圧縮する（重いので、名前の誤りで待たせない）。
    * 中身は、この頼みを受けた時点のもの（ほかの編集は、この頼みが終わるまで順番を待つ）
    */
-  async function addSnapshot(memo: string, appVersion: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
+  async function addSnapshot(memo: string, appVersion: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EngineResult> {
     try {
       wb.checkSnapshotMemo(memo);
       const book = await packBook({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks() }, wb.blobs, onProgress);
+      if (signal) await yieldToEvents();
+      signal?.throwIfAborted();
       wb.addSnapshot(memo, book, appVersion);
       return { ok: true, workbook: wb.info() };
     } catch (e) {
@@ -604,15 +622,17 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   /** テーブル全体の当たる所を置き換える。先に全部の新しい文字を作ってから、1回の「元に戻す」にまとめて書く */
-  async function replaceAll(tableId: string, query: FindQuery, replacement: string, onProgress: (done: number, total: number) => void): Promise<ReplaceResult> {
+  async function replaceAll(tableId: string, query: FindQuery, replacement: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<ReplaceResult> {
     const compiled = compileSearch(query);
     if (!compiled.ok) return { ok: false, message: compiled.message };
     const table = wb.table(tableId);
     try {
+      if (signal?.aborted) return cancelled();
       // 順番待ちの中で行うので、作っているあいだに表は変わらない
-      const edits = await replacementsInTable(table, query, replacement, runnerFor(query), { shouldStop: () => false, pause: yieldToEvents, onProgress });
+      const edits = await replacementsInTable(table, query, replacement, runnerFor(query), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress });
+      if (!edits || signal?.aborted) return cancelled();
       const ruled = new Map<number, string[]>();
-      for (const { col, text } of edits ?? []) {
+      for (const { col, text } of edits) {
         if (!table.columns[col]!.meta.validation) continue;
         const values = ruled.get(col);
         if (values) values.push(text);
@@ -620,9 +640,13 @@ export function createEngine(options: EngineOptions = {}) {
       }
       for (const [col, values] of ruled) {
         const message = await inputError(table.columns[col]!.meta, values, validationRunner);
+        if (signal?.aborted) return cancelled();
         if (message) return { ok: false, message };
       }
-      const applied = wb.applyReplacements(tableId, edits ?? [], msg.history.replaceAll);
+      if (signal) await yieldToEvents();
+      if (signal?.aborted) return cancelled();
+      // ここから先は履歴と表を一括で更新するため、中止しない。
+      const applied = wb.applyReplacements(tableId, edits, msg.history.replaceAll);
       return { ok: true, workbook: wb.info(), ...applied };
     } catch (e) {
       if (e instanceof SearchTimeoutError || e instanceof ReplaceLimitError) return { ok: false, message: e.message };
@@ -636,15 +660,18 @@ export function createEngine(options: EngineOptions = {}) {
    * 条件で絞り込み直す（見た目だけの設定なので、元に戻す記録にも保存していない変更にもしない）。
    * 順番待ちの中で、少しずつ進めてほかのメッセージに順番を譲る。条件が正しくなければ理由を返す
    */
-  async function applyFilter(tableId: string, filters: ColumnFilter[], onProgress: (done: number, total: number) => void): Promise<EditResult> {
+  async function applyFilter(tableId: string, filters: ColumnFilter[], onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EditResult> {
     const table = wb.table(tableId);
+    if (signal?.aborted) return cancelled();
     if (filters.length === 0) {
       table.setFilter([], null);
       return { ok: true, workbook: wb.info() };
     }
     try {
       const predicate = predicateForAll(table, filters, defaultContext());
-      const shown = await matchRows(table, predicate, { shouldStop: () => false, pause: yieldToEvents, onProgress });
+      const shown = await matchRows(table, predicate, { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress });
+      if (signal && shown) await yieldToEvents();
+      if (!shown || signal?.aborted) return cancelled();
       table.setFilter(filters, shown);
       return { ok: true, workbook: wb.info() };
     } catch (e) {
@@ -654,12 +681,12 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   /** 列の条件を変えて（null なら消して）、ほかの列の条件と合わせて絞り込み直す */
-  function setFilter(tableId: string, columnId: string, condition: FilterCondition | null, onProgress: (done: number, total: number) => void) {
+  function setFilter(tableId: string, columnId: string, condition: FilterCondition | null, onProgress: (done: number, total: number) => void, signal?: AbortSignal) {
     const table = wb.table(tableId);
     if (table.columnIndex(columnId) < 0) throw new EditError(msg.check.columnNotFound);
     const others = table.filters.filter((f) => f.columnId !== columnId);
     const filters = condition ? [...others, { columnId, condition }] : others;
-    return applyFilter(tableId, filters, onProgress);
+    return applyFilter(tableId, filters, onProgress, signal);
   }
 
   // ---- 健康診断 ----
@@ -682,8 +709,11 @@ export function createEngine(options: EngineOptions = {}) {
     return { status: "done", rows: table.viewCount(), filtered: table.filtered, columns };
   }
 
-  async function run(request: EngineRequest, emit: Emit): Promise<EngineResult> {
-    const onProgress = (loaded: number, total: number) => emit({ id: request.id, kind: "progress", loaded, total });
+  async function run(request: EngineRequest, emit: Emit, signal?: AbortSignal): Promise<EngineResult> {
+    const onProgress = (loaded: number, total: number) => {
+      emit({ id: request.id, kind: "progress", loaded, total });
+      signal?.throwIfAborted();
+    };
     switch (request.type) {
       case "ping":
         return { protocolVersion: ENGINE_PROTOCOL_VERSION };
@@ -697,7 +727,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "saveFile":
         return saveFile(onProgress);
       case "addSnapshot":
-        return addSnapshot(request.memo, request.appVersion, onProgress);
+        return addSnapshot(request.memo, request.appVersion, onProgress, signal);
       case "setSnapshotMemo":
         return tryEdit(() => wb.setSnapshotMemo(request.snapshotNumber, request.memo));
       case "deleteSnapshot":
@@ -717,12 +747,12 @@ export function createEngine(options: EngineOptions = {}) {
       case "exportXlsx":
         return exportXlsx(onProgress);
       case "openFile":
-        return openFile(request.file, request.fileName, onProgress);
+        return openFile(request.file, request.fileName, onProgress, signal);
 
       case "openCsv":
-        return openCsv(request.file, request.fileName, onProgress, request.truncateLongText);
+        return openCsv(request.file, request.fileName, onProgress, request.truncateLongText, signal);
       case "openExcel":
-        return openExcel(request.file, request.fileName, onProgress, request.truncateLongText);
+        return openExcel(request.file, request.fileName, onProgress, request.truncateLongText, signal);
 
       case "getRows": {
         const table = wb.table(request.tableId);
@@ -966,9 +996,9 @@ export function createEngine(options: EngineOptions = {}) {
       case "renameTable":
         return tryEdit(() => wb.renameTable(request.tableId, request.name));
       case "copyTable":
-        return copyTable(request.tableId);
+        return copyTable(request.tableId, onProgress);
       case "pasteTable":
-        return pasteTable(request.afterTableId, request.html, request.text, request.truncateLongText);
+        return pasteTable(request.afterTableId, request.html, request.text, request.truncateLongText, onProgress, signal);
       case "moveTable":
         wb.moveTable(request.tableId, request.to);
         return { workbook: wb.info() };
@@ -987,23 +1017,23 @@ export function createEngine(options: EngineOptions = {}) {
       case "replaceCell":
         return replaceCell(request.tableId, request.row, request.col, request.query, request.replacement);
       case "replaceAll":
-        return replaceAll(request.tableId, request.query, request.replacement, onProgress);
+        return replaceAll(request.tableId, request.query, request.replacement, onProgress, signal);
       case "setFilter":
-        return setFilter(request.tableId, request.columnId, request.condition, onProgress);
+        return setFilter(request.tableId, request.columnId, request.condition, onProgress, signal);
       case "filterByCell": {
         const table = wb.table(request.tableId);
         const index = table.columnIndex(request.columnId);
         if (index < 0 || request.row < 0 || request.row >= table.viewCount()) return { ok: false, message: msg.handler.chooseFilterCell };
         const condition = conditionFromCell(table, table.columns[index]!, table.viewSlot(request.row));
-        return setFilter(request.tableId, request.columnId, condition, onProgress);
+        return setFilter(request.tableId, request.columnId, condition, onProgress, signal);
       }
       case "clearFilter":
         wb.table(request.tableId).setFilter([], null);
         return { workbook: wb.info() };
       case "reapplyFilter": {
         const table = wb.table(request.tableId);
-        const result = await applyFilter(request.tableId, table.filters, onProgress);
-        return { workbook: result.ok ? result.workbook : wb.info() };
+        const result = await applyFilter(request.tableId, table.filters, onProgress, signal);
+        return result.ok ? result : { ...result, workbook: wb.info() };
       }
       case "dataCheck":
         return dataCheck(request.tableId, onProgress);
@@ -1036,9 +1066,15 @@ export function createEngine(options: EngineOptions = {}) {
     get workbook() {
       return wb;
     },
-    async handle(request: EngineRequest, emit: Emit): Promise<EngineMessage> {
+    async handle(request: EngineRequest, emit: Emit, signal?: AbortSignal): Promise<EngineMessage> {
       try {
-        const result = await run(request, emit);
+        signal?.throwIfAborted();
+        const result = await run(request, emit, signal);
+        // 書き出し中の最後の通知より後に届いた中止も、ファイルを渡す前に拾う。
+        if (signal && (request.type === "copyTable" || request.type === "saveFile" || request.type === "exportCsv" || request.type === "exportXlsx")) {
+          await yieldToEvents();
+          signal.throwIfAborted();
+        }
         // 変更・復元・読み込みのどの経路でも、表示と保存に同じ検査結果を渡す。
         if ("workbook" in result && result.workbook) {
           for (const [i, table] of wb.tables.entries()) {
@@ -1049,6 +1085,15 @@ export function createEngine(options: EngineOptions = {}) {
         }
         return { id: request.id, kind: "result", result };
       } catch (error) {
+        if (signal?.aborted && error === signal.reason) {
+          if (request.type === "setFilter" || request.type === "filterByCell" || request.type === "replaceAll") {
+            return { id: request.id, kind: "result", result: cancelled() };
+          }
+          if (request.type === "reapplyFilter") {
+            return { id: request.id, kind: "result", result: { ...cancelled(), workbook: wb.info() } };
+          }
+          return { id: request.id, kind: "error", error: msg.filter.cancel, cancelled: true };
+        }
         const message =
           error instanceof CsvLoadError || error instanceof EditError
             ? error.message

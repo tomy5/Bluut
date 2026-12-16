@@ -417,6 +417,7 @@ export async function replacementsInTable(
     if (query === "skip") {
       done += rowCount;
       control.onProgress?.(done, total);
+      if (await step()) return null;
       continue;
     }
     if (source.kind === "domain") {
@@ -431,16 +432,21 @@ export async function replacementsInTable(
       if (next.every((value) => value === null)) {
         done += rowCount;
         control.onProgress?.(done, total);
+        if (await step()) return null;
         continue;
       }
-      for (let r = 0; r < rowCount; r++) {
-        const code = source.code(table.viewSlot(r));
-        const text = code >= 0 ? next[code] : null;
-        if (text !== null && text !== undefined) out.push({ col: c, row: r, text });
-        if (out.length > limit) throw new ReplaceLimitError(limit);
+      for (let start = 0; start < rowCount; start += BLOCK_ROWS) {
+        const end = Math.min(rowCount, start + BLOCK_ROWS);
+        for (let r = start; r < end; r++) {
+          const code = source.code(table.viewSlot(r));
+          const text = code >= 0 ? next[code] : null;
+          if (text !== null && text !== undefined) out.push({ col: c, row: r, text });
+          if (out.length > limit) throw new ReplaceLimitError(limit);
+        }
+        done += end - start;
+        control.onProgress?.(done, total);
+        if (await step()) return null;
       }
-      done += rowCount;
-      control.onProgress?.(done, total);
       continue;
     }
     for (let start = 0; start < rowCount; start += BLOCK_ROWS) {

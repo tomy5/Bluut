@@ -36,14 +36,18 @@ export function fitColumnActions(
       grid.current?.focus();
       return;
     }
+    let cancelled = false;
+    const cancel = () => { cancelled = true; };
     try {
       const widths: ColumnWidth[] = [];
       for (const [i, columnId] of columnIds.entries()) {
-        if (large) setBusy({ label: msg.app.fitting, loaded: i, total: columnIds.length });
+        if (large) setBusy({ label: msg.app.fitting, loaded: i, total: columnIds.length, cancel });
         const meta = table.columns.find((c) => c.id === columnId);
         const { texts } = await engine.request({ type: "widestTexts", tableId: table.id, columnId });
+        if (cancelled) return;
         if (meta && grid.current) widths.push({ columnId, width: grid.current.fitWidth(meta, texts) });
       }
+      if (large) setBusy({ label: msg.app.fitting, loaded: columnIds.length, total: columnIds.length });
       apply((await engine.request({ type: "setColumnWidths", tableId: table.id, widths })).workbook);
       setNotice(msg.app.fitted(widths.length));
     } catch (e) {

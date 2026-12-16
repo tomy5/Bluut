@@ -12,8 +12,10 @@ import {
   nothingToSave,
   type EngineEvent,
   type EngineMessage,
+  type EngineRequest,
   type EngineRequestBody,
   type EngineResultMap,
+  type WorkbookInfo,
 } from "../shared/protocol";
 
 function setup(options: EngineOptions = {}) {
@@ -29,6 +31,17 @@ function setup(options: EngineOptions = {}) {
   }
   const raw = (body: EngineRequestBody) => engine.handle({ ...body, id: 99 }, (m) => emitted.push(m));
   return { engine, send, raw, emitted };
+}
+
+/** revision は表の情報を取得するたびに採番される。ほかの項目はすべて比較する。 */
+function expectUnchanged(before: WorkbookInfo, after: WorkbookInfo) {
+  expect(after.tables).toHaveLength(before.tables.length);
+  const tables = before.tables.map((table, i) => {
+    const revision = after.tables[i]!.revision;
+    expect(revision).toBeGreaterThan(table.revision);
+    return { ...table, revision };
+  });
+  expect(after).toEqual({ ...before, tables });
 }
 
 const csv = (text: string) => new Blob([text]);
@@ -254,6 +267,36 @@ describe("ブックと保存", () => {
       message: expect.stringContaining("「x.bluut」を開けませんでした。Bluut のファイルとして読めません"),
     });
   });
+
+  it.each(["openCsv", "addSnapshot", "copyTable", "pasteTable", "exportCsv"] as const)(
+    "%s の進捗通知で中断しても、編集中のブックと履歴を保持する",
+    async (type) => {
+      const { engine, send } = setup();
+      await send({ type: "open" });
+      const { tableId } = await importSales(send);
+      const edited = await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "1250" });
+      if (!edited.ok) throw new Error(edited.message);
+      const text = "商品,個数\n鉛筆,3\n消しゴム,5\n";
+      const requests = {
+        openCsv: { type: "openCsv", file: csv(text), fileName: "在庫.csv" },
+        addSnapshot: { type: "addSnapshot", memo: "編集後", appVersion: "1.0.0" },
+        copyTable: { type: "copyTable", tableId },
+        pasteTable: { type: "pasteTable", afterTableId: tableId, html: "", text },
+        exportCsv: { type: "exportCsv", tableId },
+      } satisfies Record<typeof type, EngineRequestBody>;
+      const controller = new AbortController();
+      const result = await engine.handle({ ...requests[type], id: 99 }, (m) => {
+        if (m.kind === "progress" && m.loaded > 0) controller.abort();
+      }, controller.signal);
+      expect(controller.signal.aborted).toBe(true);
+      expect(result).toMatchObject({ kind: "error", cancelled: true });
+      expectUnchanged(edited.workbook, engine.workbook.info());
+      const rows = () => send({ type: "getRows", tableId, start: 0, count: 2 });
+      expect((await rows()).columns).toEqual([["東京", "大阪"], ["1250", "300"]]);
+      await send({ type: "undo" });
+      expect((await rows()).columns).toEqual([["東京", "大阪"], ["1200", "300"]]);
+    },
+  );
 
   it("開いているテーブルを CSV にする。ファイル名はテーブル名から作り、進み具合を知らせる", async () => {
     const { send, emitted } = setup();
@@ -492,6 +535,28 @@ describe("絞り込み", () => {
     expect(got).toEqual({ start: 0, columns: [["東京", "東京", "東京"], ["100", "300", "500"]], rowNumbers: [1, 3, 5] });
     const wb = (await send({ type: "clearFilter", tableId })).workbook;
     expect([wb.tables[0]!.rowCount, wb.tables[0]!.filter, wb.undoLabel]).toEqual([5, undefined, null]);
+  });
+
+  it.each(["setFilter", "replaceAll"] as const)("%s の進捗通知で中断しても、条件・表示行・値・履歴が変わらない", async (type) => {
+    const { engine, send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send, `支店,金額\n大阪,200\n${"東京,100\n".repeat(20_000)}`);
+    const initial = await send({ type: "setFilter", tableId, columnId: "c1", condition: { kind: "values", values: ["東京"], empty: false } });
+    if (!initial.ok) throw new Error(initial.message);
+    const request: EngineRequest = type === "setFilter"
+      ? { id: 99, type, tableId, columnId: "c1", condition: { kind: "values", values: ["大阪"], empty: false } }
+      : { id: 99, type, tableId, query: { query: "東京", regex: false }, replacement: "京都" };
+    const controller = new AbortController();
+    const result = await engine.handle(request, (m) => {
+      if (m.kind === "progress" && m.loaded > 0 && m.loaded < m.total) controller.abort();
+    }, controller.signal);
+    expect(controller.signal.aborted).toBe(true);
+    expect(result).toMatchObject({ kind: "result", result: { ok: false, cancelled: true } });
+    expectUnchanged(initial.workbook, engine.workbook.info());
+    expect(await send({ type: "getRows", tableId, start: 0, count: 1 })).toEqual({ start: 0, columns: [["東京"], ["100"]], rowNumbers: [2] });
+    await send({ type: "clearFilter", tableId });
+    const all = await send({ type: "copyCells", tableId, range: { rowStart: 0, rowEnd: 20_001, colStart: 0, colEnd: 1 } });
+    expect(all.text).toBe("大阪" + "\n東京".repeat(20_000));
   });
 
   it("入力・貼り付け・消去・コピー・行の削除は見えている行にだけ効き、隠れた行は変えない", async () => {

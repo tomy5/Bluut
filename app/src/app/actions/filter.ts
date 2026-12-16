@@ -2,14 +2,21 @@
 
 import { single } from "../../grid/layout/selection";
 import { msg } from "../../shared/i18n";
-import type { FilterCondition, TableInfo } from "../../shared/protocol";
+import type { EngineRequestBody, FilterCondition, TableInfo } from "../../shared/protocol";
 import { message } from "../appText";
-import type { ActionContext, Setter } from "./context";
+import type { EngineClient } from "../engineClient";
+import type { ActionContext, Busy, Setter } from "./context";
+
+type FilterRequest = Extract<EngineRequestBody, { type: "setFilter" | "filterByCell" | "reapplyFilter" }>;
 
 /** 開いている欄やメニュー（どの列か、どこに出すか） */
 export type ColumnPopover = { columnId: string; anchor: { left: number; top: number } };
 
-export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen }: { filterOpen: ColumnPopover | null; setFilterOpen: Setter<ColumnPopover | null> }) {
+export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen, setBusy }: {
+  filterOpen: ColumnPopover | null;
+  setFilterOpen: Setter<ColumnPopover | null>;
+  setBusy: Setter<Busy | null>;
+}) {
   const { engine, grid, switching, busy, activeTable, activeCol, selection, apply, fail, setError, setNotice, tableOp } = ctx;
 
   const nothingToFilter = msg.commands.reasons.filterSelectColumn;
@@ -46,13 +53,31 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen }:
     setNotice(info.filter ? done : msg.app.filterCleared);
   };
 
+  /** 短い絞り込みでは進捗を出さず、別の操作の表示も上書きしない。 */
+  const requestFilter = async (engine: EngineClient, request: FilterRequest) => {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    const start = performance.now();
+    let visible = false;
+    const progress = (loaded: number, total: number) => {
+      if (loaded >= total || (!visible && performance.now() - start < 300)) return;
+      visible = true;
+      setBusy((current) => current && current.cancel !== cancel ? current : { label: msg.filter.applying, loaded, total, cancel });
+    };
+    try {
+      return await engine.request(request, progress, undefined, controller.signal);
+    } finally {
+      if (visible) setBusy((current) => current?.cancel === cancel ? null : current);
+    }
+  };
+
   /** 列の条件を決める（null なら消す）。うまくいかなければ理由を返す */
   const setFilter = async (columnId: string, condition: FilterCondition | null): Promise<string | null> => {
     if (!engine || !activeTable || switching.current) return null;
     const tableId = activeTable.id;
     try {
-      const r = await engine.request({ type: "setFilter", tableId, columnId, condition });
-      if (!r.ok) return r.message;
+      const r = await requestFilter(engine, { type: "setFilter", tableId, columnId, condition });
+      if (!r.ok) return r.cancelled ? null : r.message;
       apply(r.workbook);
       const name = activeTable.columns.find((c) => c.id === columnId)?.name ?? "";
       filterNotice(r.workbook.tables.find((t) => t.id === tableId), condition ? msg.app.filteredBy(name) : msg.app.filterRemoved(name));
@@ -72,9 +97,10 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen }:
     }
     const tableId = activeTable.id;
     try {
-      const r = await engine.request({ type: "filterByCell", tableId, row: selection.anchor.row, columnId: meta.id });
-      if (!r.ok) setError(r.message);
-      else {
+      const r = await requestFilter(engine, { type: "filterByCell", tableId, row: selection.anchor.row, columnId: meta.id });
+      if (!r.ok) {
+        if (!r.cancelled) setError(r.message);
+      } else {
         apply(r.workbook);
         filterNotice(r.workbook.tables.find((t) => t.id === tableId), msg.app.filteredByCell(meta.name));
         setTimeout(() => grid.current?.select(single(0, activeCol)));
@@ -96,8 +122,19 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen }:
   const reapplyFilter = async () => {
     if (!engine || !activeTable || !activeTable.filter || switching.current) return;
     const tableId = activeTable.id;
-    const r = await tableOp(engine.request({ type: "reapplyFilter", tableId }));
-    if (r) filterNotice(r.workbook.tables.find((t) => t.id === tableId), msg.app.refiltered);
+    try {
+      const r = await requestFilter(engine, { type: "reapplyFilter", tableId });
+      if (!r.ok) {
+        if (!r.cancelled) setError(r.message);
+        return;
+      }
+      apply(r.workbook);
+      filterNotice(r.workbook.tables.find((t) => t.id === tableId), msg.app.refiltered);
+    } catch (e) {
+      fail(e);
+    } finally {
+      grid.current?.focus();
+    }
   };
 
   return { nothingToFilter, openFilter, clickFilter, closeFilter, setFilter, filterByCell, clearFilter, reapplyFilter };

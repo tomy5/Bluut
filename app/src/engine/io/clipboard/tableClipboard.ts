@@ -40,7 +40,11 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 }
 
 /** テーブルの全部の行（絞り込みで隠れた行も）を、表示順にクリップボードの2つの形にする */
-export async function tableToClipboard(table: Table, constants: readonly BookConstant[] = []): Promise<{ text: string; html: string }> {
+export async function tableToClipboard(
+  table: Table,
+  constants: readonly BookConstant[] = [],
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<{ text: string; html: string }> {
   const names = table.columns.map((c) => c.meta.name);
   const single = names.length === 1 && table.rowCount > 0;
   const text = [names.map((n) => quoteTsv(n, single)).join("\t")];
@@ -50,6 +54,11 @@ export async function tableToClipboard(table: Table, constants: readonly BookCon
   const cells = new Array<string>(names.length);
   const readers = table.columns.map((column) => clipboardColumn(table, column, true));
   for (let r = 0; r < table.rowCount; r++) {
+    // 前半はテキストと HTML、後半は専用ファイルの圧縮。行のまとまりごとに中断を受け付ける。
+    if (onProgress && r % 16384 === 0) {
+      if (r) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      onProgress(r, table.rowCount * 2);
+    }
     const slot = table.slot(r);
     for (let c = 0; c < names.length; c++) {
       const value = readers[c]!(slot);
@@ -67,7 +76,10 @@ export async function tableToClipboard(table: Table, constants: readonly BookCon
   if (single && line[0] === "") text.push("");
   // 計算列で使っている定数も一緒に持っていく（貼り付け先のブックになければ足す）
   const used = new Set(table.columns.flatMap((c) => formulasOf(c.meta).flatMap((f) => referencedConstants(f.source))));
-  const file = await writeFrogel({ tables: [table], constants: constants.filter((c) => used.has(c.meta.name)) });
+  const file = await writeFrogel(
+    { tables: [table], constants: constants.filter((c) => used.has(c.meta.name)) },
+    { onProgress: (done, total) => onProgress?.(total + done, 2 * total) },
+  );
   const payload = toBase64(new Uint8Array(await file.arrayBuffer()));
   return {
     text: text.join("\n"),
@@ -79,7 +91,7 @@ export async function tableToClipboard(table: Table, constants: readonly BookCon
  * クリップボードの HTML に Bluut のテーブルが入っていれば、それを読んで返す（id は仮のもの）。入っていなければ null。
  * 壊れていれば FileFormatError
  */
-export async function tableFromClipboardHtml(html: string): Promise<{ table: Table; constants: BookConstant[] } | null> {
+export async function tableFromClipboardHtml(html: string, onProgress?: (loaded: number, total: number) => void): Promise<{ table: Table; constants: BookConstant[] } | null> {
   const match = new RegExp(`${ATTRIBUTE}="([A-Za-z0-9+/=]+)"`).exec(html);
   if (!match) return null;
   let bytes: Uint8Array<ArrayBuffer>;
@@ -89,7 +101,7 @@ export async function tableFromClipboardHtml(html: string): Promise<{ table: Tab
     throw new FileFormatError(msg.io.clipboardBroken);
   }
   const holder = new Workbook(defaultContext);
-  await readFrogelInto(holder, new Blob([bytes]));
+  await readFrogelInto(holder, new Blob([bytes]), onProgress);
   const table = holder.tables[0];
   if (!table || holder.tables.length !== 1) throw new FileFormatError(msg.io.clipboardInvalid);
   return { table, constants: holder.constants };

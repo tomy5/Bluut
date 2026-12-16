@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 54;
+export const ENGINE_PROTOCOL_VERSION = 55;
 
 // ---- 絞り込み ----
 
@@ -260,7 +260,7 @@ export type FormulaPreview = { ok: true; typeLabel: string; replaced: number } |
 
 export type EditResult =
   | { ok: true; workbook: WorkbookInfo }
-  | { ok: false; message: string; notInChoices?: boolean };
+  | { ok: false; message: string; notInChoices?: boolean; cancelled?: true };
 
 /** セルの入力の結果。成功したら、そのセルの表示用の文字列も返す（取り直しを待たずに描けるように） */
 export type SetCellResult =
@@ -364,7 +364,7 @@ export type FindResult =
 
 export type ReplaceResult =
   | { ok: true; workbook: WorkbookInfo; applied: number; rejected: number; firstError: string | null; tooLong: number; firstTooLong: string | null }
-  | { ok: false; message: string };
+  | { ok: false; message: string; cancelled?: true };
 
 export type EngineRequestBody =
   | { type: "ping" }
@@ -504,6 +504,9 @@ export type EngineRequestBody =
 
 export type EngineRequest = EngineRequestBody & { id: number };
 
+/** 取り消しは同じ id の操作だけに届け、実行待ちの列に並べない。 */
+export type EngineCommand = (EngineRequest & { cancellable?: true }) | { type: "cancelRequest"; id: number };
+
 export type EngineResultMap = {
   ping: { protocolVersion: number };
   setLocale: { locale: Locale };
@@ -611,7 +614,7 @@ export type EngineResultMap = {
   setFilter: EditResult;
   filterByCell: EditResult;
   clearFilter: { workbook: WorkbookInfo };
-  reapplyFilter: { workbook: WorkbookInfo };
+  reapplyFilter: EditResult & { workbook: WorkbookInfo };
   filterValues: FilterValuesResult;
   dataCheck: DataCheckResult;
   cancelDataCheck: Record<string, never>;
@@ -626,7 +629,7 @@ export type EngineEvent = { type: "saveStatus"; status: SaveStatus };
 
 export type EngineMessage =
   | { id: number; kind: "result"; result: EngineResult }
-  | { id: number; kind: "error"; error: string }
+  | { id: number; kind: "error"; error: string; cancelled?: true }
   | { id: number; kind: "progress"; loaded: number; total: number }
   /** 結果より先に送る途中の結果（今は検索の最初の1件だけ） */
   | { id: number; kind: "partial"; data: FindFirst }

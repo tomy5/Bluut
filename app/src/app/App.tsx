@@ -153,14 +153,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
    * 保存・ダウンロードの進み具合。表の真ん中には出さず、上の帯（ブック名の右）に「保存中… 45%」のように出す
    * （2026-12-09 に開発者が決めた）。そのあいだも入力は止めない（保存する中身は頼んだ時点のもの。エンジンは頼まれた順に1つずつ処理する）
    */
-  const [headerTask, setHeaderTask] = useState<{ label: string; loaded: number; total: number } | null>(null);
+  const [headerTask, setHeaderTask] = useState<Busy | null>(null);
   const headerTaskIdRef = useRef(0);
-  const headerProgress = useCallback((label: string) => {
+  const headerProgress = useCallback((label: string, cancel?: () => void) => {
     const id = ++headerTaskIdRef.current;
-    setHeaderTask({ label, loaded: 0, total: 0 });
+    setHeaderTask({ label, loaded: 0, total: 0, ...(cancel && { cancel }) });
     return {
       progress: (loaded: number, total: number) => {
-        if (headerTaskIdRef.current === id) setHeaderTask({ label, loaded, total });
+        if (headerTaskIdRef.current === id) setHeaderTask({ label, loaded, total, ...(cancel && { cancel }) });
       },
       done: () => {
         if (headerTaskIdRef.current === id) setHeaderTask(null);
@@ -483,7 +483,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           setNameAsk(null);
           return name;
         },
-        headerProgress: (label) => headerProgressRef.current(label),
+        headerProgress: (label, cancel) => headerProgressRef.current(label, cancel),
         notice: (text) => setNotice(text),
         error: (text) => setError(text),
         fail: (e) => setError(message(e)),
@@ -928,7 +928,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const { sortByKeys, countDuplicates, removeDuplicates, sortDialogInitial } = sorting;
   const rowColumns = rowColumnActions(ctx, { askConfirm, setFormulaRequest });
   const { insertColumns, openFormulaEditor } = rowColumns;
-  const filtering = filterActions(ctx, { filterOpen, setFilterOpen });
+  const filtering = filterActions(ctx, { filterOpen, setFilterOpen, setBusy });
   const { closeFilter, setFilter, clearFilter, reapplyFilter } = filtering;
   const columnOps = columnActions(ctx, { setFilter, typeMenu, setTypeMenu, setRenamingColumn });
   const fitting = fitColumnActions(ctx, { askConfirm, setBusy });
@@ -1382,6 +1382,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     {progress !== null && ` ${progress}%`}
                   </div>
                   {progress !== null && <progress max={100} value={progress} aria-label={msg.app.loadingProgress} />}
+                  {busy.cancel && <button type="button" className="btn" onClick={busy.cancel}>{msg.filter.cancel}</button>}
                 </div>
               )}
             </div>
@@ -1507,17 +1508,17 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
       {snapshotDialog === "add" && engine && (
         <AddSnapshotDialog
-          add={async (memo) => {
+          add={async (memo, signal, progress) => {
             if (grid.current && !(await grid.current.commitEdit())) return msg.app.invalidEditSave;
             try {
-              const r = await engine.request({ type: "addSnapshot", memo, appVersion: __APP_BUILD__.version });
+              const r = await engine.request({ type: "addSnapshot", memo, appVersion: __APP_BUILD__.version }, progress, undefined, signal);
               if (!r.ok) return r.message;
               apply(r.workbook);
               const added = r.workbook.snapshots.reduce((n, s) => Math.max(n, s.number), 0);
               setNotice(msg.snapshotDialog.added(added));
               return null;
             } catch (e) {
-              return message(e);
+              return signal.aborted ? null : message(e);
             }
           }}
           onClose={() => setSnapshotDialog(null)}

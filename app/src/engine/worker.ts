@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { createEngine } from "./handler";
 import { WorkerRunner } from "./search/runner";
-import type { EngineMessage, EngineRequest } from "../shared/protocol";
+import type { EngineMessage, EngineCommand } from "../shared/protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -32,8 +32,13 @@ const engine = createEngine({
 
 // 操作は届いた順に1つずつ処理する（読み込みの途中に編集が割り込まないように）
 let queue: Promise<unknown> = Promise.resolve();
-self.addEventListener("message", (event: MessageEvent<EngineRequest>) => {
+const cancellable = new Map<number, AbortController>();
+self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
   const request = event.data;
+  if (request.type === "cancelRequest") {
+    cancellable.get(request.id)?.abort();
+    return;
+  }
   // 検索は順番待ちの外で少しずつ進める（探しているあいだも入力・保存・スクロールを待たせない）。
   // 探している途中で表が変わったら、検索の側でやめる
   // 健康診断をやめる知らせも、順番待ちの外で受け取る（調べている途中で窓を閉じたら、すぐやめる）
@@ -41,5 +46,14 @@ self.addEventListener("message", (event: MessageEvent<EngineRequest>) => {
     void engine.handle(request, post).then(post);
     return;
   }
-  queue = queue.then(() => engine.handle(request, post).then(post));
+  // 順番待ちの間に届く中止も受け取る。
+  const controller = request.cancellable ? new AbortController() : undefined;
+  if (controller) cancellable.set(request.id, controller);
+  queue = queue.then(async () => {
+    try {
+      post(await engine.handle(request, post, controller?.signal));
+    } finally {
+      if (controller) cancellable.delete(request.id);
+    }
+  });
 });

@@ -75,6 +75,7 @@ export function TopBar({
                 ? msg.app.savingProgress
                 : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !downloaded ? "" : saveLabel(save))}
           </span>
+          {headerTask?.cancel && <button type="button" className="task-cancel" onClick={headerTask.cancel}>{msg.filter.cancel}</button>}
         </>
       )}
       <span className="spacer" />

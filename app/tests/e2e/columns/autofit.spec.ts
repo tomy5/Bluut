@@ -145,6 +145,30 @@ test("行が多い表では、時間がかかることを先に伝える。や�
   await dialog.getByRole("button", { name: "やめる" }).click();
   await expect(dialog).toHaveCount(0);
   expect(await widthOf(page, 0)).toBe(before);
+  // 2列目の計測だけを保留し、1列目が測れた時点で確実にキャンセルする。
+  await page.evaluate(() => {
+    let requests = 0;
+    Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+      apply(post, worker, args) {
+        if (args[0]?.type === "widestTexts" && ++requests === 2) {
+          Worker.prototype.postMessage = post;
+          window.addEventListener("resumeMeasure", () => Reflect.apply(post, worker, args), { once: true });
+          return;
+        }
+        return Reflect.apply(post, worker, args);
+      },
+    });
+  });
+  await (await ribbonButton(page, "幅を合わせる")).click();
+  await dialog.getByRole("button", { name: "幅を合わせる" }).click();
+  const loading = page.locator(".loading");
+  await expect(loading).toContainText("50%");
+  await loading.locator("button").click();
+  await page.evaluate(() => window.dispatchEvent(new Event("resumeMeasure")));
+  await expect(loading).toHaveCount(0);
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
+  expect(await widthOf(page, 0)).toBe(before);
+
   await (await ribbonButton(page, "幅を合わせる")).click();
   await dialog.getByRole("button", { name: "幅を合わせる" }).click();
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を中身に合わせました");

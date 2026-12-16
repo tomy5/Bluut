@@ -66,6 +66,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   const [problem, setProblem] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [replacing, setReplacing] = useState<number | null>(null);
+  const activeReplace = useRef<AbortController | null>(null);
   const findInput = useRef<HTMLInputElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   /**
@@ -188,6 +189,8 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
     [engine, grid],
   );
 
+  useEffect(() => () => activeReplace.current?.abort(), [tableId]);
+
   /** 次・前の見つけたセルへ（今選んでいるセルから数える） */
   const step = useCallback(
     (dir: 1 | -1) => {
@@ -264,16 +267,26 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
     if (readOnly) return onError(readOnly);
     if (!(await commitEdit())) return;
     const run = async () => {
+      if (activeReplace.current) return;
+      const controller = new AbortController();
+      activeReplace.current = controller;
       setReplacing(0);
       try {
-        const r = await engine.request({ type: "replaceAll", tableId, query: searchQuery(), replacement }, (done, total) =>
-          setReplacing(total > 0 ? Math.floor((done / total) * 100) : 0),
+        const r = await engine.request(
+          { type: "replaceAll", tableId, query: searchQuery(), replacement },
+          (done, total) => setReplacing(total > 0 ? Math.floor((done / total) * 100) : 0),
+          undefined,
+          controller.signal,
         );
-        if (!r.ok) return onError(r.message);
+        if (!r.ok) {
+          if (!r.cancelled) onError(r.message);
+          return;
+        }
         onReplaced(r, true);
       } catch (e) {
         onError(e instanceof Error ? e.message : String(e));
       } finally {
+        activeReplace.current = null;
         setReplacing(null);
       }
     };
@@ -426,17 +439,23 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
                 }}
               />
             </div>
-            <ActionButton
-              name={msg.find.replaceOne}
-              reason={readOnly}
-              className="find-text-button"
-              title={readOnly ?? msg.find.replaceOneTitle}
-              disabled={!readOnly && (!found || found.total === 0 || stale || replacing !== null)}
-              data-testid="replace-one"
-              onClick={() => void replaceOne()}
-            >
-              {msg.find.replaceOne}
-            </ActionButton>
+            {replacing !== null && replacing < 100 ? (
+              <button type="button" className="find-text-button" data-testid="replace-cancel" onClick={() => activeReplace.current?.abort()}>
+                {msg.filter.cancel}
+              </button>
+            ) : (
+              <ActionButton
+                name={msg.find.replaceOne}
+                reason={readOnly}
+                className="find-text-button"
+                title={readOnly ?? msg.find.replaceOneTitle}
+                disabled={!readOnly && (!found || found.total === 0 || stale || replacing !== null)}
+                data-testid="replace-one"
+                onClick={() => void replaceOne()}
+              >
+                {msg.find.replaceOne}
+              </ActionButton>
+            )}
             <ActionButton
               name={msg.find.replaceAll}
               reason={readOnly}
