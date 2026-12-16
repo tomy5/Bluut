@@ -48,6 +48,40 @@ describe("専用ファイル（.bluut）", () => {
     expect(rowsOf(await reopen(file), tableId)).toEqual(rowsOf(wb, tableId));
   });
 
+  it("行順が変われば全列を並べ直し、未変更の列でも欠けた部品は作り直す", async () => {
+    const { wb, tableId } = sample();
+    const cache = new Map<string, import("../zip").PackedBlob>();
+    const now = new Date(2026, 0, 1);
+    await writeFrogel(wb, { cache, now });
+    const table = wb.table(tableId);
+    table.setOrder(Uint32Array.of(3, 1, 2, 0));
+    const sorted = await writeFrogel(wb, { cache, now });
+    expect(rowsOf(await reopen(sorted), tableId)).toEqual(rowsOf(wb, tableId));
+
+    cache.delete(cache.keys().next().value!);
+    const progress: number[] = [];
+    const retry = await writeFrogel(wb, { cache, now, onProgress: (done) => progress.push(done) });
+    expect(await retry.arrayBuffer()).toEqual(await sorted.arrayBuffer());
+    const complete: number[][] = [];
+    const reused = await writeFrogel(wb, { cache, now, onProgress: (done, total) => complete.push([done, total]) });
+    expect(complete.at(-1)).toEqual([progress.at(-1), progress.at(-1)]);
+    expect(await reused.arrayBuffer()).toEqual(await sorted.arrayBuffer());
+  });
+
+  it("同じ列を共有する保存用の表でも、除いた行が違えば別の内容になる", async () => {
+    const { wb, tableId } = sample();
+    const original = wb.table(tableId);
+    const cache = new Map<string, import("../zip").PackedBlob>();
+    for (const skip of [0, 1]) {
+      const copy = new Table(tableId, original.name);
+      copy.columns = original.columns;
+      copy.nextColumnId = original.nextColumnId;
+      copy.loadOrder(original.order.subarray(0, original.rowCount), original.slotCount, [skip]);
+      const file = await writeFrogel({ tables: [copy] }, { cache });
+      expect(rowsOf(await reopen(file), tableId)).toEqual(rowsOf(wb, tableId).map((column) => column.filter((_, r) => r !== skip)));
+    }
+  });
+
   it("同じ空行を持つ列を復元しても、空セルの変更は他の列に影響しない", async () => {
     const { wb, tableId } = sample();
     const back = await roundTrip(wb);

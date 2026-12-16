@@ -124,9 +124,7 @@ function nullBitmap(table: Table, data: Column): Uint8Array {
 type Part = { kind: BlobKind; data: Uint8Array };
 
 /** 1列を、表示順に並べた値として、中身の種類ごとのバイト列にする */
-function encodeColumn(table: Table, meta: ColumnMeta, data: Column, out: Part[]): ColumnEncoding {
-  // 計算列は式だけを書く（値は開いたときに計算する。値と式が食い違わず、ファイルも小さい）
-  if (meta.formula !== undefined) return "formula";
+function encodeColumn(table: Table, data: Column, out: Part[]): ColumnEncoding {
   const n = table.rowCount;
   out.push({ kind: "null", data: nullBitmap(table, data) });
   if (data instanceof TypedColumn) {
@@ -188,11 +186,27 @@ export function hex(bytes: Uint8Array): string {
   return s;
 }
 
+// 列の値と行順が同じなら表示順のバイト列も同じ。圧縮データは履歴と直近の保存先だけに持つ。
+// 空行を除いた一時テーブルは列を共有するため、テーブルごとに区別する。
+type SavedColumn = {
+  orderVersion: number;
+  version: number;
+  encoding: ColumnEncoding;
+  files: NonNullable<FileColumn["files"]>;
+};
+const savedColumns = new WeakMap<Table, WeakMap<Column, SavedColumn>>();
+
 /** テーブルと定数の定義を作り、列の中身を種類ごとのバイト列にする（files は、中身の名前が決まってから入れる） */
-function describeBook(source: Pick<FrogelSource, "tables" | "constants">): { tables: FileTable[]; constants: FileConstant[]; parts: { column: FileColumn; part: Part }[] } {
+function describeBook(
+  source: Pick<FrogelSource, "tables" | "constants">,
+  reuse?: (hash: string) => PackedBlob | undefined,
+) {
   if (!LITTLE_ENDIAN) throw new FileFormatError(msg.frogel.cantSaveEndian);
   const parts: { column: FileColumn; part: Part }[] = [];
-  const tables: FileTable[] = source.tables.map((t) => ({
+  const updates: (() => void)[] = [];
+  const blobs = new Map<string, PackedBlob>();
+  let reusedBytes = 0;
+  const tables = source.tables.map((t): FileTable => ({
     id: t.id,
     name: t.name,
     rowCount: t.rowCount,
@@ -201,10 +215,36 @@ function describeBook(source: Pick<FrogelSource, "tables" | "constants">): { tab
     ...(t.columnStripes && { columnStripes: true }),
     ...(t.readOnly && { readOnly: true }),
     nextColumnId: t.nextColumnId,
-    columns: t.columns.map(({ meta, data }) => {
+    columns: t.columns.map(({ meta, data }): FileColumn => {
+      // 計算列は式だけを書き、値は開いたときに再計算する。
+      if (meta.formula !== undefined) return { ...meta, encoding: "formula" };
+      const saved = reuse && savedColumns.get(t)?.get(data);
+      if (reuse && saved && saved.orderVersion === t.orderVersion && saved.version === data.version) {
+        const hashes = Object.values(saved.files);
+        const packed = hashes.map(reuse);
+        if (packed.every((blob) => blob !== undefined)) {
+          packed.forEach((blob, i) => {
+            blobs.set(hashes[i]!, blob);
+            reusedBytes += blob.size;
+          });
+          return { ...meta, encoding: saved.encoding, files: { ...saved.files } };
+        }
+      }
       const own: Part[] = [];
-      const column: FileColumn = { ...meta, encoding: encodeColumn(t, meta, data, own) };
-      if (own.length > 0) column.files = {};
+      const column: FileColumn = { ...meta, encoding: encodeColumn(t, data, own), files: {} };
+      if (reuse) {
+        // 非同期処理中に編集されても、符号化時点の版にだけハッシュを紐付ける。
+        const { orderVersion } = t;
+        const { version } = data;
+        updates.push(() => {
+          let cache = savedColumns.get(t);
+          if (!cache) {
+            cache = new WeakMap();
+            savedColumns.set(t, cache);
+          }
+          cache.set(data, { orderVersion, version, encoding: column.encoding, files: { ...column.files } });
+        });
+      }
       for (const part of own) parts.push({ column, part });
       return column;
     }),
@@ -217,7 +257,7 @@ function describeBook(source: Pick<FrogelSource, "tables" | "constants">): { tab
     ...(c.memo !== "" && { memo: c.memo }),
     value: c.data.isNull(0) ? null : c.data.get(0),
   }));
-  return { tables, constants, parts };
+  return { tables, constants, parts, blobs, reusedBytes, updates };
 }
 
 /** 書いたブック：定義と、使う中身（名前 → 圧縮した中身） */
@@ -233,10 +273,11 @@ export async function packBook(
   onProgress?: ZipProgress,
   previous?: ReadonlyMap<string, PackedBlob>,
 ): Promise<PackedBook> {
-  const { tables, constants, parts } = describeBook(source);
-  const total = parts.reduce((n, p) => n + p.part.data.length, 0);
-  let done = 0;
-  const blobs = new Map<string, PackedBlob>();
+  const reuse = (hash: string) => known.get(hash) ?? previous?.get(hash);
+  const { tables, constants, parts, blobs, reusedBytes, updates } = describeBook(source, reuse);
+  const total = parts.reduce((n, p) => n + p.part.data.length, reusedBytes);
+  let done = reusedBytes;
+  if (blobs.size) onProgress?.(done, total);
   // ハッシュと圧縮の同時処理量を制限する。単独で上限を超える部品は1件ずつ扱う。
   for (let start = 0; start < parts.length;) {
     let end = start;
@@ -254,9 +295,8 @@ export async function packBook(
       const hash = hashes[i]!;
       column.files![part.kind] = hash;
       if (blobs.has(hash) || pending.has(hash)) continue;
-      pending.set(hash, Promise.resolve(known.get(hash) ?? previous?.get(hash) ?? packBytes(part.data)));
+      pending.set(hash, Promise.resolve(reuse(hash) ?? packBytes(part.data)));
     }
-    // 圧縮の完了順に依存せず、従来と同じ順序で ZIP に格納する。
     const packed = await Promise.all(pending.values());
     let i = 0;
     for (const hash of pending.keys()) blobs.set(hash, packed[i++]!);
@@ -264,7 +304,11 @@ export async function packBook(
     onProgress?.(done, total);
     start = end;
   }
-  return { tables, constants, blobs, ...(source.scripts && { scripts: source.scripts }) };
+  for (const update of updates) update();
+  // 再利用した列も含め、常に列の順序で ZIP に格納する。
+  const ordered = new Map<string, PackedBlob>();
+  for (const hash of snapshotBlobNames([{ tables }])) ordered.set(hash, blobs.get(hash)!);
+  return { tables, constants, blobs: ordered, ...(source.scripts && { scripts: source.scripts }) };
 }
 
 /** packBook を待たずにその場で（マクロを1手ずつ書き戻すとき）。hash は SHA-256 の16進を返す関数（Node の crypto など） */
@@ -274,8 +318,7 @@ function packBookSync(
   hash: (data: Uint8Array) => string,
   deflate?: (data: Uint8Array) => Uint8Array,
 ): PackedBook {
-  const { tables, constants, parts } = describeBook(source);
-  const blobs = new Map<string, PackedBlob>();
+  const { tables, constants, parts, blobs } = describeBook(source);
   for (const { column, part } of parts) {
     const name = hash(part.data);
     column.files![part.kind] = name;
