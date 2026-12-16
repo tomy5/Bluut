@@ -4,7 +4,7 @@
 //
 // 型は、Excel のセルの種類（数値・文字・真偽値、日付の表示形式の付いた数値）から決める。
 // 同じ列に違う種類が混ざっていれば、値を文字にして CSV と同じ決まり（inferType）で決める。
-// テーブルへの書き込みは CSV の読み込み（CsvImportSink）に値を文字で渡して行い、
+// テーブルへの書き込みは CSV の読み込み（CsvImportSink）で行い、
 // 型に合わない値・10万字を超える値・桁の多い数の扱いを CSV とそろえる。
 
 import { CURRENCIES, DEFAULT_FORMAT, MAX_CHOICES, type ChoiceOption, type CurrencyCode } from "../../../shared/schema";
@@ -14,7 +14,7 @@ import type { AssumedCurrency } from "../importNotices";
 import { PREVIEW_ROWS } from "../csv/csvLoader";
 import type { Table } from "../../store/table";
 import { inferType, makeOptions } from "../../types/infer";
-import { isoDatetime, isoTime, ymdFromDays, MS_PER_DAY, type ParseContext } from "../../types/values";
+import { daysFromYmd, isoDatetime, isoTime, ymdFromDays, MS_PER_DAY, type ParseContext } from "../../types/values";
 import { defaultColumnName } from "../../../shared/i18n";
 
 // ---- セルの種類 ----
@@ -282,6 +282,8 @@ function isoDate(days: number): string {
  */
 export function numberText(n: number): string {
   if (!Number.isFinite(n)) return "";
+  // 15桁以内の整数は丸めも指数表記の展開も不要。
+  if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n);
   const rounded = Number(n.toPrecision(15));
   const s = String(rounded);
   if (!/e/i.test(s)) return s;
@@ -452,6 +454,25 @@ function choiceListFor(grid: SheetGrid, region: SheetRegion, col: number): Choic
   return null;
 }
 
+const LAST_DAY = daysFromYmd(9999, 12, 31)!;
+
+/** 丸め・文字列化・再解析が不要な値だけを直接取り込む。範囲外や混在列は通常どおり文字で判定する。 */
+function directValue(grid: SheetGrid, row: number, col: number, type: ImportColumnSpec["type"]): number | null {
+  const kind = grid.kind(row, col);
+  if (kind === CELL_NUMBER && type === "number") {
+    const n = grid.value(row, col);
+    return Number.isInteger(n) && Math.abs(n) < 1e15 ? n || 0 : null;
+  }
+  if ((kind === CELL_DATE && type === "date") || (kind === CELL_DATETIME && type === "datetime")) {
+    const days = serialToDays(grid.value(row, col), grid.date1904);
+    if (days === null || days >= LAST_DAY + 1) return null;
+    if (kind === CELL_DATE) return Math.floor(days);
+    const value = Math.round(days * MS_PER_DAY);
+    return value < (LAST_DAY + 1) * MS_PER_DAY ? value : null;
+  }
+  return null;
+}
+
 function fill(
   grid: SheetGrid,
   region: SheetRegion,
@@ -471,7 +492,16 @@ function fill(
   for (let r = start; r < end; r++) {
     let blank = true;
     for (let i = 0; i < width; i++) {
-      const text = shown[i] ? grid.shownText(r, region.colStart + i) : grid.text(r, region.colStart + i);
+      const col = region.colStart + i;
+      if (!shown[i]) {
+        const value = directValue(grid, r, col, specs[i]!.type);
+        if (value !== null) {
+          sink.numberField(i, value);
+          blank = false;
+          continue;
+        }
+      }
+      const text = shown[i] ? grid.shownText(r, col) : grid.text(r, col);
       if (text !== "") blank = false;
       sink.field(i, text, 0, text.length);
     }

@@ -98,11 +98,42 @@ describe("値を文字にする", () => {
     expect(numberText(0.1 + 0.2)).toBe("0.3");
     expect(numberText(1200.5)).toBe("1200.5");
     expect(numberText(-42)).toBe("-42");
+    expect(numberText(-999999999999999)).toBe("-999999999999999");
+    expect(numberText(1234567890123456)).toBe("1234567890123460");
     expect(numberText(1e-7)).toBe("0.0000001");
     expect(numberText(1e21)).toBe("1000000000000000000000");
     // 小数20桁に収まらないほど小さい数は、0 にせず指数の形で渡す
     expect(numberText(1e-21)).toBe("1e-21");
     expect(numberText(-2.5e-30)).toBe("-2.5e-30");
+  });
+
+  it("整数と日付を直接読み込んでも、型に収まらない値があれば列全体を文字に戻す", () => {
+    const grid = new SheetGrid("境界", [], false);
+    grid.setText(0, 0, "番号");
+    grid.setText(0, 1, "日付");
+    grid.set(1, 0, CELL_NUMBER, 0);
+    grid.set(1, 1, CELL_DATE, 59);
+    grid.set(2, 0, CELL_NUMBER, 1234567890123456);
+    grid.set(2, 1, CELL_DATE, 60);
+    const [table] = tablesOf([grid]);
+    expect(table!.columns.map((c) => c.meta.type)).toEqual(["text", "text"]);
+    expect(table!.readRows(0, 2)).toEqual([["0", "1234567890123460"], ["1900-02-28", "60"]]);
+  });
+
+  it("XML のセル末尾はどこで分割しても実体参照や空の値を同じように読む", () => {
+    const xml = "<c><v>A&amp;B</v></c><c><v></v></c>";
+    for (let split = 0; split <= xml.length; split++) {
+      const events: string[] = [];
+      const scanner = new XmlScanner({
+        open: (name) => events.push(`<${name}>`),
+        close: (name) => events.push(`</${name}>`),
+        text: (t) => events.push(t),
+      });
+      scanner.push(xml.slice(0, split));
+      scanner.push(xml.slice(split));
+      scanner.end();
+      expect(events.join("")).toBe("<c><v>A&B</v></c><c><v></v></c>");
+    }
   });
 
   it("範囲の書き方", () => {

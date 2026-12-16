@@ -29,6 +29,10 @@ export function quoteCsv(value: string, delimiter: Delimiter = ","): string {
   return NEEDS_QUOTE[delimiter].test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
+function writeNumber(n: number): string {
+  return Number.isSafeInteger(n) ? String(n) : plainNumber(n);
+}
+
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
@@ -40,9 +44,9 @@ function cellWriter(meta: ColumnMeta, data: Column, delimiter: Delimiter): (slot
     case "number":
       // % の列は見えているとおり「12.5%」で書く（2026-12-09 に開発者が決めた）
       if (meta.format.percent) return (slot) => `${plainNumber(toPercent(data.get(slot) as number))}%`;
-      return (slot) => plainNumber(data.get(slot) as number);
+      return (slot) => writeNumber(data.get(slot) as number);
     case "currency":
-      return (slot) => plainNumber(data.get(slot) as number);
+      return (slot) => writeNumber(data.get(slot) as number);
     case "date": {
       // 日付は同じ値が多いので、作った文字列を使い回す
       const cache = new Map<number, string>();
@@ -125,7 +129,7 @@ export async function writeCsv(table: Table, onProgress?: CsvProgress, delimiter
         chunk += c === lastCol ? "\r\n" : delimiter;
       }
       // 連結した文字列が大きくなる前に、行の境界で UTF-8 に変換する。
-      if (chunk.length >= 64 * 1024) {
+      if (chunk.length >= 12 * 1024) {
         parts.push(encoder.encode(chunk));
         chunk = "";
       }

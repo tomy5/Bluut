@@ -62,6 +62,19 @@ export class XmlScanner {
         }
         continue;
       }
+      // セル末尾の <v>値</v></c> は3つのタグをまとめて読む。
+      // チャンク境界・入れ子・名前空間付きのタグは通常の読み方へ戻す。
+      if (next === 0x76 && s.charCodeAt(lt + 2) === 0x3e) {
+        const end = s.indexOf("<", lt + 3);
+        if (end >= 0 && s.startsWith("</v></c>", end)) {
+          h.open("v", "", false);
+          if (end > lt + 3) h.text(decodeXml(s.slice(lt + 3, end)));
+          h.close("v");
+          h.close("c");
+          pos = end + 8;
+          continue;
+        }
+      }
       const gt = s.indexOf(">", lt + 1);
       if (gt < 0) break;
       if (next === 0x2f /* / */) {

@@ -22,7 +22,7 @@ import {
   type ParseContext,
 } from "../types/values";
 import { CsvSyntaxError, type CsvSink } from "../../shared/csvTokenizer";
-import { numberParse, parseExponent, parseNumber } from "./parseNumber";
+import { MAX_INTEGER_DIGITS, numberParse, parseExponent, parseNumber } from "./parseNumber";
 import { SYMBOL_TO_CURRENCY } from "../types/infer";
 import { defaultColumnName, msg } from "../../shared/i18n";
 
@@ -182,6 +182,17 @@ export class CsvImportSink implements CsvSink {
     }
     let value: number | null;
     if (kind === KIND_NUMBER) {
+      // 桁区切りや符号のない整数は、桁数が上限内なら丸めが発生しない。
+      if (e - s <= MAX_INTEGER_DIGITS) {
+        let n = 0;
+        let i = s;
+        for (; i < e; i++) {
+          const digit = text.charCodeAt(i) - 48;
+          if (digit < 0 || digit > 9) break;
+          n = n * 10 + digit;
+        }
+        if (i === e) return this.numberField(col, n);
+      }
       const n = parseNumber(text, s, e, true, true);
       // 全角数字などは、正規化してから読み直す
       const exp = Number.isNaN(n) && this.exponent ? parseExponent(text.slice(s, e), true) : undefined;
@@ -220,6 +231,11 @@ export class CsvImportSink implements CsvSink {
       this.recordFailure(col, text.slice(start, end));
       return;
     }
+    this.numberField(col, value);
+  }
+
+  /** 型と範囲を確認済みの数・日付を文字列に変換せず受け取る。 */
+  numberField(col: number, value: number): void {
     this.stagedState[col] = VALUE;
     this.stagedNumber[col] = value;
   }

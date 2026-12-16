@@ -251,6 +251,9 @@ function cellWriter(plan: SheetPlan, col: number, data: Column, strings: SharedS
     return strings.add(value);
   };
   const stringCell = (id: number, at: string) => `<c${at} t="s"${s}><v>${id}</v></c>`;
+  const numberStart = `<c${s}><v>`;
+  const numberCell = (value: number, at: string) =>
+    at === "" ? `${numberStart}${value}</v></c>` : `<c${at}${s}><v>${value}</v></c>`;
   /**
    * ほかの行と同じ値の少ない文字は、共有の文字にせずセルに直接書く（共有しても小さくならず、
    * 100万個の文字を覚えておく手間とメモリがかかるだけなので）
@@ -262,16 +265,16 @@ function cellWriter(plan: SheetPlan, col: number, data: Column, strings: SharedS
   switch (meta.type) {
     case "number":
     case "currency":
-      return (slot, at) => `<c${at}${s}><v>${data.get(slot) as number}</v></c>`;
+      return (slot, at) => numberCell(data.get(slot) as number, at);
     case "time":
-      return (slot, at) => `<c${at}${s}><v>${(data.get(slot) as number) / MS_PER_DAY}</v></c>`;
+      return (slot, at) => numberCell((data.get(slot) as number) / MS_PER_DAY, at);
     case "date":
     case "datetime": {
       const perDay = meta.type === "date" ? 1 : MS_PER_DAY;
       return (slot, at, row) => {
         const raw = data.get(slot) as number;
         const serial = excelSerial(raw / perDay);
-        if (serial !== null) return `<c${at}${s}><v>${serial}</v></c>`;
+        if (serial !== null) return numberCell(serial, at);
         // 1900 年より前は Excel の日付にできないので、CSV と同じ形の文字で書く
         if (meta.type === "datetime") return text(isoDatetime(raw), at, row);
         const [y, m, d] = ymdFromDays(raw);
@@ -369,7 +372,7 @@ async function* sheetXml(
         skipped = false;
       }
       chunk += "</row>";
-      if (chunk.length >= 256 * 1024) {
+      if (chunk.length >= 32 * 1024) {
         yield encoder.encode(chunk);
         chunk = "";
       }
