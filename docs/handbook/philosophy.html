@@ -36,13 +36,11 @@
 
         <div class="decision" id="usable-over-capable">
           <p class="decision-title">できることより、使えることを大切にする</p>
-          <p class="decision-why">理由：必要なときに見つけて正しく使えることが、機能の価値を決めるため</p>
           <p>どれだけ機能が多くても、覚えられず、見つけられず、正しく使える人が限られるなら、その機能に価値はありません。AI のおかげで、機能を作る手間は大きく減りました。けれども、使う人が覚える手間は減っていません。</p>
           <p>Bluut では、複雑な処理はアプリが引き受け、使う人が覚えること、選ぶこと、迷うことを減らします。機能を減らすこと、操作を減らすこと、説明を要らなくすることも、進化だと考えています。</p>
         </div>
         <div class="decision" id="no-excel-compat">
           <p class="decision-title">Excel との互換は目指さない</p>
-          <p class="decision-why">理由：型の付いた列を持つテーブルを基本の単位にするため</p>
           <p>セル番地（A1）ではなく列の名前で考え、列ごとに型を持たせます。セルごとに自由な型や数式を置く「方眼紙」のような使い方はしません。Excel のファイルとは、値を読み込むことと、Excel を使う人に渡すための書き出しでやり取りします。</p>
           <p class="related">くわしい説明：<a href="index.html#screens-files-formats">形式ごとに残るもの</a></p>
         </div>
@@ -54,12 +52,10 @@
         </div>
         <div class="decision" id="no-old-limits">
           <p class="decision-title">古いしきたりにとらわれない</p>
-          <p class="decision-why">理由：64ビット時代の表計算ソフトとして、Excel の古い制限（16ビットの名残など）を持ち込まないため</p>
           <p>行数や文字数などの上限は、「互換性」ではなく「誤操作を防ぐこと」と「性能を守ること」で決めます。Excel との互換は、.xlsx への書き出しという出口でだけ扱います。</p>
         </div>
         <div class="decision" id="speed-goals">
           <p class="decision-title">100万行×20列でも待たせない</p>
-          <p class="decision-why">理由：100万行でも引っかからずに動くことを、迷わず使えるための条件の1つと考えているため</p>
           <p>スクロールは常に60fps、再計算は200ms以内、並べ替えは500ms以内を目標にしています。表の中の操作は、どの形式から開いたブックでもこの目標を守ります。</p>
           <p>ファイルの読み書きで速さの目標を置くのは、Bluut 形式（.bluut）だけです。CSV・Excel 形式などの読み書きの速さは、使う人が選んだファイルの形式によるものとし、秒数を詰めるより「止まらない」「進み具合を出す」「失敗したら必ず理由を返す」ことを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。速さはそれでも測って記録します。</p>
           <p class="related">測った結果：<a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能の記録">設計書の「性能の記録」</a></p>

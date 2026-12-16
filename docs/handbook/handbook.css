@@ -78,7 +78,6 @@ th { background: var(--head-bg); font-weight: 500; color: var(--muted); white-sp
 /* 設計思想の1項目 */
 .decision { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 0 0 22px; }
 .decision-title { font-weight: 650; margin: 0 0 2px; }
-.decision-why { color: var(--muted); margin: 0 0 6px; }
 .decision p:last-child { margin-bottom: 0; }
 /* くわしい説明へのリンク */
 .related { font-size: 13.5px; color: var(--muted); }
