@@ -1,3 +1,4 @@
+import { isClipboardCsv } from "../shared/tsv";
 import { debugMessages } from "../shared/i18n/debug";
 import { checkedScripts } from "./scripts";
 import { scriptMessages } from "../shared/i18n/bookScripts";
@@ -5,7 +6,7 @@ import { writeCsv } from "./io/csv/csvWriter";
 import { setLocale } from "../shared/i18n";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { MAX_FRACTION_DIGITS, MAX_SIGNIFICANT_DIGITS } from "./io/parseNumber";
-import type { Delimiter } from "./io/csv/csvTokenizer";
+import type { Delimiter } from "../shared/csvTokenizer";
 import { TYPE_LABELS } from "../shared/schema";
 import {
   ENGINE_PROTOCOL_VERSION,
@@ -221,10 +222,11 @@ export function createEngine(options: EngineOptions = {}) {
     delimiter: DelimiterChoice,
     onProgress?: (done: number, total: number) => void,
     truncateLongText = false,
+    source: "file" | "clipboard" = "file",
   ): Promise<{ table: Table; notice: string | null } | { needTruncate: string }> {
     const ctx = fileContext();
     {
-      const preview = await previewCsv(file, ctx, delimiter);
+      const preview = await previewCsv(file, ctx, delimiter, source);
       const specs: ImportColumnSpec[] = preview.columns.map((c) => ({ type: c.type, format: c.format, options: c.options }));
       const options = { id: "t1", name, ctx, delimiter, truncateLongText, ...(onProgress && { onProgress }) };
       let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
@@ -337,7 +339,8 @@ export function createEngine(options: EngineOptions = {}) {
     if (!source) {
       if (text.trim() === "") return { ok: false, message: msg.handler.nothingToPaste };
       try {
-        const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), "\t", undefined, truncateLongText);
+        const delimiter = isClipboardCsv(text.replace(/^\uFEFF/, "")) ? "," : "\t";
+        const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), delimiter, undefined, truncateLongText, "clipboard");
         if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
         ({ table: source, notice } = loaded);
       } catch (e) {
@@ -664,7 +667,7 @@ export function createEngine(options: EngineOptions = {}) {
   let activeCheck: AbortController | undefined;
 
   /**
-   * 開いている表の列ごとに、空のセル・重複する値・数式エラーの件数を数える（見えている行だけ）。
+   * 開いている表の見えている行だけを対象に、列ごとに健康診断の件数を数える。
    * 順番待ちの中で行うので、数えているあいだに表は変わらない。窓を閉じたら途中でやめる
    */
   async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void): Promise<DataCheckResult> {
@@ -763,7 +766,7 @@ export function createEngine(options: EngineOptions = {}) {
         await validateColumns(tableId, col, col + width, function* (c) {
           for (const line of values) yield line[c - col] ?? "";
         });
-        const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values);
+        const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values, undefined, request.confirmed);
         return { ...summary, workbook: wb.info() };
       }
       case "insertNow": {
@@ -798,10 +801,15 @@ export function createEngine(options: EngineOptions = {}) {
           return { ok: false, message: e.message };
         }
       case "copyCells":
-        return { text: wb.copyCells(request.tableId, request.range) };
+        return { text: wb.copyCells(request.tableId, request.range, request.confirmed) };
       case "addRows":
         wb.addRows(request.tableId, request.at, 1);
         return { workbook: wb.info() };
+      case "promoteHeaders": {
+        let changed = 0;
+        const result = tryEdit(() => { changed = wb.promoteHeaders(request.tableId); });
+        return result.ok ? { ...result, changed } : result;
+      }
       case "deleteRows":
         wb.deleteRows(request.tableId, request.start, request.end);
         return { workbook: wb.info() };

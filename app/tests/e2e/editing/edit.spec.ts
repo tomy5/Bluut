@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { HEADER_HEIGHT, SMALL_CSV, cellCenter, cellText, clickCell, csv, importCsv, openApp, selection, waitForGridDrawn, ribbonButton } from "../helpers";
+import { HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, ribbonButton } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -148,6 +148,35 @@ test("コピーして貼り付けると、型に合う値だけが入り、は�
   await expect(page.getByRole("alert")).toContainText("1セルは型に合わないため貼り付けませんでした。最初は2行目の「金額」：数値として読めません：「abc」");
   await expect.poll(() => cellText(page, 0, 3)).toBe("100");
   expect(await cellText(page, 1, 3)).toBe("13200");
+});
+
+test("CSVの範囲を新しいテーブルに貼って再コピーしても、先頭ゼロ・空欄・カンマ入りの日本語を保つ", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await importCsv(page, csv("受注.csv", '番号,商品,数量\r\n001,"鉛筆,赤",2\r\n007,,3\r\n010,消しゴム,\r\n'));
+  await waitForGridDrawn(page);
+  const tsv = "001\t鉛筆,赤\t2\n007\t\t3\n010\t消しゴム\t";
+  const copyRange = async () => {
+    await clickCell(page, 0, 0);
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(tsv);
+  };
+  await copyRange();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyT");
+  await expect(activeTable(page)).toHaveText("テーブル1");
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByTestId("table-size")).toHaveText("3行 × 3列");
+  await expect.poll(() => columnText(page, 0, 3)).toEqual(["001", "007", "010"]);
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["鉛筆,赤", "", "消しゴム"]);
+  await expect.poll(() => columnText(page, 2, 3)).toEqual(["2", "3", ""]);
+
+  // 最初のコピーが残っていても成功しないよう、再コピーの前に別の文字を入れる。
+  await page.evaluate(() => navigator.clipboard.writeText("再コピー前"));
+  await copyRange();
 });
 
 test("空のセルで終わる1列や、空のセル1つをコピーして貼ると、貼り付け先のセルも空になる", async ({ page, context }) => {

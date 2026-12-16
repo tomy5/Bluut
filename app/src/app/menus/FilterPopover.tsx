@@ -270,9 +270,9 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
       <div className="filter-title">{msg.filter.title(column.name)}</div>
       <label className="filter-row">
         <span className="filter-label">{msg.filter.condition}</span>
-        <select value={kind} data-testid="filter-kind" onChange={(e) => setKind(e.target.value as Kind)}>
+        <select value={kind} data-testid="filter-kind" title={kind === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined} onChange={(e) => setKind(e.target.value as Kind)}>
           {kinds.map((k) => (
-            <option key={k} value={k}>
+            <option key={k} value={k} title={k === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined}>
               {k === "validationErrors" ? msg.validation.violations : msg.filter.kinds[k]}
             </option>
           ))}

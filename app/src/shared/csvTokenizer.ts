@@ -3,7 +3,7 @@
 // 引用符のない項目と、"" を含まない引用符付きの項目は、元の文字列の範囲（start, end）で渡し、
 // 部分文字列を作るかどうかは受け取る側に任せる。
 
-import { msg } from "../../../shared/i18n";
+import { msg } from "./i18n";
 
 export interface CsvSink {
   /** col 番目の項目。値は text.slice(start, end) */

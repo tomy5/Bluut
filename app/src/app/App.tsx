@@ -4,6 +4,7 @@ import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
 import { PanelToggle } from "./components/PanelToggle";
 import { DownloadIcon } from "./components/icons";
+import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
 import type { BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { ContextMenuKind, FrameInfo, GridActions } from "../grid/gridTypes";
@@ -791,6 +792,15 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (switching.current) setError(switchingMessage());
       return switching.current;
     };
+    const confirmClipboard = async (title: string, cells: number) => {
+      const accepted = await askConfirm({
+        title,
+        message: msg.app.largeClipboard(nf.format(cells), nf.format(CLIPBOARD_CONFIRM_CELLS)),
+        confirmLabel: title,
+      });
+      grid.current?.focus();
+      return accepted && engineRef.current === engine && !blocked();
+    };
     return {
       fetchRows: async (tableId, start, count) => {
         return need().request({ type: "getRows", tableId, start, count });
@@ -811,11 +821,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           .request({ type: "clearCells", tableId, range })
           .then((r) => apply(r.workbook), fail);
       },
-      copyCells: (tableId, range, cut, transposed) => {
+      copyCells: async (tableId, range, cut, transposed) => {
         const cells = (range.rowEnd - range.rowStart) * (range.colEnd - range.colStart);
+        const confirmed = cells > CLIPBOARD_CONFIRM_CELLS;
+        if (confirmed && !(await confirmClipboard(cut ? msg.commands.cut : msg.commands.copy, cells))) return;
         // 行と列を入れ替えた表示では、見えているとおりの並びでコピーする
         const text = need()
-          .request({ type: "copyCells", tableId, range })
+          .request({ type: "copyCells", tableId, range, confirmed })
           .then((r) => (transposed ? transposeTsv(r.text) : r.text));
         writeClipboard(text)
           .then(async () => {
@@ -825,11 +837,15 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           })
           .catch((e: unknown) => setError(msg.app.clipboardWriteFailed(message(e))));
       },
-      pasteCells: (tableId, row, col, values) => {
+      pasteCells: async (tableId, row, col, values, onPaste) => {
         if (blocked()) return;
+        const cells = values.length * values.reduce((width, line) => Math.max(width, line.length), 0);
+        const confirmed = cells > CLIPBOARD_CONFIRM_CELLS;
+        if (confirmed && !(await confirmClipboard(msg.commands.paste, cells))) return;
         need()
-          .request({ type: "pasteCells", tableId, row, col, values })
+          .request({ type: "pasteCells", tableId, row, col, values, confirmed })
           .then((r) => {
+            onPaste();
             apply(r.workbook);
             const notes: string[] = [];
             if (r.rowsAdded > 0) notes.push(msg.app.rowsAdded(nf.format(r.rowsAdded)));
@@ -877,7 +893,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         else setTextPanelFocus((n) => n + 1);
       },
     };
-  }, [engine, apply, fail, undo, redo, setPanelOpen, setSidePanel]);
+  }, [engine, apply, fail, undo, redo, setPanelOpen, setSidePanel, askConfirm]);
 
   // ---- 表の操作（ツールバー・列の設定） ----
 

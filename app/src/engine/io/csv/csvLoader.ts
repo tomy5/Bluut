@@ -3,7 +3,7 @@ import type { Table } from "../../store/table";
 import { inferType } from "../../types/infer";
 import type { ParseContext } from "../../types/values";
 import { CsvImportSink, CsvPreviewSink, type ImportRounded } from "../csvSinks";
-import { CsvSyntaxError, CsvTokenizer, type CsvSink, type Delimiter } from "./csvTokenizer";
+import { CsvSyntaxError, CsvTokenizer, type CsvSink, type Delimiter } from "../../../shared/csvTokenizer";
 import { msg } from "../../../shared/i18n";
 
 /** 画面に出せる日本語のメッセージを持つエラー */
@@ -232,6 +232,7 @@ export async function previewCsv(
   blob: Blob,
   ctx: ParseContext,
   delimiter: DelimiterChoice = ",",
+  source: "file" | "clipboard" = "file",
 ): Promise<{ encoding: string; rowsScanned: number; columns: PreviewColumn[] }> {
   const { sink, encoding } = await readCsvWithRetry(blob, () => new CsvPreviewSink(PREVIEW_ROWS), { shouldStop: (s) => s.done, delimiter });
   if (!sink.hasHeader) throw new CsvLoadError(msg.io.csvEmpty);
@@ -240,7 +241,7 @@ export async function previewCsv(
     rowsScanned: sink.rows,
     columns: sink.header.map((name, i) => {
       const values = sink.values[i]!;
-      const inferred = inferType(values, ctx);
+      const inferred = inferType(values, ctx, source);
       return { name, ...inferred, samples: values.slice(0, SAMPLES_PER_COLUMN).map((v) => v.trim()) };
     }),
   };

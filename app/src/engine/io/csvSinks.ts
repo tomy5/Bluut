@@ -21,7 +21,7 @@ import {
   parseYmdAscii,
   type ParseContext,
 } from "../types/values";
-import { CsvSyntaxError, type CsvSink } from "./csv/csvTokenizer";
+import { CsvSyntaxError, type CsvSink } from "../../shared/csvTokenizer";
 import { numberParse, parseExponent, parseNumber } from "./parseNumber";
 import { SYMBOL_TO_CURRENCY } from "../types/infer";
 import { defaultColumnName, msg } from "../../shared/i18n";

@@ -12,7 +12,7 @@ import type { ColumnMeta } from "../../../shared/schema";
 import { TextColumn, type Column } from "../../store/column";
 import type { Table } from "../../store/table";
 import { MS_PER_DAY, isoDatetime, isoTime, toPercent, ymdFromDays } from "../../types/values";
-import type { Delimiter } from "./csvTokenizer";
+import type { Delimiter } from "../../../shared/csvTokenizer";
 import { plainNumber } from "../parseNumber";
 
 export { plainNumber };

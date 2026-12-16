@@ -5,10 +5,11 @@ import type { DataCheckColumn, DataCheckResult, FilterCondition } from "../../sh
 
 type Column = { id: string; name: string };
 /** 窓の欄。押したときに使う絞り込みの条件の種類 */
-type Check = "empty" | "duplicated" | "formulaErrors" | "validationErrors";
+type Check = "empty" | "edgeSpace" | "duplicated" | "formulaErrors" | "validationErrors";
 
 const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckColumn) => number | null }[] = [
   { key: "empty", label: () => msg.dataCheck.empty, count: (c) => c.empty },
+  { key: "edgeSpace", label: () => msg.filter.kinds.edgeSpace, count: (c) => c.edgeSpace },
   { key: "duplicated", label: () => msg.filter.kinds.duplicated, count: (c) => c.duplicated },
   { key: "formulaErrors", label: () => msg.dataCheck.errors, count: (c) => c.errors },
   { key: "validationErrors", label: () => msg.validation.violations, count: (c) => c.violations ?? null },
@@ -71,7 +72,7 @@ export function DataCheckDialog({
         className="data-check-count"
         data-testid={`data-check-${c.key}-${column.columnId}`}
         aria-label={msg.dataCheck.showRows(fmt(count), name, c.label())}
-        title={msg.dataCheck.showRows(fmt(count), name, c.label())}
+        title={c.key === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : msg.dataCheck.showRows(fmt(count), name, c.label())}
         onClick={() => {
           if (column.filtered) {
             setReason(msg.dataCheck.columnFiltered(name));
@@ -117,7 +118,7 @@ export function DataCheckDialog({
                 <tr>
                   <th scope="col">{msg.dataCheck.column}</th>
                   {checks.map((c) => (
-                    <th key={c.key} scope="col">
+                    <th key={c.key} scope="col" title={c.key === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined}>
                       {c.label()}
                     </th>
                   ))}
@@ -128,7 +129,7 @@ export function DataCheckDialog({
                   <tr key={column.columnId}>
                     <th scope="row">{names.get(column.columnId) ?? ""}</th>
                     {checks.map((c) => (
-                      <td key={c.key}>{cell(column, c)}</td>
+                      <td key={c.key} title={c.key === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined}>{cell(column, c)}</td>
                     ))}
                   </tr>
                 ))}

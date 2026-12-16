@@ -69,7 +69,7 @@ export interface GridActions {
   append?(tableId: string, type: "addRows" | "addColumns", at: number): Promise<TableInfo | undefined> | undefined;
   /** transposed なら、行と列を入れ替えた並び（見えているとおり）でクリップボードへ入れる */
   copyCells(tableId: string, range: CellRange, cut: boolean, transposed?: boolean): void;
-  pasteCells(tableId: string, row: number, col: number, values: string[][]): void;
+  pasteCells(tableId: string, row: number, col: number, values: string[][], onPaste: () => void): void;
   resizeColumn(tableId: string, columnId: string, width: number): void;
   /** 列の右端がダブルクリックされた（columnIds の列の幅を、中身に合わせる） */
   fitColumns?(columnIds: string[]): void;
@@ -152,8 +152,8 @@ export const TYPE_ICON = 22;
 export const TYPE_ICON_SPACE = 24;
 /** これより狭い列にはボタンを置かない（列名がほとんど読めなくなるため） */
 export const HEADER_BUTTON_MIN_WIDTH = 72;
-/** 列の右端のダブルクリックで中身に合わせるときの、幅の上限（長い文章の列が広がりすぎないように。入りきらない値は「…」） */
-export const AUTO_FIT_MAX_WIDTH = 400;
+/** ファイルを開くときと列幅を自動調整するときの上限（長い文章の列が広がりすぎないように。入りきらない値は「…」） */
+export const AUTO_FIT_MAX_WIDTH = 600;
 
 /** 行と列を入れ替えた表示の、1件（元の1行）の横の幅。すべて同じ幅にする */
 export const TRANSPOSED_CELL_WIDTH = 120;

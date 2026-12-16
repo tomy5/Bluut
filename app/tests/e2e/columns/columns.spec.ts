@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, iconName, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
+import { SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
 
 const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
 
@@ -17,13 +17,6 @@ test.beforeEach(async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await waitForGridDrawn(page);
 });
-
-async function expectColumnName(page: Page, col: number, name: string) {
-  const menu = await clickTypeIcon(page, col);
-  await expect(menu).toHaveAccessibleName(`「${name}」の型`);
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-}
 
 test("見出しを押すと列の設定が開き、列名とデータ型の編集欄は表示しない", async ({ page }) => {
   await clickHeader(page, 3);

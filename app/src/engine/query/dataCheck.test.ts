@@ -16,7 +16,17 @@ const control = { shouldStop: () => false, pause: () => Promise.resolve() };
 
 const marked = (marks: Uint8Array, n: number) => Array.from({ length: n }, (_, i) => marks[i]);
 
-describe("前後の空白", () => {
+describe("文字列の先頭・末尾の空白", () => {
+  it.each(["dict", "plain"])("%s 列で両端に空白があっても1件とし、同じ文字列が複数行あれば各行を数える", async (encoding) => {
+    const values = [" A ", " A ", "　B", "C\t", "D\n", "E F", "G", null, " "];
+    if (encoding === "plain") {
+      for (let i = 0; i < DICT_MIN_SIZE_TO_GIVE_UP * 3; i++) values.push("番号" + i);
+    }
+    const t = table([[meta("c1", "コード", "text"), values]]);
+    expect((t.columns[0]!.data as TextColumn).encoding).toBe(encoding);
+    expect((await checkTable(t, control))?.[0]).toMatchObject({ empty: 1, edgeSpace: 6 });
+  });
+
   it("先頭か末尾の空白・全角の空白・タブ・改行を見つけ、途中の空白は見つけない", () => {
     expect([" a", "a ", "　a", "a\t", "a\n", " "].map(hasEdgeSpace)).toEqual([true, true, true, true, true, true]);
     expect(["a b", "ab", ""].map(hasEdgeSpace)).toEqual([false, false, false]);
@@ -71,7 +81,7 @@ describe("重複する値", () => {
 });
 
 describe("健康診断の数", () => {
-  it("列ごとに、空のセル・重複する値・数式エラーの件数を数え、対象でない欄は null にする", async () => {
+  it("列ごとに、空のセル・先頭や末尾の空白・重複する値・数式エラーの件数を数え、対象でない欄は null にする", async () => {
     const t = table([
       [meta("c1", "コード", "text"), ["A", " A", "A", null, "B"]],
       [meta("c2", "金額", "number"), [1, 1, null, null, 3]],
@@ -83,23 +93,23 @@ describe("健康診断の数", () => {
     t.columns[2]!.errors = { at, messages: ["", "計算できません"], count: 2 };
     const columns = await checkTable(t, control);
     expect(columns).toEqual([
-      { columnId: "c1", empty: 1, duplicated: 2, errors: null, filtered: false },
-      { columnId: "c2", empty: 2, duplicated: 2, errors: null, filtered: false },
-      { columnId: "c3", empty: 2, duplicated: 2, errors: 2, filtered: false },
+      { columnId: "c1", empty: 1, edgeSpace: 1, duplicated: 2, errors: null, filtered: false },
+      { columnId: "c2", empty: 2, edgeSpace: null, duplicated: 2, errors: null, filtered: false },
+      { columnId: "c3", empty: 2, edgeSpace: null, duplicated: 2, errors: 2, filtered: false },
     ]);
   });
 
   it("絞り込み中は見えている行だけを数え、絞り込んでいる列に印を付ける", async () => {
     const t = table([
-      [meta("c1", "コード", "text"), ["A", "A", "B", "B", "C"]],
+      [meta("c1", "コード", "text"), ["A", "A", "B ", "B ", " C"]],
       [meta("c2", "地域", "text"), ["東", "東", "東", "西", "西"]],
     ]);
     const filters: ColumnFilter[] = [{ columnId: "c2", condition: { kind: "equals", text: "東" } }];
     t.setFilter(filters, await matchRows(t, predicateForAll(t, filters, defaultContext()), control));
     const columns = await checkTable(t, control);
-    expect(columns?.map((c) => [c.columnId, c.duplicated, c.filtered])).toEqual([
-      ["c1", 2, false],
-      ["c2", 3, true],
+    expect(columns?.map((c) => [c.columnId, c.edgeSpace, c.duplicated, c.filtered])).toEqual([
+      ["c1", 1, 2, false],
+      ["c2", 0, 3, true],
     ]);
   });
 
@@ -174,8 +184,8 @@ describe("健康診断の並列処理", () => {
       worker.onmessage!({ data: values.length === 99_999 ? 2 : 100_000 });
     }
     expect(await result).toMatchObject([
-      { columnId: "a", empty: 1, duplicated: 2 },
-      { columnId: "b", empty: 0, duplicated: 100_000 },
+      { columnId: "a", empty: 1, edgeSpace: null, duplicated: 2 },
+      { columnId: "b", empty: 0, edgeSpace: null, duplicated: 100_000 },
     ]);
     expect(progress).toEqual([0, 1, 2]);
     expect(t.columns.map((c) => c.data.value(3))).toEqual([3, 20_428]);

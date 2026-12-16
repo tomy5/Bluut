@@ -1,5 +1,5 @@
 import { requestWorker, type WorkerGroup } from "../parallel";
-// 健康診断：表の列ごとに、空のセル・重複する値・数式エラーの件数を数える（ディスカッション #81）。
+// 健康診断：表の列ごとに、空のセル・文字列の両端の空白・重複する値・数式エラー・入力規則違反の件数を数える（ディスカッション #81）。
 //
 // - 見えている行だけを数える（絞り込み中なら、条件に合う行だけ）。集計行と同じ決まり。数を押して絞り込んだあとの行の数と合わせるため
 // - 自動では直さない。数は、その列をその条件で絞り込む入口として見せる
@@ -15,11 +15,11 @@ import type { Table, TableColumn } from "../store/table";
 import type { JobControl } from "../search/find";
 
 /** 先頭か末尾が空白か。\s は半角・全角の空白、タブ、改行を含む */
-const EDGE_SPACE = /^\s|\s$/;
+const SPACE = /\s/;
 
 /** 前後に空白があるか */
 export function hasEdgeSpace(text: string): boolean {
-  return EDGE_SPACE.test(text);
+  return text.length > 0 && (SPACE.test(text[0]!) || SPACE.test(text[text.length - 1]!));
 }
 
 /**
@@ -158,12 +158,15 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
   }
   // 件数だけなら行ごとの印は不要。初回・2回目・それ以降を区別し、1回の走査で数える。
   let empty = 0;
+  let edgeSpace = 0;
+  const hasSpace = edgeSpaceTest(column);
   let duplicated = 0;
   if (data.encoding === "dict") {
     const seen = new Uint8Array(data.dictionary().length);
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]!;
       if (data.isNull(slot)) { empty++; continue; }
+      if (hasSpace(slot)) edgeSpace++;
       const key = data.code(slot);
       if (!seen[key]) seen[key] = 1;
       else {
@@ -176,6 +179,7 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]!;
       if (data.isNull(slot)) { empty++; continue; }
+      if (hasSpace(slot)) edgeSpace++;
       const value = data.get(slot);
       const repeated = seen.get(value);
       if (repeated === undefined) seen.set(value, false);
@@ -186,10 +190,10 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
       }
     }
   }
-  return resultFor(table, column, slots, empty, duplicated);
+  return resultFor(table, column, slots, empty, duplicated, edgeSpace);
 }
 
-function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty: number, duplicated: number): DataCheckColumn {
+function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty: number, duplicated: number, edgeSpace: number | null = null): DataCheckColumn {
   const { meta } = column;
   let errors: number | null = null;
   if (meta.formula !== undefined) {
@@ -205,6 +209,7 @@ function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty:
     columnId: meta.id,
     ...(meta.validation && { violations: column.violations ? violations : null }),
     empty,
+    edgeSpace,
     duplicated,
     errors,
     filtered: table.filters.some((f) => f.columnId === meta.id),

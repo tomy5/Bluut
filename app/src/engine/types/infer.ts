@@ -50,7 +50,7 @@ export function makeOptions(labels: Iterable<string>): ChoiceOption[] {
  * 値（空欄は含めない）から型を推定する。判定の順：
  * 真偽値 → 数値 → 通貨 → 日付 → 日時 → 時刻 → 選択肢 → テキスト
  */
-export function inferType(values: readonly string[], ctx: ParseContext): Inferred {
+export function inferType(values: readonly string[], ctx: ParseContext, source: "file" | "clipboard" = "file"): Inferred {
   const result = (type: ColumnType, format: Partial<ColumnFormat> = {}, options: ChoiceOption[] = []): Inferred => ({
     type,
     format: { ...DEFAULT_FORMAT, ...format },
@@ -102,6 +102,9 @@ export function inferType(values: readonly string[], ctx: ParseContext): Inferre
   if (ctx.currentYear === null && values.every((v) => parseDatetime(v, ANY_YEAR) !== null)) {
     return { ...result("text"), yearless: true };
   }
+
+  // 貼り付けは列の一部だけのことがある。最初の分にない値も後から追加できるようにする。
+  if (source === "clipboard") return result("text");
 
   const distinct = new Set<string>();
   let choiceLike = true;

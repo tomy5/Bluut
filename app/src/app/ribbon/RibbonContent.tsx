@@ -53,6 +53,7 @@ export function RibbonContent({
           <RibbonGroup label={msg.ribbon.groups.row}>
             {R("removeDuplicates")}
             {R("dataCheck")}
+            {R("promoteHeaders")}
           </RibbonGroup>
         </>
       )}

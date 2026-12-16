@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTsv, toTsv, transposeTsv } from "./tsv";
+import { parseClipboard, parseTsv, toTsv, transposeTsv } from "./tsv";
 
 describe("toTsv", () => {
   it("タブと改行で区切り、特別な文字を含む値は引用符で囲む", () => {
@@ -75,5 +75,31 @@ describe("transposeTsv", () => {
   });
   it("空なら空", () => {
     expect(transposeTsv("")).toBe("");
+  });
+});
+
+describe("parseClipboard", () => {
+  it("BOM、引用符内の改行・カンマ、末尾の空欄を含むCSVを読む", () => {
+    expect(parseClipboard('\uFEFF番号,商品,備考\r\n001,"赤,青","上\n下"\r\n002,"""白""",\r\n')).toEqual([
+      ["番号", "商品", "備考"], ["001", "赤,青", "上\n下"], ["002", '"白"', ""],
+    ]);
+  });
+
+  it("タブ区切りでは値のカンマを区切りにしない", () => {
+    expect(parseClipboard("東京,大阪\t1,200\n京都,奈良\t3,400")).toEqual([
+      ["東京,大阪", "1,200"], ["京都,奈良", "3,400"],
+    ]);
+  });
+
+  it("単一行、桁区切り数値、列数が異なる行や閉じていない引用符では分割しない", () => {
+    expect(parseClipboard("こんにちは, 世界\n")).toEqual([["こんにちは, 世界"]]);
+    expect(parseClipboard("1,200\r\n-3,400.50\r\n")).toEqual([["1,200"], ["-3,400.50"]]);
+    expect(parseClipboard("a,b\nc,d,e")).toEqual([["a,b"], ["c,d,e"]]);
+    expect(parseClipboard('a,b\nc,"d')).toEqual([["a,b"], ['c,"d']]);
+  });
+
+  it("カンマを含む1列をコピーして貼っても複数列に変わらない", () => {
+    const rows = [["東京,大阪"], ["青森,秋田"]];
+    expect(parseClipboard(toTsv(rows))).toEqual(rows);
   });
 });

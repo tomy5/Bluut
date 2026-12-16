@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, activeTable, cellText, importCsv, newBookTab, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { SMALL_CSV, activeTable, cellText, columnText, expectColumnName, importCsv, newBookTab, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -63,6 +63,23 @@ test("ほかのアプリからコピーした表（テキストだけ）を一�
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 2列");
   await expect.poll(() => cellText(page, 0, 0)).toBe("りんご");
   await expect.poll(() => cellText(page, 0, 1)).toBe("120");
+});
+
+test("CSVを一覧に直接貼ると先頭行が列名になり、元に戻すと追加した表だけが消える", async ({ page }) => {
+  const text = '番号,備考,個数\r\n001,"東京, ""本店""",3\r\n002,"上段\n下段",\r\n003,,5\r\n';
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+  await tableItems(page).first().click();
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(activeTable(page)).toHaveText("テーブル2");
+  await expect(page.getByTestId("table-size")).toHaveText("3行 × 3列");
+  await expectColumnName(page, 0, "番号");
+  await expectColumnName(page, 1, "備考");
+  await expectColumnName(page, 2, "個数");
+  await expect.poll(() => columnText(page, 0, 3)).toEqual(["001", "002", "003"]);
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(['東京, "本店"', "上段\n下段", ""]);
+  await expect.poll(() => columnText(page, 2, 3)).toEqual(["3", "", "5"]);
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect(tableItems(page)).toHaveText([/^テーブル1$/]);
 });
 
 test("表の中の ⌘C・⌘V は今までどおりセルの値", async ({ page }) => {

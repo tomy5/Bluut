@@ -11,7 +11,7 @@ import { readXlsx } from "./io/excel/xlsxReader";
 import { attr, decodeExcelEscapes, decodeXml } from "./io/excel/xml";
 import { importCsv } from "./io/csv/csvLoader";
 import { writeCsv } from "./io/csv/csvWriter";
-import type { Delimiter } from "./io/csv/csvTokenizer";
+import type { Delimiter } from "../shared/csvTokenizer";
 import { createColumn } from "./store/column";
 import type { CellRaw } from "./types/values";
 import { Table } from "./store/table";

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
 import { ZipReader } from "../../../src/engine/io/zip";
-import { SMALL_CSV, cellText, clickCell, importCsv, openApp, activeTable, downloadAs, nameBookIfAsked, ribbonButton } from "../helpers";
+import { SMALL_CSV, cellText, clickCell, columnText, csv, expectColumnName, newBookTab, importCsv, openApp, activeTable, downloadAs, nameBookIfAsked, ribbonButton } from "../helpers";
 
 const W = [120, 160, 160, 120];
 
@@ -185,4 +185,58 @@ test("開けないファイルは、理由と選べるファイルを示す", as
   await openFromFile(page, { name: "壊れた.bluut", mimeType: "application/zip", buffer: Buffer.from("これは ZIP ではない") });
   await expect(page.getByRole("alert")).toContainText("「壊れた.bluut」を開けませんでした。Bluut のファイルとして読めません");
   await expect(page.getByTestId("book-name")).toHaveCount(0);
+});
+
+test("Bluutの範囲を別のCSVに貼り付けて書き出すと、引用符や改行を含む値と既存行が残る", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const tsv = '001\t"東京, ""本店"""\n002\t"上段\n下段"';
+  await page.evaluate((text) => navigator.clipboard.writeText(text), tsv);
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByTestId("table-size")).toHaveText("2行 × 2列");
+  await page.evaluate(() => navigator.clipboard.writeText("コピー前"));
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(tsv);
+
+  const target = await newBookTab(page);
+  await importCsv(target, csv("転記先.csv", "番号,備考\r\n000,既存\r\n"));
+  await clickCell(target, 1, 0);
+  await target.keyboard.press("ControlOrMeta+v");
+  await expect(target.getByTestId("table-size")).toHaveText("3行 × 2列");
+  const file = await downloadAs(target, "CSV");
+  const bytes = readFileSync(await file.path());
+  expect(bytes.toString("utf8").replaceAll("\r\n", "\n")).toBe(
+    '\uFEFF番号,備考\n000,既存\n001,"東京, ""本店"""\n002,"上段\n下段"\n',
+  );
+  await openApp(target);
+  await importCsv(target, { name: "再読込.csv", mimeType: "text/csv", buffer: bytes });
+  await expect(target.getByTestId("table-size")).toHaveText("3行 × 2列");
+  await expect.poll(() => cellText(target, 1, 1)).toBe('東京, "本店"');
+  await expect.poll(() => cellText(target, 2, 1)).toBe("上段\n下段");
+});
+
+test("CSVをセルに貼ると見出しも通常の行になり、後から列名にして元に戻せる", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const text = '番号,備考,個数\r\n001,"東京, ""本店""",3\r\n002,"上段\n下段",\r\n003,,5\r\n';
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  const size = page.getByTestId("table-size");
+  await expect(size).toHaveText("4行 × 3列");
+  await expectColumnName(page, 0, "列1");
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["番号", "001", "002", "003"]);
+  await expect.poll(() => columnText(page, 1, 4)).toEqual(["備考", '東京, "本店"', "上段\n下段", ""]);
+  await expect.poll(() => columnText(page, 2, 4)).toEqual(["個数", "3", "", "5"]);
+
+  await (await ribbonButton(page, "1行目を見出しにする")).click();
+  await expect(size).toHaveText("3行 × 3列");
+  await expectColumnName(page, 0, "番号");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("001");
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect(size).toHaveText("4行 × 3列");
+  await expectColumnName(page, 0, "列1");
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["番号", "001", "002", "003"]);
 });

@@ -468,10 +468,16 @@ function rewriteColumns(source: string, rewrite: (table: string | undefined, nam
  * table を省くと、テーブル名を付けずに書いた [列名] だけを書き換える
  */
 export function renameColumnInFormula(source: string, from: string, to: string, table?: { name: string; own: boolean }): string {
+  return renameColumnsInFormula(source, new Map([[from, to]]), table);
+}
+
+/** 見出しの入れ替えでも置換後の名前を再置換しないよう、元の参照を一度だけ読む。 */
+export function renameColumnsInFormula(source: string, names: ReadonlyMap<string, string>, table?: { name: string; own: boolean }): string {
   return rewriteColumns(source, (t, name) => {
-    if (name !== from) return null;
+    const next = names.get(name);
+    if (next === undefined) return null;
     const hit = t === undefined ? (table === undefined || table.own) : t === table?.name;
-    return hit ? columnRefText(t, to) : null;
+    return hit ? columnRefText(t, next) : null;
   });
 }
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { chooseFileToOpen, csv, downloadAs, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
-// 列の右端のダブルクリックとリボンの「幅を合わせる」で、列の幅を中身（列名とすべての行の値）に合わせる。広すぎる列は 400px で止める
+// 列の右端のダブルクリックとリボンの「幅を合わせる」で、列の幅を中身（列名とすべての行の値）に合わせる。広すぎる列は 600px で止める
 const LONG = "とても長い説明の文です。".repeat(20);
 const DATA = `記号,説明,数\nA,${LONG},1\nB,短い,22\n`;
 
@@ -24,6 +24,9 @@ async function dblclickEdge(page: Page, col: number) {
   await page.mouse.dblclick(right, bottom - 14);
 }
 
+// 左右のパネルと600pxの列を同時に表示し、列の右端をドラッグできるようにする。
+test.use({ viewport: { width: 1600, height: 800 } });
+
 test.beforeEach(async ({ page }) => {
   await openApp(page);
   await importCsv(page, csv("説明.csv", DATA));
@@ -34,7 +37,7 @@ test("CSV は開いた時点で列幅が調整され、手動で変えた後も�
   const short = await widthOf(page, 0);
   expect(short).toBeLessThan(120);
   expect(short).toBeGreaterThanOrEqual(48);
-  expect(await widthOf(page, 1)).toBe(400);
+  expect(await widthOf(page, 1)).toBe(600);
   await expect(page.getByTestId("save-status")).toBeEmpty();
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
   await resize(page, 0, 160);
@@ -43,8 +46,20 @@ test("CSV は開いた時点で列幅が調整され、手動で変えた後も�
   await expect.poll(() => widthOf(page, 0)).toBe(short);
   expect(await widthOf(page, 1)).toBe(160);
   await dblclickEdge(page, 1);
-  await expect.poll(() => widthOf(page, 1)).toBe(400);
+  await expect.poll(() => widthOf(page, 1)).toBe(600);
   await expect(page.getByRole("textbox", { name: "列名の変更" })).toHaveCount(0);
+});
+
+test("400pxを超える説明文も、600pxに満たなければ値の幅に合わせる", async ({ page }) => {
+  const text = "配送の前に担当者に連絡し、到着予定時刻をお伝えください。受付は正面です。";
+  await importCsv(page, csv("配送.csv", "説明\n" + text + "\n"));
+  await waitForGridDrawn(page);
+  const width = await widthOf(page, 0);
+  expect(width).toBeGreaterThan(400);
+  expect(width).toBeLessThan(600);
+  await resize(page, 0, 160);
+  await dblclickEdge(page, 0);
+  await expect.poll(() => widthOf(page, 0)).toBe(width);
 });
 
 test("TSV は値より長い列名にも合わせ、Bluut 形式で保存した手動の列幅は開き直しても変えない", async ({ page }) => {
@@ -72,7 +87,7 @@ test("Excel を開くと元の幅にかかわらず列名と値に合わせる",
   await expect(page.getByTestId("book-name")).toHaveText("列幅");
   await waitForGridDrawn(page);
   expect(await widthOf(page, 0)).toBeLessThan(120);
-  expect(await widthOf(page, 1)).toBe(400);
+  expect(await widthOf(page, 1)).toBe(600);
 });
 
 test("列を丸ごと選んでいるときは、選んだ列をそれぞれ合わせる", async ({ page }) => {
@@ -89,7 +104,7 @@ test("列を丸ごと選んでいるときは、選んだ列をそれぞれ合�
   await page.mouse.click(b.x, b.y);
   await page.keyboard.up("Shift");
   await dblclickEdge(page, 0);
-  await expect.poll(() => widthOf(page, 1)).toBe(400);
+  await expect.poll(() => widthOf(page, 1)).toBe(600);
   expect(await widthOf(page, 0)).toBeLessThan(120);
 });
 
@@ -115,7 +130,7 @@ test("リボンの「幅を合わせる」：列を丸ごと選んでいれば�
   const before = await widthOf(page, 0);
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } }));
   await (await ribbonButton(page, "幅を合わせる")).click();
-  await expect.poll(() => widthOf(page, 1)).toBe(400);
+  await expect.poll(() => widthOf(page, 1)).toBe(600);
   expect(await widthOf(page, 0)).toBe(before);
 });
 

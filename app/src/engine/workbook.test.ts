@@ -127,6 +127,43 @@ describe("縞模様", () => {
 });
 
 describe("貼り付け", () => {
+  it("見出しを含む100,001行×20列を貼り付け、1回で元に戻してやり直せる", () => {
+    const book = new Workbook(ctx);
+    const id = book.createTable();
+    const table = book.table(id);
+    const header = Array.from({ length: 20 }, (_, i) => "項目" + (i + 1));
+    const last = Array.from({ length: 20 }, (_, i) => "末尾" + (i + 1));
+    const values = new Array<string[]>(100_001).fill(Array<string>(20).fill("東京"));
+    values[0] = header;
+    values[100_000] = last;
+    const check = () => {
+      expect(table.rowCount).toBe(100_001);
+      expect(table.columns).toHaveLength(20);
+      expect(table.readRows(0, 1).flat()).toEqual(header);
+      expect(table.readRows(100_000, 1).flat()).toEqual(last);
+    };
+    expect(book.pasteCells(id, 0, 0, values)).toMatchObject({ applied: 2_000_020, rejected: 0 });
+    const copied = book.copyCells(id, { rowStart: 1, rowEnd: 100_001, colStart: 0, colEnd: 20 });
+    expect(copied.endsWith(last.join("\t"))).toBe(true);
+    check();
+    book.undo();
+    expect(table.rowCount).toBe(1);
+    expect(table.columns).toHaveLength(1);
+    expect(table.readRows(0, 1)).toEqual([[""]]);
+    book.redo();
+    check();
+  });
+
+  it("行の長さが不揃いでも最長行の幅で数え、250万セルを超えると表も履歴も変えない", () => {
+    const before = cells(wb);
+    const undo = wb.info().undoLabel;
+    const values = new Array<string[]>(125_001).fill(["追記"]);
+    values[125_000] = Array<string>(20).fill("末尾");
+    expect(() => wb.pasteCells("t1", 0, 0, values)).toThrow("2,500,000");
+    expect(cells(wb)).toEqual(before);
+    expect(wb.info().undoLabel).toBe(undo);
+  });
+
   it("同じ文字が続いても列ごとに解釈し、無効な値は件数と最初の位置を返す", () => {
     const before = cells(wb);
     const result = wb.pasteCells("t1", 0, 0, [["100", "100", "完了"], ["100", "未定", "完了"], ["100", "未定"]]);
@@ -160,6 +197,95 @@ describe("貼り付け", () => {
     expect(wb.table("t1").rowCount).toBe(3);
     expect(wb.tableInfo("t1").columns).toHaveLength(3);
     expect(cells(wb)[0]).toEqual(["りんご", "みかん", "ぶどう"]);
+  });
+
+  it("自動判定された選択肢だけは未知の値の貼り付けでテキストに戻し、既存値と履歴を保つ", () => {
+    const status = wb.table("t1").columns[2]!;
+    status.meta.autoType = true;
+    expect(wb.pasteCells("t1", 3, 2, [["保留"]]).rejected).toBe(0);
+    expect(status.meta.type).toBe("text");
+    expect(cells(wb)[2]).toEqual(["未着手", "完了", "完了", "保留"]);
+    wb.undo();
+    expect(status.meta.type).toBe("choice");
+    expect(cells(wb)[2]).toEqual(["未着手", "完了", "完了"]);
+    wb.redo();
+    expect(cells(wb)[2]).toEqual(["未着手", "完了", "完了", "保留"]);
+  });
+
+  it("手動で設定した選択肢は貼り付けで変更しない", () => {
+    expect(wb.pasteCells("t1", 0, 2, [["保留"]]).rejected).toBe(1);
+    expect(wb.tableInfo("t1").columns[2]!.type).toBe("choice");
+    expect(cells(wb)[2]![0]).toBe("未着手");
+  });
+
+  it("先頭行を見出しにするたびに空欄の列名を残し、重複を解消して1回ずつ元に戻せる", () => {
+    const book = new Workbook(ctx);
+    const id = book.createTable();
+    book.pasteCells(id, 0, 0, [["売上", "", ""], ["支店", "支店", ""], ["東京", "大阪", "100"]]);
+    const names = () => book.tableInfo(id).columns.map((c) => c.name);
+    book.promoteHeaders(id);
+    expect(names()).toEqual(["売上", "列2", "列3"]);
+    book.promoteHeaders(id);
+    expect(names()).toEqual(["支店", "支店 (2)", "列3"]);
+    expect(book.table(id).readRows(0, 1)).toEqual([["東京"], ["大阪"], ["100"]]);
+    book.undo();
+    expect(names()).toEqual(["売上", "列2", "列3"]);
+    expect(book.tableInfo(id).rowCount).toBe(2);
+    book.redo();
+    expect(names()).toEqual(["支店", "支店 (2)", "列3"]);
+  });
+
+  it("表題と見出しを順に外すと、残った自動列だけを再判定し、型と値を一緒に戻せる", () => {
+    const book = new Workbook(ctx);
+    const id = book.createTable();
+    book.pasteCells(id, 0, 0, [
+      ["売上一覧", "", "", "", ""],
+      ["支店", "金額", "日付", "番号", "手動"],
+      ["東京", "100", "2026-12-01", "001", "11"],
+      ["大阪", "200", "2026-12-02", "002", "12"],
+      ["東京", "300", "2026-12-03", "003", "13"],
+      ["大阪", "400", "2026-12-04", "004", "14"],
+    ]);
+    book.changeType(id, book.tableInfo(id).columns[4]!.id, "text");
+    const types = () => book.tableInfo(id).columns.map((c) => c.type);
+    const rows = () => book.table(id).readRows(0, book.table(id).rowCount);
+    book.promoteHeaders(id);
+    expect(types()).toEqual(["text", "text", "text", "text", "text"]);
+    const withHeaders = rows();
+    book.promoteHeaders(id);
+    expect(types()).toEqual(["text", "number", "date", "text", "text"]);
+    const data = withHeaders.map((column) => column.slice(1));
+    expect(rows()).toEqual(data);
+    expect(data[3]).toEqual(["001", "002", "003", "004"]);
+    book.undo();
+    expect(types()).toEqual(["text", "text", "text", "text", "text"]);
+    expect(rows()).toEqual(withHeaders);
+    book.redo();
+    expect(types()).toEqual(["text", "number", "date", "text", "text"]);
+    expect(rows()).toEqual(data);
+  });
+
+  it("列名が入れ替わっても別の表からの参照と同じ表の式を正しい列に保つ", () => {
+    const book = new Workbook(ctx);
+    const id = book.createTable();
+    book.pasteCells(id, 0, 0, [["列2", "列1"], ["東京", "大阪"]]);
+    const [formula] = book.addColumns(id, 2, 1);
+    book.setFormula(id, formula!, '[列1]&"/"&[列2]');
+    const other = book.createTable();
+    book.setFormula(other, "c1", 'EXISTS("東京", テーブル1[列1])');
+    book.promoteHeaders(id);
+    expect(book.tableInfo(id).columns[2]!.formula).toBe('[列2]&"/"&[列1]');
+    expect(book.table(id).readRows(0, 1)[2]).toEqual(["東京/大阪"]);
+    expect(book.tableInfo(other).columns[0]!.formula).toContain("テーブル1[列2]");
+    book.undo();
+    expect(book.tableInfo(other).columns[0]!.formula).toContain("テーブル1[列1]");
+  });
+
+  it("空の表や絞り込み中の表は見出しを変更しない", () => {
+    expect(() => wb.promoteHeaders(wb.createTable())).toThrow(EditError);
+    wb.table("t1").setFilter([{ columnId: "c1", condition: { kind: "notEmpty" } }], Uint8Array.of(1, 1, 1));
+    expect(() => wb.promoteHeaders("t1")).toThrow(EditError);
+    expect(wb.tableInfo("t1").rowCount).toBe(3);
   });
 
   it("型が決まっていない列は、貼り付けた値から型を決める", () => {

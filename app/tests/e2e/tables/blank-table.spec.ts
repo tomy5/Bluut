@@ -9,6 +9,9 @@ import {
   cellCenter,
   cellText,
   clickCell,
+  columnText,
+  expectColumnName,
+  iconName,
   importCsv,
   openApp,
   openSaved,
@@ -176,6 +179,137 @@ test("表より大きい範囲を貼り付けると、行と列が増えて型�
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");
   await expect(page.getByTestId("notice")).toContainText("2列の型を値から決めました。列1：テキスト、列2：数値");
   await expect.poll(() => cellText(page, 2, 1)).toBe("300");
+});
+
+test("見出しを含む10万行の貼り付けを1回で取り消せる", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => {
+    const header = Array.from({ length: 20 }, (_, i) => "項目" + (i + 1)).join("\t");
+    const row = Array.from({ length: 20 }, (_, i) => String(i + 1)).join("\t");
+    return navigator.clipboard.writeText(header + "\n" + (row + "\n").repeat(100_000));
+  });
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  const size = page.getByTestId("table-size");
+  await expect(size).toHaveText("100,001行 × 20列", { timeout: 20_000 });
+  await expect.poll(() => cellText(page, 0, 0)).toBe("項目1");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(size).toHaveText("1行 × 1列");
+});
+
+test("250万セルちょうどのCSVは確認なしで貼り付けてコピーできる", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => {
+    const line = Array.from({ length: 20 }, (_, i) => String(i + 1)).join(",");
+    return navigator.clipboard.writeText((line + "\n").repeat(125_000));
+  });
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByTestId("table-size")).toHaveText("125,000行 × 20列", { timeout: 20_000 });
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect(page.getByTestId("notice")).toHaveText("2,500,000セルをコピーしました", { timeout: 20_000 });
+  expect(await page.evaluate(async () => {
+    const line = Array.from({ length: 20 }, (_, i) => String(i + 1)).join("\t");
+    return await navigator.clipboard.readText() === (line + "\n").repeat(124_999) + line;
+  })).toBe(true);
+});
+
+test("250万セルを超える貼り付け・切り取り・コピーは件数を示し、承認した操作だけ実行する", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const row = Array.from({ length: 20 }, (_, i) => String(i + 1)).join("\t");
+  await page.evaluate((line) => navigator.clipboard.writeText((line + "\n").repeat(125_000) + line), row);
+  const size = page.getByTestId("table-size");
+  const dialog = page.getByRole("dialog");
+  const confirm = async (action: string, proceed: boolean) => {
+    await expect(dialog).toContainText("2,500,020セル");
+    const accept = dialog.getByRole("button", { name: action, exact: true });
+    await expect(accept).toBeVisible();
+    await (proceed ? accept : dialog.getByRole("button", { name: "やめる" })).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await confirm("貼り付け", false);
+  await expect(size).toHaveText("1行 × 1列");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("");
+
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await confirm("貼り付け", true);
+  await expect(size).toHaveText("125,001行 × 20列", { timeout: 20_000 });
+  await expect.poll(() => cellText(page, 0, 0)).toBe("1");
+
+  // 取り消した切り取りでクリップボードが変わらず、続くコピーで全セルを取得できる。
+  await page.evaluate(() => navigator.clipboard.writeText("切り取り前"));
+  const selectRange = () => page.evaluate(() => {
+    const grid = window.__frogel!.grid!;
+    grid.focus();
+    grid.select({ anchor: { row: 0, col: 0 }, focus: { row: 125_000, col: 19 } });
+  });
+  await selectRange();
+  await page.keyboard.press("ControlOrMeta+x");
+  await confirm("切り取り", false);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("切り取り前");
+  await selectRange();
+  await page.keyboard.press("ControlOrMeta+c");
+  await confirm("コピー", true);
+  await expect.poll(() => page.evaluate(async (line) => {
+    const text = await navigator.clipboard.readText();
+    return text === (line + "\n").repeat(125_000) + line;
+  }, row), { timeout: 20_000 }).toBe(true);
+});
+
+test("Excel から同じ文字が繰り返される範囲を貼った後も、別の文字を含む行を追加で貼れる", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => navigator.clipboard.writeText("東京\t100\r\n大阪\t200\r\n東京\t300\r\n大阪\t400\r\n"));
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByTestId("table-size")).toHaveText("4行 × 2列");
+
+  await page.evaluate(() => navigator.clipboard.writeText("京都\t500\r\n東京\t600\r\n"));
+  await clickCell(page, 4, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByTestId("table-size")).toHaveText("6行 × 2列");
+  await expect.poll(() => columnText(page, 0, 6)).toEqual(["東京", "大阪", "東京", "大阪", "京都", "東京"]);
+  await expect.poll(() => columnText(page, 1, 6)).toEqual(["100", "200", "300", "400", "500", "600"]);
+  expect(await iconName(page, 0)).toBe("テキスト");
+  expect(await iconName(page, 1)).toBe("数値");
+});
+
+test("表題付きの表で1行目を2回見出しにでき、元に戻すと見出しと行が1回ずつ戻る", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => navigator.clipboard.writeText("売上一覧\t\r\n支店\t金額\r\n東京\t100\r\n大阪\t200\r\n"));
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+v");
+  const size = page.getByTestId("table-size");
+  await expect(size).toHaveText("4行 × 2列");
+
+  const promote = await ribbonButton(page, "1行目を見出しにする");
+  await promote.click();
+  await expect(size).toHaveText("3行 × 2列");
+  await expectColumnName(page, 0, "売上一覧");
+  expect(await iconName(page, 1)).toBe("テキスト");
+  await promote.click();
+  await expect(size).toHaveText("2行 × 2列");
+  await expect(page.getByTestId("notice")).toContainText("1列のデータ型を自動判定しました");
+  expect(await iconName(page, 1)).toBe("数値");
+  await expectColumnName(page, 0, "支店");
+  await expectColumnName(page, 1, "金額");
+  await expect.poll(() => columnText(page, 0, 2)).toEqual(["東京", "大阪"]);
+  await expect.poll(() => columnText(page, 1, 2)).toEqual(["100", "200"]);
+
+  const undo = await ribbonButton(page, "元に戻す");
+  await undo.click();
+  await expect(size).toHaveText("3行 × 2列");
+  await expectColumnName(page, 0, "売上一覧");
+  expect(await iconName(page, 1)).toBe("テキスト");
+  await expect.poll(() => cellText(page, 0, 1)).toBe("金額");
+  await undo.click();
+  await expect(size).toHaveText("4行 × 2列");
+  await expectColumnName(page, 0, "列1");
+  await expectColumnName(page, 1, "列2");
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["売上一覧", "支店", "東京", "大阪"]);
 });
 
 test("右クリックのメニューで行や列を足したり消したりする", async ({ page }) => {

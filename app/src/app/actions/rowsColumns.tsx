@@ -29,6 +29,20 @@ export function rowColumnActions(
     if (r) setTimeout(() => grid.current?.select({ anchor: { row: at, col }, focus: { row: at, col } }));
   };
 
+  const promoteHeaders = async () => {
+    if (!engine || !activeTable || switching.current || lockedNotice()) return;
+    try {
+      const result = await engine.request({ type: "promoteHeaders", tableId: activeTable.id });
+      if (!result.ok) return setError(result.message);
+      apply(result.workbook);
+      setNotice(result.changed ? msg.app.typesDetected(result.changed) : null);
+    } catch (error) {
+      fail(error);
+    } finally {
+      grid.current?.focus();
+    }
+  };
+
   const deleteRows = () => {
     if (!engine || !activeTable || !dataRange || !canDeleteRows || switching.current) return;
     void tableOp(engine.request({ type: "deleteRows", tableId: activeTable.id, start: dataRange.rowStart, end: dataRange.rowEnd }));
@@ -198,6 +212,7 @@ export function rowColumnActions(
 
   return {
     insertRows,
+    promoteHeaders,
     deleteRows,
     append,
     insertColumns,

@@ -180,6 +180,7 @@ const RIBBON_TAB: Record<string, string> = {
   パーセント: "表示",
   重複を削除: "操作",
   健康診断: "操作",
+  "1行目を見出しにする": "操作",
   ユーザー定義関数: "開発",
   マクロ: "開発",
   幅を合わせる: "表示",
@@ -211,6 +212,13 @@ export async function clickTypeIcon(page: Page, col: number) {
   const menu = page.getByTestId("type-menu");
   await expect(menu).toBeVisible();
   return menu;
+}
+
+export async function expectColumnName(page: Page, col: number, name: string) {
+  const menu = await clickTypeIcon(page, col);
+  await expect(menu).toHaveAccessibleName(`「${name}」の型`);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
 }
 
 export async function chooseColumnType(page: Page, col: number, name: string) {

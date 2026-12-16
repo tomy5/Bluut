@@ -1,6 +1,6 @@
 import type { CellRange, TableInfo } from "../shared/protocol";
 import { FILTER_SPACE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
-import { parseTsv } from "../shared/tsv";
+import { parseClipboard } from "../shared/tsv";
 import { CellEditor, type AfterCommit, type CommitResult } from "./editor/CellEditor";
 import { clamp, moveTarget, type Thumb } from "./layout/geometry";
 import { linkTarget } from "../shared/links";
@@ -1497,15 +1497,17 @@ export class GridView {
         this.actions.readOnlyBlocked?.();
         return;
       }
-      const values = parseTsv(text);
+      const values = parseClipboard(text);
       if (values.length === 0) return;
       const { row, col } = this.view.sel.anchor;
-      this.actions.pasteCells(table.id, row, col, values);
-      // 貼り付けた範囲を選ぶ（行が増えた分は、新しい表の情報が届いたときに収まる）
-      const width = values.reduce((w, r) => Math.max(w, r.length), 0);
-      this.view.sel = { anchor: { row, col }, focus: { row: row + values.length - 1, col: col + width - 1 } };
-      this.actions.selectionChanged?.(this.view.sel);
-      this.invalidate();
+      this.actions.pasteCells(table.id, row, col, values, () => {
+        // 確認を取り消した場合や入力規則で拒否された場合は選択を変えない。
+        if (this.table?.id !== table.id) return;
+        const width = values.reduce((w, r) => Math.max(w, r.length), 0);
+        this.view.sel = { anchor: { row, col }, focus: { row: row + values.length - 1, col: col + width - 1 } };
+        this.actions.selectionChanged?.(this.view.sel);
+        this.invalidate();
+      });
     },
   };
 

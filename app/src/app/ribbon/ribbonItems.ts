@@ -1,6 +1,7 @@
 // リボンのボタンの定義（どの操作に、どのアイコン・短い名前・押された見た目を付けるか）。
 // リボンとクイックアクセスツールバーの両方がここから作る
 
+import { AUTO_FIT_MAX_WIDTH } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import type { WorkbookInfo } from "../../shared/protocol";
 import type { ActionContext } from "../actions/context";
@@ -34,6 +35,7 @@ import {
   PercentIcon,
   RedoIcon,
   RemoveDuplicatesIcon,
+  PromoteHeadersIcon,
   DataCheckIcon,
   CustomFunctionsIcon,
   MacrosIcon,
@@ -114,6 +116,7 @@ export function createRibbonItems(
     },
     customFunctions: { command: cmd("customFunctions"), icon: CustomFunctionsIcon, title: msg.scripts.functionTitle },
     macros: { command: cmd("macros"), icon: MacrosIcon, title: msg.scripts.macroTitle },
+    promoteHeaders: { command: cmd("promoteHeaders"), icon: PromoteHeadersIcon },
     dataCheck: {
       command: cmd("dataCheck"),
       icon: DataCheckIcon,
@@ -173,7 +176,7 @@ export function createRibbonItems(
       title: msg.ribbon.hideRepeatsAllTitle,
       pressed: allHideRepeats,
     },
-    fitColumns: { command: cmd("fitColumns"), icon: FitColumnsIcon, label: msg.ribbon.fitColumns, title: msg.ribbon.fitColumnsTitle },
+    fitColumns: { command: cmd("fitColumns"), icon: FitColumnsIcon, label: msg.ribbon.fitColumns, title: msg.ribbon.fitColumnsTitle(AUTO_FIT_MAX_WIDTH) },
     freezeColumns: {
       command: cmd("freezeColumns"),
       icon: FreezeColumnsIcon,

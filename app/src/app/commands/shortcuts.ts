@@ -63,6 +63,7 @@ export const SHORTCUTS = {
   addRows: { keys: ["KeyG"], mod: true, alt: true },
   deleteRows: { keys: ["KeyG"], mod: true, alt: true, shift: true },
   removeDuplicates: { keys: ["KeyU"], mod: true, alt: true, shift: true },
+  promoteHeaders: { keys: ["KeyP"], mod: true, alt: true, shift: true },
   dataCheck: { keys: ["KeyH"], mod: true, alt: true, shift: true },
   addColumnsLeft: { keys: ["KeyL"], mod: true, alt: true, shift: true },
   addColumns: { keys: ["KeyR"], mod: true, alt: true },

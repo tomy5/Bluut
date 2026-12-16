@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 52;
+export const ENGINE_PROTOCOL_VERSION = 54;
 
 // ---- 絞り込み ----
 
@@ -42,6 +42,8 @@ export type FilterCondition =
 export type DataCheckColumn = {
   columnId: string;
   empty: number;
+  /** テキストの先頭か末尾に空白がある行。ほかの型は null */
+  edgeSpace: number | null;
   duplicated: number;
   errors: number | null;
   violations?: number | null;
@@ -223,8 +225,8 @@ export const nothingToSave = (): string => msg.engineCommon.nothingToSave;
 
 /** 一度に取得できる行数の上限 */
 export const MAX_ROWS_PER_REQUEST = 10_000;
-/** 一度にコピー・貼り付けできるセルの数の上限 */
-export const MAX_CELLS_PER_CLIPBOARD = 1_000_000;
+/** セル範囲のコピー・切り取り・貼り付けで、これを超える場合は実行前に確認する。 */
+export const CLIPBOARD_CONFIRM_CELLS = 2_500_000;
 
 // ---- CSV の読み込み ----
 
@@ -379,16 +381,17 @@ export type EngineRequestBody =
   | { type: "createTable" }
   /** row が行数と同じなら新しい行に、columnId が null なら右端の新しい列に入力する */
   | { type: "setCell"; tableId: string; row: number; columnId: string | null; input: string; addChoice?: boolean }
-  | { type: "pasteCells"; tableId: string; row: number; col: number; values: string[][] }
+  | { type: "pasteCells"; confirmed?: boolean; tableId: string; row: number; col: number; values: string[][] }
   /** 範囲に今日の日付か今の日時を入れる。値は画面側の時計で作る（date：2026-12-06、datetime：2026-12-06 14:30:05） */
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
   | { type: "clearCells"; tableId: string; range: CellRange }
   /** 選んだ範囲の値の続きを、その下から最後の行まで入れる。値のあるセルがあれば、overwrite でなければ数だけ返す */
   | { type: "decodeUrls"; tableId: string; range: CellRange }
   | { type: "fillDown"; tableId: string; range: CellRange; overwrite?: boolean }
-  | { type: "copyCells"; tableId: string; range: CellRange }
+  | { type: "copyCells"; confirmed?: boolean; tableId: string; range: CellRange }
   /** 見えている at 行目の前に空の行を1行だけ足す（何行もまとめて足す道は作らない。空の行に値はないので） */
   | { type: "addRows"; tableId: string; at: number }
+  | { type: "promoteHeaders"; tableId: string }
   | { type: "deleteRows"; tableId: string; start: number; end: number }
   /** 1列の値でテーブル全体の行を並べ替える（その時の1回だけ） */
   | { type: "sortRows"; tableId: string; keys: SortKey[] }
@@ -547,6 +550,7 @@ export type EngineResultMap = {
     | { ok: false; message: string };
   copyCells: { text: string };
   addRows: { workbook: WorkbookInfo };
+  promoteHeaders: EditResult & ({ ok: true; changed: number } | { ok: false });
   deleteRows: { workbook: WorkbookInfo };
   sortRows: { workbook: WorkbookInfo };
   countDuplicates: { ok: true; duplicates: number; remaining: number } | { ok: false; message: string };

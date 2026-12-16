@@ -112,6 +112,14 @@ export const RemoveDuplicatesIcon = (p: Props) => (
   </Icon>
 );
 
+/** 最初の行を見出しにする */
+export const PromoteHeadersIcon = (p: Props) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="5" rx="1" fill="currentColor" />
+    <path d="M3 12v7a1 1 0 0 0 1 1h3m10 0h3a1 1 0 0 0 1-1v-7M12 21v-9m-3 3 3-3 3 3" />
+  </Icon>
+);
+
 /** 健康診断：表とチェックマーク */
 export const DataCheckIcon = (p: Props) => (
   <Icon {...p}>

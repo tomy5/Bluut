@@ -4,7 +4,7 @@ import { CsvSyntaxError, CsvTokenizer, type Delimiter } from "./csvTokenizer";
 /** 直前の tokenize で、各行が空行と知らされたか */
 let blanks: boolean[] = [];
 
-/** テスト用：行の配列に組み立てる（本番のコードは行の配列を作らない） */
+/** テスト用：行の配列に組み立てる */
 function tokenize(chunks: string[], delimiter: Delimiter = ","): string[][] {
   blanks = [];
   const rows: string[][] = [];

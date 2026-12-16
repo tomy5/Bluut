@@ -864,6 +864,17 @@ describe("テーブルのコピーと貼り付け", () => {
     });
   });
 
+  it("外部の表を貼り付けたときは、同じ文字が続いても追加の値を制限しない", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const pasted = await send({ type: "pasteTable", afterTableId: null, html: "", text: "支店\t売上\n東京\t1\n大阪\t2\n東京\t3\n大阪\t4\n" });
+    if (!pasted.ok) throw new Error(pasted.message);
+    const table = pasted.workbook.tables.find((t) => t.id === pasted.tableId)!;
+    expect(table.columns.map((c) => c.type)).toEqual(["text", "number"]);
+    const added = await send({ type: "pasteCells", tableId: table.id, row: 4, col: 0, values: [["京都", "5"]] });
+    expect(added).toMatchObject({ applied: 2, rejected: 0 });
+  });
+
   it("Bluut のテーブルでないときは、テキストを表として読む（1行目は列名、型は値から）。空なら理由を返す", async () => {
     const { send } = setup();
     const opened = await send({ type: "open" });

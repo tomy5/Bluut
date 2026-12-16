@@ -68,7 +68,7 @@ const SHORTCUT_ORDER: ShortcutId[] = [
   "commandPalette", "find", "replace", "findNext", "findPrevious", "newBook", "open", "save", "saveAs", "download",
   "addSnapshot", "snapshots", "copyWithoutHistory",
   "undo", "redo", "cut", "copy", "paste",
-  "addRowsAbove", "addRows", "deleteRows", "removeDuplicates", "dataCheck",
+  "addRowsAbove", "addRows", "deleteRows", "removeDuplicates", "dataCheck", "promoteHeaders",
   "addColumnsLeft", "addColumns", "deleteColumns", "columnSettings", "customFunctions", "macros",
   "textPanel", "moveColumnsLeft", "moveColumnsRight", "sortAscending", "sortDescending", "sortMulti", "filter", "fillDown",
   "insertToday", "insertNow", "toggleTheme", "transpose", "toggleRibbon",
@@ -122,6 +122,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     addColumnsLeft: msg.commands.addColumnsLeft,
     removeDuplicates: msg.ribbon.removeDuplicates,
     dataCheck: msg.ribbon.dataCheck,
+    promoteHeaders: msg.commands.promoteHeaders,
     customFunctions: msg.scripts.functions,
     macros: msg.scripts.macros,
   };
