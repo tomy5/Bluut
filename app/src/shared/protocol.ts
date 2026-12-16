@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 55;
+export const ENGINE_PROTOCOL_VERSION = 56;
 
 // ---- 絞り込み ----
 
@@ -74,6 +74,8 @@ export type FormulaTask = {
   }[];
 };
 export type FormulaValues = Float64Array<ArrayBuffer>;
+
+export type DataCheckStatusResult = { status: "normal" | "warning" | "error" | "incomplete" | "stopped" };
 
 /** 健康診断の結果。rows：調べた行の数。filtered：絞り込み中で、見えている行だけを調べた */
 export type DataCheckResult =
@@ -495,6 +497,8 @@ export type EngineRequestBody =
   | { type: "reapplyFilter"; tableId: string }
   /** 値の一覧で絞り込むための、列の違う値と行数 */
   | { type: "filterValues"; tableId: string; columnId: string }
+  /** フッターに表示する健康状態。重複や空のセルは数えない */
+  | { type: "dataCheckStatus"; tableId: string }
   /** 健康診断：列ごとに、空のセル・重複する値・数式エラーの件数を数える。progress は調べ終えた列の数 */
   | { type: "dataCheck"; tableId: string }
   /** 健康診断をやめる（順番待ちの外で受け取る） */
@@ -616,6 +620,7 @@ export type EngineResultMap = {
   clearFilter: { workbook: WorkbookInfo };
   reapplyFilter: EditResult & { workbook: WorkbookInfo };
   filterValues: FilterValuesResult;
+  dataCheckStatus: DataCheckStatusResult;
   dataCheck: DataCheckResult;
   cancelDataCheck: Record<string, never>;
   undo: { workbook: WorkbookInfo; label: string | null };

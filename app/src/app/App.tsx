@@ -63,6 +63,7 @@ import { ColumnNameEditor, NEW_COLUMN } from "./components/NameEditors";
 import { Ribbon, type RibbonTab } from "./ribbon/Ribbon";
 import { RibbonContent } from "./ribbon/RibbonContent";
 import { ConstantList, TableList } from "./layout/Sidebar";
+import { DataCheckIndicator } from "./layout/DataCheckIndicator";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
 import { TopBar } from "./layout/TopBar";
 
@@ -1441,6 +1442,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         </main>
       </div>
       <StatusBar
+        dataCheck={<DataCheckIndicator engine={ready ? engine : null} table={activeTable} command={cmd("dataCheck")} />}
         status={status}
         activeTable={activeTable}
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}

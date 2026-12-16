@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/table";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ColumnFilter } from "../../shared/protocol";
 import { DICT_MIN_SIZE_TO_GIVE_UP, TextColumn } from "../store/column";
 import type { Table } from "../store/table";
 import { defaultContext } from "../types/values";
-import { checkTable, hasEdgeSpace, markDuplicates, visibleSlots } from "./dataCheck";
+import { checkStatus, checkTable, hasEdgeSpace, markDuplicates, visibleSlots } from "./dataCheck";
 import { matchRows, predicateForAll } from "./filter";
 
 function table(specs: [ColumnMeta, (number | string | null)[]][]): Table {
@@ -210,5 +210,51 @@ describe("健康診断の並列処理", () => {
     controller.abort();
     expect(await result).toBeNull();
     expect(pending.every(({ worker }) => worker.stopped)).toBe(true);
+  });
+});
+
+describe("フッターの自動診断", () => {
+  it("空欄と重複は正常。編集後は変更した列の空白だけを調べ直す", async () => {
+    const t = table([[meta("a", "A", "text"), ["A", null]], [meta("b", "B", "text"), ["B", "B"]]]);
+    expect(await checkStatus(t, control)).toEqual({ status: "normal" });
+    const unchanged = vi.spyOn(t.columns[0]!.data, "get");
+    t.columns[1]!.data.set(1, "B ");
+    expect(await checkStatus(t, control)).toEqual({ status: "warning" });
+    expect(unchanged).not.toHaveBeenCalled();
+    t.columns[1]!.data.set(1, "B");
+    expect(await checkStatus(t, control)).toEqual({ status: "normal" });
+  });
+
+  it("エラー、未検査、不可視文字の順で優先し、表示行が同数でも内容が替われば再検査する", async () => {
+    const t = table([
+      [meta("a", "A", "text"), [" A", "B", "C"]],
+      [meta("b", "B", "number", { formula: "1/0" }), [1, null, 3]],
+      [meta("c", "C", "number", { validation: { kind: "number", min: 1 } }), [1, 2, 0]],
+    ]);
+    t.columns[1]!.errors = { count: 1, messages: ["error"], at: Uint32Array.of(0, 1, 0) };
+    const show = (slots: number[]) => t.setFilter([{ columnId: "a", condition: { kind: "notEmpty" } }], Uint8Array.from(slots));
+    expect(await checkStatus(t, control)).toEqual({ status: "error" });
+    show([1, 0, 0]);
+    expect(await checkStatus(t, control)).toEqual({ status: "incomplete" });
+    t.columns[2]!.violations = { count: 1, marks: Uint8Array.of(0, 0, 1) };
+    expect(await checkStatus(t, control)).toEqual({ status: "warning" });
+    show([0, 1, 0]);
+    expect(await checkStatus(t, control)).toEqual({ status: "error" });
+    show([0, 0, 1]);
+    expect(await checkStatus(t, control)).toEqual({ status: "error" });
+    delete t.columns[2]!.meta.validation;
+    expect(await checkStatus(t, control)).toEqual({ status: "normal" });
+  });
+
+  it("途中で中止した列を診断済みとして扱わない", async () => {
+    const t = table([[meta("a", "A", "text"), ["A "]]]);
+    const clock = vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValue(10);
+    let stopped = false;
+    try {
+      expect(await checkStatus(t, { shouldStop: () => stopped, pause: async () => { stopped = true; } })).toEqual({ status: "stopped" });
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await checkStatus(t, control)).toEqual({ status: "warning" });
   });
 });

@@ -42,7 +42,9 @@ test.beforeEach(async ({ page }) => {
 
 test("重複を削除と健康診断は、空の表では使えず、値が 0 でも使える。最後の値を消すと再び使えない", async ({ page }) => {
   const duplicates = await ribbonButton(page, "重複を削除");
-  const check = await ribbonButton(page, "健康診断");
+  const check = page.getByTestId("data-check-indicator");
+  await expect(check).toBeVisible();
+  await expect(check).toHaveAttribute("data-state", "unavailable");
   await expect(duplicates).toBeDisabled();
   await expect(check).toBeDisabled();
   for (const [key, label] of [["U", "重複を削除"], ["H", "健康診断"]] as const) {
@@ -56,6 +58,7 @@ test("重複を削除と健康診断は、空の表では使えず、値が 0 �
   await page.keyboard.press("Enter");
   await expect(duplicates).toBeEnabled();
   await expect(check).toBeEnabled();
+  await expect(check).toHaveAttribute("data-state", "normal");
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("Delete");
   await expect(duplicates).toBeDisabled();

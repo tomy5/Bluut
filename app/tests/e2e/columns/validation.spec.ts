@@ -78,7 +78,9 @@ test("設定前に件数が更新され、設定後に違反したセルだけ�
       return rgb[0]! > rgb[1]! && rgb[0]! > rgb[2]!;
     });
   })).toEqual([true, false]);
-  await (await ribbonButton(page, "健康診断")).click();
+  const indicator = page.getByTestId("data-check-indicator");
+  await expect(indicator).toHaveAttribute("data-state", "error");
+  await indicator.click();
   const table = page.getByTestId("data-check-table");
   await expect(table.getByRole("columnheader", { name: "入力規則違反" })).toBeVisible();
   const violation = table.getByRole("row").filter({ hasText: "コード" }).getByRole("button", { name: /入力規則違反/ });

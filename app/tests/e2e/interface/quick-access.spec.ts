@@ -57,9 +57,9 @@ test("リボンのボタンを右クリックして足す・外す。押せな�
   expect(await names(page)).toEqual(["保存", "やり直す", "検索", "桁区切り"]);
 });
 
-test("重複を削除・健康診断・履歴の3操作も、開き直して同じ順に使える", async ({ page }) => {
+test("重複を削除・履歴の3操作も、開き直して同じ順に使える", async ({ page }) => {
   await openApp(page);
-  const added = ["重複を削除", "健康診断", "履歴に残す", "履歴", "履歴なしで保存"];
+  const added = ["重複を削除", "履歴に残す", "履歴", "履歴なしで保存"];
   for (const name of added) {
     await (await ribbonButton(page, name)).click({ button: "right", force: true });
     await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
@@ -105,6 +105,14 @@ test("ドラッグで並べ替える", async ({ page }) => {
   await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 5 });
   await page.mouse.up();
   expect(await names(page)).toEqual(["検索", "保存", "元に戻す", "やり直す"]);
+});
+
+test("以前に追加した健康診断だけをツールバーから除く", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("frogel.quickAccess", JSON.stringify(["find", "dataCheck", "save"]));
+  });
+  await openApp(page);
+  expect(await names(page)).toEqual(["検索", "保存"]);
 });
 
 test("12個までしか入らない。超えて足そうとすると理由を出す", async ({ page }) => {

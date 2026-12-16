@@ -48,7 +48,7 @@ import { inputError, inspectColumn, refreshViolations, ruleError } from "./valid
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
 import type { WorkerGroup } from "./parallel";
-import { checkTable } from "./query/dataCheck";
+import { checkTable, checkStatus } from "./query/dataCheck";
 import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/protocol";
 import { msg } from "../shared/i18n";
 
@@ -1035,6 +1035,8 @@ export function createEngine(options: EngineOptions = {}) {
         const result = await applyFilter(request.tableId, table.filters, onProgress, signal);
         return result.ok ? result : { ...result, workbook: wb.info() };
       }
+      case "dataCheckStatus":
+        return checkStatus(wb.table(request.tableId), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents });
       case "dataCheck":
         return dataCheck(request.tableId, onProgress);
       case "cancelDataCheck":

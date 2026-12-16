@@ -9,7 +9,7 @@ import { requestWorker, type WorkerGroup } from "../parallel";
 //   ふつうの入力では空白だけの値は空のセルになるので、残るのは計算列の結果などだけ
 
 import { countDuplicates } from "./countDuplicates";
-import type { DataCheckColumn, DuplicateValues, DuplicateCount } from "../../shared/protocol";
+import type { DataCheckStatusResult, DataCheckColumn, DuplicateValues, DuplicateCount } from "../../shared/protocol";
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import type { JobControl } from "../search/find";
@@ -271,4 +271,64 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
   // 小さい表では全列、子 Worker が使えなかった場合は未完了の列だけを調べる。
   if (!stopped() && done < total) await runLocal([...table.columns.keys()]);
   return stopped() ? null : results;
+}
+
+type ColumnStatus = {
+  data: TableColumn["data"];
+  version: number;
+  order: number;
+  shown: number;
+  errors: TableColumn["errors"];
+  violations: TableColumn["violations"];
+  status: "normal" | "warning" | "error";
+};
+const statusCache = new WeakMap<Table, WeakMap<TableColumn, ColumnStatus>>();
+
+/** 自動診断は詳細の集計と違い、表示中のエラーと不可視文字の有無だけを確認する。 */
+export async function checkStatus(table: Table, control: JobControl): Promise<DataCheckStatusResult> {
+  if (control.shouldStop()) return { status: "stopped" };
+  const rows = table.viewCount();
+  let status: ColumnStatus["status"] | "incomplete" = "normal";
+  let cache = statusCache.get(table);
+  if (!cache) statusCache.set(table, cache = new WeakMap());
+  let deadline = performance.now() + 5;
+  for (const column of table.columns) {
+    const { data, meta } = column;
+    const errors = meta.formula === undefined ? undefined : column.errors;
+    const violations = meta.validation ? column.violations : undefined;
+    if (meta.validation && !violations) status = "incomplete";
+    const hasErrors = errors?.count || violations?.count;
+    if (hasErrors && !table.filtered) return { status: "error" };
+    if (!hasErrors && (!(data instanceof TextColumn) || status !== "normal")) continue;
+
+    const cached = cache.get(column);
+    if (cached && cached.data === data && cached.version === data.version &&
+        cached.order === table.orderVersion && cached.shown === table.shownVersion &&
+        cached.errors === errors && cached.violations === violations) {
+      if (cached.status === "error") return { status: "error" };
+      if (cached.status === "warning" && status === "normal") status = "warning";
+      continue;
+    }
+    let found: ColumnStatus["status"] = "normal";
+    for (let row = 0; row < rows; row++) {
+      if ((row & 4095) === 0 && performance.now() >= deadline) {
+        await control.pause();
+        if (control.shouldStop()) return { status: "stopped" };
+        deadline = performance.now() + 5;
+      }
+      const slot = table.viewSlot(row);
+      if (errors?.at[slot] || violations?.marks[slot]) {
+        found = "error";
+        break;
+      }
+      if (found === "normal" && data instanceof TextColumn && !data.isNull(slot) && hasEdgeSpace(data.get(slot))) {
+        found = "warning";
+        if (!hasErrors) break;
+      }
+    }
+    cache.set(column, { data, version: data.version, order: table.orderVersion, shown: table.shownVersion, errors, violations, status: found });
+    if (found === "error") return { status: "error" };
+    if (found === "warning" && status === "normal") status = "warning";
+  }
+  return { status };
 }

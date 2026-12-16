@@ -121,7 +121,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     addRowsAbove: msg.commands.addRowsAbove,
     addColumnsLeft: msg.commands.addColumnsLeft,
     removeDuplicates: msg.ribbon.removeDuplicates,
-    dataCheck: msg.ribbon.dataCheck,
+    dataCheck: msg.dataCheck.name,
     promoteHeaders: msg.commands.promoteHeaders,
     customFunctions: msg.scripts.functions,
     macros: msg.scripts.macros,

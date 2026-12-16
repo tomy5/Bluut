@@ -17,7 +17,7 @@ const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckCo
 
 /**
  * 健康診断の窓（ディスカッション #81）。開いたときに、見えている行の列ごとの数を数えて並べる。
- * 0 でない数を押すと、窓を閉じて、その列をその条件で絞り込む。その列がすでに絞り込まれていたら、
+ * 件数を押すと、窓を閉じて、その列をその条件で絞り込む。その列がすでに絞り込まれていたら、
  * 1つの列に条件は1つだけなので押せず、理由を出す（押したあとの行の数を窓の数と合わせるため）。
  * 自動では直さない。窓を途中で閉じたら、数えるのをやめる
  */
@@ -63,8 +63,7 @@ export function DataCheckDialog({
 
   const cell = (column: DataCheckColumn, c: (typeof CHECKS)[number]) => {
     const count = c.count(column);
-    if (count === null) return <span className="data-check-na">{msg.dataCheck.notApplicable}</span>;
-    if (count === 0) return <span className="data-check-zero">0</span>;
+    if (!count) return null;
     const name = names.get(column.columnId) ?? "";
     return (
       <button
@@ -111,6 +110,9 @@ export function DataCheckDialog({
         <>
           <p className="data-check-status" role="status" data-testid="data-check-status">
             {result.filtered ? msg.dataCheck.filtered(fmt(result.rows)) : msg.dataCheck.rows(fmt(result.rows))}
+            {!result.columns.some((column) => checks.some((c) => c.count(column))) && (
+              <span>{msg.dataCheck.noMatches}</span>
+            )}
           </p>
           <div className="data-check-scroll">
             <table className="data-check-table" data-testid="data-check-table">

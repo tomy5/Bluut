@@ -128,6 +128,31 @@ export const DataCheckIcon = (p: Props) => (
   </Icon>
 );
 
+export const DataWarningIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z" fill="#ffce38" strokeWidth={1.6} />
+    <path d="M12 9v5m0 3v.1" stroke="#493400" strokeWidth={2.5} />
+  </Icon>
+);
+
+export const DataErrorIcon = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="10" fill="currentColor" />
+    <path d="M8.5 8.5l7 7m0-7-7 7" stroke="var(--surface)" strokeWidth={2.6} />
+  </Icon>
+);
+
+export const DataCheckingIcon = (p: Props) => (
+  <Icon {...p}><path d="M21 12a9 9 0 1 1-9-9" strokeWidth={3} /></Icon>
+);
+
+export const DataUnknownIcon = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9 9a3 3 0 1 1 4 2.83c-1 .36-1 1.17-1 2.17m0 3v.1" />
+  </Icon>
+);
+
 /** 履歴に残す：しおり。今の中身に印を付けて残す */
 export const SnapshotIcon = (p: Props) => (
   <Icon {...p}>

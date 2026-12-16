@@ -59,6 +59,15 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
 }
 
 describe("createEngine", () => {
+  it("同じIDの表を別のブックで開いても、フッターの診断を引き継がない", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, '列名\n"空白 "\n');
+    const request = { type: "dataCheckStatus", tableId } as const;
+    expect(await send(request)).toEqual({ status: "warning" });
+    expect((await importSales(send, "列名\n空白\n")).tableId).toBe(tableId);
+    expect(await send(request)).toEqual({ status: "normal" });
+  });
+
   it("ping にプロトコルのバージョンを返す", async () => {
     const { send } = setup();
     expect(await send({ type: "ping" })).toEqual({ protocolVersion: ENGINE_PROTOCOL_VERSION });

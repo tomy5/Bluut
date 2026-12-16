@@ -1,6 +1,6 @@
 import { trackWorkers } from "./workers";
 import { expect, test } from "@playwright/test";
-import { importCsv, openApp, ribbonButton, waitForGridDrawn } from "../e2e/helpers";
+import { importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
 
 test("健康診断の起動から全列の表示まで（100万行×20列）", async ({ page }) => {
   const children = await trackWorkers(page, "duplicateWorker");
@@ -9,10 +9,12 @@ test("健康診断の起動から全列の表示まで（100万行×20列）", a
   await importCsv(page, "../site/samples/large/売上_100万行.csv");
   await waitForGridDrawn(page);
   const results = page.getByTestId("data-check-table");
+  const button = page.getByTestId("data-check-indicator");
+  // 初回の自動検査を待ち、詳細を開いてから表示されるまでを測る。
+  await expect(button).toHaveAttribute("data-state", /^(normal|warning|error)$/);
   const times: number[] = [];
   let reference: string[] | undefined;
   for (let i = 0; i < 6; i++) {
-    const button = await ribbonButton(page, "健康診断");
     // Playwright の要素待ちはポーリング間隔が長いため、結果の描画フレームで測る。
     const elapsed = await button.evaluate((element) => new Promise<number>((resolve) => {
       const start = performance.now();
