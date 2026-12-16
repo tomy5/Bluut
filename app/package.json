@@ -13,7 +13,7 @@
     "test": "npm run typecheck && vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "bench": "node scripts/gen-csv.ts --if-missing && vitest bench --run --reporter=verbose",
+    "bench": "node scripts/gen-csv.ts --if-missing && node scripts/gen-csv.ts 100000 ../site/samples/large/売上_10万行.csv --if-missing && vitest bench --run --reporter=verbose",
     "gen:wide": "node scripts/gen-csv.ts 100000 --columns=100",
     "bench:browser": "node scripts/gen-csv.ts --if-missing && playwright test -c playwright.perf.config.ts",
     "samples": "WRITE_SAMPLES=1 vitest run tests/unit/samples/formulaSample.test.ts tests/unit/samples/macroSample.test.ts",
