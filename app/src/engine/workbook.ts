@@ -34,7 +34,8 @@ import {
 } from "../shared/schema";
 import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
 import { allSummaries, type SummaryContext } from "./query/summary";
-import { toTsv } from "../shared/tsv";
+import { clipboardColumn } from "./io/clipboard/columnText";
+import { quoteTsv } from "../shared/tsv";
 import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
 import { makeConstant, MAX_CONSTANT_MEMO, type BookConstant } from "./store/constant";
@@ -989,7 +990,9 @@ export class Workbook {
     }
     const changes = new CellChanges(table);
     const skipped = new Skipped();
-    // 同じ日付や金額が続くとき、同じ列の直前の解析結果だけを再利用する。
+    // 同じ日付・選択肢などが繰り返される表でも解析回数を抑える。長文は保持しない。
+    const cache = table.columns.slice(col, col + width).map(({ meta }) =>
+      values.length >= 1024 && meta.type !== "text" ? new Map<string, ReturnType<typeof parseInput>>() : null);
     let applied = 0;
     const previous = new Array<ReturnType<typeof parseInput>>(width);
     for (let i = 0; i < values.length; i++) {
@@ -1002,9 +1005,13 @@ export class Workbook {
           continue;
         }
         const input = line[j] ?? "";
-        const parsed = i > 0 && input === (values[i - 1]![j] ?? "")
-          ? previous[j]!
-          : (previous[j] = parseInput(meta, input, ctx));
+        let parsed = i > 0 && input === (values[i - 1]![j] ?? "") ? previous[j] : cache[j]?.get(input);
+        if (!parsed) {
+          parsed = parseInput(meta, input, ctx);
+          const seen = cache[j];
+          if (seen && seen.size < 512 && input.length <= 64) seen.set(input, parsed);
+        }
+        previous[j] = parsed;
         if (!parsed.ok) {
           skipped.add(parsed, table, row + i, meta.name);
           continue;
@@ -1229,24 +1236,19 @@ export class Workbook {
     if (!confirmed && cells > CLIPBOARD_CONFIRM_CELLS) {
       throw new EditError(msg.workbook.copyTooMany(CLIPBOARD_CONFIRM_CELLS.toLocaleString("ja-JP")));
     }
-    const autos = table.columns.map((column) => table.autoDecimals(column));
-    const exponents = table.columns.map((column) => (column.meta.type === "number" ? table.autoExponent(column) : undefined));
-    const rows: string[][] = [];
+    const readers = table.columns.slice(r.colStart, r.colEnd).map((column) => clipboardColumn(table, column, false));
+    const rows: string[] = [];
+    const single = readers.length === 1;
+    const line: string[] = [];
     for (let row = r.rowStart; row < r.rowEnd; row++) {
       const slot = table.viewSlot(row);
-      const line: string[] = [];
-      for (let c = r.colStart; c < r.colEnd; c++) {
-        const { meta, data } = table.columns[c]!;
-        // 画面に見えているとおりの文字でコピーする（小数の桁もそろえたまま）。
-        // 日付・日時・時刻は、表示で省いた月日や秒もコピーする
-        const raw = data.isNull(slot) ? null : data.get(slot);
-        if (raw === null) line.push("");
-        else if (meta.type === "date" || meta.type === "datetime" || meta.type === "time") line.push(editText(meta, raw));
-        else line.push(formatValue(meta, raw, autos[c], exponents[c]));
+      for (let c = 0; c < readers.length; c++) {
+        line[c] = quoteTsv(readers[c]!(slot), single && r.rowEnd - r.rowStart > 1);
       }
-      rows.push(line);
+      rows.push(line.join("\t"));
     }
-    return toTsv(rows);
+    if (single && line[0] === "") rows.push("");
+    return rows.join("\n");
   }
 
   // ---- 行 ----

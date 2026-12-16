@@ -6,9 +6,10 @@
 //    Bluut に貼るときはこれを使い、型・書式・選択肢・値をそのまま戻す（読むときの確かめも .bluut と同じ）。
 //    アプリ専用の形式（web custom formats）は Chrome でしか渡せないが、HTML ならどのブラウザでも渡せる
 
-import { toTsv } from "../../../shared/tsv";
+import { quoteTsv } from "../../../shared/tsv";
 import { Table } from "../../store/table";
-import { defaultContext, editText } from "../../types/values";
+import { clipboardColumn } from "./columnText";
+import { defaultContext } from "../../types/values";
 import type { BookConstant } from "../../store/constant";
 import { formulasOf, referencedConstants } from "../../formula/parse";
 import { Workbook } from "../../workbook";
@@ -41,38 +42,36 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 /** テーブルの全部の行（絞り込みで隠れた行も）を、表示順にクリップボードの2つの形にする */
 export async function tableToClipboard(table: Table, constants: readonly BookConstant[] = []): Promise<{ text: string; html: string }> {
   const names = table.columns.map((c) => c.meta.name);
-  const text: string[] = [];
-  const rows: string[][] = [names];
-  const html: string[] = [];
-  html.push(`<tr>${names.map((n) => `<th>${escapeHtml(n)}</th>`).join("")}</tr>`);
-  const cells = new Array<string>(table.columns.length);
+  const single = names.length === 1 && table.rowCount > 0;
+  const text = [names.map((n) => quoteTsv(n, single)).join("\t")];
+  const chunks: string[] = [];
+  const html = ["<tr>" + names.map((n) => "<th>" + escapeHtml(n) + "</th>").join("") + "</tr>"];
+  const line = new Array<string>(names.length);
+  const cells = new Array<string>(names.length);
+  const readers = table.columns.map((column) => clipboardColumn(table, column, true));
   for (let r = 0; r < table.rowCount; r++) {
     const slot = table.slot(r);
-    const line = new Array<string>(table.columns.length);
-    for (let c = 0; c < table.columns.length; c++) {
-      const { meta, data } = table.columns[c]!;
-      const value = data.isNull(slot) ? "" : editText(meta, data.get(slot));
-      line[c] = value;
+    for (let c = 0; c < names.length; c++) {
+      const value = readers[c]!(slot);
+      line[c] = quoteTsv(value, single);
       cells[c] = escapeHtml(value);
     }
-    rows.push(line);
-    html.push(cells.length ? `<tr><td>${cells.join("</td><td>")}</td></tr>` : "<tr></tr>");
-    // 全セルの文字列を残さない。途中の区切りには空の配列を足し、
-    // toTsv が末尾の空セル1つを保護する改行を途中で加えないようにする。
-    if (rows.length >= 1024 && r + 1 < table.rowCount) {
-      rows.push([]);
-      text.push(toTsv(rows));
-      rows.length = 0;
+    text.push(line.join("\t"));
+    html.push(cells.length ? "<tr><td>" + cells.join("</td><td>") + "</td></tr>" : "<tr></tr>");
+    if (html.length >= 1024) {
+      chunks.push(html.join(""));
+      html.length = 0;
     }
   }
-  text.push(toTsv(rows));
+  chunks.push(html.join(""));
+  if (single && line[0] === "") text.push("");
   // 計算列で使っている定数も一緒に持っていく（貼り付け先のブックになければ足す）
   const used = new Set(table.columns.flatMap((c) => formulasOf(c.meta).flatMap((f) => referencedConstants(f.source))));
   const file = await writeFrogel({ tables: [table], constants: constants.filter((c) => used.has(c.meta.name)) });
   const payload = toBase64(new Uint8Array(await file.arrayBuffer()));
   return {
-    text: text.join(""),
-    html: `<meta charset="utf-8"><table ${ATTRIBUTE}="${payload}">${html.join("")}</table>`,
+    text: text.join("\n"),
+    html: `<meta charset="utf-8"><table ${ATTRIBUTE}="${payload}">${chunks.join("")}</table>`,
   };
 }
 

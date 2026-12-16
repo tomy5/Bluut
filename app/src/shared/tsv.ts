@@ -43,8 +43,9 @@ export function parseClipboard(text: string): string[][] {
   return isClipboardCsv(input, rows) ? rows : parseTsv(input);
 }
 
-function needsQuote(value: string): boolean {
-  return /[\t\r\n"]/.test(value);
+export function quoteTsv(value: string, singleColumn: boolean): string {
+  if (!/[\t\r\n"]/.test(value) && !(singleColumn && value.includes(","))) return value;
+  return '"' + value.replaceAll('"', '""') + '"';
 }
 
 /**
@@ -55,7 +56,7 @@ export function toTsv(rows: readonly (readonly string[])[]): string {
   // 複数行の1列だけをコピーしたとき、貼り付け先でカンマを CSV の区切りと誤認させない。
   const singleColumn = rows.length > 1 && rows[0]?.length === 1;
   const text = rows
-    .map((row) => row.map((v) => (needsQuote(v) || (singleColumn && v.includes(",")) ? `"${v.replaceAll('"', '""')}"` : v)).join("\t"))
+    .map((row) => row.map((v) => quoteTsv(v, singleColumn)).join("\t"))
     .join("\n");
   const last = rows.at(-1);
   return last?.length === 1 && last[0] === "" ? `${text}\n` : text;
