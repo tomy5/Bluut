@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
-import { activeTable, cellText, dropFile, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { COLUMN_NUMBER_Y, activeTable, cellText, dropFile, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { grid, panel, formulaInput } from "./helpers";
 
 // ほかのテーブルから値を引く（LOOKUP・EXISTS）。サンプルの site/samples/bluut/15_数式.bluut の「受注」は、在庫と社員名簿から引く
@@ -18,7 +18,7 @@ async function openTable(page: Page, name: string) {
 async function openColumn(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
   const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
-  await page.mouse.click(box.x + cell.x + cell.width / 2, box.y + 10);
+  await page.mouse.click(box.x + cell.x + cell.width / 2, box.y + COLUMN_NUMBER_Y);
   await expect(panel(page)).toBeVisible();
 }
 

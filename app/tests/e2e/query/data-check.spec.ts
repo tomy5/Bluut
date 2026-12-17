@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellCenter, cellText, clickCell, csv, importCsv, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { CHECK_HEIGHT, COLUMN_NUMBER_Y, cellCenter, cellText, clickCell, csv, importCsv, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 
 // 印を押すと、その列で見えている行のうち、該当する項目だけが並ぶ。
 const DATA = 'コード,支店,金額\nA,東京,100\nA,大阪,\n"B ",東京,300\nB,東京,300\nC,大阪,200\n';
@@ -18,24 +18,25 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-// 列番号の右半分で、背景や数字と区別できる赤・黄の画素を探す。
+// 列番号の上の診断行で、背景と区別できる赤・オレンジ・黄の画素を探す。
 function headerDots(page: Page, count: number) {
-  return page.getByRole("grid").evaluate((element, count) => {
+  return page.getByRole("grid").evaluate((element, { count, height }) => {
     const canvas = element as HTMLCanvasElement;
     const scale = canvas.width / canvas.getBoundingClientRect().width;
     const ctx = canvas.getContext("2d")!;
     return Array.from({ length: count }, (_, col) => {
       const cell = window.__frogel!.grid!.cellBox(0, col)!;
-      const pixels = ctx.getImageData((cell.x + cell.width / 2) * scale, 0, cell.width / 2 * scale, 20 * scale).data;
-      let red = 0, yellow = 0;
+      const pixels = ctx.getImageData(cell.x * scale, 0, cell.width * scale, height * scale).data;
+      let red = 0, orange = 0, yellow = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!;
-        if (r > b + 70 && g > b + 70) yellow++;
-        else if (r > Math.max(g, b) + 70) red++;
+        if (r - g > g - b && g > b + 60) orange++;
+        else if (r > b + 70 && g > b + 70) yellow++;
+        else if (r > Math.max(g, b) + 70 && Math.abs(g - b) < 25) red++;
       }
-      return red > 3 ? "red" : yellow > 3 ? "yellow" : null;
+      return red > 3 ? "red" : orange > 3 ? "orange" : yellow > 3 ? "yellow" : null;
     });
-  }, count);
+  }, { count, height: CHECK_HEIGHT });
 }
 
 const issueTitles = {
@@ -46,41 +47,70 @@ const issueTitles = {
   invalid: "入力規則に合わない値があります。",
 };
 
-async function hoverIssue(page: Page, col: number, issue: keyof typeof issueTitles, second = false) {
+async function hoverIssue(page: Page, col: number, issue: keyof typeof issueTitles, offset = 0) {
   const grid = page.getByRole("grid");
   await expect.poll(async () => {
     // 数式を確定すると列幅が変わることがあるので、現在の位置を使う。
     const rect = await page.evaluate(c => window.__frogel!.grid!.headerScreenRect(c)!, col);
-    const x = issue === "duplicate" ? rect.left + 12 : issue === "blank" ? rect.left + 28
-      : (rect.left + rect.right) / 2 + 11 + (second ? 16 : 0);
-    const y = (await grid.boundingBox())!.y + 10;
-    await page.mouse.move(x, y);
+    await page.mouse.move((rect.left + rect.right) / 2 + offset, rect.top + CHECK_HEIGHT / 2);
     return grid.getAttribute("title");
   }).toBe(issueTitles[issue]);
 }
 
-async function clickIssue(page: Page, col: number, issue: keyof typeof issueTitles) {
-  await hoverIssue(page, col, issue);
+async function clickIssue(page: Page, col: number, issue: keyof typeof issueTitles, offset = 0) {
+  await hoverIssue(page, col, issue, offset);
   await page.mouse.down();
   await page.mouse.up();
   await expect(menu(page)).toBeVisible();
 }
 
-test("列番号の左に重複と空欄、右に入力規則違反と不可視文字を個別に示す", async ({ page }) => {
+test("列番号の上の専用行で、複数の点を列の中央に並べて個別に説明する", async ({ page }) => {
   await expect(page.getByTestId("data-check-indicator")).toHaveCount(0);
-  await hoverIssue(page, 2, "duplicate");
-  await hoverIssue(page, 2, "blank");
+  await hoverIssue(page, 2, "duplicate", -8);
+  await hoverIssue(page, 2, "blank", 8);
   await expect.poll(() => headerDots(page, 3)).toEqual(["yellow", null, null]);
-  await hoverIssue(page, 0, "invisible");
+  await hoverIssue(page, 0, "invisible", 8);
   const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
   await page.getByRole("menuitem", { name: "入力規則…" }).click();
   const rule = page.getByRole("dialog", { name: "入力規則" });
   await rule.getByRole("textbox", { name: "正規表現" }).fill("^[A-Z]$");
   await rule.getByRole("button", { name: "適用" }).click();
-  await expect.poll(() => headerDots(page, 3)).toEqual(["red", null, null]);
+  await expect.poll(() => headerDots(page, 3)).toEqual(["orange", null, null]);
   await hoverIssue(page, 0, "invalid");
-  await hoverIssue(page, 0, "invisible", true);
+  await hoverIssue(page, 0, "invisible", 16);
+});
+
+test("明暗どちらでも重複は青、空欄はグレーで区別できる", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    if (colorScheme === "dark") await page.getByRole("switch", { name: "テーマ" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await hoverIssue(page, 2, "duplicate", -8);
+    await hoverIssue(page, 2, "blank", 8);
+    await expect.poll(() => page.getByRole("grid").evaluate((element, height) => {
+      const canvas = element as HTMLCanvasElement;
+      const scale = canvas.width / canvas.getBoundingClientRect().width;
+      const cell = window.__frogel!.grid!.cellBox(0, 2)!;
+      return [-8, 8].map(offset => {
+        const x = cell.x + cell.width / 2 + offset;
+        const [r, g, b] = canvas.getContext("2d")!.getImageData(x * scale, height / 2 * scale, 1, 1).data;
+        if (b! > g! + 30 && g! > r! + 30) return "blue";
+        if (Math.abs(b! - r!) < 25 && g! > 70 && g! < 210) return "gray";
+        return "other";
+      });
+    }, CHECK_HEIGHT)).toEqual(["blue", "gray"]);
+  }
+});
+
+test("点の真下の列番号を押すと、診断を開かず列全体を選ぶ", async ({ page }) => {
+  await hoverIssue(page, 1, "duplicate");
+  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
+  await expect(menu(page)).toBeHidden();
+  await expect(page.getByRole("grid")).not.toHaveAttribute("title", issueTitles.duplicate);
+  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({
+    axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 },
+  });
 });
 
 test("セルの末尾に連続して入力した空白と明示的なピリオドを保持する", async ({ page }) => {
@@ -98,7 +128,7 @@ test("セルの末尾に連続して入力した空白と明示的なピリオ�
 });
 
 test("不可視文字の削除で警告が消え、元に戻すと末尾の空白も戻る", async ({ page }) => {
-  await clickIssue(page, 0, "invisible");
+  await clickIssue(page, 0, "invisible", 8);
   await menu(page).getByRole("button", { name: /不可視文字を削除/ }).click();
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => cellText(page, 2, 0)).toBe("B");
@@ -109,7 +139,7 @@ test("不可視文字の削除で警告が消え、元に戻すと末尾の空�
 });
 
 test("編集前の不可視文字の印を再検査中に残さず、元に戻すと再表示する", async ({ page }) => {
-  await hoverIssue(page, 0, "invisible");
+  await hoverIssue(page, 0, "invisible", 8);
   // 再検査を一時停止し、古い印が消えていることを確認する。
   await page.evaluate(() => {
     Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
@@ -133,7 +163,7 @@ test("編集前の不可視文字の印を再検査中に残さず、元に戻�
   await page.evaluate(() => window.dispatchEvent(new Event("resumeCheck")));
   await hoverIssue(page, 0, "duplicate");
   await page.keyboard.press("ControlOrMeta+z");
-  await hoverIssue(page, 0, "invisible");
+  await hoverIssue(page, 0, "invisible", 8);
 });
 
 test("計算元の値を直すと数式エラーの印だけ消え、別の列の不可視文字の印は残る", async ({ page }) => {
@@ -144,7 +174,7 @@ test("計算元の値を直すと数式エラーの印だけ消え、別の列�
   await input.fill("IF(ISBLANK([金額]), 0, 1 / ([金額] - 100))");
   await input.press("ControlOrMeta+Enter");
   await expect.poll(() => headerDots(page, 4)).toEqual(["yellow", null, null, "red"]);
-  await hoverIssue(page, 3, "formula");
+  await hoverIssue(page, 3, "formula", 16);
   await clickCell(page, 0, 2);
   await page.keyboard.type("101");
   await page.keyboard.press("Enter");
@@ -162,7 +192,7 @@ test("行と列を入れ替えた表示では診断を無効化し、元に戻�
 
 test("印を押した列だけの該当項目が並び、件数を押すとメニューが閉じて絞り込む", async ({ page }) => {
   await expect(size(page)).toHaveText("5行 × 3列");
-  await clickIssue(page, 0, "duplicate");
+  await clickIssue(page, 0, "duplicate", -8);
   await expect(menu(page)).toHaveRole("dialog");
   await expect(menu(page)).toHaveAccessibleName("健康診断：コード");
   await expect(menu(page)).not.toHaveAttribute("aria-modal", "true");
@@ -242,7 +272,7 @@ test("数式エラーの件数を押すと計算列だけ赤い背景と赤字�
   const input = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "数式" });
   await input.fill("IF(ISBLANK([金額]), 0, 1 / ([金額] - 100))");
   await input.press("ControlOrMeta+Enter");
-  await clickIssue(page, 3, "formula");
+  await clickIssue(page, 3, "formula", 16);
   await menu(page).getByRole("button", { name: /数式エラー/ }).click();
   await expect(size(page)).toContainText("1 / 5行を表示");
   await expect.poll(() => cellPaint(page, 0, 3)).toEqual({ background: "red", redText: true });
@@ -298,7 +328,7 @@ test("不可視文字の件数を押すと、末尾の空白を保持したま�
 });
 
 test("空の件数を押すと、空のセルがある行に絞り込む。絞り込み中に開くと見えている行だけを数え、その列の数は押せない", async ({ page }) => {
-  await clickIssue(page, 2, "blank");
+  await clickIssue(page, 2, "blank", 8);
   await expect(menu(page)).toHaveAccessibleName("健康診断：金額");
   await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*2/);
   await menu(page).getByRole("button", { name: /空/ }).click();
@@ -306,7 +336,7 @@ test("空の件数を押すと、空のセルがある行に絞り込む。絞�
   await expect(size(page)).toContainText("1 / 5行を表示");
   await expect.poll(() => cellPaint(page, 0, 2)).toMatchObject({ background: "yellow" });
 
-  await clickIssue(page, 2, "blank");
+  await clickIssue(page, 2, "blank", 8);
   await expect(menu(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 1 行だけを調べました。");
   await expect(menu(page).getByRole("button")).toHaveText([/空\s*1/]);
   await menu(page).getByRole("button", { name: /空/ }).click();

@@ -7,34 +7,30 @@ import { drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
 import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type ColumnIssue, type PaintState } from "./paintState";
 import { FONT_FAMILY, theme } from "../theme";
 
-/** 列番号の両側に情報と警告を分ける。狭い列では間隔と記号を縮め、判定にも同じ座標を使う。 */
-export function headerMarks(ctx: CanvasRenderingContext2D, v: PaintState, col: number) {
-  const x = v.layout.columnX(col);
+/** 該当する点だけを中央に並べ、描画とマウス判定で同じ座標を使う。 */
+export function headerMarks(v: Readonly<PaintState>, col: number) {
   const w = v.layout.widths[col]!;
   const issues = v.columnIssues[col] ?? [];
-  const right: ColumnIssue[] = [];
-  if (issues.includes("formula")) right.push("formula");
-  if (issues.includes("validation")) right.push("validation");
-  if (issues.includes("edgeSpace")) right.push("edgeSpace");
-  const leftCount = issues.includes("empty") ? 2 : v.duplicateColumns.has(col) ? 1 : 0;
-  const step = Math.min(16, (w - 16) / Math.max(1, leftCount + right.length));
-  const left = x + 4 + step * leftCount;
-  const end = x + w - 4 - step * right.length;
-  ctx.font = theme.columnNumberFont;
-  const number = (col + 1).toLocaleString("ja-JP");
-  const width = Math.min(ctx.measureText(number).width, end - left);
-  const center = Math.max(left + width / 2, Math.min(x + w / 2, end - width / 2));
-  const marks: { kind: ColumnIssue; cx: number }[] = [];
-  if (v.duplicateColumns.has(col)) marks.push({ kind: "duplicate", cx: x + 4 + step / 2 });
-  if (issues.includes("empty")) marks.push({ kind: "empty", cx: x + 4 + step * 1.5 });
-  right.forEach((kind, i) => marks.push({ kind, cx: center + width / 2 + step * (i + .5) }));
-  return { number, width, center, marks, step };
+  const kinds: ColumnIssue[] = [];
+  if (v.duplicateColumns.has(col)) kinds.push("duplicate");
+  for (const kind of ["empty", "formula", "validation", "edgeSpace"] as const) {
+    if (issues.includes(kind)) kinds.push(kind);
+  }
+  const step = Math.min(16, (w - 2 * theme.resizeHandle) / Math.max(1, kinds.length));
+  const center = v.layout.columnX(col) + w / 2;
+  const marks = kinds.map((kind, i) => ({ kind, cx: center + (i - (kinds.length - 1) / 2) * step }));
+  return { marks, step };
 }
 
 function drawMark(ctx: CanvasRenderingContext2D, kind: ColumnIssue, x: number, y: number, step: number) {
   const c = theme.colors;
-  ctx.fillStyle = kind === "edgeSpace" ? c.warningDot
-    : kind === "formula" || kind === "validation" ? c.formulaError : c.muted;
+  ctx.fillStyle = {
+    duplicate: c.duplicateDot,
+    empty: c.muted,
+    edgeSpace: c.warningDot,
+    validation: c.validationDot,
+    formula: c.formulaError,
+  }[kind];
   ctx.beginPath();
   ctx.arc(Math.round(x), y, Math.min(3, step / 3), 0, Math.PI * 2);
   ctx.fill();
@@ -53,7 +49,7 @@ export function paintHeaders(
   const table = v.layout.table!;
   const c = theme.colors;
   const headerH = theme.headerHeight;
-  const bandH = theme.columnNumberHeight;
+  const bandH = theme.columnNameTop;
   if (clipRight <= clipLeft) return;
   ctx.save();
   ctx.beginPath();
@@ -75,9 +71,9 @@ export function paintHeaders(
     ctx.font = theme.columnNumberFont;
     ctx.fillStyle = c.muted;
     ctx.textAlign = "center";
-    const { number, center, width, marks, step } = headerMarks(ctx, v, col);
-    ctx.fillText(number, center, bandH / 2, width);
-    for (const mark of marks) drawMark(ctx, mark.kind, mark.cx, bandH / 2, step);
+    ctx.fillText((col + 1).toLocaleString("ja-JP"), x + w / 2, theme.healthRowHeight + theme.columnNumberHeight / 2, w - 8);
+    const { marks, step } = headerMarks(v, col);
+    for (const mark of marks) drawMark(ctx, mark.kind, mark.cx, theme.healthRowHeight / 2, step);
     const filterButton = v.layout.headerButtonRect(col);
     if (filterButton && headerButtonShown(v, col, filterButton)) {
       drawFilterButton(ctx, filterButton, isHovered(v, col, "filter"), isFiltered(v, col));

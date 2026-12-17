@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellHidden, cellText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, HEADER_HEIGHT, cellHidden, cellText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 const BRANCHES = "支店,担当者,金額\n東京,佐藤,100\n東京,佐藤,200\n東京,鈴木,300\n大阪,鈴木,400\n大阪,鈴木,500\n";
 
@@ -31,7 +31,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
 
   // 右クリックのメニューから、担当者の列も隠す。4行目の「鈴木」は支店が変わっても、担当者が上と同じなので隠す
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click((await cellCenter(page, 0, 1)).x, box.y + 36, { button: "right" });
+  await page.mouse.click((await cellCenter(page, 0, 1)).x, box.y + COLUMN_NAME_Y, { button: "right" });
   const menu = page.getByRole("menu", { name: "列のメニュー" });
   const group = menu.getByRole("menuitem", { name: "グループ化" });
   await expect(group).toHaveAttribute("title", /^(⌥⌘9|Ctrl\+Alt\+9)$/);
@@ -56,7 +56,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
 
   // 見出しを選び、リボンで再び有効にすると、保存して開き直しても残る
-  await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + 22);
+  await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + COLUMN_NAME_Y);
   await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   const saved = await saveBook(page);
@@ -107,17 +107,17 @@ test("スクロールすると、まとまりの値は上の端に貼り付き�
   await clickCell(page, 0, 1);
   const sticky = () => page.evaluate(() => window.__frogel!.grid!.stickyRepeat(0));
 
-  // まとまりの途中：一番上にかかっている行（100行目）の値を、見出しのすぐ下（y = 48）に描く。その行の場所には描かない
+  // まとまりの途中：一番上にかかっている行（100行目）の値を、見出しのすぐ下に描く。その行の場所には描かない
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 28 * 100 + 10));
   await waitForGridDrawn(page);
-  await expect.poll(sticky).toEqual({ row: 100, y: 48 });
+  await expect.poll(sticky).toEqual({ row: 100, y: HEADER_HEIGHT });
   expect(await cellHidden(page, 100, 0)).toBe(true);
   expect(await cellText(page, 100, 0)).toBe("東京");
 
   // 東京の最後の行（150行目）が上へ抜けていくところ：値も一緒に押し上げられる（見出しより 10px 上）
   await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 28 * 149 + 10));
   await waitForGridDrawn(page);
-  await expect.poll(sticky).toEqual({ row: 149, y: 38 });
+  await expect.poll(sticky).toEqual({ row: 149, y: HEADER_HEIGHT - 10 });
   // 大阪のまとまりの最初の行は、ふつうに値を見せる
   expect(await cellHidden(page, 150, 0)).toBe(false);
 });

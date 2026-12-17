@@ -1,6 +1,6 @@
 import type {} from "../../../src/shared/desktopUpdate";
 import { expect, test } from "../fixtures";
-import { openApp, clickCell, importCsv, SMALL_CSV } from "../helpers";
+import { COLUMN_NUMBER_Y, openApp, clickCell, importCsv, SMALL_CSV } from "../helpers";
 
 test("デスクトップの更新を通知し、入力中と未保存のブックを保護する", async ({ page }) => {
   await page.addInitScript(() => {
@@ -34,7 +34,7 @@ test("Macの日本語配列でControl+Shift+;が文字の＋にならない場�
   for (const [key, size] of [[";", "6行 × 4列"], [":", "7行 × 4列"], [";", "7行 × 5列"], [":", "7行 × 6列"]] as const) {
     if (size === "7行 × 5列") {
       const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(2)!);
-      await page.mouse.click((rect.left + rect.right) / 2, rect.top + 10);
+      await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
     }
     await page.evaluate((value) => {
       document.querySelector(".cell-editor")!.dispatchEvent(new KeyboardEvent("keydown", {

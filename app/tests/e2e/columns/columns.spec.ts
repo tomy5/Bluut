@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
+import { ROW_HEIGHT, SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
 
 const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
 
@@ -62,7 +62,7 @@ test("列の見出しをダブルクリックすると、その場で列名を�
   const inputBox = (await input.boundingBox())!;
   expect(inputBox.x).toBeGreaterThanOrEqual(header.left - 1);
   expect(inputBox.x + inputBox.width).toBeLessThanOrEqual(header.right + 1);
-  expect(inputBox.y).toBeGreaterThan(header.top + 20);
+  expect(inputBox.y).toBeGreaterThan(header.bottom - ROW_HEIGHT);
   expect(inputBox.y + inputBox.height).toBeLessThan(header.bottom);
   // 開いたときは全部を選ばず、カーソルは名前の右端。打った文字は後ろに足される
   await page.keyboard.type("A");

@@ -71,8 +71,9 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
   });
   await shot(118, async () => {
     const remarks = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(4)!);
-    const x = (remarks.left + remarks.right) / 2 + 11;
-    const y = remarks.top + 10;
+    // 備考には重複・空欄・不可視文字の3点が並ぶ。
+    const x = (remarks.left + remarks.right) / 2 + 16;
+    const y = remarks.top + 7;
     await expect.poll(async () => {
       await page.mouse.move(x, y);
       return page.getByRole("grid").getAttribute("title");
@@ -85,10 +86,10 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await page.keyboard.press("Escape");
     await expect(checks).toBeHidden();
     const order = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
-    await page.mouse.move(order.left + 12, order.top + 10, { steps: 24 });
+    await page.mouse.move((order.left + order.right) / 2, order.top + 7, { steps: 24 });
     await expect(page.getByRole("grid")).toHaveAttribute("title", "重複する値があります。");
     await wait(680);
-    await page.mouse.click(order.left + 12, order.top + 10);
+    await page.mouse.click((order.left + order.right) / 2, order.top + 7);
     const count = checks.getByRole("button", { name: "「注文番号」の重複する値の 2 行を見る" });
     await count.hover();
     await wait(1280);

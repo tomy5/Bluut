@@ -1,7 +1,7 @@
 import { writeFrogel } from "../../../src/engine/io/frogel/frogel";
 import { makeConstant } from "../../../src/engine/store/constant";
 import { expect, test, type Page } from "../fixtures";
-import { cellText, csv, importCsv, newBookTab, openApp, openSaved, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { COLUMN_NUMBER_Y, cellText, csv, importCsv, newBookTab, openApp, openSaved, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { grid, panel, formulaInput } from "./helpers";
 
 // 定数：左の一覧の下に並べ、押すと右に「定数の設定」を開く。数式では {名前} で使う。
@@ -121,7 +121,7 @@ test("名前を変えると使っている数式も書き換わる。使って�
   // 列の設定を開くと、数式が新しい名前に書き換わっている
   const header = (await grid(page).boundingBox())!;
   const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
-  await page.mouse.click(header.x + cell.x + cell.width / 2, header.y + 10);
+  await page.mouse.click(header.x + cell.x + cell.width / 2, header.y + COLUMN_NUMBER_Y);
   await expect(formulaInput(page)).toHaveValue("[単価] + {配送料}");
   await formulaInput(page).fill("[単価] + 1");
   await formulaInput(page).press("ControlOrMeta+Enter");

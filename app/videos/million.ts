@@ -56,7 +56,7 @@ export async function million(page: Page, shot: (start: number, action: () => Pr
   const openFilter = async (col: number) => {
     const rect = (await grid.boundingBox())!;
     const header = (await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c), col))!;
-    await page.mouse.move((header.left + header.right) / 2, rect.y + 34, { steps: 16 });
+    await page.mouse.move((header.left + header.right) / 2, header.bottom - 14, { steps: 16 });
     const box = (await page.evaluate((c) => window.__frogel!.grid!.headerButtonBox(c, "filter"), col))!;
     await page.mouse.click(rect.x + box.x + box.width / 2, rect.y + box.y + box.height / 2);
     await expect(menu).toBeVisible();

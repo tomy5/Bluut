@@ -55,6 +55,8 @@ export const LIGHT_COLORS = {
   checkErrorText: "#A31322",
   /** 計算列で計算できなかったセルの印（左上の三角） */
   formulaError: "#CF222E",
+  duplicateDot: "#487AB5",
+  validationDot: "#D86008",
   warningDot: "#D99A00",
   /** % の列のバー（数字の後ろに敷くので薄く）と、100% を超えた印（右の端） */
   percentBar: "rgba(29, 78, 216, 0.16)",
@@ -96,6 +98,8 @@ export const DARK_COLORS: GridColors = {
   checkError: "#59272D",
   checkErrorText: "#FFB4B4",
   formulaError: "#F47067",
+  duplicateDot: "#81B7ED",
+  validationDot: "#FFA34B",
   warningDot: "#FCD34D",
   percentBar: "rgba(83, 155, 245, 0.26)",
   percentBarOver: "#539BF5",
@@ -126,19 +130,25 @@ export function choiceColor(color: ChoiceColor): { background: string; text: str
   return dark ? DARK_CHOICE_COLORS[color] : CHOICE_COLORS[color];
 }
 
+const healthRowHeight = 14;
+const columnNumberHeight = 20;
+const columnNameTop = healthRowHeight + columnNumberHeight;
+
 export const theme = {
   /** セルの値と行番号 */
   font: `13px ${MONO_FAMILY}`,
   headerFont: `600 13px ${FONT_FAMILY}`,
-  /** 見出しの一番上の列番号（1, 2, 3…）。行番号と同じ等幅・同じ大きさ */
+  /** 列番号（1, 2, 3…）。行番号と同じ等幅・同じ大きさ */
   columnNumberFont: `13px ${MONO_FAMILY}`,
   chipFont: `12px ${MONO_FAMILY}`,
   /** 複数の列で並べ替えたときに、並べ替え・絞り込みのボタンに添える順番（1・2・3…） */
   sortNumberFont: `600 10px ${FONT_FAMILY}`,
   rowHeight: 28,
-  /** 見出しの高さ。上から列番号の帯（columnNumberHeight）と、型のアイコン＋列名の段（Power Query と同じ形） */
-  headerHeight: 48,
-  columnNumberHeight: 20,
+  /** 上から健康診断、列番号、型アイコンと列名の3段。 */
+  healthRowHeight,
+  columnNumberHeight,
+  columnNameTop,
+  headerHeight: columnNameTop + 28,
   cellPaddingX: 10,
   scrollbarSize: 12,
   minThumb: 24,

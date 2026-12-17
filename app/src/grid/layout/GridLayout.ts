@@ -372,7 +372,7 @@ export class GridLayout {
     const h = position === null ? HEADER_BUTTON_SIZE : 24;
     return {
       x: this.columnX(col) + w - HEADER_BUTTON_MARGIN - HEADER_BUTTON_SIZE,
-      y: (theme.columnNumberHeight + theme.headerHeight - h) / 2,
+      y: (theme.columnNameTop + theme.headerHeight - h) / 2,
       w: HEADER_BUTTON_SIZE,
       h,
       direction: key?.direction ?? null,
@@ -384,7 +384,7 @@ export class GridLayout {
   typeIconRect(col: number): Rect | null {
     const table = this.table;
     if (!table || col >= table.columns.length || this.widths[col] === undefined) return null;
-    const bandH = theme.columnNumberHeight;
+    const bandH = theme.columnNameTop;
     return {
       x: this.columnX(col) + theme.cellPaddingX - 3,
       y: bandH + (theme.headerHeight - bandH - TYPE_ICON) / 2,

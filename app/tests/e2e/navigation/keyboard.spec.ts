@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { COLUMN_NUMBER_Y, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // すべての操作をキーボードだけで行える：ショートカットキーと「操作を探す」（⌘K / Ctrl+K）
 
@@ -94,7 +94,7 @@ test("Ctrl+Shift+＋ は選んだ行の上に1行だけ挿入し、元の行は�
 
 test("Ctrl+Shift+＋ は選んだ列の左に1列だけ挿入し、元の列は右に移る", async ({ page }) => {
   const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(2)!);
-  await page.mouse.click((rect.left + rect.right) / 2, rect.top + 10);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
   await page.keyboard.press("Control+Shift+Equal");
   await expect(rowsOf(page)).toHaveText("5行 × 5列");
   await expect.poll(() => cellText(page, 1, 2)).toBe("");

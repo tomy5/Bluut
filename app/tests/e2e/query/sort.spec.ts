@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { columnText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, columnText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
 
 // 商品（文字）・金額（数値）・日付。金額の5行目は空
 const SALES = "商品,金額,日付\n品10,300,2026/03/01\nりんご,100,2026/01/15\n品2,500,2025/12/31\nみかん,100,2026/02/01\nぶどう,,2026/04/01\n";
@@ -65,7 +65,7 @@ const sortState = (page: Page, col: number) => page.evaluate((c) => window.__fro
 async function openHeaderMenu(page: Page, col: number) {
   const grid = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
-  await page.mouse.move(grid.x + cell.x + cell.width / 2, grid.y + 34);
+  await page.mouse.move(grid.x + cell.x + cell.width / 2, grid.y + COLUMN_NAME_Y);
   const button = (await page.evaluate((c) => window.__frogel!.grid!.headerButtonBox(c, "filter"), col))!;
   await page.mouse.click(grid.x + button.x + button.width / 2, grid.y + button.y + button.height / 2);
   const menu = page.getByTestId("filter-popover");
@@ -86,7 +86,7 @@ test("商品を選んでいても、金額の絞り込みメニューから金�
   expect(await sortState(page, 0)).toBe("idle");
   expect(await sortState(page, 1)).toBe("hidden");
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.move((await cellCenter(page, 0, 1)).x, box.y + 34);
+  await page.mouse.move((await cellCenter(page, 0, 1)).x, box.y + COLUMN_NAME_Y);
   await expect.poll(() => sortState(page, 1)).toBe("idle");
   const button = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;
   await page.mouse.move(box.x + button.x + button.width / 2, box.y + button.y + button.height / 2);
@@ -183,7 +183,7 @@ test("列名の右端から絞り込み、同じメニューで降順に並べ�
   await clickCell(page, 0, 1);
   const filter = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;
   const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
-  expect(filter.y + filter.height / 2).toBe(34);
+  expect(filter.y + filter.height / 2).toBe(COLUMN_NAME_Y);
   expect(filter.x + filter.width).toBeCloseTo(cell.x + cell.width - 4, 0);
 
   await openHeaderMenu(page, 1);

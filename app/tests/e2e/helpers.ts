@@ -4,8 +4,11 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 export const SMALL_CSV = "tests/fixtures/sales-small.csv";
 
 /** グリッドの寸法（src/grid/theme.ts と合わせる） */
-export const HEADER_HEIGHT = 48;
 export const ROW_HEIGHT = 28;
+export const CHECK_HEIGHT = 14;
+export const COLUMN_NUMBER_Y = CHECK_HEIGHT + 10;
+export const HEADER_HEIGHT = CHECK_HEIGHT + 20 + ROW_HEIGHT;
+export const COLUMN_NAME_Y = HEADER_HEIGHT - ROW_HEIGHT / 2;
 
 /**
  * アプリを開く。初めは、手元のファイルに保存できないブラウザ（Safari・Firefox）と同じにする

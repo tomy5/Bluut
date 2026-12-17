@@ -12,12 +12,12 @@ async function open(page: Page, sample: string) {
   await waitForGridDrawn(page);
 }
 
-/** 売上・グループ化のサンプルは2列目に重複がある。診断が完了してから撮る。 */
-async function waitForMarks(page: Page) {
+/** 重複の点だけが出る支店列で、診断の完了を待ってから撮る。 */
+async function waitForMarks(page: Page, branchCol: number) {
   const grid = page.getByRole("grid");
   await expect.poll(async () => {
-    const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
-    await page.mouse.move(rect.left + 12, rect.top + 10);
+    const rect = await page.evaluate(col => window.__frogel!.grid!.headerScreenRect(col)!, branchCol);
+    await page.mouse.move((rect.left + rect.right) / 2, rect.top + 7);
     return grid.getAttribute("title");
   }).toBe("重複する値があります。");
   await page.mouse.move(0, 0);
@@ -34,7 +34,7 @@ async function shootGrid(page: Page, path: string, rows: number, columns: number
 
 test("画面の全体", async ({ page }) => {
   await open(page, "01_売上_基本.csv");
-  await waitForMarks(page);
+  await waitForMarks(page, 1);
   await page.screenshot({ path: `${OUT}/overview.png` });
 });
 
@@ -52,7 +52,7 @@ test("グループ化", async ({ page }) => {
   await clickCell(page, 0, 5);
   await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection.anchor)).toEqual({ row: 0, col: 5 });
   await expect.poll(() => page.evaluate(() => [window.__frogel!.grid!.isRepeatHidden(1, 0), window.__frogel!.grid!.isRepeatHidden(1, 1)])).toEqual([true, true]);
-  await waitForMarks(page);
+  await waitForMarks(page, 0);
   await shootGrid(page, `${OUT}/hide-repeats-on.png`, 12, 3);
 });
 
@@ -60,7 +60,7 @@ test("縞模様", async ({ page }) => {
   await open(page, "01_売上_基本.csv");
   await (await ribbonButton(page, "行の縞")).click();
   await expect(await ribbonButton(page, "行の縞")).toHaveAttribute("aria-pressed", "true");
-  await waitForMarks(page);
+  await waitForMarks(page, 1);
   await shootGrid(page, `${OUT}/stripes.png`, 10, 5);
 });
 
@@ -68,7 +68,7 @@ test("暗い画面", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await open(page, "01_売上_基本.csv");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset["theme"])).toBe("dark");
-  await waitForMarks(page);
+  await waitForMarks(page, 1);
   await page.screenshot({ path: `${OUT}/dark.png` });
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellCenter, columnText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, cellCenter, columnText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 支店（文字）・金額（数値）
 const SALES = "支店,金額\n東京,1200\n大阪,300\n東京,800\n名古屋,500\n東京,200\n";
@@ -51,7 +51,7 @@ test("見出しの絞り込みボタンから数値の範囲で絞り込み、�
   // 選んでいるセルの列（とマウスを乗せた列）の見出しに、絞り込みのボタンが出る
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("hidden");
   const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
-  await page.mouse.move(box.x + cell.x + cell.width / 2, box.y + 34);
+  await page.mouse.move(box.x + cell.x + cell.width / 2, box.y + COLUMN_NAME_Y);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("off");
   await clickCell(page, 0, 1, W);
   expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("off");

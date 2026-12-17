@@ -252,8 +252,8 @@ describe("押した場所", () => {
   it("左上の角・行番号・見出し・境目・集計行・何もないところを見分ける", () => {
     expect(l.hitTest(10, 10, never)).toEqual({ kind: "corner" });
     expect(l.hitTest(10, HEADER + ROW * 2 + 5, never)).toEqual({ kind: "rowHeader", row: 2 });
-    expect(l.hitTest(LEFT + 60, 34, never)).toEqual({ kind: "header", col: 0 });
-    expect(l.hitTest(LEFT + 100 - 2, 34, never)).toEqual({ kind: "resize", col: 0 });
+    expect(l.hitTest(LEFT + 60, 48, never)).toEqual({ kind: "header", col: 0 });
+    expect(l.hitTest(LEFT + 100 - 2, 48, never)).toEqual({ kind: "resize", col: 0 });
     expect(l.hitTest(10, l.summaryTop() + 5, never)).toEqual({ kind: "summary", col: -1 });
     expect(l.hitTest(LEFT + 120, l.summaryTop() + 5, never)).toEqual({ kind: "summary", col: 1 });
     expect(l.hitTest(LEFT + 60, HEADER + ROW * 7, never)).toEqual({ kind: "none" });
@@ -265,11 +265,11 @@ describe("押した場所", () => {
     grid.scrollTo(40, 0);
     // 判定側の位置計算を使わず、画面上の行番号幅と列幅からクリック位置を決める。
     for (const [col, right] of [[0, LEFT + 100], [1, LEFT + 100 + 150 - 40]] as const) {
-      expect(grid.hitTest(right - 12, 10, always)).toEqual({ kind: "header", col });
-      expect(grid.hitTest(right - 12, 34, always)).toEqual({ kind: "filterButton", col });
-      expect(grid.hitTest(right - 12, 34, never)).toEqual({ kind: "header", col });
+      expect(grid.hitTest(right - 12, 24, always)).toEqual({ kind: "header", col });
+      expect(grid.hitTest(right - 12, 48, always)).toEqual({ kind: "filterButton", col });
+      expect(grid.hitTest(right - 12, 48, never)).toEqual({ kind: "header", col });
     }
-    expect(grid.hitTest(LEFT + 15, 34, never)).toEqual({ kind: "typeIcon", col: 0 });
+    expect(grid.hitTest(LEFT + 15, 48, never)).toEqual({ kind: "typeIcon", col: 0 });
     expect(grid.headerButtonRect(2)).toBeNull();
     expect(grid.headerButtonRect(WIDTHS.length)).toBeNull();
     expect(grid.typeIconRect(WIDTHS.length)).toBeNull();
@@ -281,10 +281,10 @@ describe("押した場所", () => {
     expect(grid.headerButtonRect(0)).toBeNull();
     grid.setColumnWidth(0, 72);
     const right = LEFT + 72;
-    expect(grid.hitTest(LEFT + 12, 10, always)).toEqual({ kind: "header", col: 0 });
-    expect(grid.hitTest(right - 12, 34, always)).toEqual({ kind: "filterButton", col: 0 });
-    expect(grid.hitTest(right - 12, 34, never)).toEqual({ kind: "header", col: 0 });
-    expect(grid.hitTest(right - 2, 34, always)).toEqual({ kind: "resize", col: 0 });
+    expect(grid.hitTest(LEFT + 12, 24, always)).toEqual({ kind: "header", col: 0 });
+    expect(grid.hitTest(right - 12, 48, always)).toEqual({ kind: "filterButton", col: 0 });
+    expect(grid.hitTest(right - 12, 48, never)).toEqual({ kind: "header", col: 0 });
+    expect(grid.hitTest(right - 2, 48, always)).toEqual({ kind: "resize", col: 0 });
   });
 
   it("入れ替えた表示では、上の帯が元の行、左の欄が元の列の見出しになる", () => {

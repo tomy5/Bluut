@@ -484,7 +484,7 @@ export class GridView {
     const box = this.canvas.getBoundingClientRect();
     const z = this.layout.zoom;
     // 列名は列番号の帯の下の段の真ん中に、型のアイコンの右から描いている。入力欄もアイコンの右に重ねる
-    const top = theme.columnNumberHeight + (theme.headerHeight - theme.columnNumberHeight - 22) / 2;
+    const top = theme.columnNameTop + (theme.headerHeight - theme.columnNameTop - 22) / 2;
     const textRight = this.layout.headerButtonRect(col)?.x ?? x + w;
     // 入力欄の背景で型アイコンを隠さず、編集前と同じ位置から文字を描く。
     const textLeft = x + TYPE_ICON_SPACE + theme.cellPaddingX - 4;
@@ -1219,9 +1219,9 @@ export class GridView {
   }
 
   private issueAt(hit: Hit, x: number, y: number): ColumnIssue | undefined {
-    if (this.layout.transposed || hit.kind !== "header" || Math.abs(y - theme.columnNumberHeight / 2) > 7) return;
-    const { marks, step } = headerMarks(this.ctx, this.view, hit.col);
-    return marks.find(({ cx }) => Math.abs(x - cx) < step / 2)?.kind;
+    if (this.layout.transposed || hit.kind !== "header" || y < 0 || y >= theme.healthRowHeight) return;
+    const { marks, step } = headerMarks(this.view, hit.col);
+    return marks.find(({ cx }) => x >= cx - step / 2 && x < cx + step / 2)?.kind;
   }
 
   /** マウスを乗せている見出しの列を覚え、変わったら描き直す。ボタンの上なら、押すと何が起きるかを出す */

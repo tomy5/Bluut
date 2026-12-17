@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, cellCenter, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, cellText, cellCenter, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右パネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、自動で開かない。
@@ -19,7 +19,7 @@ const textPanel = (page: Page) => page.getByTestId("text-panel");
 async function clickHeader(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
   const { x } = await cellCenter(page, 0, col);
-  await page.mouse.click(x, box.y + 34);
+  await page.mouse.click(x, box.y + COLUMN_NAME_Y);
 }
 
 test.beforeEach(async ({ page }) => {
