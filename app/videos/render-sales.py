@@ -34,10 +34,14 @@ with open('chapters.txt','w') as m:
 cues={}
 for name in ['overview','products','million','advanced','sales']:
  data=read(name)
- for cue in data['cues']:cues[cue['id']+14]=(name,cue['from'],cue['to'])
+ for cue in data['cues']:
+  # 操作の快適さを説明する14秒の挿入は、冒頭の注文一覧より後。
+  start=cue['id'] if name=='overview' else cue['id']+14
+  cues[start]=(name,cue['from'],cue['to'])
 assert len(cues)==26,len(cues)
 assert read('sales')['end']>30,'not the production take'
 ids=sorted(set(f['shot'] for f in frames))
+assert not set(cues).difference(ids),set(cues).difference(ids)
 def render(job):
  t,end=job
  seq=[f for f in frames if f['shot']==t]

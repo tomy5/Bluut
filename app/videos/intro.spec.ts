@@ -468,6 +468,13 @@ test("紹介動画", async ({ page }, info) => {
   // ⑦ URL のデコード：URL の列を選び、右クリックの「デコード」
   await chapter("decode");
   await show("decodeBefore");
+  // 本文を編集した後は URL 列の左側が隠れるため、列全体を表示してから範囲を選ぶ。
+  await page.evaluate(() => {
+    const grid = window.__frogel!.grid!;
+    const url = grid.cellBox(0, 5)!;
+    grid.scrollTo(grid.scrollPosition.x + url.x - 120, 0);
+  });
+  await waitForGridDrawn(page);
   const first = await center(0, 5);
   const lastRow = 8; // サンプルの9件目
   const last = await center(lastRow, 5);
