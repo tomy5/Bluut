@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "Cherchez les nombres sous la forme 1200 et les dates sous la forme 2026-12-06. Les virgules, symboles monétaires et « / » des dates sont aussi acceptés",
+    matchMode: "Mode de recherche",
+    modes: { contains: "Contient", prefix: "Commence par", suffix: "Se termine par", exact: "Correspondance exacte" },
     regexHint: "Recherche par expression régulière. Les nombres sont comparés sous la forme 1200 et les dates sous la forme 2026-12-06",
     cells: (n: string, more: boolean) => (more ? `${n} cellules ou plus` : n === "1" ? "1 cellule" : `${n} cellules`),
     replaceAllConfirm: (cells: string, undoKey: string) => `Remplacer ${cells} ? Vous pourrez annuler avec ${undoKey}.`,

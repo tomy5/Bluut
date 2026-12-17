@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { MatchMode } from "../../shared/protocol";
 import { compileSearch, foldWidth, regexDanger, type Matcher } from "./matcher";
 
-function matcher(query: string, regex = false): Matcher {
-  const compiled = compileSearch({ query, regex });
+function matcher(query: string, regex = false, matchMode: MatchMode = "contains"): Matcher {
+  const compiled = compileSearch({ query, regex, matchMode });
   if (!compiled.ok) throw new Error(compiled.message);
   return compiled.matcher;
 }
@@ -84,6 +85,39 @@ describe("compileSearch（正規表現）", () => {
       expect(r.ok, q).toBe(false);
       if (!r.ok) expect(r.message).toMatch(/繰り返しの中にまた繰り返し/);
     }
+  });
+});
+
+describe("セル単位の一致方法", () => {
+  it.each([
+    ["contains", "X-中-X"],
+    ["prefix", "X-中-ab"],
+    ["suffix", "ＡＢ-中-X"],
+    ["exact", null],
+  ] as const)("同じ語が両端にあるとき %s の一致部分だけ置換する", (mode, replacement) => {
+    const m = matcher("ab", false, mode);
+    expect(m.test("ＡＢ-中-ab")).toBe(replacement !== null);
+    expect(m.replace("ＡＢ-中-ab", "X")).toBe(replacement);
+    expect(m.replace("Ａｂ", "X")).toBe("X");
+    expect(m.test("前ab後")).toBe(mode === "contains");
+  });
+
+  it("正規表現の行頭・行末とセルの両端を区別する", () => {
+    const text = "前\n東京\n後";
+    expect(matcher("^東京$", true, "contains").test(text)).toBe(true);
+    for (const mode of ["prefix", "suffix", "exact"] as const) {
+      expect(matcher("^東京$", true, mode).test(text)).toBe(false);
+      expect(matcher("東京", true, mode).replace(text, "大阪")).toBeNull();
+    }
+    expect(matcher("東京", true, "suffix").test("東京\n")).toBe(false);
+  });
+
+  it("正規表現の選択肢全体に境界を適用し、キャプチャと元の文字幅を保つ", () => {
+    expect(matcher("A|B", true, "prefix").test("xB")).toBe(false);
+    expect(matcher("A|B", true, "suffix").test("Ax")).toBe(false);
+    expect(matcher("(A|AB)", true, "exact").replace("ＡＢ", "[$1]")).toBe("[ＡＢ]");
+    expect(matcher("(a+)", true, "prefix").replace("ＡＡ-a", "[$1]")).toBe("[ＡＡ]-a");
+    expect(matcher("(a+)", true, "suffix").replace("ＡＡ-a", "[$1]")).toBe("ＡＡ-[a]");
   });
 });
 

@@ -106,16 +106,14 @@ describe("健康診断の数", () => {
     ]);
     const filters: ColumnFilter[] = [{ columnId: "c2", condition: { kind: "equals", text: "東" } }];
     t.setFilter(filters, await matchRows(t, predicateForAll(t, filters, defaultContext()), control));
-    const columns = await checkTable(t, control, undefined, true);
+    const columns = await checkTable(t, control);
     expect(columns?.map((c) => [c.columnId, c.edgeSpace, c.duplicated, c.filtered])).toEqual([
       ["c1", 1, 2, false],
       ["c2", 0, 3, true],
     ]);
-    expect(columns?.map((column) => [...(column.marks ?? [])])).toEqual([[0b111], [0b111]]);
-    // 表示行の位置で印を返す。元の順の2行目が隠れても、その後の値の場所を間違えない。
     const west: ColumnFilter[] = [{ columnId: "c2", condition: { kind: "equals", text: "西" } }];
     t.setFilter(west, await matchRows(t, predicateForAll(t, west, defaultContext()), control));
-    expect((await checkTable(t, control, undefined, true))?.map((column) => [...(column.marks ?? [])])).toEqual([[0b01], [0b11]]);
+    expect((await checkTable(t, control))?.map((c) => [c.edgeSpace, c.duplicated])).toEqual([[1, 0], [0, 2]]);
   });
 
   it("進み具合は調べ終えた列の数。やめる知らせが来たら null を返す", async () => {

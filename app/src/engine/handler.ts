@@ -704,7 +704,7 @@ export function createEngine(options: EngineOptions = {}) {
     const table = wb.table(tableId);
     const workers = options.dataCheckWorkers;
     const columns = await checkTable(table, { shouldStop: () => signal.aborted, pause: yieldToEvents, onProgress },
-      workers && { ...workers, signal }, true);
+      workers && { ...workers, signal });
     if (!columns) return { status: "stopped" };
     return { status: "done", rows: table.viewCount(), filtered: table.filtered, columns };
   }

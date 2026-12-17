@@ -49,6 +49,8 @@ export const ja = {
   /** 検索と置換の欄（app/search/FindBar.tsx） */
   find: {
     hint: "数値は 1200、日付は 2026-12-06 の形で探します。「,」や通貨の記号、日付の「/」を付けても見つかります",
+    matchMode: "一致方法",
+    modes: { contains: "部分一致", prefix: "前方一致", suffix: "後方一致", exact: "完全一致" },
     regexHint: "正規表現で探します。数値は 1200、日付は 2026-12-06 の形の文字と比べます",
     cells: (n: string, more: boolean) => (more ? `${n}セル以上` : `${n}セル`),
     replaceAllConfirm: (cells: string, undoKey: string) => `${cells}を置換します。${undoKey} で元に戻せます。置換しますか？`,

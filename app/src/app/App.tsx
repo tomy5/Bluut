@@ -1494,7 +1494,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           tableName={activeTable.name}
           columns={activeTable.columns}
           check={async (onProgress) => {
-            grid.current?.setDataCheckMarks(null);
             try {
               return await engine.request({ type: "dataCheck", tableId: activeTable.id }, onProgress);
             } catch (e) {
@@ -1502,16 +1501,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             }
           }}
           cancel={() => void engine.request({ type: "cancelDataCheck" }).catch(() => {})}
-          onResult={({ columns }) => {
-            if (engineRef.current !== engine) return;
-            const marks = new Map<string, Uint8Array>();
-            for (const column of columns) if (column.marks) marks.set(column.columnId, column.marks);
-            grid.current?.setDataCheckMarks({ tableId: activeTable.id, revision: activeTable.revision, columns: marks });
-          }}
           onFilter={(columnId, condition) =>
             void setFilter(columnId, condition, (table) => {
               if (engineRef.current !== engine) return;
-              grid.current?.setDataCheckMarks({ tableId: table.id, revision: table.revision, columns: new Map([[columnId, true]]) });
+              grid.current?.setDataCheckMarks({
+                tableId: table.id, revision: table.revision, columnId,
+                error: condition.kind === "formulaErrors" || condition.kind === "validationErrors",
+              });
             }).then((reason) => {
               if (reason) setError(reason);
             })

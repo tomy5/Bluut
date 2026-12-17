@@ -6,7 +6,7 @@ import type { TableInfo, WorkbookInfo } from "../../shared/protocol";
 import type { Setter } from "../actions/context";
 import type { PickedTables, tableActions } from "../actions/tables";
 import { ActionButton } from "../components/ActionButton";
-import { LockIcon, PlusIcon } from "../components/icons";
+import { ConstantIcon, LockIcon, PlusIcon, TableIcon } from "../components/icons";
 import { TableNameEditor } from "../components/NameEditors";
 import { IS_MAC, shortcutTip } from "../commands/shortcuts";
 
@@ -47,7 +47,7 @@ export function TableList({
   return (
     <div className="table-section">
       <div className="sidebar-heading">
-        <h2>{msg.app.tables}</h2>
+        <h2><TableIcon />{msg.app.tables}</h2>
         <ActionButton
           name={msg.commands.newTable}
           reason={createReason}
@@ -197,7 +197,7 @@ export function ConstantList({
   return (
     <section className="constant-list" aria-label={msg.app.constants}>
       <div className="sidebar-heading">
-        <h2>{msg.app.constants}</h2>
+        <h2><ConstantIcon />{msg.app.constants}</h2>
         <ActionButton
           name={msg.app.newConstant}
           reason={createReason}

@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "Search for numbers as 1200 and dates as 2026-12-06. Commas, currency symbols and “/” in dates are also fine",
+    matchMode: "Match mode",
+    modes: { contains: "Contains", prefix: "Starts with", suffix: "Ends with", exact: "Exact match" },
     regexHint: "Searches with a regular expression. Numbers are matched as 1200 and dates as 2026-12-06",
     cells: (n: string, more: boolean) => (more ? `${n} or more cells` : n === "1" ? "1 cell" : `${n} cells`),
     replaceAllConfirm: (cells: string, undoKey: string) => `Replace ${cells}? You can undo with ${undoKey}.`,

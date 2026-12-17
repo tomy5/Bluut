@@ -26,6 +26,24 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
 
 type Props = { size?: number };
 
+export function TableIcon({ size = 16 }: Props) {
+  return (
+    <Icon size={size}>
+      <rect x="2.5" y="3.5" width="19" height="17" rx="2" />
+      <path d="M3 9h18M3 15h18M10 9v11" />
+    </Icon>
+  );
+}
+
+/** 数式で定数を参照するときの波括弧 */
+export function ConstantIcon({ size = 16 }: Props) {
+  return (
+    <Icon size={size}>
+      <path d="M9 3Q6 3 6 6v3q0 3-3 3 3 0 3 3v3q0 3 3 3M15 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3" />
+    </Icon>
+  );
+}
+
 /** 開く：開いたフォルダ */
 export const OpenIcon = (p: Props) => (
   <Icon {...p}>

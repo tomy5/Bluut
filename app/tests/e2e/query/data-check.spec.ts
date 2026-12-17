@@ -94,48 +94,94 @@ test("0件と対象外は空欄にする。数を押すと窓を閉じて、そ�
   await expect(size(page)).toContainText("2 / 5行を表示");
 });
 
-test("診断したセルだけを青の太字にし、絞り込みと編集で古い印を残さない", async ({ page }) => {
-  // Canvas の実際の文字描画を記録し、既知の値の色と太さを確かめる。
-  await page.evaluate(() => {
-    const styles: Record<string, { bold: boolean; color: string }> = {};
-    const original = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
-      if (this.canvas.closest(".grid-host")) {
-        styles[text] = { bold: /^(bold|700) /.test(this.font), color: String(this.fillStyle) };
-        this.canvas.dataset.testCellStyles = JSON.stringify(styles);
-      }
-      if (maxWidth === undefined) original.call(this, text, x, y);
-      else original.call(this, text, x, y, maxWidth);
-    };
-  });
-  const stylesOf = async (value: string) => JSON.parse(
-    (await page.locator(".grid-host canvas").getAttribute("data-test-cell-styles")) ?? "{}",
-  )[value];
-  const highlighted = { bold: true, color: "#064eab" };
+// 表の実際の背景色を確認する。選択枠と文字を避け、セル上端の内側を読む。
+function cellPaint(page: Page, row: number, col: number) {
+  return page.getByRole("grid").evaluate((element, { row, col }) => {
+    const canvas = element as HTMLCanvasElement;
+    const rect = canvas.getBoundingClientRect();
+    const cell = window.__frogel!.grid!.cellBox(row, col)!;
+    const scale = canvas.width / rect.width;
+    const ctx = canvas.getContext("2d")!;
+    const pixels = ctx.getImageData(
+      Math.round((cell.x + 5) * scale), Math.round((cell.y + 4) * scale),
+      Math.round((cell.width - 10) * scale), Math.round((cell.height - 8) * scale),
+    );
+    const rgb = pixels.data;
+    const middle = Math.floor(pixels.width / 2) * 4;
+    const r = rgb[middle]!, g = rgb[middle + 1]!, b = rgb[middle + 2]!;
+    const background = Math.min(r, g) > b + 15 ? "yellow" : r > Math.max(g, b) + 15 ? "red" : "normal";
+    // 背景より赤みの強い文字の画素があるか。色コードの微調整には依存しない。
+    let redText = false;
+    for (let i = 0; i < rgb.length; i += 4) {
+      if (rgb[i]! - Math.max(rgb[i + 1]!, rgb[i + 2]!) > r - Math.max(g, b) + 35) redText = true;
+    }
+    return { background, redText };
+  }, { row, col });
+}
+
+test("診断を開いただけでは色を付けず、重複の件数を押した列だけ黄色にして解除で戻す", async ({ page }) => {
   const saveStatus = page.getByTestId("save-status");
   const stateBefore = await saveStatus.getAttribute("data-status");
-
+  const backgrounds = async () => Promise.all([0, 1, 2].map(async col => (await cellPaint(page, 1, col)).background));
   await openCheck(page);
   await expect(dialog(page).getByTestId("data-check-status")).toHaveText("5 行を調べました。");
   await dialog(page).getByRole("button", { name: "閉じる" }).last().click();
-  await expect.poll(() => stylesOf("A")).toEqual(highlighted);
-  await expect.poll(() => stylesOf("B ")).toEqual(highlighted);
-  await expect.poll(() => stylesOf("300")).toEqual(highlighted);
-  await expect.poll(() => stylesOf("C")).toMatchObject({ bold: false });
+  await expect(dialog(page)).toBeHidden();
+  expect(await backgrounds()).toEqual(["normal", "normal", "normal"]);
   expect(await saveStatus.getAttribute("data-status")).toBe(stateBefore);
   expect(await cellText(page, 2, 0)).toBe("B ");
 
   await openCheck(page);
   await rowOf(page, "コード").getByRole("button", { name: /重複する値/ }).click();
   await expect(size(page)).toContainText("2 / 5行を表示");
-  await expect.poll(() => stylesOf("A")).toEqual(highlighted);
-  await expect.poll(() => stylesOf("東京")).toMatchObject({ bold: false });
+  // 同じ行にある支店の重複と金額の空欄は対象外。
+  await expect.poll(backgrounds).toEqual(["yellow", "normal", "normal"]);
+  await expect.poll(() => cellPaint(page, 0, 0)).toMatchObject({ background: "yellow" });
+  await page.getByTestId("filter-clear-all").click();
+  await expect(size(page)).toHaveText("5行 × 3列");
+  await expect.poll(backgrounds).toEqual(["normal", "normal", "normal"]);
+});
 
+test("重複の件数で絞り込んだ後に編集すると、古い強調が残らない", async ({ page }) => {
+  await openCheck(page);
+  await rowOf(page, "コード").getByRole("button", { name: /重複する値/ }).click();
+  await expect.poll(() => cellPaint(page, 0, 0)).toMatchObject({ background: "yellow" });
   await clickCell(page, 0, 2);
   await page.keyboard.type("123");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 2)).toBe("123");
-  await expect.poll(() => stylesOf("A")).toMatchObject({ bold: false });
+  await expect.poll(() => cellPaint(page, 0, 0)).toMatchObject({ background: "normal" });
+});
+
+test("数式エラーの件数を押すと計算列だけ赤い背景と赤字になる", async ({ page }) => {
+  await clickCell(page, 0, 2);
+  await startFormulaColumn(page);
+  const input = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "数式" });
+  await input.fill("IF(ISBLANK([金額]), 0, 1 / ([金額] - 100))");
+  await input.press("ControlOrMeta+Enter");
+  await expect(indicator(page)).toHaveAttribute("data-state", "error");
+  await openCheck(page);
+  await dialog(page).getByRole("button", { name: /数式エラー/ }).click();
+  await expect(size(page)).toContainText("1 / 5行を表示");
+  await expect.poll(() => cellPaint(page, 0, 3)).toEqual({ background: "red", redText: true });
+  expect((await cellPaint(page, 0, 2)).background).toBe("normal");
+});
+
+test("入力規則違反の件数を押すと対象列だけ赤い背景と赤字になる", async ({ page }) => {
+  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
+  await page.getByRole("menuitem", { name: "入力規則…" }).click();
+  const rule = page.getByRole("dialog", { name: "入力規則" });
+  await rule.getByRole("textbox", { name: "正規表現" }).fill("[AB] *");
+  await expect(rule).toContainText("入力規則違反が1件あります。");
+  await rule.getByRole("button", { name: "適用" }).click();
+  await expect(indicator(page)).toHaveAttribute("data-state", "error");
+  await openCheck(page);
+  await rowOf(page, "コード").getByRole("button", { name: /入力規則違反/ }).click();
+  await expect(size(page)).toContainText("1 / 5行を表示");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("C");
+  await expect.poll(() => cellPaint(page, 0, 0)).toEqual({ background: "red", redText: true });
+  expect((await cellPaint(page, 0, 1)).background).toBe("normal");
 });
 
 test("絞り込んだ行に該当する値がなければ、調べた行数と結果を伝え、件数欄をすべて空にする", async ({ page }) => {
@@ -166,6 +212,7 @@ test("不可視文字の件数を押すと、末尾の空白を保持したま�
   await expect(edgeSpace).toHaveText("1");
   await expect(edgeSpace).toHaveAttribute("title", hint);
   await edgeSpace.click();
+  await expect.poll(() => cellPaint(page, 0, 0)).toMatchObject({ background: "yellow" });
   await expect(dialog(page)).toBeHidden();
   await expect(size(page)).toContainText("1 / 5行を表示");
   await expect.poll(() => cellText(page, 0, 0)).toBe("B ");
@@ -180,6 +227,7 @@ test("空の件数を押すと、空のセルがある行に絞り込む。絞�
   await rowOf(page, "金額").getByRole("button", { name: /空/ }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(size(page)).toContainText("1 / 5行を表示");
+  await expect.poll(() => cellPaint(page, 0, 2)).toMatchObject({ background: "yellow" });
 
   await openCheck(page);
   await expect(dialog(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 1 行だけを調べました。");

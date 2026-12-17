@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "숫자는 1200, 날짜는 2026-12-06처럼 검색하세요. 천 단위 쉼표나 통화 기호를 넣어도 되고 날짜에는 /도 사용할 수 있습니다.",
+    matchMode: "일치 방식",
+    modes: { contains: "부분 일치", prefix: "시작 문자 일치", suffix: "끝 문자 일치", exact: "전체 일치" },
     regexHint: "정규식으로 검색합니다. 숫자는 1200, 날짜는 2026-12-06 형식으로 비교합니다.",
     cells: (n: string, more: boolean) => (more ? `${n}개 이상의 셀` : n === "1" ? "1셀" : `${n}셀`),
     replaceAllConfirm: (cells: string, undoKey: string) => `${cells}의 내용을 바꾸시겠습니까? ${undoKey} 키로 실행을 취소할 수 있습니다.`,
