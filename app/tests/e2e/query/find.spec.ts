@@ -81,15 +81,48 @@ test("一致方法を変えると同じ語を再検索し、後方一致だけ�
   await expect(mode).toHaveValue("suffix");
 });
 
-test("正規表現でも前方一致と完全一致を切り替えられる", async ({ page }) => {
-  await page.keyboard.press("ControlOrMeta+f");
+for (const [mode, hits, expected] of [
+  ["contains", 5, ["[京]", "[口]", "[京]駅", "駅[京]", "駅[京]駅"]],
+  ["prefix", 3, ["[京]", "[口]", "[京]駅", "駅東京", "駅東京駅"]],
+  ["suffix", 3, ["[京]", "[口]", "東京駅", "駅[京]", "駅東京駅"]],
+  ["exact", 2, ["[京]", "[口]", "東京駅", "駅東京", "駅東京駅"]],
+] as const) {
+  test(`正規表現Workerで同じ語の一致方法を切り替え、${mode} に該当する箇所だけ置換する`, async ({ page }) => {
+    await importCsv(page, csv("案内.csv", "案内,番号\n東京,1\n東口,2\n東京駅,3\n駅東京,4\n駅東京駅,5\n"));
+    await waitForGridDrawn(page);
+    await page.keyboard.press("ControlOrMeta+Alt+f");
+    await page.getByTestId("find-regex").click();
+    const method = page.getByTestId("find-match-mode");
+    const count = page.getByTestId("find-count");
+    await method.selectOption(mode === "exact" ? "prefix" : "exact");
+    await page.getByTestId("find-input").fill("東(.)");
+    await expect(count).toHaveText(mode === "exact" ? / 3件$/ : / 2件$/);
+    await method.selectOption(mode);
+    await expect(count).toHaveText(new RegExp(` ${hits}件$`));
+    await page.getByTestId("replace-input").fill("[$1]");
+    await page.getByTestId("replace-all").click();
+    await expect.poll(() => columnText(page, 0, 5)).toEqual(expected);
+  });
+}
+
+test("正規表現のゼロ幅一致では絵文字を分断せず、後方一致でセルの末尾だけに挿入する", async ({ page }) => {
+  await importCsv(page, csv("文字.csv", "先頭,末尾\n😀a,a😀\n"));
+  await waitForGridDrawn(page);
+  await page.keyboard.press("ControlOrMeta+Alt+f");
   await page.getByTestId("find-regex").click();
   const mode = page.getByTestId("find-match-mode");
-  await mode.selectOption("prefix");
-  await page.getByTestId("find-input").fill("東.");
-  await expect(page.getByTestId("find-count")).toHaveText(/ 3件$/);
-  await mode.selectOption("exact");
+  await page.getByTestId("find-input").fill("(?!$)(?!.)");
+  await expect(page.getByTestId("find-count")).toHaveText("見つかりません");
+  await page.getByTestId("find-input").fill("(?:)");
   await expect(page.getByTestId("find-count")).toHaveText(/ 2件$/);
+  await mode.selectOption("exact");
+  await expect(page.getByTestId("find-count")).toHaveText("見つかりません");
+  await mode.selectOption("suffix");
+  await expect(page.getByTestId("find-count")).toHaveText(/ 2件$/);
+  await page.getByTestId("replace-input").fill("X");
+  await page.getByTestId("replace-all").click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("😀aX");
+  expect(await cellText(page, 0, 1)).toBe("a😀X");
 });
 
 test("正規表現：書き間違いと、計算が爆発する形は理由を出して探さない", async ({ page }) => {

@@ -608,7 +608,7 @@ export function createEngine(options: EngineOptions = {}) {
     const table = wb.table(tableId);
     const text = cellEditText(table, row, col);
     const cellQuery = columnQueryAt(table, col, query);
-    if (text === null || cellQuery === "skip") return { ok: false, message: msg.handler.notFoundInCell };
+    if (text === null || text === "" || cellQuery === "skip") return { ok: false, message: msg.handler.notFoundInCell };
     try {
       const [next] = await runnerFor(query).replace(cellQuery, replacement, [text]);
       if (next === null || next === undefined) return { ok: false, message: msg.handler.notFoundInCell };

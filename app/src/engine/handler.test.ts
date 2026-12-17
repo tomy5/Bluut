@@ -4,6 +4,7 @@ import { importCsv, previewCsv } from "./io/csv/csvLoader";
 import { meta, testTable } from "../../tests/unit/engine/table";
 import { writeXlsx } from "./io/excel/xlsx";
 import { readXlsx } from "./io/excel/xlsxReader";
+import { writeFrogel } from "./io/frogel/frogel";
 import { writeZip } from "./io/zip";
 import { defaultContext } from "./types/values";
 import { LOCALES, msg, setLocale, type Locale } from "../shared/i18n";
@@ -536,6 +537,40 @@ describe("検索と置換", () => {
       send({ type: "setCell", tableId, row: 1, columnId: "c1", input: "東京" }),
     ]);
     expect(found).toEqual({ status: "stopped" });
+  });
+
+  it("ブックから読み込んだ空文字と null は ^$ でも検索・置換しない", async () => {
+    const { send } = setup();
+    const table = testTable("t1", "表", [[meta("c1", "文字", "text"), ["", null, "abc"]]]);
+    const file = await writeFrogel({ tables: [table] });
+    const opened = await send({ type: "openFile", file, fileName: "空文字.bluut" });
+    if (!opened.ok) throw new Error(opened.message);
+    const tableId = opened.activeTableId!;
+    const query = { query: "^$", regex: true };
+    const rows = () => send({ type: "getRows", tableId, start: 0, count: 3 });
+    const before = await rows();
+    expect(await send({ type: "find", tableId, query })).toMatchObject({ status: "done", total: 0 });
+    expect(await send({ type: "replaceAll", tableId, query, replacement: "X" })).toMatchObject({ ok: true, applied: 0 });
+    for (const row of [0, 1]) {
+      expect(await send({ type: "replaceCell", tableId, row, col: 0, query, replacement: "X" }))
+        .toEqual({ ok: false, message: msg.handler.notFoundInCell });
+    }
+    expect(await rows()).toEqual(before);
+  });
+
+  it("数値の全角大文字の指数を単一置換と一括置換で同じように扱う", async () => {
+    const { send } = setup();
+    const table = testTable("t1", "表", [[meta("c1", "値", "number"), [1e16, 1e16, 1e15]]]);
+    const file = await writeFrogel({ tables: [table] });
+    const opened = await send({ type: "openFile", file, fileName: "指数.bluut" });
+    if (!opened.ok) throw new Error(opened.message);
+    const tableId = opened.activeTableId!;
+    const query = { query: "１Ｅ１６", regex: false, matchMode: "exact" } as const;
+    expect(await send({ type: "find", tableId, query })).toMatchObject({ status: "done", total: 2 });
+    expect(await send({ type: "replaceCell", tableId, row: 0, col: 0, query, replacement: "7" })).toMatchObject({ ok: true, applied: 1 });
+    expect(await send({ type: "replaceAll", tableId, query, replacement: "8" })).toMatchObject({ ok: true, applied: 1 });
+    const value = async (row: number) => (await send({ type: "getEditText", tableId, row, columnId: "c1" })).text;
+    expect(await Promise.all([value(0), value(1), value(2)])).toEqual(["7", "8", "1e15"]);
   });
 
   it("replaceCell：1つのセルを置き換える。型に合わなければ書かずに数える", async () => {

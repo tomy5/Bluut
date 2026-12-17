@@ -75,21 +75,57 @@ describe("findInTable", () => {
     expect(edits?.map((e) => e.text)).toEqual(["-50", "0.501", "50%"]);
   });
 
+  it.each(["1E16", "１Ｅ１６"])("指数表記 %s で数値を検索・置換できる", async query => {
+    const t = testTable("t", "表", [[meta("n", "数値", "number"), [1e16, 1e15]]]);
+    const options = { query, regex: false, matchMode: "exact" } as const;
+    const hits = await findInTable(t, options, new LocalRunner(), control());
+    expect.soft(Array.from(hits!.rows)).toEqual([0]);
+    expect(await replacementsInTable(t, options, "5", new LocalRunner(), control())).toEqual([{ row: 0, col: 0, text: "5" }]);
+  });
+
   it("同じ検索語で一致方法を変えると数値・全角の文字の検索と置換に反映する", async () => {
+    const texts = ["１２", "１２３", "３１２", "３１２３", "１２１２"];
     const t = testTable("t", "表", [
-      [meta("a", "数値", "number"), [12, 123, 312, 3123]],
-      [meta("b", "文字", "text"), ["１２", "１２３", "３１２", "３１２３"]],
+      [meta("a", "数値", "number"), [12, 123, 312, 3123, 1212]],
+      [meta("b", "辞書", "text"), texts],
+      [meta("c", "非圧縮", "text"), texts],
     ]);
+    (t.columns[2]!.data as TextColumn).loadPlain(0, texts);
+    expect(t.columns.slice(1).map(c => (c.data as TextColumn).encoding)).toEqual(["dict", "plain"]);
     const runner = new LocalRunner();
-    for (const [matchMode, rows] of [
-      ["contains", [0, 1, 2, 3]], ["prefix", [0, 1]], ["suffix", [0, 2]], ["exact", [0]],
+    // 表示行、数値列の置換結果、文字列の置換結果。置換しない部分の全角はそのまま残る。
+    for (const [matchMode, expected] of [
+      ["contains", [[0, "9", "9"], [1, "93", "9３"], [2, "39", "３9"], [3, "393", "３9３"], [4, "99", "99"]]],
+      ["prefix", [[0, "9", "9"], [1, "93", "9３"], [4, "912", "9１２"]]],
+      ["suffix", [[0, "9", "9"], [2, "39", "３9"], [4, "129", "１２9"]]],
+      ["exact", [[0, "9", "9"]]],
     ] as const) {
       const options = { query: "１２", regex: false, matchMode };
       const result = await findInTable(t, options, runner, control());
-      expect(Array.from(result!.rows)).toEqual(rows.flatMap(row => [row, row]));
+      expect(Array.from(result!.rows)).toEqual(expected.flatMap(([row]) => [row, row, row]));
+      expect(Array.from(result!.cols)).toEqual(expected.flatMap(() => [0, 1, 2]));
       const edits = await replacementsInTable(t, options, "9", runner, control());
-      expect(edits?.length).toBe(rows.length * 2);
+      expect(edits).toEqual([0, 1, 2].flatMap(col =>
+        expected.map(([row, number, text]) => ({ row, col, text: col === 0 ? number : text }))));
     }
+  });
+
+  it("絞り込みと並べ替えを併用し、表示行の該当セルだけを置換する", async () => {
+    const wb = new Workbook(() => ({ currentYear: 2026 }));
+    const t = testTable("t", "表", [
+      [meta("a", "地名", "text"), ["東京", "東京駅", "新東京", "東京湾"]],
+      [meta("b", "対象", "text"), ["○", null, "○", "○"]],
+    ]);
+    wb.addTable(t);
+    t.setOrder(Uint32Array.of(3, 1, 2, 0));
+    t.setFilter([{ columnId: "b", condition: { kind: "notEmpty" } }], Uint8Array.of(1, 0, 1, 1));
+    const options = { query: "東京", matchMode: "prefix", regex: false } as const;
+    const hits = await findInTable(t, options, new LocalRunner(), control());
+    expect(Array.from(hits!.rows)).toEqual([0, 2]);
+    const edits = await replacementsInTable(t, options, "大阪", new LocalRunner(), control());
+    expect(edits).toEqual([{ row: 0, col: 0, text: "大阪湾" }, { row: 2, col: 0, text: "大阪" }]);
+    expect(wb.applyReplacements("t", edits!, "すべて置換").applied).toBe(2);
+    expect([0, 1, 2, 3].map(slot => t.columns[0]!.data.get(slot))).toEqual(["大阪", "東京駅", "新東京", "大阪湾"]);
   });
 
   it("並べ替えたあとの表示順で探す", async () => {
@@ -249,6 +285,35 @@ describe("replacementsInTable と Workbook.applyReplacements", () => {
     expect(t.readRows(0, 4)[1]).toEqual(["¥1,200", "¥300", "¥1,201", ""]);
   });
 
+  it("編集用の文字を完全一致で置換して、列の型に従った内部値に戻す", async () => {
+    const percent = meta("p", "率", "number");
+    percent.format.percent = true;
+    const cases: [ColumnMeta, number, string, string, number][] = [
+      [meta("n", "数値", "number"), 1.25, "1.25", "2.5", 2.5],
+      [meta("c", "通貨", "currency"), 1200, "￥１，２００", "1500", 1500],
+      [percent, 0.1, "10%", "25%", 0.25],
+      [meta("d", "日付", "date"), 20428, "2025/12/06", "2025-12-07", 20429],
+      [meta("dt", "日時", "datetime"), Date.UTC(2025, 11, 6, 9), "2025-12-06 09:00", "2025-12-07 12:30", Date.UTC(2025, 11, 7, 12, 30)],
+      [meta("t", "時刻", "time"), 3600000, "01:00", "01:02:03.004", 3723004],
+      [meta("b", "真偽値", "boolean"), 1, "true", "FALSE", 0],
+      [meta("o", "状態", "choice", { options: [
+        { id: 3, label: "未着手", color: "gray" }, { id: 7, label: "完了", color: "green" },
+      ] }), 3, "未着手", "完了", 7],
+    ];
+    const wb = new Workbook(() => ({ currentYear: 2026 }));
+    const t = testTable("t", "表", cases.map(([column, value]) => [column, [value]]));
+    wb.addTable(t);
+    for (const [col, [, , query, replacement, value]] of cases.entries()) {
+      const options = { query, regex: false, matchMode: "exact" } as const;
+      const hits = await findInTable(t, options, new LocalRunner(), control());
+      expect(Array.from(hits!.cols), query).toEqual([col]);
+      const edits = await replacementsInTable(t, options, replacement, new LocalRunner(), control());
+      expect(edits, query).toEqual([{ row: 0, col, text: replacement }]);
+      expect(wb.applyReplacements("t", edits!, "すべて置換").applied, query).toBe(1);
+      expect(t.columns[col]!.data.get(0), query).toBe(value);
+    }
+  });
+
   it("型に合わない文字と、選択肢にない文字は書かずに数える", async () => {
     const wb = new Workbook(() => ({ currentYear: 2026 }));
     const t = sales();
@@ -339,6 +404,7 @@ describe("数値の並列検索", () => {
   function largeTable() {
     const values = Array<number | null>(rows).fill(null);
     values[1] = 9999;
+    values[2] = 1e16;
     values[origin + BLOCK_ROWS + 1] = 99990;
     values[origin + BLOCK_ROWS * 2 + 1] = 19999;
     values[origin + BLOCK_ROWS] = 9999;
@@ -360,7 +426,16 @@ describe("数値の並列検索", () => {
     expect(Array.from(hits).sort((a, b) => a - b)).toEqual([81, 82, 83, 84]);
   });
 
-  it.each([false, true])("順不同の返答や失敗後の再検索でも完全一致・起点・結果順を守る（失敗 %s）", async (fail) => {
+  const a = origin + BLOCK_ROWS;
+  const b = a + BLOCK_ROWS;
+  it.each([
+    ["９９９９", "exact", false, [1, a, a, b], [0, 0, 1, 0]],
+    ["９９９９", "exact", true, [1, a, a, b], [0, 0, 1, 0]],
+    ["９９９９", "contains", false, [1, a, a, a + 1, b, b + 1], [0, 0, 1, 0, 0, 0]],
+    ["９９９９", "prefix", false, [1, a, a, a + 1, b], [0, 0, 1, 0, 0]],
+    ["９９９９", "suffix", false, [1, a, a, b, b + 1], [0, 0, 1, 0, 0]],
+    ["１Ｅ１６", "exact", false, [2], [0]],
+  ] as const)("順不同の返答や失敗後の再検索でも %s の %s・起点・結果順を守る（失敗 %s）", async (query, matchMode, fail, rows, cols) => {
     const t = largeTable();
     const first: { row: number; col: number }[] = [];
     let created = 0;
@@ -380,12 +455,15 @@ describe("数値の並列検索", () => {
         else queueMicrotask(answer);
       }
     }
-    const result = await findInTable(t, { query: "９９９９", regex: false, matchMode: "exact" }, new LocalRunner(), control(), undefined,
+    const options = { query, regex: false, matchMode };
+    const local = await findInTable(t, options, new LocalRunner(), control());
+    const result = await findInTable(t, options, new LocalRunner(), control(), undefined,
       { row: origin, col: 0, onFirst: (cell) => first.push(cell) },
       { concurrency: 2, createWorker: () => new Child() as unknown as Worker });
-    expect(first).toEqual([{ row: origin + BLOCK_ROWS, col: 0 }]);
-    expect(Array.from(result!.rows)).toEqual([1, origin + BLOCK_ROWS, origin + BLOCK_ROWS, origin + BLOCK_ROWS * 2]);
-    expect(Array.from(result!.cols)).toEqual([0, 0, 1, 0]);
+    expect(first).toEqual([{ row: query === "１Ｅ１６" ? 2 : a, col: 0 }]);
+    expect(Array.from(result!.rows)).toEqual(rows);
+    expect(Array.from(result!.cols)).toEqual(cols);
+    expect(result).toEqual(local);
     expect(t.columns[0]!.data.value(1)).toBe(9999);
     expect(created).toBe(2);
     expect(stopped).toBe(created);

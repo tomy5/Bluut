@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import type { GridView } from "../../grid/GridView";
 import { single } from "../../grid/layout/selection";
 import type { FindQuery, MatchMode, ReplaceResult, TableInfo } from "../../shared/protocol";
@@ -75,25 +75,9 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
    * "query"：探す文字が変わった（今のセルから先のいちばん近いセルへ）、after：置換したセルの次へ、null：動かさない（表が変わっただけ）
    */
   const moveOnResult = useRef<"query" | { after: { row: number; col: number } } | null>("query");
-  const seq = useRef(0);
-  const foundRef = useRef(found);
-  foundRef.current = found;
-  /**
-   * 今の探す文字・表の中身での結果がまだ届いていない（打った直後・表が変わった直後）。
-   * そのあいだの結果は古いので、置換の確かめ（1万セル以上なら聞く）や、置き換えるセルの判断に使わない
-   */
+  // 同じ条件に戻っても、途中で別の検索を挟んだら別世代。件数と置換要求は同じ世代から取る。
+  const search = useRef<{ tableId: string; query: FindQuery; result: Promise<Found | null> } | null>(null);
   const [stale, setStale] = useState(false);
-  const staleRef = useRef(false);
-  const freshWaiters = useRef<((fresh: boolean) => void)[]>([]);
-  const settle = (fresh: boolean) => {
-    staleRef.current = false;
-    setStale(false);
-    for (const resolve of freshWaiters.current.splice(0)) resolve(fresh);
-  };
-  /** 今の探す文字・表の中身での結果が届くまで待つ。届けば true、探せなかった・やめたら false */
-  const waitFresh = () => (staleRef.current ? new Promise<boolean>((resolve) => freshWaiters.current.push(resolve)) : Promise.resolve(true));
-  const currentRef = useRef(current);
-  currentRef.current = current;
 
   lastQuery = { query, regex, matchMode };
   lastReplacement = replacement;
@@ -110,52 +94,55 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   // 探す文字・探し方・表が変わったら探し直す
   const tableId = table.id;
   const prevTableId = useRef(tableId);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (prevTableId.current !== tableId) {
       prevTableId.current = tableId;
       moveOnResult.current = "query";
     }
-    const id = ++seq.current;
     if (query === "") {
       setFound(null);
       setCurrent(-1);
       setProblem(null);
       setSearching(false);
-      settle(false);
+      setStale(false);
       void engine.request({ type: "cancelFind" });
       return;
     }
-    staleRef.current = true;
+    let resolve!: (list: Found | null) => void;
+    const result = new Promise<Found | null>((done) => { resolve = done; });
+    const generation = { tableId, query: { query, regex, matchMode }, result };
+    search.current = generation;
+    const settle = (list: Found | null) => {
+      setStale(false);
+      setFound(list);
+      resolve(list);
+    };
     setStale(true);
     let busyTimer: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(() => {
-      busyTimer = setTimeout(() => id === seq.current && setSearching(true), SHOW_BUSY_AFTER);
+      busyTimer = setTimeout(() => search.current === generation && setSearching(true), SHOW_BUSY_AFTER);
       // 選ぶセルを動かすときは、起点から最初に見つけたセルを、全部を探し終える前に選ぶ
       const move = moveOnResult.current;
       const anchor = grid()?.selection.anchor ?? { row: 0, col: 0 };
       const from = move === "query" ? anchor : move ? { ...move.after, after: true } : undefined;
       engine
-        .request({ type: "find", tableId, query: { query, regex, matchMode }, ...(from && { from }) }, undefined, (cell) => {
-          if (id !== seq.current || moveOnResult.current !== move) return;
+        .request({ type: "find", tableId, query: generation.query, ...(from && { from }) }, undefined, (cell) => {
+          if (search.current !== generation || moveOnResult.current !== move) return;
           grid()?.select(single(cell.row, cell.col));
         })
         .then((r) => {
-          if (id !== seq.current || r.status === "stopped") return;
+          if (search.current !== generation) return;
           clearTimeout(busyTimer);
           setSearching(false);
-          if (r.status === "error") {
-            setProblem(r.message);
-            setFound(null);
-            foundRef.current = null;
+          if (r.status !== "done") {
+            setProblem(r.status === "error" ? r.message : null);
             setCurrent(-1);
-            settle(false);
+            settle(null);
             return;
           }
           setProblem(null);
           const list: Found = { rows: r.rows, cols: r.cols, total: r.total, capped: r.capped };
-          setFound(list);
-          foundRef.current = list;
-          settle(true);
+          settle(list);
           const anchor = grid()?.selection.anchor ?? { row: 0, col: 0 };
           const move = moveOnResult.current;
           moveOnResult.current = null;
@@ -164,13 +151,16 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
           else setCurrent(indexOfCell(list, anchor));
         })
         .catch((e: unknown) => {
-          if (id !== seq.current) return;
+          if (search.current !== generation) return;
+          clearTimeout(busyTimer);
           setSearching(false);
           setProblem(e instanceof Error ? e.message : String(e));
-          settle(false);
+          settle(null);
         });
     }, SEARCH_DELAY);
     return () => {
+      search.current = null;
+      resolve(null);
       clearTimeout(timer);
       clearTimeout(busyTimer);
     };
@@ -183,7 +173,6 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   }, [found, current, grid]);
   useEffect(
     () => () => {
-      seq.current++;
       grid()?.setFindMarks(null);
       void engine.request({ type: "cancelFind" }).catch(() => undefined);
     },
@@ -195,12 +184,12 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   /** 次・前の見つけたセルへ（今選んでいるセルから数える） */
   const step = useCallback(
     (dir: 1 | -1) => {
-      const list = foundRef.current;
+      const list = found;
       if (!list || list.total === 0) return;
       const anchor = grid()?.selection.anchor ?? { row: 0, col: 0 };
       goTo(list, stepFrom(list, anchor, dir));
     },
-    [grid, goTo],
+    [grid, goTo, found],
   );
 
   /** 置換の段を開け閉めする。開いたら置換の欄へ、閉じたら検索欄へフォーカスする */
@@ -237,24 +226,28 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const searchQuery = (): FindQuery => ({ query, regex, matchMode });
+  // 編集確定中・検索待ち中のどちらで条件が変わっても、別の検索結果で置換を再開しない。
+  const waitFresh = async () => {
+    const generation = search.current;
+    if (!generation || !(await commitEdit())) return null;
+    const list = await generation.result;
+    return list ? { generation, list } : null;
+  };
 
   /** 今選んでいるセルが当たっていれば置き換え、次の見つけたセルへ。当たっていなければ次の見つけたセルへ移るだけ */
   const replaceOne = async () => {
-    if (!foundRef.current || replacing !== null) return;
+    if (replacing !== null) return;
     if (readOnly) return onError(readOnly);
-    if (!(await commitEdit())) return;
-    // 打った直後・入力を確定した直後は、今の結果が届いてから判断する
-    if (!(await waitFresh())) return;
-    const list = foundRef.current;
-    if (!list) return;
+    const fresh = await waitFresh();
+    if (!fresh || fresh.generation !== search.current) return;
+    const { generation, list } = fresh;
     const anchor = grid()?.selection.anchor ?? { row: 0, col: 0 };
     if (indexOfCell(list, anchor) < 0) {
       step(1);
       return;
     }
     try {
-      const r = await engine.request({ type: "replaceCell", tableId, row: anchor.row, col: anchor.col, query: searchQuery(), replacement });
+      const r = await engine.request({ type: "replaceCell", tableId: generation.tableId, row: anchor.row, col: anchor.col, query: generation.query, replacement });
       if (!r.ok) return onError(r.message);
       moveOnResult.current = { after: anchor };
       onReplaced(r, false);
@@ -266,15 +259,18 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   const replaceAll = async () => {
     if (replacing !== null || query === "") return;
     if (readOnly) return onError(readOnly);
-    if (!(await commitEdit())) return;
+    const fresh = await waitFresh();
+    if (!fresh || fresh.generation !== search.current || fresh.list.total === 0) return;
+    const { generation, list } = fresh;
     const run = async () => {
-      if (activeReplace.current) return;
+      // 確認ダイアログを表示したまま表や条件が変わることもある。
+      if (activeReplace.current || generation !== search.current) return;
       const controller = new AbortController();
       activeReplace.current = controller;
       setReplacing(0);
       try {
         const r = await engine.request(
-          { type: "replaceAll", tableId, query: searchQuery(), replacement },
+          { type: "replaceAll", tableId: generation.tableId, query: generation.query, replacement },
           (done, total) => setReplacing(total > 0 ? Math.floor((done / total) * 100) : 0),
           undefined,
           controller.signal,
@@ -291,11 +287,6 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
         setReplacing(null);
       }
     };
-    // 結果が届く前（打った直後・入力を確定した直後）に押されたら、届くのを待ってから件数で確かめる。
-    // 古い結果や結果のないまま進むと、1万セル以上でも確かめずに置き換えてしまうため
-    if (!(await waitFresh())) return;
-    const list = foundRef.current;
-    if (!list || list.total === 0) return;
     if (list.capped || list.total >= CONFIRM_REPLACE_CELLS) {
       const cells = msg.find.cells(nf.format(list.total), list.capped);
       confirm({

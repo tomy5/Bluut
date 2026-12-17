@@ -102,6 +102,29 @@ describe("セル単位の一致方法", () => {
     expect(m.test("前ab後")).toBe(mode === "contains");
   });
 
+  it.each([
+    ["(?:)", "😀aX"],
+    ["a*", "😀X"],
+    ["(?!.)", "😀aX"],
+  ])("正規表現 %s はサロゲートペアの途中をセルの境界とみなさない", (query, expected) => {
+    const suffix = matcher(query, true, "suffix");
+    expect(suffix.test("😀a")).toBe(true);
+    expect(suffix.replace("😀a", "X")).toBe(expected);
+    const exact = matcher(query, true, "exact");
+    expect(exact.test("😀a")).toBe(false);
+    expect(exact.replace("😀a", "X")).toBeNull();
+  });
+
+  it("部分一致でも絵文字の途中のゼロ幅一致を検索・置換しない", () => {
+    const end = matcher("(?!.)", true);
+    expect(end.replace("😀a", "X")).toBe("😀aX");
+    expect(end.replace("a😀\n😀", "X")).toBe("a😀X\n😀X");
+    expect(matcher("\\B", true).test("a😀b")).toBe(false);
+    const inside = matcher("(?!$)(?!.)", true);
+    expect(inside.test("😀a")).toBe(false);
+    expect(inside.replace("😀a", "X")).toBeNull();
+  });
+
   it("正規表現の行頭・行末とセルの両端を区別する", () => {
     const text = "前\n東京\n後";
     expect(matcher("^東京$", true, "contains").test(text)).toBe(true);

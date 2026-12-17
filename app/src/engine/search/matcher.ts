@@ -214,11 +214,16 @@ export function compileSearch({ query, regex, validation, matchMode = "contains"
   }
   let pattern: RegExp;
   try {
-    if (matchMode !== "contains") {
-      // ^ と $ は複数行モードでは行の端にも一致する。ここではセル全体の端を指定する。
+    // u でもペアの途中で否定先読み・後読みや単語境界が成立する処理系がある。
+    // ^/$ で行の端に限定し、さらに改行の前後を除く。利用者の式は複数行モードのまま。
+    let start = matchMode === "prefix" || matchMode === "exact" ? "^(?<![\\s\\S])" : "";
+    const end = matchMode === "suffix" || matchMode === "exact" ? "$(?![\\s\\S])" : "";
+    if (matchMode === "contains" && regex && (source.includes("(?") || /\\[bB]/.test(source))) {
+      // 部分一致の位置指定は、次の1文字を読める位置か行末から始める。
+      start = "(?=[\\s\\S]|$)";
+    }
+    if (start || end) {
       if (regex) new RegExp(source, "imu");
-      const start = matchMode === "suffix" ? "" : "(?<![\\s\\S])";
-      const end = matchMode === "prefix" ? "" : "(?![\\s\\S])";
       source = start + "(?:" + source + ")" + end;
     }
     pattern = new RegExp(source, "dgimu");

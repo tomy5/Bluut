@@ -78,7 +78,7 @@ type ColumnSource =
   | { kind: "domain"; values: string[]; code: (slot: number) => number }
   /**
    * 行ごとに編集用の文字にする（null なら空のセル）。
-   * chars：数値・通貨・日付・日時・時刻の列で、編集用の文字に出てくる字の全部（英字を含まない）。ほかの列は null。
+   * chars：数値・通貨・日付・日時・時刻の列で、編集用の文字に出てくる字の全部（指数の e は小文字）。ほかの列は null。
    * shape：表示の形で打たれた探す文字を、編集用の形に直す（数は「,」と通貨の記号を除く、日付は「/」を「-」に）
    */
   | { kind: "rows"; text: (slot: number) => string | null; chars: string | null; shape?: "number" | "date" };
@@ -125,7 +125,7 @@ function sourceOf({ meta, data }: TableColumn, options: SearchOptions): ColumnSo
 function columnQuery(source: ColumnSource, options: SearchOptions): SearchOptions | "skip" {
   if (options.regex || source.kind !== "rows" || source.chars === null) return options;
   let needle = foldWidth(options.query);
-  if (source.shape === "number") needle = needle.replace(/[,¥￥$€円\s]/g, "");
+  if (source.shape === "number") needle = needle.replace(/[,¥￥$€円\s]/g, "").replace(/E/g, "e");
   else if (source.shape === "date") needle = needle.replace(/\//g, "-");
   if (needle === "") return "skip";
   for (const ch of needle) if (!source.chars.includes(ch)) return "skip";
