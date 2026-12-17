@@ -7,10 +7,9 @@
 // - 正規表現の文法は JavaScript のもの（u フラグ付き）。^ と $ は行ごと（セルの中の改行で区切る）
 
 import { msg } from "../../shared/i18n";
+import type { FindQuery } from "../../shared/protocol";
 
-export type SearchOptions = {
-  query: string;
-  regex: boolean;
+export type SearchOptions = FindQuery & {
   validation?: boolean;
 };
 
@@ -191,7 +190,7 @@ function expandReplacement(replacement: string, original: string, match: RegExpE
 }
 
 /** 探す文字から、照らし合わせの道具を作る。正規表現が書き間違いや危ない形なら、理由を返す */
-export function compileSearch({ query, regex, validation }: SearchOptions): CompileResult {
+export function compileSearch({ query, regex, validation, matchMode = "contains" }: SearchOptions): CompileResult {
   if (query === "") return { ok: false, message: msg.check.emptyQuery };
   if (query.length > MAX_QUERY_LENGTH) {
     return { ok: false, message: msg.check.queryTooLong(MAX_QUERY_LENGTH.toLocaleString("ja-JP")) };
@@ -208,13 +207,20 @@ export function compileSearch({ query, regex, validation }: SearchOptions): Comp
       return { ok: false, message: msg.validation.badRegex };
     }
   }
-  const source = regex ? foldWidth(query) : escapeRegExp(foldWidth(query));
+  let source = regex ? foldWidth(query) : escapeRegExp(foldWidth(query));
   if (regex) {
     const danger = regexDanger(source);
     if (danger) return { ok: false, message: danger };
   }
   let pattern: RegExp;
   try {
+    if (matchMode !== "contains") {
+      // ^ と $ は複数行モードでは行の端にも一致する。ここではセル全体の端を指定する。
+      if (regex) new RegExp(source, "imu");
+      const start = matchMode === "suffix" ? "" : "(?<![\\s\\S])";
+      const end = matchMode === "prefix" ? "" : "(?![\\s\\S])";
+      source = start + "(?:" + source + ")" + end;
+    }
     pattern = new RegExp(source, "dgimu");
   } catch (e) {
     const detail = e instanceof Error ? e.message.replace(/^Invalid regular expression: /, "") : String(e);
@@ -236,6 +242,7 @@ export function compileSearch({ query, regex, validation }: SearchOptions): Comp
           const [start, end] = m.indices![0]!;
           out += text.slice(last, start) + (regex ? expandReplacement(replacement, text, m) : replacement);
           last = end;
+          if (matchMode !== "contains") break;
           // 長さ 0 の当たり（a* など）で止まらないよう、1文字（サロゲートペアは2つ分）進める
           if (start === end) {
             if (end >= folded.length) break;

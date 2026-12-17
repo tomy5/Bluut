@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "Busca números como 1200 y fechas como 2026-12-06. Las comas, los símbolos monetarios y el “/” en las fechas también están bien.",
+    matchMode: "Modo de búsqueda",
+    modes: { contains: "Contiene", prefix: "Empieza por", suffix: "Termina en", exact: "Coincidencia exacta" },
     regexHint: "Búsquedas con una expresión regular. Escribe los números como 1200 y las fechas como 2026-12-06",
     cells: (n: string, more: boolean) => (more ? `${n} o más celdas` : n === "1" ? "1 celda" : `${n} celdas`),
     replaceAllConfirm: (cells: string, undoKey: string) => `¿Reemplazar ${cells}? Puedes deshacerlo con ${undoKey}.`,

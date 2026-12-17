@@ -61,7 +61,7 @@ export function drawCellValue(
   x: number,
   w: number,
   mid: number,
-  diagnosed = false,
+  checkError = false,
 ): void {
   const pad = theme.cellPaddingX;
   if (meta.type === "boolean") {
@@ -70,7 +70,7 @@ export function drawCellValue(
   }
   if (value === "") return;
   if (chips) {
-    drawChip(ctx, fitter, value, x + pad, mid, w - pad * 2, chips.get(value), diagnosed);
+    drawChip(ctx, fitter, value, x + pad, mid, w - pad * 2, chips.get(value), checkError);
     return;
   }
   if (meta.type === "number" && meta.format.percent && meta.format.bar) drawPercentBar(ctx, value, x, w, mid);
@@ -79,20 +79,20 @@ export function drawCellValue(
   // テキストの列で、値の全体がアドレスかメールアドレスなら、リンクの色と下線で描く（Ctrl+クリックで開ける）
   // 入りきらない文字は「…」で省略する（数・通貨・日付の列も同じ。値は変えない）
   const max = w - pad * 2;
-  if (diagnosed) ctx.font = `700 ${theme.font}`;
+  if (checkError) ctx.font = `700 ${theme.font}`;
   if (meta.type === "text" && linkTarget(value) !== null) {
-    ctx.fillStyle = theme.colors.link;
+    ctx.fillStyle = checkError ? theme.colors.checkErrorText : theme.colors.link;
     const text = fitter.fit(ctx, oneLine(value), max);
     ctx.fillText(text, x + pad, mid);
     // 下線は文字の幅まで。13px の文字の下端のすぐ下
     const underline = Math.min(ctx.measureText(text).width, max);
     ctx.fillRect(x + pad, Math.round(mid) + 8, Math.max(0, underline), 1);
-    if (diagnosed) ctx.font = theme.font;
+    if (checkError) ctx.font = theme.font;
     return;
   }
-  ctx.fillStyle = diagnosed ? theme.colors.link : theme.colors.text;
+  ctx.fillStyle = checkError ? theme.colors.checkErrorText : theme.colors.text;
   ctx.fillText(fitter.fit(ctx, oneLine(value), max), right ? x + w - pad : x + pad, mid);
-  if (diagnosed) ctx.font = theme.font;
+  if (checkError) ctx.font = theme.font;
 }
 
 /** 真偽値のチェックの四角。x は左端、mid は縦の真ん中 */
@@ -127,19 +127,19 @@ function drawChip(
   mid: number,
   maxW: number,
   key: ChoiceColor | undefined,
-  diagnosed: boolean,
+  checkError: boolean,
 ): void {
   const color = choiceColor(key ?? "gray");
-  ctx.font = diagnosed ? `700 ${theme.chipFont}` : theme.chipFont;
+  ctx.font = checkError ? `700 ${theme.chipFont}` : theme.chipFont;
   const h = theme.chipHeight;
   // 札に入りきらない名前は「…」で省略する（札の左右の余白 8px ずつを除いた幅に収める）
   label = fitter.fit(ctx, label, maxW - 16);
   const w = Math.min(maxW, ctx.measureText(label).width + 16);
-  ctx.fillStyle = diagnosed ? theme.colors.headerBackground : color.background;
+  ctx.fillStyle = checkError ? theme.colors.headerBackground : color.background;
   ctx.beginPath();
   ctx.roundRect(x, mid - h / 2, w, h, h / 2);
   ctx.fill();
-  ctx.fillStyle = diagnosed ? theme.colors.link : color.text;
+  ctx.fillStyle = checkError ? theme.colors.checkErrorText : color.text;
   ctx.textAlign = "left";
   ctx.fillText(label, x + 8, mid);
   ctx.font = theme.font;

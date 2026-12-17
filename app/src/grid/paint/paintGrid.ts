@@ -6,7 +6,7 @@ import type { ColumnMeta } from "../../shared/schema";
 import { moveTarget } from "../layout/geometry";
 import { FILL_HANDLE_SIZE, type Drag } from "../gridTypes";
 import { paintHeaders, paintSummary, paintSummaryLabel } from "./paintHeaders";
-import { drawActiveBands, drawCellValue, drawErrorMark, roundRect } from "./paintParts";
+import { drawActiveBands, drawCellValue, drawErrorMark, oneLine, roundRect } from "./paintParts";
 import { fillHandleAt, isRepeatHidden, rowLabel, stickyRepeat, type PaintState } from "./paintState";
 import { paintTransposed } from "./paintTransposed";
 import { rangeOf } from "../layout/selection";
@@ -355,10 +355,9 @@ function paintColumnCells(
   const sticky = stickyRepeat(v, col);
   const diagnosis = v.dataCheckMarks;
   const table = v.layout.table!;
-  const marks = diagnosis && diagnosis.revision === table.revision && diagnosis.tableId === table.id
-    ? diagnosis.columns.get(meta.id) : undefined;
-  const diagnosed = (row: number) => marks === true || (marks !== undefined && !!(marks[row >>> 3]! & (1 << (row & 7))));
-  const draw = (value: string, mid: number, marked: boolean) => drawCellValue(ctx, v.fitter, meta, chips, value, x, w, mid, marked);
+  const highlight = diagnosis && diagnosis.revision === table.revision && diagnosis.tableId === table.id
+    && diagnosis.columnId === meta.id ? diagnosis : null;
+  const draw = (value: string, mid: number) => drawCellValue(ctx, v.fitter, meta, chips, value, x, w, mid, highlight?.error);
   for (let r = rows.first; r < rows.last; r++) {
     const value = v.cache.getCell(r, col);
     const y = v.layout.rowTop(r);
@@ -369,25 +368,32 @@ function paintColumnCells(
       ctx.fillRect(x + pad, mid - 4, Math.min(48, w - pad * 2), 8);
       continue;
     }
-    if (meta.validation && v.cache.hasViolation(r, col)) {
+    if (highlight) {
+      ctx.fillStyle = highlight.error ? c.checkError : c.checkWarning;
+      ctx.fillRect(x, y, w, rowH);
+    } else if (meta.validation && v.cache.hasViolation(r, col)) {
       ctx.fillStyle = c.violation;
       ctx.fillRect(x, y, w, rowH);
     }
-    if (meta.formula !== undefined && v.cache.getError(r, col) !== null) drawErrorMark(ctx, x, y);
-    // 一番上にかかっている行の値は、あとで貼り付けた位置に描く
-    const marked = diagnosed(r);
-    const grouped = isRepeatHidden(v, r, col);
-    // 文字のない空欄・真偽値・グループ化の非表示セルは左端に印を出す。
-    if (marked && (value === "" || meta.type === "boolean" || grouped)) {
-      ctx.fillStyle = c.link;
-      ctx.fillRect(x + 2, y + 4, 3, rowH - 8);
+    const error = meta.formula !== undefined ? v.cache.getError(r, col) : null;
+    if (error !== null) {
+      drawErrorMark(ctx, x, y);
+      // 計算結果のないセルは、診断で絞り込んだ間だけ理由を表示する。
+      if (highlight?.error) {
+        ctx.fillStyle = c.checkErrorText;
+        ctx.textAlign = "left";
+        ctx.fillText(v.fitter.fit(ctx, oneLine(error), w - pad * 2), x + pad, mid);
+        continue;
+      }
     }
+    // 一番上にかかっている行の値は、あとで貼り付けた位置に描く
+    const grouped = isRepeatHidden(v, r, col);
     if (grouped || sticky?.row === r) continue;
-    draw(value, mid, marked);
+    draw(value, mid);
   }
   if (sticky) {
     const value = v.cache.getCell(sticky.row, col);
-    if (value !== undefined) draw(value, sticky.y + rowH / 2, diagnosed(sticky.row));
+    if (value !== undefined) draw(value, sticky.y + rowH / 2);
   }
   return missing;
 }

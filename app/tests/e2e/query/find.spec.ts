@@ -54,6 +54,44 @@ test("大文字・小文字と全角・半角は区別しない。数値は表�
   await expect(page.getByTestId("find-count")).toHaveText("2 / 2件");
 });
 
+test("一致方法を変えると同じ語を再検索し、後方一致だけを置き換え、閉じても方法を保つ", async ({ page }) => {
+  await page.keyboard.press("ControlOrMeta+Alt+f");
+  const mode = page.getByTestId("find-match-mode");
+  const count = page.getByTestId("find-count");
+  await expect(mode).toHaveAccessibleName("一致方法");
+  await expect(mode).toHaveValue("contains");
+  await expect(mode.locator("option")).toHaveText(["部分一致", "前方一致", "後方一致", "完全一致"]);
+  await page.getByTestId("find-input").fill("京");
+  await expect(count).toHaveText(/ 3件$/);
+  await mode.selectOption("prefix");
+  await expect(count).toHaveText("見つかりません");
+  await mode.selectOption("suffix");
+  await expect(count).toHaveText(/ 2件$/);
+  await mode.selectOption("exact");
+  await expect(count).toHaveText("見つかりません");
+  await mode.selectOption("suffix");
+  await expect(count).toHaveText(/ 2件$/);
+  await page.getByTestId("replace-input").fill("都");
+  await page.getByTestId("replace-all").click();
+  await expect.poll(() => columnText(page, 0, 4)).toEqual(["東都", "大阪", "東都", "名古屋"]);
+  expect(await cellText(page, 2, 2)).toBe("東京駅");
+  await page.getByTestId("find-input").press("Escape");
+  await expect(mode).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+f");
+  await expect(mode).toHaveValue("suffix");
+});
+
+test("正規表現でも前方一致と完全一致を切り替えられる", async ({ page }) => {
+  await page.keyboard.press("ControlOrMeta+f");
+  await page.getByTestId("find-regex").click();
+  const mode = page.getByTestId("find-match-mode");
+  await mode.selectOption("prefix");
+  await page.getByTestId("find-input").fill("東.");
+  await expect(page.getByTestId("find-count")).toHaveText(/ 3件$/);
+  await mode.selectOption("exact");
+  await expect(page.getByTestId("find-count")).toHaveText(/ 2件$/);
+});
+
 test("正規表現：書き間違いと、計算が爆発する形は理由を出して探さない", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+f");
   const input = page.getByTestId("find-input");

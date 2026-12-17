@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "Suchen Sie nach Zahlen wie 1200 oder Datumsangaben wie 2026-12-06. Kommas, Währungssymbole und Schrägstriche im Datum sind ebenfalls zulässig.",
+    matchMode: "Suchmodus",
+    modes: { contains: "Enthält", prefix: "Beginnt mit", suffix: "Endet mit", exact: "Exakt" },
     regexHint: "Mit einem regulären Ausdruck suchen. Zahlen haben das Format 1200, Datumsangaben das Format 2026-12-06.",
     cells: (n: string, more: boolean) => (more ? `${n} oder mehr Zellen` : n === "1" ? "1 Zelle" : `${n} Zellen`),
     replaceAllConfirm: (cells: string, undoKey: string) => `${cells} ersetzen? Sie können dies mit ${undoKey} rückgängig machen.`,

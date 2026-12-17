@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "Cerca numeri come 1200 e date come 2026-12-06. Virgole, simboli di valuta e “/” nelle date sono accettabili.",
+    matchMode: "Modalità di ricerca",
+    modes: { contains: "Contiene", prefix: "Inizia con", suffix: "Termina con", exact: "Corrispondenza esatta" },
     regexHint: "Ricerche con un'espressione regolare. I numeri vengono abbinati come 1200 e le date come 2026-12-06",
     cells: (n: string, more: boolean) => (more ? `${n} o più celle` : n === "1" ? "1 cella" : `${n} celle`),
     replaceAllConfirm: (cells: string, undoKey: string) => `Sostituisci ${cells}? Puoi annullare con ${undoKey}.`,

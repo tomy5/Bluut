@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 57;
+export const ENGINE_PROTOCOL_VERSION = 58;
 
 // ---- 絞り込み ----
 
@@ -48,8 +48,6 @@ export type DataCheckColumn = {
   errors: number | null;
   violations?: number | null;
   filtered: boolean;
-  /** 該当セルを示す、診断時の表示行順のビット列。該当なしは省略する。 */
-  marks?: Uint8Array;
 };
 
 /** 健康診断の子 Worker。表示中の空でない値を受け取り、重複に該当する行数を返す。 */
@@ -60,6 +58,7 @@ export type SortRun = Float64Array<ArrayBuffer>;
 export type SortPositions = Uint32Array<ArrayBuffer>;
 
 export type SearchTask = {
+  matchMode?: MatchMode;
   columns: { col: number; meta: ColumnMeta; values: Float64Array<ArrayBuffer>; needle: string }[];
   width: number;
   first: number;
@@ -344,7 +343,8 @@ export type SaveStatus = "saved" | "unsaved" | "viewUnsaved";
 // ---- 検索と置換 ----
 
 /** 探す文字と探し方。照らし合わせるのは編集用の文字（数値は 1200、日付は 2026-12-06）。大文字・小文字、全角・半角は区別しない */
-export type FindQuery = { query: string; regex: boolean };
+export type FindQuery = { query: string; regex: boolean; matchMode?: MatchMode };
+export type MatchMode = "contains" | "prefix" | "suffix" | "exact";
 
 /** 見つけたセルの数の上限（超えたら「10万件以上」と出す） */
 export const MAX_FIND_RESULTS = 100_000;

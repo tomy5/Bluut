@@ -12,11 +12,12 @@ import { rangeOf, single, type Selection } from "../layout/selection";
 import { theme } from "../theme";
 import type { TypeIconKind } from "./typeIcons";
 
-/** 診断したときと同じ表・同じ表示順だけに印を出す。true は件数から絞り込んだ列。 */
+/** 健康診断の件数から絞り込んだ直後の表で、対象列の表示行だけを強調する。 */
 export type DataCheckMarks = {
   tableId: string;
   revision: number;
-  columns: ReadonlyMap<string, Uint8Array | true>;
+  columnId: string;
+  error: boolean;
 };
 export type PaintState = {
   readonly layout: Readonly<GridLayout>;

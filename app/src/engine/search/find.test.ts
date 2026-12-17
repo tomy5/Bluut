@@ -75,6 +75,23 @@ describe("findInTable", () => {
     expect(edits?.map((e) => e.text)).toEqual(["-50", "0.501", "50%"]);
   });
 
+  it("同じ検索語で一致方法を変えると数値・全角の文字の検索と置換に反映する", async () => {
+    const t = testTable("t", "表", [
+      [meta("a", "数値", "number"), [12, 123, 312, 3123]],
+      [meta("b", "文字", "text"), ["１２", "１２３", "３１２", "３１２３"]],
+    ]);
+    const runner = new LocalRunner();
+    for (const [matchMode, rows] of [
+      ["contains", [0, 1, 2, 3]], ["prefix", [0, 1]], ["suffix", [0, 2]], ["exact", [0]],
+    ] as const) {
+      const options = { query: "１２", regex: false, matchMode };
+      const result = await findInTable(t, options, runner, control());
+      expect(Array.from(result!.rows)).toEqual(rows.flatMap(row => [row, row]));
+      const edits = await replacementsInTable(t, options, "9", runner, control());
+      expect(edits?.length).toBe(rows.length * 2);
+    }
+  });
+
   it("並べ替えたあとの表示順で探す", async () => {
     const t = sales();
     t.setOrder(Uint32Array.from([3, 2, 1, 0]));
@@ -322,6 +339,8 @@ describe("数値の並列検索", () => {
   function largeTable() {
     const values = Array<number | null>(rows).fill(null);
     values[1] = 9999;
+    values[origin + BLOCK_ROWS + 1] = 99990;
+    values[origin + BLOCK_ROWS * 2 + 1] = 19999;
     values[origin + BLOCK_ROWS] = 9999;
     values[origin + BLOCK_ROWS * 2] = 9999;
     const names = Array<string | null>(rows).fill(null);
@@ -341,7 +360,7 @@ describe("数値の並列検索", () => {
     expect(Array.from(hits).sort((a, b) => a - b)).toEqual([81, 82, 83, 84]);
   });
 
-  it.each([false, true])("順不同の返答や失敗後の再検索でも起点と結果順を守る（失敗 %s）", async (fail) => {
+  it.each([false, true])("順不同の返答や失敗後の再検索でも完全一致・起点・結果順を守る（失敗 %s）", async (fail) => {
     const t = largeTable();
     const first: { row: number; col: number }[] = [];
     let created = 0;
@@ -361,7 +380,7 @@ describe("数値の並列検索", () => {
         else queueMicrotask(answer);
       }
     }
-    const result = await findInTable(t, { query: "９９９９", regex: false }, new LocalRunner(), control(), undefined,
+    const result = await findInTable(t, { query: "９９９９", regex: false, matchMode: "exact" }, new LocalRunner(), control(), undefined,
       { row: origin, col: 0, onFirst: (cell) => first.push(cell) },
       { concurrency: 2, createWorker: () => new Child() as unknown as Worker });
     expect(first).toEqual([{ row: origin + BLOCK_ROWS, col: 0 }]);

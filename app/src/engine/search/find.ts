@@ -10,7 +10,7 @@
 // - ほかの列（数値・通貨・日付・日時・時刻・辞書化していないテキスト）は、行ごとに編集用の文字にして照らし合わせる
 // 速くするための工夫（2026-12-10）：
 // - 数値・通貨・日付・日時・時刻の編集用の文字に出てくる字は決まっている（数字と - . % : と空白）。ふつうの検索で、探す文字にほかの字があれば、その列は探さない
-// - 数値・通貨・日付・日時・時刻の編集用の文字は半角の英字を含まないので、ふつうの検索は全角を半角にそろえずに includes で照らし合わせる
+// - 数値・通貨・日付・日時・時刻の編集用の文字は半角の英字を含まないので、ふつうの検索は全角を半角にそろえずに直接照らし合わせる
 // - 日付（日時の日付の部分）は、違う日ごとに1回だけ文字にする
 // - 起点（今選んでいるセル）を渡されたら、起点から下へ（端まで行ったら上から）探し、最初に見つけたセルを先に知らせる
 // 空のセルは探さない。絞り込み中は、見えている行だけを探し・置き換える（行の番号も見えている行の番号）。
@@ -18,7 +18,7 @@
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { editText } from "../types/values";
-import { numericText } from "./searchBlock";
+import { numericText, plainMatcher } from "./searchBlock";
 import { requestWorker, type WorkerGroup } from "../parallel";
 import type { SearchHits, SearchTask } from "../../shared/protocol";
 import { MAX_FIND_RESULTS } from "../../shared/protocol";
@@ -147,12 +147,13 @@ function plainMatch(source: ColumnSource, options: SearchOptions): "skip" | ((te
     // 数字だけなら大文字小文字の区別はなく、全角数字を含む本文だけ変換すればよい。
     const digits = foldWidth(options.query);
     if (!/^[0-9]+$/.test(digits)) return null;
-    return (text) => text.includes(digits) || (/[０-９]/.test(text) && foldWidth(text).includes(digits));
+    const matches = plainMatcher(digits, options.matchMode);
+    return (text) => matches(text) || (/[０-９]/.test(text) && matches(foldWidth(text)));
   }
   const query = columnQuery(source, options);
   if (query === "skip") return "skip";
   const needle = foldWidth(query.query);
-  return (text) => text.includes(needle);
+  return plainMatcher(needle, options.matchMode);
 }
 
 /** 時間を見て、たまにほかのメッセージに順番を譲る */
@@ -247,7 +248,7 @@ export async function findInTable(
     const first = block * BLOCK_ROWS;
     const size = Math.min(rowCount - first, BLOCK_ROWS);
     const task: SearchTask = {
-      first, width,
+      first, width, matchMode: options.matchMode ?? "contains",
       columns: targets.map(({ col, needle }) => {
         const { meta, data } = table.columns[col]!;
         const raw = (data as TypedColumn).values;

@@ -202,7 +202,7 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen
 | ファイル | public/file-icon.svg | .bluut のファイル。256・512px の PNG を、file_handlers の icons に書く |
 
 - アプリのアイコンは透明な背景にガクアジサイを描く。SVG は表示幅が 48px 以下のとき、中央の小花を減らし、外側の花の中心を丸で表す。iPhone 用のみ白地にする
-- ファイルは右上に折り目のある書類に蓮の葉と波紋を描く
+- ファイルは右上を折り返した白い書類にアジサイを描く
 - Mac の Chrome では、ファイルのアイコンは使われない。Chrome が作るアプリの Info.plist に、書類のアイコンの指定がないため。Windows など、使う環境のために残す
 
 ### ダブルクリックで開く

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import type { GridView } from "../../grid/GridView";
 import { single } from "../../grid/layout/selection";
-import type { FindQuery, ReplaceResult, TableInfo } from "../../shared/protocol";
+import type { FindQuery, MatchMode, ReplaceResult, TableInfo } from "../../shared/protocol";
 import type { EngineClient } from "../engineClient";
 import { indexOfCell, stepFrom } from "./findNav";
 import { ActionButton } from "../components/ActionButton";
@@ -58,6 +58,7 @@ let lastReplacement = "";
  */
 export function FindBar({ engine, table, grid, initialReplace, handleRef, commitEdit, onReplaced, onError, confirm, onClose, readOnly = null }: Props) {
   const [query, setQuery] = useState(lastQuery.query);
+  const [matchMode, setMatchMode] = useState<MatchMode>(lastQuery.matchMode ?? "contains");
   const [regex, setRegex] = useState(lastQuery.regex);
   const [replacement, setReplacement] = useState(lastReplacement);
   const [showReplace, setShowReplace] = useState(initialReplace);
@@ -94,7 +95,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   const currentRef = useRef(current);
   currentRef.current = current;
 
-  lastQuery = { query, regex };
+  lastQuery = { query, regex, matchMode };
   lastReplacement = replacement;
 
   /** i 番目の見つけたセルを選んで、見えるところまでスクロールする */
@@ -134,7 +135,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
       const anchor = grid()?.selection.anchor ?? { row: 0, col: 0 };
       const from = move === "query" ? anchor : move ? { ...move.after, after: true } : undefined;
       engine
-        .request({ type: "find", tableId, query: { query, regex }, ...(from && { from }) }, undefined, (cell) => {
+        .request({ type: "find", tableId, query: { query, regex, matchMode }, ...(from && { from }) }, undefined, (cell) => {
           if (id !== seq.current || moveOnResult.current !== move) return;
           grid()?.select(single(cell.row, cell.col));
         })
@@ -174,7 +175,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
       clearTimeout(busyTimer);
     };
     // 表の中身が変わったら（revision）探し直す
-  }, [engine, tableId, table.revision, query, regex, grid, goTo]);
+  }, [engine, tableId, table.revision, query, regex, matchMode, grid, goTo]);
 
   // 見つけたセルを表に塗る。閉じたら消し、探している途中の検索もやめる
   useEffect(() => {
@@ -236,7 +237,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const searchQuery = (): FindQuery => ({ query, regex });
+  const searchQuery = (): FindQuery => ({ query, regex, matchMode });
 
   /** 今選んでいるセルが当たっていれば置き換え、次の見つけたセルへ。当たっていなければ次の見つけたセルへ移るだけ */
   const replaceOne = async () => {
@@ -389,6 +390,22 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
               .*
             </button>
           </div>
+          <select
+            className="find-match-mode"
+            aria-label={msg.find.matchMode}
+            data-testid="find-match-mode"
+            value={matchMode}
+            disabled={replacing !== null}
+            onChange={(e) => {
+              moveOnResult.current = "query";
+              setMatchMode(e.target.value as MatchMode);
+              findInput.current?.focus();
+            }}
+          >
+            {(["contains", "prefix", "suffix", "exact"] as const).map((mode) => (
+              <option key={mode} value={mode}>{msg.find.modes[mode]}</option>
+            ))}
+          </select>
           <span className="find-count" data-testid="find-count" aria-live="polite">
             {count}
           </span>

@@ -45,6 +45,8 @@ export default {
   },
   find: {
     hint: "数值按 1200、日期按 2026-12-06 这样的形式查找。带“,”、货币符号或日期中的“/”也可以找到",
+    matchMode: "匹配方式",
+    modes: { contains: "包含", prefix: "开头匹配", suffix: "结尾匹配", exact: "完全匹配" },
     regexHint: "用正则表达式查找。数值按 1200、日期按 2026-12-06 这样的形式匹配",
     cells: (n: string, more: boolean) => (more ? `${n} 个以上单元格` : `${n} 个单元格`),
     replaceAllConfirm: (cells: string, undoKey: string) => `将替换${cells}。可以用 ${undoKey} 撤消。确定要替换吗？`,

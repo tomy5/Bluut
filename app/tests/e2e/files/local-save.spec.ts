@@ -420,7 +420,7 @@ test("インストールしたアプリで .bluut をダブルクリックして
   expect(manifest.file_handlers.map((h) => Object.values(h.accept).flat())).toEqual([[".bluut"], [".csv", ".tsv", ".xlsx", ".xlsm", ".xls"]]);
   // CSV・Excel にはアイコンを付けない（Bluut を既定のアプリにしても、Excel のファイルのアイコンを変えない）
   expect(manifest.file_handlers[1]!.icons).toBeUndefined();
-  // ファイルのアイコン（書類の形に蓮の葉と波紋。アプリのアイコンとは別）
+  // ファイルのアイコン（右上を折り返した書類にアジサイ。アプリのアイコンとは別）
   const icons = manifest.file_handlers[0]!.icons!;
   expect(icons.map((i) => i.sizes)).toEqual(["256x256", "512x512"]);
   for (const icon of icons) expect((await request.get(`/${icon.src}`)).ok()).toBe(true);

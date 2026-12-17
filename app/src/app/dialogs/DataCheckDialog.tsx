@@ -26,7 +26,6 @@ export function DataCheckDialog({
   columns,
   check,
   cancel,
-  onResult,
   onFilter,
   onTrim,
   onClose,
@@ -37,7 +36,6 @@ export function DataCheckDialog({
   check: (onProgress: (done: number, total: number) => void) => Promise<DataCheckResult | { message: string }>;
   /** 数えるのをやめる */
   cancel: () => void;
-  onResult: (result: Extract<DataCheckResult, { status: "done" }>) => void;
   onTrim: ((columnId: string) => void) | null;
   onFilter: (columnId: string, condition: FilterCondition) => void;
   onClose: () => void;
@@ -53,7 +51,6 @@ export function DataCheckDialog({
     }).then((r) => {
       if (!live) return;
       setResult(r);
-      if ("status" in r && r.status === "done") onResult(r);
     });
     return () => {
       live = false;

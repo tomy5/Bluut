@@ -50,6 +50,9 @@ export const LIGHT_COLORS = {
   filteredRowNumber: "#1D4ED8",
   /** テキストの列で、値の全体が Web のアドレスかメールアドレスのセル（Ctrl+クリックで開ける） */
   link: "#064EAB",
+  checkWarning: "#FFF0A8",
+  checkError: "#FFDADA",
+  checkErrorText: "#A31322",
   /** 計算列で計算できなかったセルの印（左上の三角） */
   formulaError: "#CF222E",
   /** % の列のバー（数字の後ろに敷くので薄く）と、100% を超えた印（右の端） */
@@ -88,6 +91,9 @@ export const DARK_COLORS: GridColors = {
   findCurrent: "#51401B",
   filteredRowNumber: "#6CB6FF",
   link: "#89C7FF",
+  checkWarning: "#554515",
+  checkError: "#59272D",
+  checkErrorText: "#FFB4B4",
   formulaError: "#F47067",
   percentBar: "rgba(83, 155, 245, 0.26)",
   percentBarOver: "#539BF5",
