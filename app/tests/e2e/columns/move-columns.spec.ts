@@ -31,7 +31,7 @@ test("選んだ列の見出しをドラッグして移す。移した列を選�
   await page.mouse.click(from.x, from.y);
   await dragHeader(page, from, await headerPoint(page, 2, 0.8));
   await expect.poll(() => firstRow(page)).toEqual(["100", "2026-01-15", "りんご"]);
-  await expect.poll(() => selection(page)).toEqual({ anchor: { row: 0, col: 2 }, focus: { row: 1, col: 2 } });
+  await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 2 }, focus: { row: 1, col: 2 } });
 
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.getByTestId("notice")).toHaveText("元に戻しました：列の移動");
@@ -43,12 +43,12 @@ test("選んでいない列の見出しからのドラッグは、今までど�
   await page.mouse.click(a.x, a.y);
   await dragHeader(page, await headerPoint(page, 1), await headerPoint(page, 2));
   expect(await firstRow(page)).toEqual(["りんご", "100", "2026-01-15"]);
-  await expect.poll(() => selection(page)).toEqual({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 2 } });
+  await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 1, col: 2 } });
 
   // 選んだ金額・日付の2列を、左端へ
   await dragHeader(page, await headerPoint(page, 2), await headerPoint(page, 0, 0.1));
   await expect.poll(() => firstRow(page)).toEqual(["100", "2026-01-15", "りんご"]);
-  await expect.poll(() => selection(page)).toEqual({ anchor: { row: 0, col: 0 }, focus: { row: 1, col: 1 } });
+  await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 0 }, focus: { row: 1, col: 1 } });
 });
 
 test("選んだ列の見出しを押して動かさずに離すと、その列だけを選ぶ", async ({ page }) => {
@@ -58,9 +58,9 @@ test("選んだ列の見出しを押して動かさずに離すと、その列�
   await page.keyboard.down("Shift");
   await page.mouse.click(b.x, b.y);
   await page.keyboard.up("Shift");
-  await expect.poll(() => selection(page)).toEqual({ anchor: { row: 0, col: 0 }, focus: { row: 1, col: 1 } });
+  await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 0 }, focus: { row: 1, col: 1 } });
   await page.mouse.click(b.x, b.y);
-  await expect.poll(() => selection(page)).toEqual({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } });
+  await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } });
   // 列の設定のパネルが開いて表の幅が変わると値を読み直すので、届くのを待つ
   await expect.poll(() => firstRow(page)).toEqual(["りんご", "100", "2026-01-15"]);
 });
@@ -73,7 +73,7 @@ test("ショートカットキーで列を左右へ移す。端では理由を�
   await expect.poll(() => selection(page).then((s) => s.anchor.col)).toBe(1);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+ArrowRight");
   await expect.poll(() => firstRow(page)).toEqual(["100", "2026-01-15", "りんご"]);
-  await expect.poll(() => selection(page)).toEqual({ anchor: { row: 0, col: 2 }, focus: { row: 1, col: 2 } });
+  await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 2 }, focus: { row: 1, col: 2 } });
   await page.keyboard.press("ControlOrMeta+Alt+Shift+ArrowRight");
   await expect(page.getByTestId("notice")).toHaveText("列を右へ移動：右端の列です");
 

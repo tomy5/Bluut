@@ -96,7 +96,7 @@ test("商品を選んでいても、金額の絞り込みメニューから金�
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
   await expect.poll(() => sortState(page, 1)).toBe("asc");
   // どの列で並べ替えたかが分かるよう、その列全体を選ぶ
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({ anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 } });
+  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({ axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 } });
   // 列の設定は開かない
   await expect(page.getByRole("complementary", { name: "列の設定" })).toHaveCount(0);
 
