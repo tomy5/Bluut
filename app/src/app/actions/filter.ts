@@ -72,7 +72,7 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen, s
   };
 
   /** 列の条件を決める（null なら消す）。うまくいかなければ理由を返す */
-  const setFilter = async (columnId: string, condition: FilterCondition | null): Promise<string | null> => {
+  const setFilter = async (columnId: string, condition: FilterCondition | null, onApplied?: (table: TableInfo) => void): Promise<string | null> => {
     if (!engine || !activeTable || switching.current) return null;
     const tableId = activeTable.id;
     try {
@@ -80,7 +80,9 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen, s
       if (!r.ok) return r.cancelled ? null : r.message;
       apply(r.workbook);
       const name = activeTable.columns.find((c) => c.id === columnId)?.name ?? "";
-      filterNotice(r.workbook.tables.find((t) => t.id === tableId), condition ? msg.app.filteredBy(name) : msg.app.filterRemoved(name));
+      const table = r.workbook.tables.find((t) => t.id === tableId);
+      if (table) onApplied?.(table);
+      filterNotice(table, condition ? msg.app.filteredBy(name) : msg.app.filterRemoved(name));
       return null;
     } catch (e) {
       return message(e);

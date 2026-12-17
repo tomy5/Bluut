@@ -353,7 +353,12 @@ function paintColumnCells(
   let missing = 0;
   const chips = v.chipColors[col] ?? null;
   const sticky = stickyRepeat(v, col);
-  const draw = (value: string, mid: number) => drawCellValue(ctx, v.fitter, meta, chips, value, x, w, mid);
+  const diagnosis = v.dataCheckMarks;
+  const table = v.layout.table!;
+  const marks = diagnosis && diagnosis.revision === table.revision && diagnosis.tableId === table.id
+    ? diagnosis.columns.get(meta.id) : undefined;
+  const diagnosed = (row: number) => marks === true || (marks !== undefined && !!(marks[row >>> 3]! & (1 << (row & 7))));
+  const draw = (value: string, mid: number, marked: boolean) => drawCellValue(ctx, v.fitter, meta, chips, value, x, w, mid, marked);
   for (let r = rows.first; r < rows.last; r++) {
     const value = v.cache.getCell(r, col);
     const y = v.layout.rowTop(r);
@@ -370,12 +375,19 @@ function paintColumnCells(
     }
     if (meta.formula !== undefined && v.cache.getError(r, col) !== null) drawErrorMark(ctx, x, y);
     // 一番上にかかっている行の値は、あとで貼り付けた位置に描く
-    if (sticky && (r === sticky.row || isRepeatHidden(v, r, col))) continue;
-    draw(value, mid);
+    const marked = diagnosed(r);
+    const grouped = isRepeatHidden(v, r, col);
+    // 文字のない空欄・真偽値・グループ化の非表示セルは左端に印を出す。
+    if (marked && (value === "" || meta.type === "boolean" || grouped)) {
+      ctx.fillStyle = c.link;
+      ctx.fillRect(x + 2, y + 4, 3, rowH - 8);
+    }
+    if (grouped || sticky?.row === r) continue;
+    draw(value, mid, marked);
   }
   if (sticky) {
     const value = v.cache.getCell(sticky.row, col);
-    if (value !== undefined) draw(value, sticky.y + rowH / 2);
+    if (value !== undefined) draw(value, sticky.y + rowH / 2, diagnosed(sticky.row));
   }
   return missing;
 }

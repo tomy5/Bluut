@@ -25,6 +25,7 @@ import { oneLine } from "./paint/paintParts";
 import { paintGrid } from "./paint/paintGrid";
 import {
   createPaintState,
+  type DataCheckMarks,
   fillHandleAt,
   fillRange,
   headerButtonShown,
@@ -142,6 +143,7 @@ export class GridView {
     // 同じテーブルの古い情報（編集の返事より先に作られ、React の再描画であとから届いたもの）は使わない。
     // 使うと、増えた行が減ったように見え、選んだセルが上へ戻されて次の入力が上の行に入ってしまう
     if (sameTable && table.revision < prev.revision) return;
+    if (!sameTable || (this.view.dataCheckMarks && table.revision > this.view.dataCheckMarks.revision)) this.view.dataCheckMarks = null;
     this.layout.setTable(table);
     const fetch: FetchRows = table ? (start, count) => this.actions.fetchRows(table.id, start, count) : noRows;
     if (!sameTable) {
@@ -204,6 +206,12 @@ export class GridView {
   /** 検索で見つけたセルを塗る（null なら消す）。rows は行の順に並んでいること */
   setFindMarks(marks: FindMarks | null): void {
     this.view.found = marks;
+    this.invalidate();
+  }
+
+  setDataCheckMarks(marks: DataCheckMarks | null): void {
+    if (marks && (this.table?.id !== marks.tableId || this.table.revision > marks.revision)) return;
+    this.view.dataCheckMarks = marks;
     this.invalidate();
   }
 

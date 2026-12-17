@@ -3,7 +3,7 @@ import { requestWorker, type WorkerGroup } from "../parallel";
 //
 // - 見えている行だけを数える（絞り込み中なら、条件に合う行だけ）。集計行と同じ決まり。数を押して絞り込んだあとの行の数と合わせるため
 // - 自動では直さない。数は、その列をその条件で絞り込む入口として見せる
-// - 窓を開いたときだけ数える。一時データは処理中の列だけに持つ。途中でやめられる
+// - 窓を開いたときだけ数える。表示用の印は列ごとに1セル1ビットで持つ。途中でやめられる
 // - 同じ値は、大文字と小文字、前後の空白を区別して比べる（「重複を削除」と同じ）。数値・日付・選択肢・真偽値は値で比べる
 // - 空白だけの値は「空」には数えない。空は値がないセルだけ。
 //   ふつうの入力では空白だけの値は空のセルになるので、残るのは計算列の結果などだけ
@@ -150,11 +150,11 @@ function copyValues(data: TypedColumn, slots: Uint32Array): DuplicateValues {
   return values.subarray(0, n);
 }
 
-export function checkColumn(table: Table, column: TableColumn, slots: Uint32Array): DataCheckColumn {
+export function checkColumn(table: Table, column: TableColumn, slots: Uint32Array, includeMarks = false): DataCheckColumn {
   const { data } = column;
   if (!(data instanceof TextColumn)) {
     const values = copyValues(data as TypedColumn, slots);
-    return resultFor(table, column, slots, slots.length - values.length, countDuplicates(values));
+    return resultFor(table, column, slots, slots.length - values.length, countDuplicates(values), null, includeMarks);
   }
   // 件数だけなら行ごとの印は不要。初回・2回目・それ以降を区別し、1回の走査で数える。
   let empty = 0;
@@ -190,10 +190,10 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
       }
     }
   }
-  return resultFor(table, column, slots, empty, duplicated, edgeSpace);
+  return resultFor(table, column, slots, empty, duplicated, edgeSpace, includeMarks);
 }
 
-function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty: number, duplicated: number, edgeSpace: number | null = null): DataCheckColumn {
+function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty: number, duplicated: number, edgeSpace: number | null = null, includeMarks = false): DataCheckColumn {
   const { meta } = column;
   let errors: number | null = null;
   if (meta.formula !== undefined) {
@@ -205,8 +205,22 @@ function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty:
   if (column.violations) {
     for (const slot of slots) violations += column.violations.marks[slot] ?? 0;
   }
+  let marks: Uint8Array | undefined;
+  if (includeMarks && (empty || duplicated || edgeSpace || errors || violations)) {
+    marks = new Uint8Array(Math.ceil(slots.length / 8));
+    const repeated = duplicated ? markDuplicates(column, slots, table.slotCount) : null;
+    const edge = edgeSpace ? edgeSpaceTest(column) : null;
+    for (let row = 0; row < slots.length; row++) {
+      const slot = slots[row]!;
+      if (column.data.isNull(slot) || repeated?.[slot] || edge?.(slot) ||
+          (meta.formula !== undefined && column.errors?.at[slot]) || column.violations?.marks[slot]) {
+        marks[row >>> 3]! |= 1 << (row & 7);
+      }
+    }
+  }
   return {
     columnId: meta.id,
+    ...(marks && { marks }),
     ...(meta.validation && { violations: column.violations ? violations : null }),
     empty,
     edgeSpace,
@@ -217,7 +231,7 @@ function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty:
 }
 
 /** 完了順に進捗を送り、結果は元の列順で返す。 */
-export async function checkTable(table: Table, control: JobControl, options?: WorkerGroup): Promise<DataCheckColumn[] | null> {
+export async function checkTable(table: Table, control: JobControl, options?: WorkerGroup, includeMarks = false): Promise<DataCheckColumn[] | null> {
   const slots = visibleSlots(table);
   const total = table.columns.length;
   const results = new Array<DataCheckColumn>(total);
@@ -249,7 +263,7 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
         const empty = slots.length - values.length;
         const count = await requestWorker<DuplicateCount>(worker, values, [values.buffer], config.signal);
         if (count === null || !Number.isInteger(count) || count < 0 || count > slots.length - empty || stopped()) return;
-        results[i] = resultFor(table, column, slots, empty, count);
+        results[i] = resultFor(table, column, slots, empty, count, null, includeMarks);
         control.onProgress?.(++done, total);
       }
     } finally {
@@ -260,7 +274,7 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
     for (const i of indices) {
       if (stopped()) return;
       if (results[i]) continue;
-      results[i] = checkColumn(table, table.columns[i]!, slots);
+      results[i] = checkColumn(table, table.columns[i]!, slots, includeMarks);
       control.onProgress?.(++done, total);
       await control.pause();
     }

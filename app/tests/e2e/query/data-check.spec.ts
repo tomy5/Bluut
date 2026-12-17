@@ -94,6 +94,50 @@ test("0件と対象外は空欄にする。数を押すと窓を閉じて、そ�
   await expect(size(page)).toContainText("2 / 5行を表示");
 });
 
+test("診断したセルだけを青の太字にし、絞り込みと編集で古い印を残さない", async ({ page }) => {
+  // Canvas の実際の文字描画を記録し、既知の値の色と太さを確かめる。
+  await page.evaluate(() => {
+    const styles: Record<string, { bold: boolean; color: string }> = {};
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      if (this.canvas.closest(".grid-host")) {
+        styles[text] = { bold: /^(bold|700) /.test(this.font), color: String(this.fillStyle) };
+        this.canvas.dataset.testCellStyles = JSON.stringify(styles);
+      }
+      if (maxWidth === undefined) original.call(this, text, x, y);
+      else original.call(this, text, x, y, maxWidth);
+    };
+  });
+  const stylesOf = async (value: string) => JSON.parse(
+    (await page.locator(".grid-host canvas").getAttribute("data-test-cell-styles")) ?? "{}",
+  )[value];
+  const highlighted = { bold: true, color: "#064eab" };
+  const saveStatus = page.getByTestId("save-status");
+  const stateBefore = await saveStatus.getAttribute("data-status");
+
+  await openCheck(page);
+  await expect(dialog(page).getByTestId("data-check-status")).toHaveText("5 行を調べました。");
+  await dialog(page).getByRole("button", { name: "閉じる" }).last().click();
+  await expect.poll(() => stylesOf("A")).toEqual(highlighted);
+  await expect.poll(() => stylesOf("B ")).toEqual(highlighted);
+  await expect.poll(() => stylesOf("300")).toEqual(highlighted);
+  await expect.poll(() => stylesOf("C")).toMatchObject({ bold: false });
+  expect(await saveStatus.getAttribute("data-status")).toBe(stateBefore);
+  expect(await cellText(page, 2, 0)).toBe("B ");
+
+  await openCheck(page);
+  await rowOf(page, "コード").getByRole("button", { name: /重複する値/ }).click();
+  await expect(size(page)).toContainText("2 / 5行を表示");
+  await expect.poll(() => stylesOf("A")).toEqual(highlighted);
+  await expect.poll(() => stylesOf("東京")).toMatchObject({ bold: false });
+
+  await clickCell(page, 0, 2);
+  await page.keyboard.type("123");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 2)).toBe("123");
+  await expect.poll(() => stylesOf("A")).toMatchObject({ bold: false });
+});
+
 test("絞り込んだ行に該当する値がなければ、調べた行数と結果を伝え、件数欄をすべて空にする", async ({ page }) => {
   await expect(indicator(page)).toHaveAttribute("data-state", "warning");
   // コードが C の行だけを残し、空欄・不可視文字・重複があるほかの行を隠す。

@@ -101,16 +101,21 @@ describe("健康診断の数", () => {
 
   it("絞り込み中は見えている行だけを数え、絞り込んでいる列に印を付ける", async () => {
     const t = table([
-      [meta("c1", "コード", "text"), ["A", "A", "B ", "B ", " C"]],
+      [meta("c1", "コード", "text"), ["A", "A", "B ", "B ", "C"]],
       [meta("c2", "地域", "text"), ["東", "東", "東", "西", "西"]],
     ]);
     const filters: ColumnFilter[] = [{ columnId: "c2", condition: { kind: "equals", text: "東" } }];
     t.setFilter(filters, await matchRows(t, predicateForAll(t, filters, defaultContext()), control));
-    const columns = await checkTable(t, control);
+    const columns = await checkTable(t, control, undefined, true);
     expect(columns?.map((c) => [c.columnId, c.edgeSpace, c.duplicated, c.filtered])).toEqual([
       ["c1", 1, 2, false],
       ["c2", 0, 3, true],
     ]);
+    expect(columns?.map((column) => [...(column.marks ?? [])])).toEqual([[0b111], [0b111]]);
+    // 表示行の位置で印を返す。元の順の2行目が隠れても、その後の値の場所を間違えない。
+    const west: ColumnFilter[] = [{ columnId: "c2", condition: { kind: "equals", text: "西" } }];
+    t.setFilter(west, await matchRows(t, predicateForAll(t, west, defaultContext()), control));
+    expect((await checkTable(t, control, undefined, true))?.map((column) => [...(column.marks ?? [])])).toEqual([[0b01], [0b11]]);
   });
 
   it("進み具合は調べ終えた列の数。やめる知らせが来たら null を返す", async () => {

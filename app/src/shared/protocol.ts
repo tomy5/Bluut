@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 56;
+export const ENGINE_PROTOCOL_VERSION = 57;
 
 // ---- 絞り込み ----
 
@@ -48,6 +48,8 @@ export type DataCheckColumn = {
   errors: number | null;
   violations?: number | null;
   filtered: boolean;
+  /** 該当セルを示す、診断時の表示行順のビット列。該当なしは省略する。 */
+  marks?: Uint8Array;
 };
 
 /** 健康診断の子 Worker。表示中の空でない値を受け取り、重複に該当する行数を返す。 */

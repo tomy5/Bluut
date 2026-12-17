@@ -12,6 +12,12 @@ import { rangeOf, single, type Selection } from "../layout/selection";
 import { theme } from "../theme";
 import type { TypeIconKind } from "./typeIcons";
 
+/** 診断したときと同じ表・同じ表示順だけに印を出す。true は件数から絞り込んだ列。 */
+export type DataCheckMarks = {
+  tableId: string;
+  revision: number;
+  columns: ReadonlyMap<string, Uint8Array | true>;
+};
 export type PaintState = {
   readonly layout: Readonly<GridLayout>;
   readonly cache: RowCache;
@@ -30,6 +36,7 @@ export type PaintState = {
   repeatRank: number[];
   /** 検索で見つけたセル（行の順）と、今の1件の番号（なければ -1） */
   found: FindMarks | null;
+  dataCheckMarks: DataCheckMarks | null;
   drag: Drag | null;
 };
 
@@ -52,6 +59,7 @@ export function createPaintState(layout: Readonly<GridLayout>, cache: RowCache):
     chipColors: [],
     repeatRank: [],
     found: null,
+    dataCheckMarks: null,
     drag: null,
   };
 }
