@@ -32,6 +32,38 @@ async function setup(options: EngineOptions = {}) {
 
 const code = { kind: "regex", value: "A[0-9]{2}" } as const;
 
+describe("健康診断から不可視文字を削除", () => {
+  it("複数のセルの両端だけを削除し、列全体を一度で戻せる", async () => {
+    const { send, tableId, columns, edit, rows } = await setup();
+    const columnId = columns[1]!.id;
+    await edit("　A B\nC\t");
+    await send({ type: "setCell", tableId, columnId, row: 1, input: " B02　" });
+    const before = await rows();
+    await send({ type: "trimEdgeSpace", tableId, columnId });
+    expect((await rows()).columns[1]).toEqual(["A B\nC", "B02"]);
+    await send({ type: "undo" });
+    expect(await rows()).toEqual(before);
+    await send({ type: "redo" });
+    expect((await rows()).columns[1]).toEqual(["A B\nC", "B02"]);
+  });
+
+  it("入力規則に違反する場合は変更せず、絞り込みで隠れた行は検査も変更もしない", async () => {
+    const { send, request, tableId, columns, edit, rule, rows } = await setup();
+    const columnId = columns[1]!.id;
+    await edit(" A01 ");
+    await send({ type: "setCell", tableId, columnId, row: 1, input: " B02 " });
+    await rule(code);
+    const trim = { type: "trimEdgeSpace", tableId, columnId } as const;
+    expect(await request(trim)).toMatchObject({ kind: "error" });
+    expect((await rows()).columns[1]).toEqual([" A01 ", " B02 "]);
+    const filter = { type: "setFilter", tableId, columnId: columns[0]!.id } as const;
+    await send({ ...filter, condition: { kind: "equals", text: "鉛筆" } });
+    await send(trim);
+    await send({ ...filter, condition: null });
+    expect((await rows()).columns[1]).toEqual(["A01", " B02 "]);
+  });
+});
+
 describe("列の入力規則", () => {
   it("設定前の値は保持し、正規表現は大文字小文字を区別して全体に照合する。空欄に戻せる", async () => {
     const { rule, edit, rows } = await setup();

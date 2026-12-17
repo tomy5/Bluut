@@ -14,6 +14,7 @@ import {
   nothingToSave,
   type EditResult,
   type MacroPause,
+  type EditedWidthSamples,
   type EngineEvent,
   type EngineMessage,
   type EngineRequest,
@@ -39,7 +40,7 @@ import { ZipError, type PackedBlob } from "./io/zip";
 import type { BookConstant } from "./store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "./io/clipboard/tableClipboard";
 import type { Table } from "./store/table";
-import { widestTexts } from "./query/widest";
+import { EditedWidths, widestTexts } from "./query/widest";
 import { defaultContext, fileContext } from "./types/values";
 import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";
 import { compileSearch } from "./search/matcher";
@@ -100,6 +101,7 @@ const MAX_BOOK_NAME = 100;
 export function createEngine(options: EngineOptions = {}) {
   /** 開いているブックの中身 */
   let wb = new Workbook(defaultContext);
+  const editedWidths = new EditedWidths();
   let saveCache = new Map<string, PackedBlob>();
   /** 開いているブックの名前（開いたファイル・保存したファイルの名前から拡張子を除いたもの） */
   let bookName = NEW_BOOK_NAME;
@@ -812,6 +814,15 @@ export function createEngine(options: EngineOptions = {}) {
       case "clearCells":
         wb.clearCells(request.tableId, request.range);
         return { workbook: wb.info() };
+      case "trimEdgeSpace": {
+        const { tableId, columnId } = request;
+        const col = wb.table(tableId).columnIndex(columnId);
+        await validateColumns(tableId, col, col + 1, function* () {
+          for (const [, text] of wb.trimmedCells(tableId, columnId)) yield text;
+        });
+        wb.trimEdgeSpace(tableId, columnId);
+        return { workbook: wb.info() };
+      }
       case "decodeUrls": {
         // 先に戻してから、変えたあとのブックの情報を返す
         const { tableId, range } = request;
@@ -887,7 +898,10 @@ export function createEngine(options: EngineOptions = {}) {
         }
       }
       case "updateColumn":
-        return tryEdit(() => wb.updateColumn(request.tableId, request.columnId, request.changes));
+        return tryEdit(() => {
+          wb.updateColumn(request.tableId, request.columnId, request.changes);
+          if (request.changes.width !== undefined) editedWidths.setManual(wb.table(request.tableId), request.columnId, true);
+        });
       case "summaryPreview":
         return { results: wb.summaryPreview(request.tableId, request.columnId) };
       case "widestTexts":
@@ -895,8 +909,14 @@ export function createEngine(options: EngineOptions = {}) {
       case "setImportWidths":
         for (const table of request.tables) wb.setColumnWidths(table.tableId, table.widths, true);
         return { workbook: wb.info() };
+      case "setEditedWidths": {
+        const table = wb.tables.find((t) => t.id === request.tableId);
+        if (table && editedWidths.accept(table, request.revision)) wb.setColumnWidths(table.id, request.widths, true);
+        return {};
+      }
       case "setColumnWidths":
         wb.setColumnWidths(request.tableId, request.widths);
+        for (const { columnId } of request.widths) editedWidths.setManual(wb.table(request.tableId), columnId, false);
         return { workbook: wb.info() };
       case "countChoiceUse":
         return { count: wb.countChoiceUse(request.tableId, request.columnId, request.optionId) };
@@ -1079,11 +1099,15 @@ export function createEngine(options: EngineOptions = {}) {
         }
         // 変更・復元・読み込みのどの経路でも、表示と保存に同じ検査結果を渡す。
         if ("workbook" in result && result.workbook) {
+          const fitSamples: EditedWidthSamples[] = [];
           for (const [i, table] of wb.tables.entries()) {
             if (await refreshViolations(table, validationRunner)) {
               result.workbook.tables[i] = wb.tableInfo(table.id);
             }
+            const columns = editedWidths.track(table, result.workbook.tables[i]!);
+            if (columns.length) fitSamples.push({ tableIndex: i, columns });
           }
+          if (fitSamples.length) return { id: request.id, kind: "result", result, fitSamples };
         }
         return { id: request.id, kind: "result", result };
       } catch (error) {

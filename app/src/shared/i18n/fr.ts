@@ -281,6 +281,8 @@ export default {
     error: "Erreurs de formule ou valeurs non conformes aux règles de validation",
     incomplete: "Certaines valeurs n’ont pas pu être vérifiées",
     failed: "Impossible de terminer le bilan des données",
+    trim: "Supprimer",
+    trimLabel: (name: string, count: string) => `Supprimer les caractères invisibles au début et à la fin de ${count} ${count === "1" ? "cellule" : "cellules"} de « ${name} »`,
     edgeSpaceHint: "Détecte les espaces, tabulations et sauts de ligne que TRIM supprime au début ou à la fin du texte.",
     title: (table: string) => `Bilan des données : ${table}`,
     lead: "Sélectionnez un nombre pour afficher les lignes correspondantes.",

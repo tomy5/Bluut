@@ -281,6 +281,8 @@ export default {
     error: "Formula errors or validation violations found",
     incomplete: "Some values could not be checked",
     failed: "Could not complete the data health check",
+    trim: "Remove",
+    trimLabel: (name: string, count: string) => `Remove leading and trailing invisible characters from ${count} ${count === "1" ? "cell" : "cells"} in “${name}”`,
     edgeSpaceHint: "Detects spaces, tabs, and line breaks that TRIM removes from either end of the text.",
     title: (table: string) => `Data health check: ${table}`,
     lead: "Select a count to see the matching rows.",

@@ -1,4 +1,4 @@
-import type { EngineCommand, EngineEvent, EngineMessage, EngineRequestBody, EngineResult, EngineResultMap, FindFirst } from "../shared/protocol";
+import type { EditedWidthSamples, TableInfo, EngineCommand, EngineEvent, EngineMessage, EngineRequestBody, EngineResult, EngineResultMap, FindFirst } from "../shared/protocol";
 import { msg } from "../shared/i18n";
 
 export type Progress = (loaded: number, total: number) => void;
@@ -17,7 +17,7 @@ export class EngineClient {
   private nextId = 1;
   private readonly eventListeners = new Set<(event: EngineEvent) => void>();
 
-  constructor() {
+  constructor(fitEdited: (table: TableInfo, columns: EditedWidthSamples["columns"]) => void) {
     this.worker = new Worker(new URL("../engine/worker.ts", import.meta.url), {
       type: "module",
     });
@@ -38,6 +38,9 @@ export class EngineClient {
           return;
         case "result":
           this.pending.delete(message.id);
+          if (message.fitSamples && "workbook" in message.result && message.result.workbook) {
+            for (const { tableIndex, columns } of message.fitSamples) fitEdited(message.result.workbook.tables[tableIndex]!, columns);
+          }
           entry.resolve(message.result);
           return;
         case "error":

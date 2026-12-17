@@ -3,7 +3,7 @@ import { Modal } from "../components/Modal";
 import { msg } from "../../shared/i18n";
 import type { DataCheckColumn, DataCheckResult, FilterCondition } from "../../shared/protocol";
 
-type Column = { id: string; name: string };
+type Column = { id: string; name: string; formula?: string };
 /** 窓の欄。押したときに使う絞り込みの条件の種類 */
 type Check = "empty" | "edgeSpace" | "duplicated" | "formulaErrors" | "validationErrors";
 
@@ -19,7 +19,7 @@ const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckCo
  * 健康診断の窓（ディスカッション #81）。開いたときに、見えている行の列ごとの数を数えて並べる。
  * 件数を押すと、窓を閉じて、その列をその条件で絞り込む。その列がすでに絞り込まれていたら、
  * 1つの列に条件は1つだけなので押せず、理由を出す（押したあとの行の数を窓の数と合わせるため）。
- * 自動では直さない。窓を途中で閉じたら、数えるのをやめる
+ * 不可視文字は削除ボタンを押した列だけ直す。窓を途中で閉じたら、数えるのをやめる
  */
 export function DataCheckDialog({
   tableName,
@@ -27,6 +27,7 @@ export function DataCheckDialog({
   check,
   cancel,
   onFilter,
+  onTrim,
   onClose,
 }: {
   tableName: string;
@@ -35,6 +36,7 @@ export function DataCheckDialog({
   check: (onProgress: (done: number, total: number) => void) => Promise<DataCheckResult | { message: string }>;
   /** 数えるのをやめる */
   cancel: () => void;
+  onTrim: ((columnId: string) => void) | null;
   onFilter: (columnId: string, condition: FilterCondition) => void;
   onClose: () => void;
 }) {
@@ -59,14 +61,15 @@ export function DataCheckDialog({
 
   const hasRules = result && "status" in result && result.status === "done" && result.columns.some((c) => c.violations != null);
   const checks = hasRules ? CHECKS : CHECKS.filter((c) => c.key !== "validationErrors");
-  const names = new Map(columns.map((c) => [c.id, c.name]));
+  const byId = new Map(columns.map((c) => [c.id, c]));
   const fmt = (n: number) => n.toLocaleString("ja-JP");
 
   const cell = (column: DataCheckColumn, c: (typeof CHECKS)[number]) => {
     const count = c.count(column);
     if (!count) return null;
-    const name = names.get(column.columnId) ?? "";
-    return (
+    const meta = byId.get(column.columnId);
+    const name = meta?.name ?? "";
+    const countButton = (
       <button
         type="button"
         className="data-check-count"
@@ -84,6 +87,25 @@ export function DataCheckDialog({
       >
         {fmt(count)}
       </button>
+    );
+    if (c.key !== "edgeSpace" || !onTrim || !meta || meta.formula !== undefined) return countButton;
+    const label = msg.dataCheck.trimLabel(name, fmt(count));
+    return (
+      <>
+        {countButton}
+        <button
+          type="button"
+          className="btn small data-check-trim"
+          aria-label={label}
+          title={label}
+          onClick={() => {
+            onClose();
+            onTrim(column.columnId);
+          }}
+        >
+          {msg.dataCheck.trim}
+        </button>
+      </>
     );
   };
 
@@ -130,7 +152,7 @@ export function DataCheckDialog({
               <tbody>
                 {result.columns.map((column) => (
                   <tr key={column.columnId}>
-                    <th scope="row">{names.get(column.columnId) ?? ""}</th>
+                    <th scope="row">{byId.get(column.columnId)?.name ?? ""}</th>
                     {checks.map((c) => (
                       <td key={c.key} title={c.key === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined}>{cell(column, c)}</td>
                     ))}

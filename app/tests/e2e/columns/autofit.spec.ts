@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { chooseFileToOpen, csv, downloadAs, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { chooseFileToOpen, clickCell, cellText, csv, downloadAs, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // 列の右端のダブルクリックとリボンの「幅を合わせる」で、列の幅を中身（列名とすべての行の値）に合わせる。広すぎる列は 600px で止める
 const LONG = "とても長い説明の文です。".repeat(20);
@@ -174,4 +174,40 @@ test("行が多い表では、時間がかかることを先に伝える。や�
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を中身に合わせました");
   expect(await widthOf(page, 0)).toBeLessThan(before);
   await expect(page.getByTestId("cell-editor")).toBeFocused();
+});
+
+test("値や見出しを変えると幅が伸び縮みする。手で決めた幅は再度合わせるまで保つ", async ({ page }) => {
+  const original = await widthOf(page, 0);
+  const edit = async (text: string) => {
+    await clickCell(page, 0, 0);
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => cellText(page, 0, 0)).toBe(text);
+  };
+  const rename = async (name: string) => {
+    const { left, right, bottom } = await header(page, 0);
+    await page.mouse.dblclick((left + right) / 2, bottom - 14);
+    const input = page.getByRole("textbox", { name: "列名の変更" });
+    await input.fill(name);
+    await input.press("Enter");
+    await expect(input).toBeHidden();
+  };
+  await edit("A".repeat(100));
+  await expect.poll(() => widthOf(page, 0)).toBe(600);
+  await edit("B");
+  await expect.poll(() => widthOf(page, 0)).toBe(original);
+  await rename("変更後の長い見出し");
+  await expect.poll(() => widthOf(page, 0)).toBeGreaterThan(original);
+  await rename("記号");
+  await expect.poll(() => widthOf(page, 0)).toBe(original);
+
+  await resize(page, 0, 180);
+  await edit("C".repeat(100));
+  expect(await widthOf(page, 0)).toBe(180);
+  await dblclickEdge(page, 0);
+  await expect.poll(() => widthOf(page, 0)).toBe(600);
+  await edit("D");
+  await expect.poll(() => widthOf(page, 0)).toBe(original);
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect.poll(() => widthOf(page, 0)).toBe(600);
 });

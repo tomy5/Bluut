@@ -5,6 +5,7 @@
 // 隠れている行（絞り込み中）も含めて、すべての行を見る。絞り込みをやめても幅が足りるように。
 
 import { formatValue, type CellRaw } from "../types/values";
+import type { EditedWidthSamples, TableInfo } from "../../shared/protocol";
 import type { Table, TableColumn } from "../store/table";
 
 /** 返す値の数。見積もりの誤差で本当にいちばん広い値を落とさないように、いくつか返す */
@@ -129,4 +130,62 @@ function measureCandidates(table: Table, column: TableColumn): string[] {
     if (Number.isFinite(v)) widest.add(formatValue(meta, v, decimals, exponent));
   }
   return widest.list();
+}
+
+type WidthState = {
+  data: TableColumn["data"];
+  version: number;
+  length: number;
+  name: string;
+  populated: boolean;
+  manual: boolean;
+  pending: boolean;
+};
+
+/** 初回は保存した幅を使う。編集後は画面で測り終えるまで対象列を次の応答にも含める。 */
+export class EditedWidths {
+  private readonly states = new WeakMap<TableColumn, WidthState>();
+  private readonly revisions = new WeakMap<Table, number>();
+  private readonly rows = new WeakMap<Table, number>();
+
+  track(table: Table, info: TableInfo): EditedWidthSamples["columns"] {
+    const columns: EditedWidthSamples["columns"] = [];
+    const rows = this.rows.get(table);
+    this.rows.set(table, table.rowCount);
+    this.revisions.set(table, info.revision);
+    for (const [i, column] of table.columns.entries()) {
+      const { data, meta } = column;
+      const prior = this.states.get(column);
+      const populated = info.columnHasValues[i]!;
+      // 行を足すと全列の ensureLength が版番号を1増やす。空値が増えただけの列は測り直さない。
+      const onlyExtended = prior && prior.data === data && rows !== undefined && rows < table.rowCount &&
+        data.length - prior.length === table.rowCount - rows && data.version === prior.version + 1;
+      const changed = prior
+        ? prior.name !== meta.name || (!onlyExtended && (populated || prior.populated) &&
+          (prior.data !== data || prior.version !== data.version || rows !== table.rowCount))
+        : rows !== undefined && populated;
+      const manual = prior?.manual ?? false;
+      const pending = !manual && (changed || !!prior?.pending);
+      this.states.set(column, { data, version: data.version, length: data.length, name: meta.name, populated, manual, pending });
+      if (pending) columns.push({ index: i, texts: widestTexts(table, column) });
+    }
+    return columns;
+  }
+
+  /** ドラッグで固定し、明示的に幅を合わせると自動調整に戻す。 */
+  setManual(table: Table, id: string, manual: boolean): void {
+    const column = table.columns[table.columnIndex(id)];
+    const state = column && this.states.get(column);
+    if (state) {
+      state.manual = manual;
+      state.pending = false;
+    }
+  }
+
+  /** 測っている間にさらに編集された場合や、別のブックに切り替わった場合は反映しない。 */
+  accept(table: Table, revision: number): boolean {
+    if (this.revisions.get(table) !== revision) return false;
+    for (const column of table.columns) this.states.get(column)!.pending = false;
+    return true;
+  }
 }

@@ -1124,6 +1124,28 @@ export class Workbook {
     this.commit({ label: msg.history.clearCells, undo: () => changes.undo(), redo: () => changes.redo() }, table);
   }
 
+  /** 健康診断と同じ表示行だけを対象にし、入力規則の確認と書き込みで同じ値を使う。 */
+  *trimmedCells(tableId: string, columnId: string): Generator<[number, string]> {
+    const table = this.editable(tableId);
+    const { meta, data } = this.column(table, columnId).column;
+    if (meta.type !== "text" || meta.formula !== undefined) return;
+    for (let row = 0; row < table.viewCount(); row++) {
+      const slot = table.viewSlot(row);
+      if (data.isNull(slot)) continue;
+      const value = data.get(slot) as string;
+      const text = value.trim();
+      if (text !== value) yield [slot, text];
+    }
+  }
+
+  trimEdgeSpace(tableId: string, columnId: string): void {
+    const table = this.editable(tableId);
+    const { data } = this.column(table, columnId).column;
+    const changes = new CellChanges(table);
+    for (const [slot, text] of this.trimmedCells(tableId, columnId)) changes.record(data, slot, text || null);
+    if (changes.size > 0) this.commit({ label: msg.filter.kinds.edgeSpace, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+  }
+
   // 連続データとデコードは、規則がある列だけ書き込み前に変更予定の値を列挙する。
   *generatedInputs(tableId: string, range: CellRange, col: number, operation: "fillDown" | "decodeUrls"): Generator<string> {
     const table = this.editable(tableId);

@@ -112,6 +112,9 @@ test("違反のあるブックの保存を取り消すと未保存のまま。�
   const file = await saving;
   expect(downloads).toEqual([file.name]);
   await openSaved(page, file);
+  // ブック名と値は開く前も同じなので、読み込み完了を待って見出しを操作する。
+  await expect(page.getByTestId("notice")).toHaveText(`「${file.name}」を開きました`);
+  await waitForGridDrawn(page);
   await expect.poll(() => cellText(page, 0, 1)).toBe("旧番号");
   const dialog = await openRule(page);
   await expect(dialog.getByRole("textbox", { name: "正規表現" })).toHaveValue("A[0-9]{2}");
