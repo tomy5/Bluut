@@ -389,6 +389,7 @@ export type EngineRequestBody =
   /** 範囲に今日の日付か今の日時を入れる。値は画面側の時計で作る（date：2026-12-06、datetime：2026-12-06 14:30:05） */
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
   | { type: "clearCells"; tableId: string; range: CellRange }
+  | { type: "trimEdgeSpace"; tableId: string; columnId: string }
   /** 選んだ範囲の値の続きを、その下から最後の行まで入れる。値のあるセルがあれば、overwrite でなければ数だけ返す */
   | { type: "decodeUrls"; tableId: string; range: CellRange }
   | { type: "fillDown"; tableId: string; range: CellRange; overwrite?: boolean }
@@ -414,6 +415,7 @@ export type EngineRequestBody =
   | { type: "widestTexts"; tableId: string; columnId: string }
   /** 列の幅をまとめて変える（なくなった列は飛ばす） */
   | { type: "setImportWidths"; tables: { tableId: string; widths: ColumnWidth[] }[] }
+  | { type: "setEditedWidths"; tableId: string; revision: number; widths: ColumnWidth[] }
   | { type: "setColumnWidths"; tableId: string; widths: ColumnWidth[] }
   | { type: "countChoiceUse"; tableId: string; columnId: string; optionId: number }
   /** 列の、選べる集計すべての結果（集計の一覧に、選んだら出る値を並べるため。絞り込み中は見えている行だけ） */
@@ -550,6 +552,7 @@ export type EngineResultMap = {
   pasteCells: PasteResult;
   insertNow: PasteResult;
   clearCells: { workbook: WorkbookInfo };
+  trimEdgeSpace: { workbook: WorkbookInfo };
   /** decoded：読める形に戻したセルの数。failed：UTF-8 として読めず変えなかったセルの数（firstFailed はその最初の場所） */
   decodeUrls: { workbook: WorkbookInfo; decoded: number; failed: number; firstFailed: string | null };
   /** filled：入れたセルの数。needOverwrite：上書きする値のあるセルの数（何も変えていない） */
@@ -571,6 +574,7 @@ export type EngineResultMap = {
   updateColumn: EditResult;
   widestTexts: { texts: string[] };
   setImportWidths: { workbook: WorkbookInfo };
+  setEditedWidths: Record<string, never>;
   setColumnWidths: { workbook: WorkbookInfo };
   countChoiceUse: { count: number };
   summaryPreview: { results: Partial<Record<SummaryKind, SummaryResult>> };
@@ -634,8 +638,11 @@ export type EngineResult = EngineResultMap[keyof EngineResultMap];
 /** Worker から画面へ、リクエストと関係なく知らせること */
 export type EngineEvent = { type: "saveStatus"; status: SaveStatus };
 
+/** 編集された列の幅を画面側で測り直すための候補。ブック本体には残さない。 */
+export type EditedWidthSamples = { tableIndex: number; columns: { index: number; texts: string[] }[] };
+
 export type EngineMessage =
-  | { id: number; kind: "result"; result: EngineResult }
+  | { id: number; kind: "result"; result: EngineResult; fitSamples?: EditedWidthSamples[] }
   | { id: number; kind: "error"; error: string; cancelled?: true }
   | { id: number; kind: "progress"; loaded: number; total: number }
   /** 結果より先に送る途中の結果（今は検索の最初の1件だけ） */

@@ -339,13 +339,17 @@ test("右クリックのメニューで行や列を足したり消したりす�
 
   // 列の見出しの上で：左に列を挿入して、その列を削除
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await rightClick(page, box.x + 48 + 120 + 60, box.y + HEADER_HEIGHT / 2);
+  const openSecondColumn = async () => {
+    const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+    await rightClick(page, (rect.left + rect.right) / 2, rect.bottom - 14);
+  };
+  await openSecondColumn();
   const columnMenu = page.getByRole("menu", { name: "列のメニュー" });
   const insertLeft = columnMenu.getByRole("menuitem", { name: "左に列を挿入" });
   await expect(insertLeft).toHaveAttribute("title", /^(⇧⌥⌘L|Ctrl\+Alt\+Shift\+L)$/);
   await insertLeft.click();
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 3列");
-  await rightClick(page, box.x + 48 + 120 + 60, box.y + HEADER_HEIGHT / 2);
+  await openSecondColumn();
   await columnMenu.getByRole("menuitem", { name: "列を削除" }).click();
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 2列");
   await expect.poll(() => cellText(page, 0, 1)).toBe("B");

@@ -3024,6 +3024,8 @@ body.resizing-panel {
   cursor: pointer;
 }
 
+.data-check-trim { margin-inline-start: 8px; }
+
 .data-check-reason {
   margin: 8px 0 0;
 }

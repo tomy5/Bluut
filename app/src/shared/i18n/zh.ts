@@ -279,6 +279,8 @@ export default {
     error: "存在公式错误或违反输入规则的值",
     incomplete: "部分值无法检查",
     failed: "无法完成数据体检",
+    trim: "删除",
+    trimLabel: (name: string, count: string) => `删除“${name}”列中 ${count} 个单元格两端的不可见字符`,
     edgeSpaceHint: "检测 TRIM 函数会从文本两端删除的空格、制表符、换行符等。",
     title: (table: string) => `数据体检：${table}`,
     lead: "点击数字即可查看对应的行。",

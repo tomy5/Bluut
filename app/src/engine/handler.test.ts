@@ -724,6 +724,35 @@ describe("空のテーブル・行・列と保存", () => {
     expect(await send({ type: "fileContent", format: "bluut" })).toEqual({ ok: false, message: nothingToSave() });
   });
 
+  it("末尾に入力して行が増えても、空値が増えただけの列は測り直さない", async () => {
+    const { send, raw } = setup();
+    const { tableId } = await importSales(send);
+    const edit = await raw({ type: "setCell", tableId, columnId: "c1", row: 2, input: "名古屋" });
+    expect(edit).toMatchObject({ kind: "result", fitSamples: [{ tableIndex: 0, columns: [{ index: 0 }] }] });
+  });
+
+  it("値と見出しを変更した列だけを再計測し、古い測定結果で手動の幅を上書きしない", async () => {
+    const { send, raw, engine } = setup();
+    const { tableId } = await importSales(send);
+    const columnId = "c1";
+    const edit = await raw({ type: "setCell", tableId, columnId, row: 0, input: "名古屋" });
+    if (edit.kind !== "result" || !("workbook" in edit.result) || !edit.result.workbook) throw new Error("編集失敗");
+    expect(edit.fitSamples).toEqual([{ tableIndex: 0, columns: [{ index: 0, texts: ["名古屋", "大阪"] }] }]);
+    const widths = [{ columnId, width: 150 }];
+    await send({ type: "setEditedWidths", tableId, revision: edit.result.workbook.tables[0]!.revision, widths });
+    expect(engine.workbook.table(tableId).columns[0]!.meta.width).toBe(150);
+
+    const rename = await raw({ type: "updateColumn", tableId, columnId, changes: { name: "長い見出し" } });
+    if (rename.kind !== "result" || !("workbook" in rename.result) || !rename.result.workbook) throw new Error("変更失敗");
+    expect(rename.fitSamples).toEqual(edit.fitSamples);
+    await send({ type: "updateColumn", tableId, columnId, changes: { width: 220 } });
+    await send({ type: "setEditedWidths", tableId, revision: rename.result.workbook.tables[0]!.revision, widths });
+    const next = await raw({ type: "setCell", tableId, columnId, row: 0, input: "東京" });
+    expect(next).toMatchObject({ kind: "result", result: { ok: true } });
+    expect(next).not.toHaveProperty("fitSamples");
+    expect(engine.workbook.table(tableId).columns[0]!.meta.width).toBe(220);
+  });
+
   it("読み込み時の列幅は初期値とし、手動で幅を変えた時点で未保存にする", async () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });

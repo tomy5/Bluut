@@ -297,6 +297,8 @@ export const ja = {
     error: "数式エラーまたは入力規則違反があります",
     incomplete: "一部の値を検査できませんでした",
     failed: "健康診断を完了できませんでした",
+    trim: "削除",
+    trimLabel: (name: string, count: string) => `「${name}」の ${count} 個のセルから先頭と末尾の不可視文字を削除`,
     edgeSpaceHint: "TRIM関数で文字列の両端から削除される空白・タブ・改行などを検出します。",
     title: (table: string) => `健康診断：${table}`,
     lead: "件数を押すと、該当する行に絞り込めます。",

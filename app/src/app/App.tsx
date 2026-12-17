@@ -343,8 +343,20 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   }, []);
 
   useEffect(() => {
-    const client = new EngineClient();
     let active = true;
+    const client = new EngineClient((table, columns) => {
+      const view = grid.current;
+      if (!active || !view) return;
+      // 描画前に見出しと値の実寸を測り、保存にも同じ幅を使う。
+      const widths = columns.map(({ index, texts }) => {
+        const column = table.columns[index]!;
+        column.width = view.fitWidth(column, texts);
+        return { columnId: column.id, width: column.width };
+      });
+      void client.request({ type: "setEditedWidths", tableId: table.id, revision: table.revision, widths }).catch((e) => {
+        if (active) setError(message(e));
+      });
+    });
     setEngine(client);
     const off = client.onEvent((event) => {
       if (event.type === "saveStatus") setSave(event.status);
@@ -1508,6 +1520,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             for (const column of columns) if (column.marks) marks.set(column.columnId, column.marks);
             grid.current?.setDataCheckMarks({ tableId: activeTable.id, revision: activeTable.revision, columns: marks });
           }}
+          onTrim={lockMessage ? null : (columnId) =>
+            void ctx.tableOp(engine.request({ type: "trimEdgeSpace", tableId: activeTable.id, columnId }))
+          }
           onFilter={(columnId, condition) =>
             void setFilter(columnId, condition, (table) => {
               if (engineRef.current !== engine) return;
