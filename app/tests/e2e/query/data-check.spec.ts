@@ -23,6 +23,64 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
+// 列番号の右半分で、背景や数字と区別できる赤・黄の画素を探す。
+function headerDots(page: Page, count: number) {
+  return page.getByRole("grid").evaluate((element, count) => {
+    const canvas = element as HTMLCanvasElement;
+    const scale = canvas.width / canvas.getBoundingClientRect().width;
+    const ctx = canvas.getContext("2d")!;
+    return Array.from({ length: count }, (_, col) => {
+      const cell = window.__frogel!.grid!.cellBox(0, col)!;
+      const pixels = ctx.getImageData((cell.x + cell.width / 2) * scale, 0, cell.width / 2 * scale, 20 * scale).data;
+      let red = 0, yellow = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!;
+        if (r > b + 70 && g > b + 70) yellow++;
+        else if (r > Math.max(g, b) + 70) red++;
+      }
+      return red > 3 ? "red" : yellow > 3 ? "yellow" : null;
+    });
+  }, count);
+}
+
+async function hoverIssue(page: Page, col: number, title: string) {
+  const grid = page.getByRole("grid");
+  const rect = await page.evaluate(c => window.__frogel!.grid!.headerScreenRect(c)!, col);
+  const center = (rect.left + rect.right) / 2;
+  const y = (await grid.boundingBox())!.y + 10;
+  await page.mouse.move(center + 11, y);
+  await expect(grid).toHaveAttribute("title", title);
+  await page.mouse.move(center - 10, y);
+  await expect(grid).not.toHaveAttribute("title", title);
+}
+
+test("列番号の右では入力規則違反を不可視文字より優先し、空欄や重複には印を付けない", async ({ page }) => {
+  await expect.poll(() => headerDots(page, 3)).toEqual(["yellow", null, null]);
+  await hoverIssue(page, 0, "文字の前後に空白・タブ・改行などがあります。");
+  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
+  await page.getByRole("menuitem", { name: "入力規則…" }).click();
+  const rule = page.getByRole("dialog", { name: "入力規則" });
+  await rule.getByRole("textbox", { name: "正規表現" }).fill("^[A-Z]$");
+  await rule.getByRole("button", { name: "適用" }).click();
+  await expect.poll(() => headerDots(page, 3)).toEqual(["red", null, null]);
+  await hoverIssue(page, 0, "入力規則に合わない値があります。");
+});
+
+test("セルの末尾に連続して入力した空白と明示的なピリオドを保持する", async ({ page }) => {
+  await clickCell(page, 0, 0);
+  await page.keyboard.type("C015133");
+  await expect(page.getByTestId("cell-editor")).toHaveAttribute("autocorrect", "off");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("C015133  ");
+  await clickCell(page, 1, 0);
+  await page.keyboard.type("C013930.");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("C013930.");
+});
+
 test("不可視文字の削除で警告が消え、元に戻すと末尾の空白も戻る", async ({ page }) => {
   await openCheck(page);
   await rowOf(page, "コード").getByRole("button", { name: /不可視文字を削除/ }).click();
@@ -73,10 +131,13 @@ test("不可視文字より数式エラーを優先し、計算元の値を直�
   await input.fill("IF(ISBLANK([金額]), 0, 1 / ([金額] - 100))");
   await input.press("ControlOrMeta+Enter");
   await expect(indicator(page)).toHaveAttribute("data-state", "error");
+  await expect.poll(() => headerDots(page, 4)).toEqual(["yellow", null, null, "red"]);
+  await hoverIssue(page, 3, "この列に数式エラーがあります。");
   await clickCell(page, 0, 2);
   await page.keyboard.type("101");
   await page.keyboard.press("Enter");
   await expect(indicator(page)).toHaveAttribute("data-state", "warning");
+  await expect.poll(() => headerDots(page, 4)).toEqual(["yellow", null, null, null]);
 });
 
 test("行と列を入れ替えた表示では診断を無効化し、元に戻すと状態も復帰する", async ({ page }) => {

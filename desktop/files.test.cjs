@@ -1,0 +1,150 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { mkdtemp, readdir, readFile, rm, stat, writeFile } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { createFiles } = require("./files.cjs");
+
+async function setup(t) {
+  const dir = await mkdtemp(join(tmpdir(), "bluut-files-"));
+  const files = createFiles();
+  t.after(async () => {
+    try {
+      await files.dispose();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+  return { dir, files };
+}
+
+test("許可した形式の名前とIDだけを渡し、拡張子のないファイルや二重拡張子の偽装を拒否する", async (t) => {
+  const { dir, files } = await setup(t);
+  for (const ext of ["bluut", "csv", "tsv", "txt", "xlsx", "xls", "xlsm"]) {
+    const name = "売上 12月." + ext;
+    const path = join(dir, name);
+    await writeFile(path, "data");
+    const grant = await files.grant(path);
+    assert.deepEqual(Object.keys(grant).sort(), ["id", "name"]);
+    assert.equal(grant.name, name);
+    if (["txt", "xls", "xlsm"].includes(ext)) await assert.rejects(files.begin(grant.id));
+    assert.ok(grant.id && !String(grant.id).includes(dir));
+  }
+  for (const name of ["売上", "売上.csv.exe", "売上.html"]) {
+    await assert.rejects(files.grant(join(dir, name)));
+  }
+});
+
+test("別ウィンドウのIDやパスを渡しても、読み取り・書き込みはできない", async (t) => {
+  const { dir, files } = await setup(t);
+  const other = createFiles();
+  t.after(() => other.dispose());
+  const path = join(dir, "売上.csv");
+  await writeFile(path, "東京");
+  const { id } = await files.grant(path);
+  await other.grant(join(dir, "別名.csv"));
+  for (const key of [id, path]) {
+    await assert.rejects(other.stat(key));
+    await assert.rejects(other.read(key, 0, 1));
+    await assert.rejects(other.begin(key));
+  }
+  assert.equal(await readFile(path, "utf8"), "東京");
+});
+
+test("ファイルの大きさと更新日時を取得し、4 MiB の境界をまたいでバイト単位で読める", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "売上.bluut");
+  const limit = 4 * 1024 * 1024;
+  const bytes = new Uint8Array(limit + 2);
+  bytes.set([0xff, 0x80, 0x00], limit - 1);
+  await writeFile(path, bytes);
+  const { id } = await files.grant(path);
+  const info = await files.stat(id);
+  assert.equal(info.size, bytes.length);
+  assert.ok(Math.abs(info.lastModified - (await stat(path)).mtimeMs) < 1);
+  const chunk = await files.read(id, 0, limit);
+  assert.ok(chunk instanceof Uint8Array);
+  assert.equal(chunk.length, limit);
+  assert.equal(chunk.at(-1), 0xff);
+  assert.deepEqual([...await files.read(id, limit, 2)], [0x80, 0]);
+  for (const [offset, length] of [[-1, 1], [0.5, 1], [0, -1], [0, limit + 1]]) {
+    await assert.rejects(files.read(id, offset, length));
+  }
+});
+
+test("追記中は同じフォルダに一時ファイルを置き、完了時だけ元ファイルを置き換える", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "表.bluut");
+  await writeFile(path, "元の内容");
+  const { id } = await files.grant(path);
+  await files.begin(id);
+  await files.append(id, Uint8Array.of(10, 20, 30).subarray(1));
+  await files.append(id, Uint8Array.of(0, 255));
+  assert.equal((await readdir(dir)).length, 2);
+  assert.equal(await readFile(path, "utf8"), "元の内容");
+  await files.finish(id);
+  assert.deepEqual(await readdir(dir), ["表.bluut"]);
+  assert.deepEqual([...await readFile(path)], [20, 30, 0, 255]);
+  assert.deepEqual([...await files.read(id, 0, 4)], [20, 30, 0, 255]);
+});
+
+test("新規保存を中止すると空のファイルも残らず、同じIDで保存し直せる", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "新規.tsv");
+  const { id } = await files.grant(path);
+  await files.begin(id);
+  await files.append(id, Uint8Array.of(1));
+  await files.abort(id);
+  assert.deepEqual(await readdir(dir), []);
+  await files.begin(id);
+  await files.append(id, Uint8Array.of(2));
+  await files.finish(id);
+  assert.deepEqual([...await readFile(path)], [2]);
+});
+
+test("書き込み中にウィンドウを閉じても元の内容を保ち、一時ファイルと権限を残さない", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "表.csv");
+  await writeFile(path, "変更前");
+  const { id } = await files.grant(path);
+  await files.begin(id);
+  await files.append(id, Uint8Array.of(1));
+  await files.dispose();
+  assert.deepEqual(await readdir(dir), ["表.csv"]);
+  assert.equal(await readFile(path, "utf8"), "変更前");
+  await assert.rejects(files.read(id, 0, 1));
+});
+
+test("別ウィンドウからの二重保存を防ぎ、保存中に外部で更新されたデータを守る", async (t) => {
+  const { dir, files } = await setup(t);
+  const other = createFiles();
+  t.after(() => other.dispose());
+  const path = join(dir, "売上.xlsx");
+  await writeFile(path, "旧");
+  const { id } = await files.grant(path);
+  const second = await other.grant(path);
+  await files.begin(id);
+  await assert.rejects(files.begin(id));
+  await assert.rejects(other.begin(second.id));
+  await files.append(id, Uint8Array.of(1));
+  await writeFile(path, "外部で編集");
+  await assert.rejects(files.finish(id));
+  assert.equal(await readFile(path, "utf8"), "外部で編集");
+  assert.deepEqual(await readdir(dir), ["売上.xlsx"]);
+  await other.begin(second.id);
+  await other.abort(second.id);
+});
+
+test("4 MiB を超える追記を拒否し、直前に書いた分も破棄して元のファイルを守る", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "表.bluut");
+  await writeFile(path, "元の内容");
+  const { id } = await files.grant(path);
+  await files.begin(id);
+  const bytes = new Uint8Array(4 * 1024 * 1024 + 1);
+  await files.append(id, bytes.subarray(1));
+  await assert.rejects(files.append(id, bytes));
+  await assert.rejects(files.finish(id));
+  assert.deepEqual(await readdir(dir), ["表.bluut"]);
+  assert.equal(await readFile(path, "utf8"), "元の内容");
+});

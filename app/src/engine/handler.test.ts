@@ -63,9 +63,9 @@ describe("createEngine", () => {
     const { send } = setup();
     const { tableId } = await importSales(send, '列名\n"空白 "\n');
     const request = { type: "dataCheckStatus", tableId } as const;
-    expect(await send(request)).toEqual({ status: "warning" });
+    expect(await send(request)).toEqual({ status: "warning", columns: { 0: "warning" } });
     expect((await importSales(send, "列名\n空白\n")).tableId).toBe(tableId);
-    expect(await send(request)).toEqual({ status: "normal" });
+    expect(await send(request)).toEqual({ status: "normal", columns: {} });
   });
 
   it("ping にプロトコルのバージョンを返す", async () => {

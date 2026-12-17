@@ -1,4 +1,4 @@
-import type { CellRange, TableInfo } from "../shared/protocol";
+import type { CellRange, DataCheckStatusResult, TableInfo } from "../shared/protocol";
 import { FILTER_SPACE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
 import { parseClipboard } from "../shared/tsv";
 import { CellEditor, type AfterCommit, type CommitResult } from "./editor/CellEditor";
@@ -22,6 +22,7 @@ import {
 } from "./gridTypes";
 import { GridLayout, type FilterButtonRect } from "./layout/GridLayout";
 import { oneLine } from "./paint/paintParts";
+import { issuePosition } from "./paint/paintHeaders";
 import { paintGrid } from "./paint/paintGrid";
 import {
   createPaintState,
@@ -143,6 +144,10 @@ export class GridView {
     // 同じテーブルの古い情報（編集の返事より先に作られ、React の再描画であとから届いたもの）は使わない。
     // 使うと、増えた行が減ったように見え、選んだセルが上へ戻されて次の入力が上の行に入ってしまう
     if (sameTable && table.revision < prev.revision) return;
+    if (!sameTable || table.revision !== prev.revision) {
+      this.view.columnIssues = {};
+      if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
+    }
     if (!sameTable || (this.view.dataCheckMarks && table.revision > this.view.dataCheckMarks.revision)) this.view.dataCheckMarks = null;
     this.layout.setTable(table);
     const fetch: FetchRows = table ? (start, count) => this.actions.fetchRows(table.id, start, count) : noRows;
@@ -209,6 +214,13 @@ export class GridView {
     this.invalidate();
   }
 
+  setColumnIssues(tableId: string, revision: number, columns: DataCheckStatusResult["columns"]): void {
+    if (this.table?.id !== tableId || this.table.revision !== revision) return;
+    if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
+    this.view.columnIssues = columns;
+    this.invalidate();
+  }
+
   setDataCheckMarks(marks: DataCheckMarks | null): void {
     if (marks && (this.table?.id !== marks.tableId || this.table.revision > marks.revision)) return;
     this.view.dataCheckMarks = marks;
@@ -255,7 +267,11 @@ export class GridView {
   selectColumns(colStart: number, colEnd = colStart + 1): void {
     if (!this.table) return;
     const last = Math.max(colStart, colEnd - 1);
-    this.setSelection(clampSelection({ anchor: { row: 0, col: colStart }, focus: { row: this.lastDataRow(), col: last } }, this.layout.rows, this.layout.cols));
+    this.setSelection(clampSelection({ axis: "column", anchor: { row: 0, col: colStart }, focus: { row: this.lastDataRow(), col: last } }, this.layout.rows, this.layout.cols));
+  }
+
+  selectRow(row: number): void {
+    if (this.table) this.selectHit({ kind: "rowHeader", row }, false);
   }
 
   /** 選んだ範囲をクリップボードへ（cut なら値を消す） */
@@ -931,18 +947,18 @@ export class GridView {
         this.setSelection({ anchor: { row: 0, col: 0 }, focus: { row: lastRow, col: lastCol } });
         return;
       case "header":
-        this.setSelection(
-          extend
-            ? { anchor: { row: 0, col: this.view.sel.anchor.col }, focus: { row: lastRow, col: hit.col } }
-            : { anchor: { row: 0, col: hit.col }, focus: { row: lastRow, col: hit.col } },
-        );
+        this.setSelection({
+          axis: "column",
+          anchor: { row: 0, col: extend ? this.view.sel.anchor.col : hit.col },
+          focus: { row: lastRow, col: hit.col },
+        });
         return;
       case "rowHeader":
-        this.setSelection(
-          extend
-            ? { anchor: { row: this.view.sel.anchor.row, col: 0 }, focus: { row: hit.row, col: lastCol } }
-            : { anchor: { row: hit.row, col: 0 }, focus: { row: hit.row, col: lastCol } },
-        );
+        this.setSelection({
+          axis: "row",
+          anchor: { row: extend ? this.view.sel.anchor.row : hit.row, col: 0 },
+          focus: { row: hit.row, col: lastCol },
+        });
         return;
       case "cell":
         this.setSelection(extend ? extendTo(this.view.sel, hit) : single(hit.row, hit.col));
@@ -1064,7 +1080,15 @@ export class GridView {
             : hit.kind === "header" && this.movableSelection(hit.col)
               ? "grab"
               : "default";
-      if (event.pointerType === "mouse") this.setHover(hit);
+      if (event.pointerType === "mouse") {
+        let onIssue = false;
+        if (hit.kind === "header" && this.view.columnIssues[hit.col] && Math.abs(y - theme.columnNumberHeight / 2) <= 6) {
+          const col = hit.col;
+          const { dot } = issuePosition(this.ctx, this.layout.columnX(col), this.layout.widths[col]!, (col + 1).toLocaleString("ja-JP"));
+          onIssue = Math.abs(x - dot) <= 6;
+        }
+        this.setHover(hit, onIssue);
+      }
       return;
     }
     const table = this.table;
@@ -1099,7 +1123,7 @@ export class GridView {
             : drag.kind === "rows"
               ? { row: cell.row, col: this.lastDataCol() }
               : { row: this.lastDataRow(), col: cell.col };
-        this.setSelection(extendTo(this.view.sel, focus));
+        this.setSelection({ ...this.view.sel, focus });
         this.reveal(cell);
         return;
       }
@@ -1186,7 +1210,7 @@ export class GridView {
   }
 
   /** マウスを乗せている見出しの列を覚え、変わったら描き直す。ボタンの上なら、押すと何が起きるかを出す */
-  private setHover(hit: Hit): void {
+  private setHover(hit: Hit, onIssue = false): void {
     const col =
       hit.kind === "header" ||
       hit.kind === "filterButton" ||
@@ -1194,12 +1218,15 @@ export class GridView {
       hit.kind === "resize"
         ? hit.col
         : -1;
-    const button = hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : null;
+    const button = onIssue ? "issue" : hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : null;
     if (col === this.view.hoverCol && button === this.view.hoverButton) return;
     this.view.hoverCol = col;
     this.view.hoverButton = button;
     const meta = this.table?.columns[col];
-    if (meta && button === "type") {
+    if (meta && button === "issue") {
+      this.canvas.title = this.view.columnIssues[col] === "warning" ? msg.dataCheck.edgeHint
+        : meta.formula !== undefined ? msg.dataCheck.formulaHint : msg.dataCheck.validationHint;
+    } else if (meta && button === "type") {
       this.canvas.title = msg.grid.typeButton(this.typeIconTitle(col));
     } else if (meta && button === "filter") {
       this.canvas.title = isFiltered(this.view, col) ? msg.grid.filterChange(meta.name) : msg.grid.filterBy(meta.name);

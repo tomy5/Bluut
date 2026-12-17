@@ -7,6 +7,14 @@ import { drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
 import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type PaintState } from "./paintState";
 import { FONT_FAMILY, theme } from "../theme";
 
+/** 列番号と診断の点の位置を描画とマウス判定で共有する。 */
+export function issuePosition(ctx: CanvasRenderingContext2D, x: number, w: number, number: string) {
+  ctx.font = theme.columnNumberFont;
+  const width = Math.min(ctx.measureText(number).width, w - 16);
+  const center = Math.min(x + w / 2, x + w - 12 - width / 2);
+  return { width, center, dot: center + width / 2 + 7 };
+}
+
 /** 見出しの列 cols を、画面の clipLeft から clipRight のあいだに描く */
 export function paintHeaders(
   ctx: CanvasRenderingContext2D,
@@ -42,7 +50,19 @@ export function paintHeaders(
     ctx.font = theme.columnNumberFont;
     ctx.fillStyle = c.muted;
     ctx.textAlign = "center";
-    ctx.fillText((col + 1).toLocaleString("ja-JP"), x + w / 2, bandH / 2);
+    const number = (col + 1).toLocaleString("ja-JP");
+    const issue = v.columnIssues[col];
+    if (issue) {
+      // 幅が狭い列でも、点と列番号が隣の列に重ならないようにする。
+      const { width, center, dot } = issuePosition(ctx, x, w, number);
+      ctx.fillText(number, center, bandH / 2, width);
+      ctx.fillStyle = issue === "error" ? c.formulaError : c.warningDot;
+      ctx.beginPath();
+      ctx.arc(dot, bandH / 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillText(number, x + w / 2, bandH / 2);
+    }
     const filterButton = v.layout.headerButtonRect(col);
     if (filterButton && headerButtonShown(v, col, filterButton)) {
       drawFilterButton(ctx, filterButton, isHovered(v, col, "filter"), isFiltered(v, col));

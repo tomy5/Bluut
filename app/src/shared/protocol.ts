@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 59;
+export const ENGINE_PROTOCOL_VERSION = 60;
 
 // ---- 絞り込み ----
 
@@ -76,7 +76,11 @@ export type FormulaTask = {
 };
 export type FormulaValues = Float64Array<ArrayBuffer>;
 
-export type DataCheckStatusResult = { status: "normal" | "warning" | "error" | "incomplete" | "stopped" };
+export type DataCheckStatusResult = {
+  status: "normal" | "warning" | "error" | "incomplete" | "stopped";
+  /** 表示行に問題がある列だけを、0始まりの列位置で返す。 */
+  columns: Record<number, "warning" | "error">;
+};
 
 /** 健康診断の結果。rows：調べた行の数。filtered：絞り込み中で、見えている行だけを調べた */
 export type DataCheckResult =

@@ -293,6 +293,9 @@ export const ja = {
   },
   /** 複数の列で並べ替え（app/dialogs/SortDialog.tsx） */
   dataCheck: {
+    edgeHint: "文字の前後に空白・タブ・改行などがあります。",
+    formulaHint: "この列に数式エラーがあります。",
+    validationHint: "入力規則に合わない値があります。",
     name: "健康診断",
     normal: "警告はありません",
     warning: "文字列の両端に不可視文字があります",
@@ -831,6 +834,12 @@ export const ja = {
     zoomResetShort: "100%に戻す",
     renameColumn: "列名の変更",
     renameTable: "テーブル名の変更",
+    update: {
+      downloading: "更新をダウンロード中",
+      ready: "再起動して更新",
+      manual: "新しいバージョンを見る",
+      blocked: "すべてのブックを保存し、編集を終えてください",
+    },
     theme: "テーマ",
   },
   /** リボンのまとまりとボタン（App.tsx） */
@@ -1156,7 +1165,6 @@ export const ja = {
     lookupSameTable: (fn: string, usage: string) => `${fn} の探す列と返す列は、同じテーブルの列にしてください。書き方：${usage}`,
     lookupFallbackType: (a: string, b: string) => `LOOKUP の返す列と、見つからないときの値の型がそろっていません。返す列は${a}、見つからないときの値は${b}です`,
     lookupNotFound: (table: string, column: string, value: string) => `「${table}」の「${column}」に「${value}」がありません`,
-    lookupDuplicate: (table: string, column: string, value: string, count: string) => `「${table}」の「${column}」に「${value}」が${count}行あるため、1行に決まりません`,
     aggregateRowColumn: (name: string) => `集計行では、列は SUM などの集計の関数の中に書いてください。例：SUM([${name}])`,
     noSuchConstant: (name: string) => `「${name}」という定数はありません`,
     afterNot: "NOT のあと",
@@ -1204,7 +1212,6 @@ export const ja = {
     ifsOdd: "IFS は「条件, 値」の組で書いてください。引数の数が奇数です",
     ifsCondition: (n: number) => `IFS の${n}つ目の条件`,
     ifsTypes: (a: string, b: string) => `IFS の値が${a}と${b}で、型がそろっていません`,
-    ifsNoMatch: "IFS のどの条件にも当てはまりません。最後に TRUE, 値 を足すと、そのほかのときの値になります",
     fnArgs: (fn: string) => `${fn} の引数`,
     ifblankTypes: (a: string, b: string) => `IFBLANK の2つの値が${a}と${b}で、型がそろっていません`,
     argN: (n: number) => `${n}つ目`,
@@ -1616,7 +1623,7 @@ export const ja = {
           {
             name: "IFS",
             usage: "IFS(条件1, 値1, 条件2, 値2, …)",
-            description: "前から順に確かめ、最初に当てはまった条件の値。最後に TRUE を置くと「どれでもないとき」になる",
+            description: "最初に当てはまる条件の値を返す。どれにも当てはまらなければ空欄。最後に TRUE, 値 を加えると、空欄の代わりにその値を返す",
             example: "IFS([数量] >= 10, \"大\", [数量] >= 3, \"中\", TRUE, \"小\")",
             result: "中",
           },
@@ -1745,7 +1752,7 @@ export const ja = {
           {
             name: "LEN",
             usage: "LEN(テキスト)",
-            description: "文字数",
+            description: "文字数。空欄なら 0",
             example: "LEN([商品])",
             result: "7",
           },
@@ -1949,7 +1956,7 @@ export const ja = {
           {
             name: "LOOKUP",
             usage: "LOOKUP(探す値, テーブル[探す列], テーブル[返す列][, 見つからないときの値])",
-            description: "探す列で探す値と等しい行の、返す列の値。見つからないとき・2行以上あるときは計算できない行になる。見つからないときの値を書けば、見つからない行はその値になる。絞り込みにかかわらず、すべての行から探す",
+            description: "絞り込みにかかわらず、参照先の先頭から探し、最初に一致した行の値を返す。一致しなければ指定した代わりの値を返し、指定がなければ数式エラーになる",
             example: "LOOKUP([コード], 価格表[コード], 価格表[定価])",
             result: "¥1,000",
           },

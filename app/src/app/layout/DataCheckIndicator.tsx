@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
+import type { GridView } from "../../grid/GridView";
 import { msg } from "../../shared/i18n";
 import type { DataCheckStatusResult, TableInfo } from "../../shared/protocol";
 import type { EngineClient } from "../engineClient";
@@ -18,7 +19,8 @@ const icons = {
   failed: DataUnknownIcon,
 };
 
-export function DataCheckIndicator({ engine, table, command }: {
+export function DataCheckIndicator({ grid, engine, table, command }: {
+  grid: RefObject<GridView | null>;
   engine: EngineClient | null;
   table: TableInfo | null;
   command: Command;
@@ -26,7 +28,7 @@ export function DataCheckIndicator({ engine, table, command }: {
   const tableId = table?.id;
   const revision = table?.revision;
   const enabled = !!engine && !!table && !command.disabledReason;
-  const [result, setResult] = useState<{ revision: number; status: Result } | null>(null);
+  const [result, setResult] = useState<{ tableId: string; revision: number; status: Result } | null>(null);
 
   useEffect(() => {
     if (!enabled || !engine || tableId === undefined || revision === undefined) {
@@ -38,23 +40,27 @@ export function DataCheckIndicator({ engine, table, command }: {
     // 連続編集が落ち着いてから検査する。操作を優先して中断した場合も、同じ表示なら再試行する。
     const check = async () => {
       try {
-        const { status } = await engine.request({ type: "dataCheckStatus", tableId }, undefined, undefined, signal);
+        const { status, columns } = await engine.request({ type: "dataCheckStatus", tableId }, undefined, undefined, signal);
         if (signal.aborted) return;
         if (status === "stopped") timer = window.setTimeout(check, 300);
-        else setResult({ revision, status });
+        else {
+          grid.current?.setColumnIssues(tableId, revision, columns);
+          setResult({ tableId, revision, status });
+        }
       } catch {
-        if (!signal.aborted) setResult({ revision, status: "failed" });
+        if (!signal.aborted) setResult({ tableId, revision, status: "failed" });
       }
     };
     let timer = window.setTimeout(check, 300);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      grid.current?.setColumnIssues(tableId, revision, {});
     };
-  }, [engine, enabled, tableId, revision]);
+  }, [grid, engine, enabled, tableId, revision]);
 
   // 別の表や編集前の結果を、最新の状態として表示しない。
-  const state = !enabled ? "unavailable" : result && result.revision === revision ? result.status : "checking";
+  const state = !enabled ? "unavailable" : result && result.tableId === tableId && result.revision === revision ? result.status : "checking";
   const Icon = icons[state];
   const name = msg.dataCheck.name;
   const reason = command.disabledReason ?? (enabled ? null : msg.commands.reasons.loading);

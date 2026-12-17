@@ -332,6 +332,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: clipboard })).toHaveCount(0);
   await expect(menu.getByRole("menuitem", { name: "行を削除" })).toBeEnabled();
+  await expect(menu.getByRole("menuitem", { name: "左に列を挿入" })).toHaveAttribute("title", /^(⇧⌥⌘L|Ctrl\+Alt\+Shift\+L)$/);
   await menu.getByRole("menuitem", { name: "下に行を挿入" }).click();
   await expect(menu).toBeHidden();
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 2列");
@@ -346,7 +347,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   await openSecondColumn();
   const columnMenu = page.getByRole("menu", { name: "列のメニュー" });
   const insertLeft = columnMenu.getByRole("menuitem", { name: "左に列を挿入" });
-  await expect(insertLeft).toHaveAttribute("title", /^(⇧⌥⌘L|Ctrl\+Alt\+Shift\+L)$/);
+  await expect(insertLeft).toHaveAttribute("title", /^(⌃⇧\+|Ctrl\+Shift\+\+)$/);
   await insertLeft.click();
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 3列");
   await openSecondColumn();
@@ -367,7 +368,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   // 行番号の上で：値のある行の上に空の行を入れると、あいだの空の行なので消せる
   await rightClick(page, box.x + 20, box.y + HEADER_HEIGHT + 14);
   const insertAbove = rowMenu.getByRole("menuitem", { name: "上に行を挿入" });
-  await expect(insertAbove).toHaveAttribute("title", /^(⇧⌥⌘A|Ctrl\+Alt\+Shift\+A)$/);
+  await expect(insertAbove).toHaveAttribute("title", /^(⌃⇧\+|Ctrl\+Shift\+\+)$/);
   await expect(rowMenu.getByRole("menuitem", { name: clipboard })).toHaveCount(0);
   await insertAbove.click();
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 2列");

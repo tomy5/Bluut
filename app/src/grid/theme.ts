@@ -55,6 +55,7 @@ export const LIGHT_COLORS = {
   checkErrorText: "#A31322",
   /** 計算列で計算できなかったセルの印（左上の三角） */
   formulaError: "#CF222E",
+  warningDot: "#D99A00",
   /** % の列のバー（数字の後ろに敷くので薄く）と、100% を超えた印（右の端） */
   percentBar: "rgba(29, 78, 216, 0.16)",
   percentBarOver: "#1D4ED8",
@@ -95,6 +96,7 @@ export const DARK_COLORS: GridColors = {
   checkError: "#59272D",
   checkErrorText: "#FFB4B4",
   formulaError: "#F47067",
+  warningDot: "#FCD34D",
   percentBar: "rgba(83, 155, 245, 0.26)",
   percentBarOver: "#539BF5",
 };
@@ -143,7 +145,7 @@ export const theme = {
   /** 列の境目から何 px 以内なら、幅を変えるつまみとして扱うか */
   resizeHandle: 4,
   checkboxSize: 14,
-  chipHeight: 20,
+  chipHeight: 19,
   /** 今の画面の色（明るい・暗い）。applyColorScheme で入れ替わる */
   colors: { ...LIGHT_COLORS } as GridColors,
 } as const;

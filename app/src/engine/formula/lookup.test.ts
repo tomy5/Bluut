@@ -104,11 +104,25 @@ describe("LOOKUP", () => {
     expect(shown("t1", "計")).toEqual(["¥300", "¥250", "¥0", ""]);
   });
 
-  it("探す列に同じ値が2行以上あれば、1行に決まらないので計算できない（見つからないときの値も使わない）", () => {
+  it("複数一致なら最初の行を返し、見つからないときだけ4つ目の値を使う", () => {
     wb.pasteCells("t2", 2, 0, [["A-1"]]);
-    wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード], 商品[名前], \"なし\")");
-    expect(shown("t1", "計")).toEqual(["", "みかん", "なし", ""]);
-    expect(errorsOf("t1", "計")?.[0]).toBe("「商品」の「コード」に「A-1」が2行あるため、1行に決まりません");
+    wb.setFormula("t1", "c3", 'LOOKUP([商品コード], 商品[コード], 商品[名前], "なし")');
+    expect(shown("t1", "計")).toEqual(["りんご", "みかん", "なし", ""]);
+    expect(errorsOf("t1", "計")).toEqual([null, null, null, "[商品コード] が空のため計算できません"]);
+  });
+
+  it("複数一致のときは参照先の並べ替え・削除・取り消しで先頭の行を選び直す", () => {
+    wb.setCell("t2", 2, "c1", "B-2");
+    wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード], 商品[名前])");
+    expect(shown("t1", "計")[1]).toBe("みかん");
+    wb.sortRows("t2", [{ columnId: "c2", direction: "desc" }]);
+    expect(shown("t1", "計")[1]).toBe("ぶどう");
+    wb.deleteRows("t2", 0, 1);
+    expect(shown("t1", "計")[1]).toBe("みかん");
+    wb.undo();
+    expect(shown("t1", "計")[1]).toBe("ぶどう");
+    wb.undo();
+    expect(shown("t1", "計")[1]).toBe("みかん");
   });
 
   it("引いた先のテーブルを変えると、計算し直す", () => {
@@ -146,9 +160,9 @@ describe("LOOKUP", () => {
     expect(shown("t1", "計").slice(0, 3)).toEqual(["りんご", "みかん", "なし"]);
     wb.pasteCells("t2", 3, 0, [["Z-9", "1", "すいか"]]);
     expect(shown("t1", "計").slice(0, 3)).toEqual(["りんご", "みかん", "すいか"]);
-    // 同じ値の行ができたら、1行に決まらない
+    // 同じ商品コードを末尾に追加しても、先にある行を返す
     wb.pasteCells("t2", 4, 0, [["A-1", "1", "もも"]]);
-    expect(errorsOf("t1", "計")?.[0]).toContain("2");
+    expect(shown("t1", "計")[0]).toBe("りんご");
     wb.undo();
     wb.undo();
     expect(shown("t1", "計").slice(0, 3)).toEqual(["りんご", "みかん", "なし"]);
@@ -174,7 +188,8 @@ describe("LOOKUP", () => {
     expect(shown("t1", "計")[0]).toBe("¥2,000");
   });
 
-  it("絞り込みにかかわらず、すべての行から探す", () => {
+  it("最初に一致する行が絞り込みで隠れていても、その行の値を返す", () => {
+    wb.setCell("t2", 2, "c1", "A-1");
     wb.table("t2").setFilter([{ columnId: "c1", condition: { kind: "notEmpty" } }], new Uint8Array([0, 1, 1]));
     wb.setFormula("t1", "c3", "LOOKUP([商品コード], 商品[コード], 商品[名前])");
     expect(shown("t1", "計").slice(0, 2)).toEqual(["りんご", "みかん"]);

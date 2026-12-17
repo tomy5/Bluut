@@ -1926,6 +1926,20 @@ body.resizing-panel {
   background: var(--hover);
 }
 
+.topbar .update-button {
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 0;
+}
+.update-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.update-button:disabled {
+  cursor: default;
+}
+
 .palette-button:hover {
   background: var(--hover);
 }

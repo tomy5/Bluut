@@ -302,12 +302,63 @@ describe("行ごとのエラー", () => {
   });
 });
 
+describe("文字加工と日付・時刻の抽出で元のセルが空の場合", () => {
+  const blank = env({
+    文字: { type: "text", value: null },
+    日付: { type: "date", value: null },
+    日時: { type: "datetime", value: null },
+    時刻: { type: "time", value: null },
+    数: { type: "number", value: null },
+  });
+
+  it("文字加工は空を保ち、LEN は 0 を返す", () => {
+    for (const expr of [
+      "LEFT([文字])", "RIGHT([文字], 2)", "MID([文字], 1, 2)", 'REPLACE([文字], "a", "b")',
+      "TRIM([文字])", "UPPER([文字])", "LOWER([文字])", "FULLWIDTH([文字])", "HALFWIDTH([文字])",
+    ]) {
+      expect(run(expr, blank).value, expr).toBeNull();
+    }
+    expect(run("LEN([文字])", blank).value).toBe(0);
+    expect(value('LEN(TRIM(IFS(FALSE, "abc")))')).toBe(0);
+  });
+
+  it("日付・日時・時刻からの抽出は空を保つ", () => {
+    for (const expr of [
+      "YEAR([日付])", "MONTH([日時])", "DAY([日付])", "WEEKDAY([日時])",
+      "HOUR([時刻])", "MINUTE([日時])", "SECOND([時刻])", 'TEXT([日付], "yyyy-MM")',
+    ]) {
+      expect(run(expr, blank).value, expr).toBeNull();
+    }
+  });
+
+  it("元のセルが空でも文字数・開始位置の誤りや後続の引数のエラーを報告する", () => {
+    for (const expr of ["LEFT([文字], -1)", "MID([文字], 0, 2)", "RIGHT([文字], [数])", "LEFT([文字], 1 / 0)"]) {
+      expect(run(expr, blank).value, expr).toBeInstanceOf(RowError);
+    }
+    expect(errorOf("LEN(LEFT([名前], -1))")).toContain("0以上の整数");
+  });
+
+  it("値が未設定の定数はエラーにする", () => {
+    for (const expr of ["LEN({文字})", "LEFT({文字})", "YEAR({日付})", 'TEXT({数}, "0")']) {
+      const result = compileFormula(expr, { ...blank, constant: blank.column }).evaluate(0);
+      expect(result, expr).toMatchObject({ message: expect.stringContaining("定数の値を入れてください") });
+    }
+  });
+
+  it("文字列の検索や日付の計算には空を使えない", () => {
+    for (const expr of ['CONTAINS([文字], "a")', 'DATEADD([日付], 1, "day")', 'DATEDIFF([日付], TODAY(), "day")']) {
+      expect(run(expr, blank).value, expr).toBeInstanceOf(RowError);
+    }
+  });
+});
+
 describe("関数", () => {
   it("論理", () => {
     expect(value('IF([数量] > 2, "多い", "少ない")')).toBe("多い");
     expect(value("IF([数量] > 5, 1)")).toBeNull();
     expect(value('IFS([数量] > 5, "A", [数量] > 2, "B", TRUE, "C")')).toBe("B");
-    expect(errorOf('IFS([数量] > 5, "A")')).toContain("どの条件にも当てはまりません");
+    expect(value('IFS([数量] > 5, "A", [数量] < 2, "B")')).toBeNull();
+    expect(errorOf('IFS([空] > 5, "A")')).toBe("[空] が空のため計算できません");
     expect(value("AND(TRUE, [数量] = 3)")).toBe(true);
     expect(value("OR(FALSE, FALSE)")).toBe(false);
     expect(value("NOT(TRUE)")).toBe(false);
@@ -479,7 +530,8 @@ describe("2026-12-10 に足した関数", () => {
     expect(value('TEXT(1234.5, "#,##0.00")')).toBe("1,234.50");
     expect(value('TEXT(0.125, "0.0%")')).toBe("12.5%");
     expect(value('TEXT([単価], "0")')).toBe("1200");
-    expect(errorOf('TEXT([空], "0")')).toBe("[空] が空のため計算できません");
+    expect(value('TEXT([空], "0")')).toBeNull();
+    expect(errorOf('TEXT([壊れ], "0")')).toContain("0 で割ることはできません");
     expect(compileError('TEXT([日付], "HH:mm")')).toContain('"yyyy-MM-dd"');
     expect(compileError('TEXT(1, "0.##")')).toContain("数の形は");
     expect(compileError('TEXT([名前], "0")')).toContain("数・日付・日時・時刻のいずれかが要ります");

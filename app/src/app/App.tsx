@@ -22,7 +22,7 @@ import { GridHost } from "./GridHost";
 import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
-import { SHORTCUTS, formatShortcut, matchesShortcut } from "./commands/shortcuts";
+import { SHORTCUTS, formatShortcut, matchesInsertShortcut, matchesShortcut } from "./commands/shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./ribbon/RibbonButtons";
 import { loadActiveBands, saveActiveBands, loadPanelCollapsed, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./ribbon/quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
@@ -147,6 +147,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(PANEL_DEFAULT_WIDTH));
   /** 列の見出しを押して列ごと選んだところか（そのときは選んだセルが変わっても、開いた列の設定を全文のパネルに入れ替えない） */
   const headerPicked = useRef(false);
+  const saveStatusRef = useRef<SaveStatus>("saved");
   const [save, setSave] = useState<SaveStatus>("saved");
   /** 開いているのが、起動したときの新しいブックのままか（ファイルを開いたら false） */
   const [startBook, setStartBook] = useState(true);
@@ -359,7 +360,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     });
     setEngine(client);
     const off = client.onEvent((event) => {
-      if (event.type === "saveStatus") setSave(event.status);
+      if (event.type === "saveStatus") {
+        saveStatusRef.current = event.status;
+        setSave(event.status);
+      }
     });
     (async () => {
       await client.request({ type: "ping" });
@@ -465,6 +469,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [files] = useState(
     () =>
       new BookFiles(access, {
+        saveStatus: () => saveStatusRef.current,
         engine: () => engineRef.current,
         book: () => bookRef.current,
         setBook: (b) => {
@@ -753,7 +758,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!workbookBlocked()) setPaletteOpen(true);
         return;
       }
-      const command = commandsRef.current.find((c) => c.shortcut && !handledElsewhere.has(c.id) && matchesShortcut(e, SHORTCUTS[c.shortcut]));
+      const insert = matchesInsertShortcut(e);
+      const axis = grid.current?.isEditing ? undefined : grid.current?.selection.axis;
+      const command = insert
+        ? commandsRef.current.find((c) => c.id === (axis === "column" ? "addColumnsLeft" : "addRowsAbove"))
+        : commandsRef.current.find((c) => c.shortcut && !handledElsewhere.has(c.id) && matchesShortcut(e, SHORTCUTS[c.shortcut]));
       if (!command) return;
       // 絞り込み欄では選択中のセルではなく、欄を開いた列を並べ替える。
       if ((command.id === "sortAscending" || command.id === "sortDescending" || command.id === "sortMulti") &&
@@ -1046,6 +1055,17 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const progress = busy && busy.total > 0 ? Math.floor((busy.loaded / busy.total) * 100) : null;
 
   const ready = engine !== null && status.kind === "ready";
+  // 別ウィンドウから更新を頼まれた場合も、入力途中の値や保存中の処理を保護する。
+  useLayoutEffect(() => {
+    if (!window.bluutUpdates) return;
+    window.bluutCanRestart = () =>
+      ready && !engine.hasPendingRequests && !switching.current && !busyRef.current &&
+      !files.isSaving && !headerTask && !workbookBlocked() && !macroPanel && !functionsOpen &&
+      !grid.current?.isEditing && !textPanel.current?.hasDraft() &&
+      !document.activeElement?.matches("input, select, textarea:not(.cell-editor), [contenteditable]") &&
+      saveStatusRef.current !== "unsaved" && !(saveStatusRef.current === "viewUnsaved" && viewKept);
+    return () => { delete window.bluutCanRestart; };
+  });
   const loadingReason = ready && busy === null ? null : msg.commands.reasons.loading;
   const constantLimitReason = workbook.constants.length >= MAX_CONSTANTS ? msg.workbook.constantLimit(MAX_CONSTANTS) : null;
 
@@ -1454,7 +1474,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         </main>
       </div>
       <StatusBar
-        dataCheck={<DataCheckIndicator engine={ready ? engine : null} table={activeTable} command={cmd("dataCheck")} />}
+        dataCheck={<DataCheckIndicator grid={grid} engine={ready ? engine : null} table={activeTable} command={cmd("dataCheck")} />}
         status={status}
         activeTable={activeTable}
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}

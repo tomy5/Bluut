@@ -80,6 +80,7 @@ export class CellEditor {
     ta.className = "cell-editor idle";
     ta.setAttribute("data-testid", "cell-editor");
     ta.spellcheck = false;
+    ta.setAttribute("autocorrect", "off");
     ta.autocomplete = "off";
     ta.wrap = "off";
     this.textarea = ta;

@@ -1,5 +1,5 @@
 import { Modal } from "../components/Modal";
-import { IS_MAC, SHORTCUTS, formatShortcut, type ShortcutId } from "../commands/shortcuts";
+import { INSERT_SHORTCUT, IS_MAC, SHORTCUTS, formatShortcut, type ShortcutId } from "../commands/shortcuts";
 import { canSaveToFiles } from "../files/localFile";
 import { guideFunctions } from "../../shared/formula/formulaGuide";
 import { locale, msg } from "../../shared/i18n";
@@ -137,6 +137,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           <table className="help-table">
             <caption>{h.shortcutsOperations}</caption>
             <tbody>
+              <tr><td>{msg.app.insertRowAbove} / {msg.app.insertColumnLeft}</td><td><kbd>{INSERT_SHORTCUT}</kbd></td></tr>
               {/* 直接保存できないときは、名前を付けて保存のキーも形式選択を開く */}
               {SHORTCUT_ORDER.filter((id) => id !== (directSave ? "download" : "saveAs")).map((id) => (
                 <tr key={id}>

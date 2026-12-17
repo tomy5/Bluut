@@ -1,0 +1,168 @@
+"use strict";
+
+const fs = require("node:fs/promises");
+const { constants } = require("node:fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
+
+const WRITE = new Set([".bluut", ".csv", ".tsv", ".xlsx"]);
+const READ = new Set([...WRITE, ".txt", ".xls", ".xlsm"]);
+const MAX_CHUNK = 4 * 1024 * 1024;
+// ウィンドウをまたいでも同じ保存先への同時書き込みは許可しない。
+const writers = new Set();
+
+function check(ok) {
+  if (!ok) throw new Error("Invalid file operation");
+}
+
+async function inspect(file) {
+  try {
+    const info = await fs.lstat(file, { bigint: true });
+    check(info.isFile());
+    return info;
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+function unchanged(a, b) {
+  if (!a || !b) return a === b;
+  return a.dev === b.dev && a.ino === b.ino && a.ctimeNs === b.ctimeNs && a.size === b.size;
+}
+
+function createFiles() {
+  const entries = new Map();
+  let disposing;
+
+  // レンダラーが渡せるのは、この窓で発行した ID だけ。処理順は ID ごとに保つ。
+  async function run(id, operation) {
+    const entry = entries.get(id);
+    check(!disposing && entry);
+    const result = entry.pending.then(() => operation(entry));
+    entry.pending = result.catch(() => {});
+    return result;
+  }
+
+  async function grant(input) {
+    check(typeof input === "string" && path.isAbsolute(input) && !input.includes("\0"));
+    const name = path.basename(input);
+    const ext = path.extname(name).toLowerCase();
+    check(READ.has(ext) && !name.includes(":") && !input.endsWith(path.sep));
+    const dir = await fs.realpath(path.dirname(input));
+    check((await fs.stat(dir)).isDirectory());
+    const file = path.join(dir, name);
+    await inspect(file);
+    check(!disposing);
+    const id = randomUUID();
+    const key = process.platform === "win32" ? file.toLowerCase() : file;
+    entries.set(id, { file, key, writable: WRITE.has(ext), pending: Promise.resolve(), tx: null });
+    return { id, name };
+  }
+
+  function stat(id) {
+    return run(id, async ({ file }) => {
+      const info = await inspect(file);
+      check(info);
+      return { size: Number(info.size), lastModified: Number(info.mtimeMs) };
+    });
+  }
+
+  function read(id, offset, length) {
+    return run(id, async ({ file }) => {
+      check(Number.isSafeInteger(offset) && offset >= 0 && Number.isSafeInteger(offset + length));
+      check(Number.isInteger(length) && length >= 0 && length <= MAX_CHUNK);
+      const info = await inspect(file);
+      check(info);
+      const handle = await fs.open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+      try {
+        check(unchanged(info, await handle.stat({ bigint: true })));
+        const data = new Uint8Array(length);
+        let total = 0;
+        while (total < length) {
+          const { bytesRead } = await handle.read(data, total, length - total, offset + total);
+          if (!bytesRead) break;
+          total += bytesRead;
+        }
+        return data.subarray(0, total);
+      } finally {
+        await handle.close();
+      }
+    });
+  }
+
+  function begin(id) {
+    return run(id, async (entry) => {
+      check(entry.writable && !writers.has(entry.key));
+      writers.add(entry.key);
+      try {
+        const before = await inspect(entry.file);
+        if (before) await fs.access(entry.file, constants.W_OK);
+        const temp = path.join(path.dirname(entry.file), ".bluut-" + randomUUID() + ".tmp");
+        const handle = await fs.open(temp, "wx", 0o600);
+        entry.tx = { temp, handle, before };
+      } catch (error) {
+        writers.delete(entry.key);
+        throw error;
+      }
+    });
+  }
+
+  async function discard(entry) {
+    const tx = entry.tx;
+    if (!tx) return;
+    try {
+      try {
+        await tx.handle.close();
+      } finally {
+        await fs.rm(tx.temp, { force: true });
+      }
+    } finally {
+      entry.tx = null;
+      writers.delete(entry.key);
+    }
+  }
+
+  function append(id, data) {
+    return run(id, async (entry) => {
+      check(entry.tx);
+      try {
+        check(data instanceof Uint8Array && data.byteLength <= MAX_CHUNK);
+        await entry.tx.handle.writeFile(data);
+      } catch (error) {
+        // 途中で失敗したファイルを finish できないようにする。
+        await discard(entry);
+        throw error;
+      }
+    });
+  }
+
+  function finish(id) {
+    return run(id, async (entry) => {
+      const tx = entry.tx;
+      check(tx);
+      try {
+        if (tx.before) await tx.handle.chmod(Number(tx.before.mode & 0o777n));
+        await tx.handle.sync();
+        await tx.handle.close();
+        check(unchanged(tx.before, await inspect(entry.file)));
+        await fs.rename(tx.temp, entry.file);
+        entry.tx = null;
+        writers.delete(entry.key);
+      } catch (error) {
+        await discard(entry);
+        throw error;
+      }
+    });
+  }
+
+  function dispose() {
+    disposing ??= Promise.all(Array.from(entries.values(), (entry) => entry.pending.then(() => discard(entry))))
+      .then(() => entries.clear());
+    return disposing;
+  }
+
+  return { grant, stat, read, begin, append, finish, abort: (id) => run(id, discard), dispose };
+}
+
+module.exports = { createFiles };

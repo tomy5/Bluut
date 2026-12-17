@@ -219,13 +219,13 @@ describe("健康診断の並列処理", () => {
 describe("フッターの自動診断", () => {
   it("空欄と重複は正常。編集後は変更した列の空白だけを調べ直す", async () => {
     const t = table([[meta("a", "A", "text"), ["A", null]], [meta("b", "B", "text"), ["B", "B"]]]);
-    expect(await checkStatus(t, control)).toEqual({ status: "normal" });
+    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: {} });
     const unchanged = vi.spyOn(t.columns[0]!.data, "get");
     t.columns[1]!.data.set(1, "B ");
-    expect(await checkStatus(t, control)).toEqual({ status: "warning" });
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 1: "warning" } });
     expect(unchanged).not.toHaveBeenCalled();
     t.columns[1]!.data.set(1, "B");
-    expect(await checkStatus(t, control)).toEqual({ status: "normal" });
+    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: {} });
   });
 
   it("エラー、未検査、不可視文字の順で優先し、表示行が同数でも内容が替われば再検査する", async () => {
@@ -236,17 +236,17 @@ describe("フッターの自動診断", () => {
     ]);
     t.columns[1]!.errors = { count: 1, messages: ["error"], at: Uint32Array.of(0, 1, 0) };
     const show = (slots: number[]) => t.setFilter([{ columnId: "a", condition: { kind: "notEmpty" } }], Uint8Array.from(slots));
-    expect(await checkStatus(t, control)).toEqual({ status: "error" });
+    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 0: "warning", 1: "error" } });
     show([1, 0, 0]);
-    expect(await checkStatus(t, control)).toEqual({ status: "incomplete" });
+    expect(await checkStatus(t, control)).toEqual({ status: "incomplete", columns: { 0: "warning" } });
     t.columns[2]!.violations = { count: 1, marks: Uint8Array.of(0, 0, 1) };
-    expect(await checkStatus(t, control)).toEqual({ status: "warning" });
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: "warning" } });
     show([0, 1, 0]);
-    expect(await checkStatus(t, control)).toEqual({ status: "error" });
+    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 1: "error" } });
     show([0, 0, 1]);
-    expect(await checkStatus(t, control)).toEqual({ status: "error" });
+    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 2: "error" } });
     delete t.columns[2]!.meta.validation;
-    expect(await checkStatus(t, control)).toEqual({ status: "normal" });
+    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: {} });
   });
 
   it("途中で中止した列を診断済みとして扱わない", async () => {
@@ -254,10 +254,10 @@ describe("フッターの自動診断", () => {
     const clock = vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValue(10);
     let stopped = false;
     try {
-      expect(await checkStatus(t, { shouldStop: () => stopped, pause: async () => { stopped = true; } })).toEqual({ status: "stopped" });
+      expect(await checkStatus(t, { shouldStop: () => stopped, pause: async () => { stopped = true; } })).toEqual({ status: "stopped", columns: {} });
     } finally {
       clock.mockRestore();
     }
-    expect(await checkStatus(t, control)).toEqual({ status: "warning" });
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: "warning" } });
   });
 });

@@ -275,6 +275,9 @@ export default {
     removeFirst: "请先移除验证规则。",
   },
   dataCheck: {
+    edgeHint: "文本开头或结尾有空格、制表符或换行符等。",
+    formulaHint: "此列有公式错误。",
+    validationHint: "部分值不符合输入规则。",
     name: "数据体检",
     normal: "没有警告",
     warning: "文本开头或末尾有空白字符",
@@ -808,6 +811,12 @@ export default {
     zoomResetShort: "恢复到 100%",
     renameColumn: "重命名列",
     renameTable: "重命名表",
+    update: {
+      downloading: "正在下载更新",
+      ready: "重启并更新",
+      manual: "查看新版本",
+      blocked: "请保存所有工作簿并完成编辑",
+    },
     theme: "主题",
   },
   ribbon: {
@@ -1125,7 +1134,6 @@ export default {
     lookupSameTable: (fn: string, usage: string) => `${fn} 的查找列和返回列必须是同一个表的列。写法：${usage}`,
     lookupFallbackType: (a: string, b: string) => `LOOKUP 的返回列与找不到时的值类型不一致。返回列是${a}，找不到时的值是${b}`,
     lookupNotFound: (table: string, column: string, value: string) => `“${table}”的“${column}”中没有“${value}”`,
-    lookupDuplicate: (table: string, column: string, value: string, count: string) => `“${table}”的“${column}”中有 ${count} 行“${value}”，无法确定是哪一行`,
     aggregateRowColumn: (name: string) => `在汇总行中，请将列写在 SUM 等汇总函数中。例：SUM([${name}])`,
     noSuchConstant: (name: string) => `没有名为“${name}”的常量`,
     afterNot: "NOT 之后",
@@ -1173,7 +1181,6 @@ export default {
     ifsOdd: "IFS 请按“条件, 值”成对书写。参数数量为奇数",
     ifsCondition: (n: number) => `IFS 的第 ${n} 个条件`,
     ifsTypes: (a: string, b: string) => `IFS 的值为${a}和${b}，类型不一致`,
-    ifsNoMatch: "不符合 IFS 的任何条件。在最后加上 TRUE, 值，即可作为其他情况的值",
     fnArgs: (fn: string) => `${fn} 的参数`,
     ifblankTypes: (a: string, b: string) => `IFBLANK 的两个值为${a}和${b}，类型不一致`,
     argN: (n: number) => `第 ${n} 个参数`,
@@ -1580,7 +1587,7 @@ export default {
           {
             name: "IFS",
             usage: "IFS(条件1, 值1, 条件2, 值2, …)",
-            description: "从前往后检查，返回第一个符合的条件对应的值。最后放 TRUE 表示“以上都不是时”",
+            description: "返回第一个满足的条件对应的值。若均不满足，则留空。可在末尾添加 TRUE, 值 来设置默认值。",
             example: "IFS([数量] >= 10, \"大\", [数量] >= 3, \"中\", TRUE, \"小\")",
             result: "中",
           },
@@ -1709,7 +1716,7 @@ export default {
           {
             name: "LEN",
             usage: "LEN(文本)",
-            description: "字符数",
+            description: "字符数。单元格为空时返回 0。",
             example: "LEN([商品])",
             result: "3",
           },
@@ -1913,7 +1920,7 @@ export default {
           {
             name: "LOOKUP",
             usage: "LOOKUP(查找值, 表[查找列], 表[返回列][, 找不到时的值])",
-            description: "查找列中等于查找值的那一行的返回列的值。找不到或有两行以上时，该行无法计算。写了找不到时的值，则找不到的行使用该值。不受筛选影响，在所有行中查找",
+            description: "从上到下搜索所有行，包括被筛选隐藏的行。返回第一个匹配行的值。如果没有匹配项，则返回指定的备用值；未指定备用值时返回公式错误。",
             example: "LOOKUP([编码], 价格表[编码], 价格表[定价])",
             result: "¥1,000",
           },

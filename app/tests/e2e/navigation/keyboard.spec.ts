@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { SMALL_CSV, activeTable, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // すべての操作をキーボードだけで行える：ショートカットキーと「操作を探す」（⌘K / Ctrl+K）
 
@@ -74,6 +74,47 @@ test("ショートカットで行と列を追加できる", async ({ page }) => 
   await expect(rowsOf(page)).toHaveText("6行 × 4列");
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyL");
   await expect(rowsOf(page)).toHaveText("6行 × 5列");
+});
+
+test("Ctrl+Shift+＋ は選んだ行の上に1行だけ挿入し、元の行は下に移る", async ({ page }) => {
+  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const { y } = await cellCenter(page, 1, 0);
+  await page.mouse.click(box.x + 20, y);
+  await page.keyboard.press("Control+Shift+Equal");
+  await expect(rowsOf(page)).toHaveText("6行 × 4列");
+  await expect.poll(() => cellText(page, 1, 1)).toBe("");
+  expect(await cellText(page, 0, 1)).toBe("東京");
+  expect(await cellText(page, 2, 1)).toBe("大阪");
+  await page.keyboard.press("Control+Shift+Equal");
+  await expect(rowsOf(page)).toHaveText("7行 × 4列");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => cellText(page, 3, 1)).toBe("大阪");
+  await expect(page.getByTestId("zoom-value")).toHaveText("100%");
+});
+
+test("Ctrl+Shift+＋ は選んだ列の左に1列だけ挿入し、元の列は右に移る", async ({ page }) => {
+  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(2)!);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.top + 10);
+  await page.keyboard.press("Control+Shift+Equal");
+  await expect(rowsOf(page)).toHaveText("5行 × 5列");
+  await expect.poll(() => cellText(page, 1, 2)).toBe("");
+  expect(await cellText(page, 1, 1)).toBe("大阪");
+  expect(await cellText(page, 1, 3)).toBe("ボールペン 黒");
+  await page.keyboard.press("Control+Shift+Equal");
+  await expect(rowsOf(page)).toHaveText("5行 × 6列");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => cellText(page, 1, 4)).toBe("ボールペン 黒");
+  await expect(page.getByTestId("zoom-value")).toHaveText("100%");
+});
+
+test("セルでは上に行を挿入し、Ctrl+＝ は従来どおり拡大する", async ({ page }) => {
+  await clickCell(page, 1, 1);
+  await page.keyboard.press("Control+NumpadAdd");
+  await expect(rowsOf(page)).toHaveText("6行 × 4列");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => cellText(page, 2, 1)).toBe("大阪");
+  await page.keyboard.press("ControlOrMeta+Equal");
+  await expect(page.getByTestId("zoom-value")).toHaveText("110%");
 });
 
 for (const [key, name] of [["U", "重複を削除"], ["H", "健康診断"], ["F", "ユーザー定義関数"]] as const) {

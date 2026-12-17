@@ -3,11 +3,13 @@
 // Safari・Firefox（ない）は、<input type=file> で開き、保存はダウンロードにする。
 // 保存・読み込みの手順（確かめ・進み具合・知らせ）は BookFiles（bookFiles.ts）が持ち、ここはファイルの出し入れだけをする。
 
+import { desktopAccess, type DesktopHandle } from "./desktop";
+export type FileHandle = FileSystemFileHandle | DesktopHandle;
 import type { FileFormat } from "../../shared/protocol";
 import { canSaveToFiles, lastModifiedOf, pickFileToOpen, pickFileToSave, writeToFile } from "./localFile";
 
 /** 開くファイル。handle は、あとで上書きできるファイルの場所（Chrome・Edge で選ぶ画面・ドロップから開いたときだけ） */
-export type OpenedFile = { file: File; handle: FileSystemFileHandle | null };
+export type OpenedFile = { file: File; handle: FileHandle | null };
 
 /** どのブラウザでもできること */
 interface CommonFileAccess {
@@ -24,20 +26,20 @@ interface CommonFileAccess {
    * インストールしたアプリ（PWA）で .bluut・CSV・TSV・Excel をダブルクリックして開いたときのファイルを受け取る（manifest の file_handlers と launchQueue）。
    * ブラウザは受け取り手が決まるまでファイルを預かるので、エンジンの準備ができてから呼ぶ。launchQueue のないブラウザでは何もしない
    */
-  onLaunch(open: (file: OpenedFile) => void): void;
+  onLaunch(open: (file: OpenedFile) => void): void | Promise<void>;
 }
 
 /** Chrome・Edge：手元のファイルに直接保存できる */
 export interface LocalFileAccess extends CommonFileAccess {
   readonly canWriteInPlace: true;
   /** 保存先を選ぶ（preferred の形式を最初に出す）。やめたら null */
-  pickToSave(suggestedName: string, preferred: FileFormat): Promise<FileSystemFileHandle | null>;
+  pickToSave(suggestedName: string, preferred: FileFormat): Promise<FileHandle | null>;
   /** ファイルに書く（中身をまるごと置き換える）。書いたあとの最終更新の時刻を返す。書けなければ FileWriteError */
-  write(handle: FileSystemFileHandle, data: Blob): Promise<number | null>;
+  write(handle: FileHandle, data: Blob): Promise<number | null>;
   /** ファイルの最終更新の時刻。読めなければ null */
-  lastModified(handle: FileSystemFileHandle): Promise<number | null>;
+  lastModified(handle: FileHandle): Promise<number | null>;
   /** ファイルの今の中身（外で変わったファイルの読み直し）。読めなければ（消された・許可がない）null */
-  read(handle: FileSystemFileHandle): Promise<File | null>;
+  read(handle: FileHandle, previous?: number): Promise<File | null>;
 }
 
 /** Safari・Firefox：保存はダウンロード */
@@ -132,5 +134,6 @@ class DownloadFileAccess implements DownloadOnlyFileAccess {
 
 /** 今のブラウザに合う FileAccess。clickOpenInput は、隠したファイル選択の欄を押す（Safari・Firefox の「開く」） */
 export function browserFileAccess(clickOpenInput: () => void): FileAccess {
+  if (typeof window !== "undefined" && window.bluutFiles) return desktopAccess(window.bluutFiles, download);
   return canSaveToFiles() ? new BrowserLocalFileAccess() : new DownloadFileAccess(clickOpenInput);
 }

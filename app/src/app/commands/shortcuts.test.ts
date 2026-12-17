@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { msg, READY_LOCALES, setLocale } from "../../shared/i18n";
 import { matchesQuery, type Command } from "./commands";
-import { formatShortcut, iconButtonTip, shortcutTip, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
+import { formatShortcut, iconButtonTip, shortcutTip, matchesInsertShortcut, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
 
 const key = (code: string, opts: { meta?: boolean; ctrl?: boolean; alt?: boolean; shift?: boolean; key?: string } = {}) => ({
   code,
@@ -48,16 +48,27 @@ describe("matchesShortcut", () => {
     }
   });
 
-  it("矢印は key で合う。拡大は ＋ のキーのどれでもよい", () => {
+  it("矢印は key で合う。Windows の拡大は Ctrl+=", () => {
     expect(matchesShortcut(key("ArrowDown", { meta: true, alt: true }), SHORTCUTS.nextTable, true)).toBe(true);
     expect(matchesShortcut(key("Equal", { ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
-    expect(matchesShortcut(key("NumpadAdd", { ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
+    expect(matchesShortcut(key("NumpadAdd", { ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(false);
   });
 
-  it("英語配列の ＋ は Shift と Equal で拡大する。⌘ または Ctrl が必要", () => {
+  it("Control と ＋ は挿入、⌘ と ＋ は拡大", () => {
     const plus = { key: "+", shift: true };
     expect(matchesShortcut(key("Equal", { ...plus, meta: true }), SHORTCUTS.zoomIn, true)).toBe(true);
-    expect(matchesShortcut(key("Equal", { ...plus, ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(true);
+    expect(matchesShortcut(key("Equal", { ...plus, ctrl: true }), SHORTCUTS.zoomIn, false)).toBe(false);
+    expect(matchesInsertShortcut(key("Equal", { ...plus, ctrl: true }))).toBe(true);
+    expect(matchesInsertShortcut(key("Semicolon", { ...plus, ctrl: true }))).toBe(true);
+    expect(matchesInsertShortcut(key("NumpadAdd", { ctrl: true }))).toBe(true);
+    expect(matchesInsertShortcut(key("Equal", { ...plus, meta: true }))).toBe(false);
+    expect(matchesInsertShortcut(key("Equal", { ctrl: true }))).toBe(false);
+    for (const reported of [";", ":", "＋", "Unidentified"]) {
+      const jis = key("Semicolon", { ctrl: true, shift: true, key: reported });
+      expect(matchesInsertShortcut(jis, true)).toBe(true);
+      expect(matchesInsertShortcut(jis, false)).toBe(false);
+    }
+    expect(matchesInsertShortcut(key("Semicolon", { ctrl: true, key: ";" }), true)).toBe(false);
     expect(matchesShortcut(key("Equal", plus), SHORTCUTS.zoomIn, false)).toBe(false);
     expect(matchesShortcut(key("Equal", { ...plus, ctrl: true, alt: true }), SHORTCUTS.zoomIn, false)).toBe(false);
   });

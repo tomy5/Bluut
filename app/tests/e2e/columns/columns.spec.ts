@@ -603,3 +603,27 @@ test("日時から時刻への変更は日付の消失を確認し、時刻の�
   await pattern.selectOption("HH:mm:ss.SSS");
   await expect.poll(() => cellText(page, 0, 0)).toBe("09:05:15.250");
 });
+
+test("選択肢のラベルは上下の罫線から同じだけ離れる", async ({ page }) => {
+  await clickHeader(page, 1);
+  await chooseColumnType(page, 1, "選択肢");
+  await expect(page.getByRole("button", { name: /^「東京」の色：/ })).toBeVisible();
+  await clickCell(page, 0, 0);
+  await waitForGridDrawn(page);
+  const gaps = await page.getByRole("grid").evaluate(element => {
+    const canvas = element as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d")!;
+    const scale = canvas.width / canvas.getBoundingClientRect().width;
+    const cell = window.__frogel!.grid!.cellBox(1, 1)!;
+    // 各走査線で左余白と札の中央部分を比較し、縞模様や配色に依存せず上下端を探す。
+    const rows: number[] = [];
+    for (let y = 1; y < cell.height; y++) {
+      const line = ctx.getImageData(Math.round((cell.x + 3) * scale), Math.floor((cell.y + y + 0.5) * scale), Math.round(30 * scale), 1).data;
+      if (line.some((value, i) => value !== line[i % 4])) rows.push(y);
+    }
+    return rows.length ? [rows[0]! - 1, cell.height - 1 - rows.at(-1)!] : null;
+  });
+  expect(gaps).not.toBeNull();
+  expect(gaps![0]).toBeGreaterThan(0);
+  expect(gaps![0]).toBe(gaps![1]);
+});

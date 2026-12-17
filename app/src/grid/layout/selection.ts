@@ -4,7 +4,7 @@
 import type { CellRange } from "../../shared/protocol";
 
 export type Cell = { row: number; col: number };
-export type Selection = { anchor: Cell; focus: Cell };
+export type Selection = { anchor: Cell; focus: Cell; axis?: "row" | "column" };
 
 export function single(row: number, col: number): Selection {
   return { anchor: { row, col }, focus: { row, col } };
@@ -32,7 +32,7 @@ const clampCell = (c: Cell, rows: number, cols: number): Cell => ({
 /** 表の大きさが変わったとき、はみ出さないように収める */
 export function clampSelection(sel: Selection, rows: number, cols: number): Selection {
   if (rows === 0 || cols === 0) return single(0, 0);
-  return { anchor: clampCell(sel.anchor, rows, cols), focus: clampCell(sel.focus, rows, cols) };
+  return { ...sel, anchor: clampCell(sel.anchor, rows, cols), focus: clampCell(sel.focus, rows, cols) };
 }
 
 /** 矢印キーなどで動かす。extend なら範囲を広げる（anchor はそのまま） */

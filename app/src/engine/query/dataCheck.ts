@@ -286,34 +286,37 @@ const statusCache = new WeakMap<Table, WeakMap<TableColumn, ColumnStatus>>();
 
 /** 自動診断は詳細の集計と違い、表示中のエラーと不可視文字の有無だけを確認する。 */
 export async function checkStatus(table: Table, control: JobControl): Promise<DataCheckStatusResult> {
-  if (control.shouldStop()) return { status: "stopped" };
+  if (control.shouldStop()) return { status: "stopped", columns: {} };
   const rows = table.viewCount();
-  let status: ColumnStatus["status"] | "incomplete" = "normal";
+  const columns: DataCheckStatusResult["columns"] = {};
+  let incomplete = false;
   let cache = statusCache.get(table);
   if (!cache) statusCache.set(table, cache = new WeakMap());
   let deadline = performance.now() + 5;
-  for (const column of table.columns) {
+  for (const [index, column] of table.columns.entries()) {
     const { data, meta } = column;
     const errors = meta.formula === undefined ? undefined : column.errors;
     const violations = meta.validation ? column.violations : undefined;
-    if (meta.validation && !violations) status = "incomplete";
+    if (meta.validation && !violations) incomplete = true;
     const hasErrors = errors?.count || violations?.count;
-    if (hasErrors && !table.filtered) return { status: "error" };
-    if (!hasErrors && (!(data instanceof TextColumn) || status !== "normal")) continue;
+    if (hasErrors && !table.filtered) {
+      columns[index] = "error";
+      continue;
+    }
+    if (!hasErrors && !(data instanceof TextColumn)) continue;
 
     const cached = cache.get(column);
     if (cached && cached.data === data && cached.version === data.version &&
         cached.order === table.orderVersion && cached.shown === table.shownVersion &&
         cached.errors === errors && cached.violations === violations) {
-      if (cached.status === "error") return { status: "error" };
-      if (cached.status === "warning" && status === "normal") status = "warning";
+      if (cached.status !== "normal") columns[index] = cached.status;
       continue;
     }
     let found: ColumnStatus["status"] = "normal";
     for (let row = 0; row < rows; row++) {
       if ((row & 4095) === 0 && performance.now() >= deadline) {
         await control.pause();
-        if (control.shouldStop()) return { status: "stopped" };
+        if (control.shouldStop()) return { status: "stopped", columns: {} };
         deadline = performance.now() + 5;
       }
       const slot = table.viewSlot(row);
@@ -327,8 +330,9 @@ export async function checkStatus(table: Table, control: JobControl): Promise<Da
       }
     }
     cache.set(column, { data, version: data.version, order: table.orderVersion, shown: table.shownVersion, errors, violations, status: found });
-    if (found === "error") return { status: "error" };
-    if (found === "warning" && status === "normal") status = "warning";
+    if (found !== "normal") columns[index] = found;
   }
-  return { status };
+  const issues = Object.values(columns);
+  const status = issues.includes("error") ? "error" : incomplete ? "incomplete" : issues.length ? "warning" : "normal";
+  return { status, columns };
 }

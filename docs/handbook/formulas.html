@@ -75,7 +75,7 @@
             <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
             <tbody>
               <tr id="fn-if"><td><code>IF(条件, 当てはまるとき, 当てはまらないとき)</code><br>条件で値を分ける。3つ目を省くと、当てはまらないときは空</td><td><code>IF([数量] &gt;= 10, "大口", "小口")</code> → 小口</td></tr>
-              <tr id="fn-ifs"><td><code>IFS(条件1, 値1, 条件2, 値2, …)</code><br>前から順に確かめ、最初に当てはまった条件の値。最後に TRUE を置くと「どれでもないとき」になる</td><td><code>IFS([数量] &gt;= 10, "大", [数量] &gt;= 3, "中", TRUE, "小")</code> → 中</td></tr>
+              <tr id="fn-ifs"><td><code>IFS(条件1, 値1, 条件2, 値2, …)</code><br>最初に当てはまった条件の値を返します。どの条件にも当てはまらなければ空欄です。最後に TRUE と値を指定すると、代わりにその値を返します</td><td><code>IFS([数量] &gt;= 10, "大", [数量] &gt;= 3, "中", TRUE, "小")</code> → 中</td></tr>
               <tr id="fn-and"><td><code>AND(条件1, 条件2, …)</code><br>すべて当てはまれば TRUE</td><td><code>AND([数量] &gt; 0, [単価] &lt; 1000)</code> → TRUE</td></tr>
               <tr id="fn-or"><td><code>OR(条件1, 条件2, …)</code><br>どれか1つでも当てはまれば TRUE</td><td><code>OR([数量] = 0, [備考] = "至急")</code> → FALSE</td></tr>
               <tr id="fn-not"><td><code>NOT(条件)</code><br>TRUE と FALSE を逆にする</td><td><code>NOT([支払済])</code> → TRUE</td></tr>
@@ -106,6 +106,7 @@
         </div>
 
         <h2 id="text">文字列</h2>
+        <p>元のセルが空欄なら、文字を加工する関数や <code>TEXT</code> の結果も空欄です。<code>LEN</code> は 0 を返し、<code>CONTAINS</code> はエラーになります。</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
@@ -128,6 +129,7 @@
         <p><code>TEXT</code> の書式は二重引用符で囲みます。数には <code>"0"</code>、<code>"0.00"</code>、<code>"#,##0"</code>、<code>"#,##0.00"</code>、<code>"0%"</code>、<code>"0.0%"</code> が使えます。日付や時刻には <code>"yyyy-MM-dd"</code> や <code>"HH:mm"</code> など、列で選べる書式を使います。</p>
 
         <h2 id="dates">日付と時刻</h2>
+        <p>年・月・日・曜日・時・分・秒を取り出すとき、元のセルが空欄なら結果も空欄です。</p>
         <p><code>DATEADD</code> と <code>DATEDIFF</code> の単位には <code>"year"</code>、<code>"month"</code>、<code>"day"</code> を指定します。日時には <code>"hour"</code>、<code>"minute"</code>、<code>"second"</code> も使えます。</p>
         <div class="table-wrap">
           <table>
@@ -171,12 +173,12 @@
           <table>
             <thead><tr><th scope="col">書き方と働き</th><th scope="col">例 → 結果</th></tr></thead>
             <tbody>
-              <tr id="fn-lookup"><td><code>LOOKUP(探す値, テーブル[探す列], テーブル[返す列], 見つからないときの値)</code><br>探す値と一致する行から値を取り出します。見つからない場合は4つ目の引数を返します。省くとエラーになります</td><td><code>LOOKUP([コード], 価格表[コード], 価格表[定価])</code> → ¥1,000</td></tr>
+              <tr id="fn-lookup"><td><code>LOOKUP(探す値, テーブル[探す列], テーブル[返す列], 見つからないときの値)</code><br>上から探して最初に一致した行の値を返します。見つからない場合は4つ目の引数を返します。省くとエラーになります</td><td><code>LOOKUP([コード], 価格表[コード], 価格表[定価])</code> → ¥1,000</td></tr>
               <tr id="fn-exists"><td><code>EXISTS(探す値, テーブル[探す列])</code><br>探す列に探す値があれば TRUE</td><td><code>EXISTS([コード], 価格表[コード])</code> → TRUE</td></tr>
             </tbody>
           </table>
         </div>
-        <p>絞り込みにかかわらず全行を探し、大文字と小文字、全角と半角を区別します。一致が複数あると <code>LOOKUP</code> はエラー、<code>EXISTS</code> は TRUE です。探す値が空のときはそれぞれエラーと FALSE になります。</p>
+        <p>絞り込みにかかわらず全行を探し、大文字と小文字、全角と半角を区別します。同じ値が複数ある場合、参照先の並べ替えで <code>LOOKUP</code> の結果が変わることがあります。探す値が空のときは <code>LOOKUP</code> はエラー、<code>EXISTS</code> は FALSE です。</p>
 
         <h2 id="custom">ユーザー定義関数</h2>
         <p>「開発」タブの「ユーザー定義関数」で TypeScript の関数を定義すると、そのブックの数式から呼び出せます。次の例は、1万円以上の注文を1割引にします。</p>
@@ -188,6 +190,7 @@
 
         <h2 id="errors">計算できないとき</h2>
         <ul>
+          <li>文字の加工や日付・時刻の取り出しでも、値のない定数を直接渡したり、エラーのあるセルを参照したりするとエラーになります。文字の開始位置や文字数の指定も確認してください。</li>
           <li>セルの左上に赤い三角があるときは、値が空のまま計算されたり、0で割ったりしていないか確認します。数量が空なら0として扱う場合は <code>IFBLANK([数量], 0)</code> と書きます。</li>
           <li>文字をつなぐには <code>&amp;</code> を使います。数値として計算する列は、列名の左のアイコンでデータ型を確認してください。</li>
           <li>式を入れる列自身を参照すると循環参照になります。たとえば「金額」列を使って構成比を求める式 <code>[金額] / SUM([金額])</code> は別の列に入れます。</li>

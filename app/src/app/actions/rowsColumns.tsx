@@ -24,6 +24,7 @@ export function rowColumnActions(
     if (!engine || !activeTable || !range || !dataRange || switching.current) return;
     const at = above ? dataRange.rowStart : Math.min(range.rowEnd, activeTable.rowCount);
     const r = await tableOp(engine.request({ type: "addRows", tableId: activeTable.id, at }));
+    if (r && above && selection.axis === "row") return grid.current?.selectRow(at);
     // 新しい表の情報がグリッドに届いてから選ぶ
     const col = selection.anchor.col;
     if (r) setTimeout(() => grid.current?.select({ anchor: { row: at, col }, focus: { row: at, col } }));
@@ -71,6 +72,7 @@ export function rowColumnActions(
     const r = await tableOp(engine.request({ type: "addColumns", tableId: activeTable.id, at }));
     if (!r) return;
     if (openPanel) setPanelOpen(true);
+    if (left && selection.axis === "column") return grid.current?.selectColumns(at);
     const row = selection.anchor.row;
     setTimeout(() => grid.current?.select({ anchor: { row, col: at }, focus: { row, col: at } }));
   };

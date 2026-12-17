@@ -12,7 +12,7 @@ import type { tableActions } from "../actions/tables";
 import { many } from "../appText";
 import type { MenuItem } from "./ContextMenu";
 import { addQuickAccess, moveQuickAccess, quickAccessFull, removeQuickAccess, saveQuickAccess } from "../ribbon/quickAccess";
-import { SHORTCUTS, formatShortcut } from "../commands/shortcuts";
+import { INSERT_SHORTCUT, SHORTCUTS, formatShortcut } from "../commands/shortcuts";
 
 /** 表の右クリックのメニュー（行の番号・列の見出し・セル） */
 export function gridMenu(
@@ -45,11 +45,11 @@ export function gridMenu(
   };
   const allMenuItems = (kind: ContextMenuKind): MenuItem[] => {
     const rowItems: MenuItem[] = [
-      { kind: "item", label: msg.app.insertRowAbove, shortcut: formatShortcut(SHORTCUTS.addRowsAbove), onSelect: () => void insertRows(true) },
+      { kind: "item", label: msg.app.insertRowAbove, shortcut: INSERT_SHORTCUT, onSelect: () => void insertRows(true) },
       { kind: "item", label: msg.app.insertRowBelow, shortcut: formatShortcut(SHORTCUTS.addRows), onSelect: () => void insertRows(false) },
     ];
     const columnItems: MenuItem[] = [
-      { kind: "item", label: msg.app.insertColumnLeft, shortcut: formatShortcut(SHORTCUTS.addColumnsLeft), onSelect: () => void insertColumns(true) },
+      { kind: "item", label: msg.app.insertColumnLeft, shortcut: kind === "column" ? INSERT_SHORTCUT : formatShortcut(SHORTCUTS.addColumnsLeft), onSelect: () => void insertColumns(true) },
       { kind: "item", label: msg.app.insertColumnRight, shortcut: formatShortcut(SHORTCUTS.addColumns), onSelect: () => void insertColumns(false) },
     ];
     const WHY = msg.commands.reasons;

@@ -688,7 +688,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
 
   /**
    * LOOKUP(探す値, テーブル[探す列], テーブル[返す列][, 見つからないときの値])：探す列で探す値と等しい行の、返す列の値。
-   * 見つからなければ（見つからないときの値がなければ）その行は計算できない。2行以上あっても計算できない（1行に決まらないため）。
+   * 複数行が一致したら先頭の行を使う。見つからず、代わりの値も指定されていなければその行は計算できない。
    * EXISTS(探す値, テーブル[探す列])：探す列に探す値があるか。
    * 探す行は、絞り込みにかかわらずテーブルのすべての行。行ごとに探さず、初めに一度だけ値から行への表を作る
    */
@@ -713,24 +713,18 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
     }
     const readKey = readColumn(key.column, key.name);
     const target = key.table;
-    // 値から行への表（同じ値が2行以上あれば、その数を dups に持つ）
-    let index: Map<number | string | boolean, number> | null = null;
-    let dups: Map<number | string | boolean, number> | null = null;
-    const build = () => {
-      const found = lookupIndex(target, key.column, () => {
-        const built: LookupIndex = { index: new Map(), dups: new Map() };
-        for (let r = 0; r < target.rowCount; r++) {
-          const slot = target.slot(r);
-          const v = readKey(slot);
-          if (v === null || v instanceof RowError) continue;
-          if (built.index.has(v)) built.dups.set(v, (built.dups.get(v) ?? 1) + 1);
-          else built.index.set(v, slot);
-        }
-        return built;
-      });
-      index = found.index;
-      dups = found.dups;
-    };
+    let index: LookupIndex | undefined;
+    const build = () => lookupIndex(target, key.column, () => {
+      const built: LookupIndex = new Map();
+      // 物理スロット順ではなく、並べ替え後の表の順で最初の一致だけを残す。
+      for (let r = 0; r < target.rowCount; r++) {
+        const slot = target.slot(r);
+        const v = readKey(slot);
+        if (v === null || v instanceof RowError) continue;
+        if (!built.has(v)) built.set(v, slot);
+      }
+      return built;
+    });
     if (exists) {
       return {
         type: BOOLEAN,
@@ -738,8 +732,8 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
           const v = value.e(s);
           if (v instanceof RowError) return v;
           if (v === null) return false;
-          if (!index) build();
-          return index!.has(typeof v === "number" ? roundResult(v) : v);
+          index ??= build();
+          return index.has(typeof v === "number" ? roundResult(v) : v);
         },
       };
     }
@@ -765,10 +759,8 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
         if (found === null) return emptyError(valueNode);
         // 計算した数で探すときは、列に入れる値と同じく有効数字15桁に丸める
         const v = typeof found === "number" ? roundResult(found) : found;
-        if (!index) build();
-        const count = dups!.size ? dups!.get(v) : undefined;
-        if (count !== undefined) return new RowError(msg.formulaCheck.lookupDuplicate(target.name, key.name, textOf(vt, v), count.toLocaleString("ja-JP")));
-        const slot = index!.get(v);
+        index ??= build();
+        const slot = index.get(v);
         if (slot === undefined) return fallback ? fallback.e(s) : new RowError(msg.formulaCheck.lookupNotFound(target.name, key.name, textOf(vt, v)));
         return readResult(slot);
       },
@@ -790,8 +782,8 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
 
 // ---- LOOKUP・EXISTS の値から行への表 ----
 
-type LookupIndex = { index: Map<number | string | boolean, number>; dups: Map<number | string | boolean, number> };
-type LookupEntry = LookupIndex & { version: number; orderVersion: number; rowCount: number; labels: string };
+type LookupIndex = Map<number | string | boolean, number>;
+type LookupEntry = { index: LookupIndex; version: number; orderVersion: number; rowCount: number; labels: string };
 
 /**
  * 引く先の列ごとに、値から行への表を取っておく（再計算のたびに作り直さないため）。
@@ -807,9 +799,9 @@ function lookupIndex(table: FormulaTable, column: FormulaColumn, build: () => Lo
   // 選択肢の列は名前で引くので、名前が変わったら作り直す
   const labels = meta.type === "choice" ? JSON.stringify(meta.options.map((o) => [o.id, o.label])) : "";
   const cached = lookupCache.get(data);
-  if (cached && cached.version === data.version && cached.orderVersion === orderVersion && cached.rowCount === table.rowCount && cached.labels === labels) return cached;
+  if (cached && cached.version === data.version && cached.orderVersion === orderVersion && cached.rowCount === table.rowCount && cached.labels === labels) return cached.index;
   const built = build();
-  lookupCache.set(data, { ...built, version: data.version, orderVersion, rowCount: table.rowCount, labels });
+  lookupCache.set(data, { index: built, version: data.version, orderVersion, rowCount: table.rowCount, labels });
   return built;
 }
 
@@ -827,6 +819,32 @@ type FunctionDef = {
   max: number;
   compile(node: Extract<Node, { k: "call" }>, args: Arg[], h: Helpers): { type: ValueType; e: Eval };
 };
+
+/** 文字の加工や日付の抽出では、元の値が空なら空のままにする。未設定の定数は従来どおりエラー。 */
+function mapSource(arg: Arg, node: Node, h: Helpers, f: (v: number | string | boolean) => Value, blank: null | 0 = null): Eval {
+  if (node.k === "const") return h.strict1(arg.e, node, f);
+  return (s) => {
+    const value = arg.e(s);
+    if (value === null) return blank;
+    return value instanceof RowError ? value : f(value);
+  };
+}
+
+/** 元の文字が空でも、開始位置・文字数・置換文字などのエラーは隠さない。 */
+function textOperation(args: Arg[], nodes: Node[], h: Helpers, f: (text: string | null, a: number | string | boolean, b: number | string | boolean | null) => Value): Eval {
+  return (s) => {
+    const source = args[0]!.e(s);
+    if (source instanceof RowError) return source;
+    if (source === null && nodes[0]!.k === "const") return h.emptyError(nodes[0]!);
+    const a = args[1] ? args[1].e(s) : 1;
+    if (a instanceof RowError) return a;
+    if (a === null) return h.emptyError(nodes[1]!);
+    const b = args[2] ? args[2].e(s) : null;
+    if (b instanceof RowError) return b;
+    if (b === null && args[2]) return h.emptyError(nodes[2]!);
+    return f(source as string | null, a, b);
+  };
+}
 
 /** 引数をすべて計算し、空やエラーがあればそれを返す */
 function all(args: Arg[], nodes: Node[], h: Helpers, f: (vs: (number | string | boolean)[]) => Value): Eval {
@@ -951,7 +969,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
             if (v === null) return h.emptyError(node.args[i]!);
             if (v) return args[i + 1]!.e(s);
           }
-          return new RowError(msg.formulaCheck.ifsNoMatch);
+          return null;
         },
       };
     },
@@ -1085,7 +1103,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
     max: 1,
     compile(node, [a], h) {
       textArg("LEN", a!, node.args[0]!, msg.formulaCheck.theArg);
-      return { type: NUMBER, e: h.strict1(a!.e, node.args[0]!, (v) => chars(v as string).length) };
+      return { type: NUMBER, e: mapSource(a!, node.args[0]!, h, (v) => chars(v as string).length, 0) };
     },
   },
   LEFT: side("LEFT", (cs, n) => cs.slice(0, n)),
@@ -1099,12 +1117,12 @@ const FUNCTIONS: Record<string, FunctionDef> = {
       numberArg("MID", n!, node.args[2]!, msg.formulaCheck.argN(3));
       return {
         type: TEXT,
-        e: all([t!, st!, n!], node.args, h, ([x, a, b]) => {
+        e: textOperation([t!, st!, n!], node.args, h, (x, a, b) => {
           const from = count(a!, msg.formulaCheck.midStart, 1);
           if (from instanceof RowError) return from;
           const len = count(b!, msg.formulaCheck.charCount("MID"), 0);
           if (len instanceof RowError) return len;
-          return chars(x as string).slice(from - 1, from - 1 + len).join("");
+          return x === null ? null : chars(x).slice(from - 1, from - 1 + len).join("");
         }),
       };
     },
@@ -1132,7 +1150,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
       textArg("REPLACE", t!, node.args[0]!, msg.formulaCheck.argN(1));
       textArg("REPLACE", a!, node.args[1]!, msg.formulaCheck.argN(2));
       textArg("REPLACE", b!, node.args[2]!, msg.formulaCheck.argN(3));
-      return { type: TEXT, e: all([t!, a!, b!], node.args, h, ([x, from, to]) => replaceAllText(x as string, from as string, to as string)) };
+      return { type: TEXT, e: textOperation([t!, a!, b!], node.args, h, (x, from, to) => x === null ? null : replaceAllText(x, from as string, to as string)) };
     },
   },
   TODAY: {
@@ -1180,7 +1198,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
       // ISO と同じく月曜が 1、日曜が 7（1970-01-01 は木曜）
       return {
         type: NUMBER,
-        e: h.strict1(a!.e, node.args[0]!, (v) => {
+        e: mapSource(a!, node.args[0]!, h, (v) => {
           const days = datetime ? Math.floor((v as number) / MS_PER_DAY) : (v as number);
           return ((((days + 3) % 7) + 7) % 7) + 1;
         }),
@@ -1205,7 +1223,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
           throw new FormulaError(msg.formulaCheck.textPatternChoice(typeInText(t), list, pattern), patternNode.at);
         }
         const format = { ...DEFAULT_FORMAT, timePattern: pattern };
-        return { type: TEXT, e: h.strict1(a!.e, node.args[0]!, (v) => formatTime(v as number, format)) };
+        return { type: TEXT, e: mapSource(a!, node.args[0]!, h, (v) => formatTime(v as number, format)) };
       }
       if (isCalendar(t)) {
         const datetime = t.kind === "datetime";
@@ -1218,7 +1236,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
         const format = { ...DEFAULT_FORMAT, datePattern: pattern as DatePattern, datetimePattern: pattern as DatetimePattern };
         return {
           type: TEXT,
-          e: h.strict1(a!.e, node.args[0]!, (v) =>
+          e: mapSource(a!, node.args[0]!, h, (v) =>
             datetimeOk ? formatDatetime(v as number, format) : formatDate(datetime ? Math.floor((v as number) / MS_PER_DAY) : (v as number), format),
           ),
         };
@@ -1234,7 +1252,7 @@ const FUNCTIONS: Record<string, FunctionDef> = {
           options: [],
           width: 0,
         };
-        return { type: TEXT, e: h.strict1(a!.e, node.args[0]!, (v) => formatValue(meta, v as number)) };
+        return { type: TEXT, e: mapSource(a!, node.args[0]!, h, (v) => formatValue(meta, v as number)) };
       }
       throw new FormulaError(msg.formulaCheck.textNeedNumberOrDate(typeInText(t)), node.args[0]!.at);
     },
@@ -1358,10 +1376,10 @@ function side(name: string, f: (cs: string[], n: number) => string[]): FunctionD
       if (args[1]) numberArg(name, args[1], node.args[1]!, msg.formulaCheck.argN(2));
       return {
         type: TEXT,
-        e: all(args, node.args, h, ([x, n]) => {
-          const len = count(n ?? 1, msg.formulaCheck.charCount(name), 0);
+        e: textOperation(args, node.args, h, (x, n) => {
+          const len = count(n!, msg.formulaCheck.charCount(name), 0);
           if (len instanceof RowError) return len;
-          return f(chars(x as string), len).join("");
+          return x === null ? null : f(chars(x), len).join("");
         }),
       };
     },
@@ -1374,7 +1392,7 @@ function textMap(name: string, f: (s: string) => string): FunctionDef {
     max: 1,
     compile(node, [a], h) {
       textArg(name, a!, node.args[0]!, msg.formulaCheck.theArg);
-      return { type: TEXT, e: h.strict1(a!.e, node.args[0]!, (v) => f(v as string)) };
+      return { type: TEXT, e: mapSource(a!, node.args[0]!, h, (v) => f(v as string)) };
     },
   };
 }
@@ -1388,7 +1406,7 @@ function datePart(name: string, index: 0 | 1 | 2): FunctionDef {
       const datetime = a!.type.kind === "datetime";
       return {
         type: NUMBER,
-        e: h.strict1(a!.e, node.args[0]!, (v) => ymdFromDays(datetime ? Math.floor((v as number) / MS_PER_DAY) : (v as number))[index]),
+        e: mapSource(a!, node.args[0]!, h, (v) => ymdFromDays(datetime ? Math.floor((v as number) / MS_PER_DAY) : (v as number))[index]),
       };
     },
   };
@@ -1403,7 +1421,7 @@ function timePart(name: string, part: "h" | "m" | "s"): FunctionDef {
       if (a!.type.kind !== "datetime" && a!.type.kind !== "time" && a!.type.kind !== "empty") {
         throw new FormulaError(msg.formulaCheck.needDateTime(name, typeInText(a!.type)), node.args[0]!.at);
       }
-      return { type: NUMBER, e: h.strict1(a!.e, node.args[0]!, (v) => partsFromDatetime(v as number)[part]) };
+      return { type: NUMBER, e: mapSource(a!, node.args[0]!, h, (v) => partsFromDatetime(v as number)[part]) };
     },
   };
 }

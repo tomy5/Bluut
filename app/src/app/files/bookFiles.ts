@@ -6,10 +6,10 @@
 
 import type { ColumnMeta } from "../../shared/schema";
 import { locale, msg } from "../../shared/i18n";
-import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type WorkbookInfo } from "../../shared/protocol";
+import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
 import type { EngineClient, Progress } from "../engineClient";
 import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "./localFile";
-import type { FileAccess, OpenedFile } from "./fileAccess";
+import type { FileAccess, FileHandle, OpenedFile } from "./fileAccess";
 import { fetchSample, sampleFileName } from "./sample";
 
 /** エンジンとのやり取り（単体テストでは偽物を渡す） */
@@ -20,7 +20,7 @@ export type BookEngine = Pick<EngineClient, "request">;
  * overwriteChecked：Excel・CSV・TSV に上書きしてよいか、もう確かめた。font：開いた Excel のファイルの本文のフォント
  */
 export type FileTarget = {
-  handle: FileSystemFileHandle | null;
+  handle: FileHandle | null;
   name: string;
   format: OpenedFormat | null;
   lastModified: number | null;
@@ -76,6 +76,8 @@ export type BookFilesUi = {
   // ---- 開く ----
   /** 保存していない変更があるか */
   hasUnsaved(): boolean;
+  /** セルの確定直後でも Worker が最後に通知した状態を返す */
+  saveStatus(): SaveStatus;
   /** 保存していない変更を「保存する／保存しない／キャンセル」のどれにするか聞く */
   askUnsaved(): Promise<UnsavedChoice>;
   /** セルに入力しているところか（まだ確定していない文字がある） */
@@ -201,7 +203,7 @@ export class BookFiles {
    * manifest の launch_handler を navigate-new にしてあるので、ダブルクリックのたびに新しい窓で開く
    */
   listenLaunch(): void {
-    this.access.onLaunch((file) => void this.open(file));
+    void this.access.onLaunch((file) => void this.open(file))?.catch((e) => this.ui.fail(e));
   }
 
   /**
@@ -227,8 +229,12 @@ export class BookFiles {
 
   /** ドロップされたファイルを開く。「開く」から選んだときと同じく、新しいブックとして開く（開けないファイルは理由を出して断る） */
   openDropped = async (data: DataTransfer): Promise<void> => {
-    const dropped = await this.access.fromDrop(data);
-    if (dropped) await this.open(dropped);
+    try {
+      const dropped = await this.access.fromDrop(data);
+      if (dropped) await this.open(dropped);
+    } catch (e) {
+      this.ui.fail(e);
+    }
   };
 
   /**
@@ -264,7 +270,7 @@ export class BookFiles {
    * ファイルを読んで表示する（開く・読み直し）。kind が null なら .bluut。
    * reload なら、開いていた表・スクロールの位置・選んだセルを残し、真ん中の進み具合は出さない（1手ずつ書き戻すマクロで、画面がちらつかないように）
    */
-  private async load(file: File, handle: FileSystemFileHandle | null, kind: "openCsv" | "openExcel" | null, reload = false): Promise<void> {
+  private async load(file: File, handle: FileHandle | null, kind: "openCsv" | "openExcel" | null, reload = false): Promise<void> {
     const engine = this.ui.engine();
     if (!engine) {
       this.ui.setSwitching(false);
@@ -345,7 +351,7 @@ export class BookFiles {
     if (this.checkingOutside || this.isSaving || this.ui.isBusy() || this.ui.isInteracting()) return;
     this.checkingOutside = true;
     try {
-      const file = await this.access.read(target.handle);
+      const file = await this.access.read(target.handle, target.lastModified);
       // 確かめているあいだに、別のブックを開いたり保存したりしたら、やめる
       if (!file || file.lastModified === target.lastModified || this.state.target !== target || this.isSaving || this.ui.isInteracting()) return;
       // 同じ変更は1回だけ扱う（知らせたもの・読み直しに失敗したものを、確かめるたびに繰り返さない）
@@ -391,6 +397,7 @@ export class BookFiles {
     let watched: FileSystemFileHandle | null = null;
     const follow = () => {
       const handle = this.state.target?.format === "bluut" ? (this.state.target.handle ?? null) : null;
+      if (handle && "id" in handle) return;
       if (handle === watched) return;
       observer.disconnect();
       watched = handle;
@@ -459,9 +466,17 @@ export class BookFiles {
       this.ui.showReason(msg.commands.save, nothingToSave());
       return false;
     }
+    const target = this.state.target;
+    // 入力確定後の状態で判断する。別形式への保存が必要な .xls・.xlsm は従来どおり保存先を尋ねる。
+    if (target?.handle && target.format !== null && target.format !== "xls") {
+      const status = this.ui.saveStatus();
+      if (status === "saved" || (status === "viewUnsaved" && target.format !== "bluut")) {
+        this.changedWhileSaving = false;
+        return true;
+      }
+    }
     if (!(await this.confirmValidation())) return false;
     if (!this.access.canWriteInPlace) return this.downloadBook();
-    const target = this.state.target;
     if (this.ui.hasScripts?.() && target?.format !== "bluut") return this.saveAsFile();
     // 開いたファイルに上書きする（.xls・.xlsm には書けないので、保存先を選んでもらう）
     if (target?.handle && target.format !== null && target.format !== "xls") return this.writeBook({ ...target, handle: target.handle, format: target.format }, false);
@@ -559,7 +574,7 @@ export class BookFiles {
     }
     if (source === "current" && !(await this.confirmValidation())) return false;
     const access = this.access;
-    let handle: FileSystemFileHandle | null = null;
+    let handle: FileHandle | null = null;
     if (access.canWriteInPlace) {
       try {
         handle = await access.pickToSave(`${suggested}.bluut`, "bluut");
@@ -663,7 +678,7 @@ export class BookFiles {
     if (!access.canWriteInPlace) return false;
     const current = this.state.target?.format ?? null;
     const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "bluut" : current === "xls" ? "xlsx" : current;
-    let handle: FileSystemFileHandle | null;
+    let handle: FileHandle | null;
     try {
       handle = await access.pickToSave(`${this.ui.book().name}.${preferred}`, preferred);
     } catch (e) {
@@ -692,7 +707,7 @@ export class BookFiles {
    * 手元のファイルに保存する。isNew は「名前を付けて保存」で選んだばかりのファイル（確かめずに書く）。
    * 開いたファイルに初めて上書きするとき（Excel・CSV・TSV）と、開いたあとにほかで書き換えられていたときは、先に確かめる
    */
-  private async writeBook(target: FileTarget & { handle: FileSystemFileHandle; format: FileFormat }, isNew: boolean): Promise<boolean> {
+  private async writeBook(target: FileTarget & { handle: FileHandle; format: FileFormat }, isNew: boolean): Promise<boolean> {
     const engine = this.ui.engine();
     const access = this.access;
     if (!engine || !access.canWriteInPlace) return false;

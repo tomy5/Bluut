@@ -22,6 +22,7 @@ const pickers = (): FilePickers => window as unknown as FilePickers;
 
 /** 手元のファイルに直接保存できるブラウザか */
 export function canSaveToFiles(): boolean {
+  if (typeof window !== "undefined" && window.bluutFiles) return true;
   return typeof window !== "undefined" && typeof (window as Partial<FilePickers>).showSaveFilePicker === "function" && typeof (window as Partial<FilePickers>).showOpenFilePicker === "function";
 }
 

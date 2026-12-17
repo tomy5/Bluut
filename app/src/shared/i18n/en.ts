@@ -275,6 +275,9 @@ export default {
     removeFirst: "Remove the validation rule first.",
   },
   dataCheck: {
+    edgeHint: "Some values start or end with spaces, tabs, or line breaks.",
+    formulaHint: "This column contains formula errors.",
+    validationHint: "Some values do not match the validation rule.",
     name: "Health check",
     normal: "No warnings",
     warning: "Leading or trailing whitespace found",
@@ -808,6 +811,12 @@ export default {
     zoomResetShort: "Reset to 100%",
     renameColumn: "Rename column",
     renameTable: "Rename table",
+    update: {
+      downloading: "Downloading update",
+      ready: "Restart to update",
+      manual: "View new version",
+      blocked: "Save all workbooks and finish editing first",
+    },
     theme: "Theme",
   },
   ribbon: {
@@ -1125,7 +1134,6 @@ export default {
     lookupSameTable: (fn: string, usage: string) => `In ${fn}, the column to search and the column to return must be in the same table. Usage: ${usage}`,
     lookupFallbackType: (a: string, b: string) => `The column LOOKUP returns is ${a}, but the value for when nothing is found is ${b}. They must have the same type`,
     lookupNotFound: (table: string, column: string, value: string) => `“${value}” isn’t in “${column}” of “${table}”`,
-    lookupDuplicate: (table: string, column: string, value: string, count: string) => `“${value}” is in ${count} rows of “${column}” in “${table}”, so there’s no single row to use`,
     aggregateRowColumn: (name: string) => `In the total row, put columns inside an aggregate function such as SUM. Example: SUM([${name}])`,
     noSuchConstant: (name: string) => `There’s no constant named “${name}”`,
     afterNot: "after NOT",
@@ -1173,7 +1181,6 @@ export default {
     ifsOdd: "Write IFS as pairs of “condition, value”. There’s an odd number of arguments",
     ifsCondition: (n: number) => `condition ${n} of IFS`,
     ifsTypes: (a: string, b: string) => `The values of IFS are ${a} and ${b}, which aren’t the same type`,
-    ifsNoMatch: "None of the IFS conditions match. Add TRUE, value at the end for all other cases",
     fnArgs: (fn: string) => `the arguments of ${fn}`,
     ifblankTypes: (a: string, b: string) => `The two values of IFBLANK are ${a} and ${b}, which aren’t the same type`,
     argN: (n: number) => `argument ${n}`,
@@ -1580,7 +1587,7 @@ export default {
           {
             name: "IFS",
             usage: "IFS(condition1, value1, condition2, value2, …)",
-            description: "Checks in order and returns the value of the first condition that is true. Put TRUE last for “none of the above”",
+            description: "Returns the value for the first true condition, or a blank if none match. End with TRUE, value to set a default.",
             example: "IFS([Qty] >= 10, \"L\", [Qty] >= 3, \"M\", TRUE, \"S\")",
             result: "M",
           },
@@ -1709,7 +1716,7 @@ export default {
           {
             name: "LEN",
             usage: "LEN(text)",
-            description: "Number of characters",
+            description: "Number of characters, or 0 for a blank cell.",
             example: "LEN([Product])",
             result: "11",
           },
@@ -1913,7 +1920,7 @@ export default {
           {
             name: "LOOKUP",
             usage: "LOOKUP(value, Table[search column], Table[return column][, value if not found])",
-            description: "The return column’s value in the row whose search column equals the value. If no row or more than one row matches, the row can’t be calculated. If a value if not found is given, rows with no match use it. Searches all rows, regardless of filters",
+            description: "Searches all rows from the top, including filtered-out rows. Returns the value from the first matching row. If no row matches, returns the fallback value or a formula error if none was specified.",
             example: "LOOKUP([Code], Prices[Code], Prices[List price])",
             result: "¥1,000",
           },

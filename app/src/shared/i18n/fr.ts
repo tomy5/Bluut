@@ -275,6 +275,9 @@ export default {
     removeFirst: "Retirez d’abord la règle de validation.",
   },
   dataCheck: {
+    edgeHint: "Certains textes commencent ou se terminent par des espaces, des tabulations ou des sauts de ligne.",
+    formulaHint: "Cette colonne contient des erreurs de formule.",
+    validationHint: "Certaines valeurs ne respectent pas la règle de validation.",
     name: "Bilan",
     normal: "Aucun avertissement",
     warning: "Espaces en début ou en fin de texte",
@@ -808,6 +811,12 @@ export default {
     zoomResetShort: "Rétablir à 100 %",
     renameColumn: "Renommer la colonne",
     renameTable: "Renommer le tableau",
+    update: {
+      downloading: "Téléchargement en cours",
+      ready: "Redémarrer et mettre à jour",
+      manual: "Voir la nouvelle version",
+      blocked: "Enregistrez tous les classeurs et terminez les modifications",
+    },
     theme: "Thème",
   },
   ribbon: {
@@ -1125,7 +1134,6 @@ export default {
     lookupSameTable: (fn: string, usage: string) => `Dans ${fn}, la colonne de recherche et la colonne renvoyée doivent appartenir à la même table. Syntaxe : ${usage}`,
     lookupFallbackType: (a: string, b: string) => `La colonne renvoyée par LOOKUP est de type ${a}, mais la valeur si rien n’est trouvé est de type ${b}. Les types doivent être identiques`,
     lookupNotFound: (table: string, column: string, value: string) => `« ${value} » ne figure pas dans « ${column} » de « ${table} »`,
-    lookupDuplicate: (table: string, column: string, value: string, count: string) => `« ${value} » figure sur ${count} lignes de « ${column} » dans « ${table} » : impossible de choisir une seule ligne`,
     aggregateRowColumn: (name: string) => `Dans la ligne de total, placez les colonnes dans une fonction d’agrégation comme SUM. Exemple : SUM([${name}])`,
     noSuchConstant: (name: string) => `Aucune constante nommée « ${name} »`,
     afterNot: "après NOT",
@@ -1173,7 +1181,6 @@ export default {
     ifsOdd: "Écrivez IFS par paires « condition, valeur ». Le nombre d’arguments est impair",
     ifsCondition: (n: number) => `la condition ${n} de IFS`,
     ifsTypes: (a: string, b: string) => `Les valeurs de IFS sont de types différents : ${a} et ${b}`,
-    ifsNoMatch: "Aucune condition de IFS n’est remplie. Ajoutez TRUE, valeur à la fin pour les autres cas",
     fnArgs: (fn: string) => `les arguments de ${fn}`,
     ifblankTypes: (a: string, b: string) => `Les deux valeurs de IFBLANK sont de types différents : ${a} et ${b}`,
     argN: (n: number) => `l’argument ${n}`,
@@ -1580,7 +1587,7 @@ export default {
           {
             name: "IFS",
             usage: "IFS(condition1, valeur1, condition2, valeur2, …)",
-            description: "Vérifie dans l’ordre et renvoie la valeur de la première condition vraie. Mettez TRUE en dernier pour « aucun des cas »",
+            description: "Renvoie la valeur de la première condition vraie. Si aucune ne convient, la cellule reste vide. Ajoutez TRUE, valeur à la fin pour préciser une valeur par défaut.",
             example: "IFS([Quantité] >= 10, \"G\", [Quantité] >= 3, \"M\", TRUE, \"P\")",
             result: "M",
           },
@@ -1709,7 +1716,7 @@ export default {
           {
             name: "LEN",
             usage: "LEN(texte)",
-            description: "Nombre de caractères",
+            description: "Nombre de caractères, ou 0 si la cellule est vide.",
             example: "LEN([Produit])",
             result: "12",
           },
@@ -1913,7 +1920,7 @@ export default {
           {
             name: "LOOKUP",
             usage: "LOOKUP(valeur, Table[colonne cherchée], Table[colonne renvoyée][, valeur si absente])",
-            description: "La valeur de la colonne renvoyée sur la ligne dont la colonne cherchée est égale à la valeur. Si aucune ligne ou plusieurs lignes correspondent, la ligne ne peut pas être calculée. Si une valeur si absente est donnée, les lignes sans correspondance l’utilisent. Cherche dans toutes les lignes, quels que soient les filtres",
+            description: "Parcourt toutes les lignes de haut en bas, même celles masquées par un filtre. Renvoie la valeur de la première ligne correspondante. Sans correspondance, renvoie la valeur de remplacement ou, à défaut, une erreur de formule.",
             example: "LOOKUP([Code], Tarifs[Code], Tarifs[Prix catalogue])",
             result: "¥1,000",
           },

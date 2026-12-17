@@ -100,7 +100,7 @@ test("「操作を探す」の使えない操作も、押すか Enter で選ぶ�
 test("右下の拡大は、一番大きくすると理由を出す", async ({ page }) => {
   const zoomIn = page.getByRole("group", { name: "表示倍率" }).getByRole("button", { name: "拡大" });
   for (let i = 0; i < 10; i++) await zoomIn.click();
-  await expect(zoomIn).toHaveAttribute("title", /^拡大（(⌘\+|Ctrl\+\+)）\nこれ以上は拡大できません$/);
+  await expect(zoomIn).toHaveAttribute("title", /^拡大（(⌘\+|Ctrl\+=)）\nこれ以上は拡大できません$/);
   await zoomIn.click({ force: true });
   await expect(notice(page)).toHaveText("拡大：これ以上は拡大できません");
   await expect(page.getByTestId("zoom-value")).toHaveText("200%");

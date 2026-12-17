@@ -131,17 +131,20 @@ function drawChip(
 ): void {
   const color = choiceColor(key ?? "gray");
   ctx.font = checkError ? `700 ${theme.chipFont}` : theme.chipFont;
+  // 罫線の中心（整数 + 0.5px）に合わせ、上下の余白を同じにする。
+  const center = Math.round(mid) + 0.5;
   const h = theme.chipHeight;
   // 札に入りきらない名前は「…」で省略する（札の左右の余白 8px ずつを除いた幅に収める）
   label = fitter.fit(ctx, label, maxW - 16);
-  const w = Math.min(maxW, ctx.measureText(label).width + 16);
+  const metrics = ctx.measureText(label);
+  const w = Math.min(maxW, metrics.width + 16);
   ctx.fillStyle = checkError ? theme.colors.headerBackground : color.background;
   ctx.beginPath();
-  ctx.roundRect(x, mid - h / 2, w, h, h / 2);
+  ctx.roundRect(x, center - h / 2, w, h, h / 2);
   ctx.fill();
   ctx.fillStyle = checkError ? theme.colors.checkErrorText : color.text;
   ctx.textAlign = "left";
-  ctx.fillText(label, x + 8, mid);
+  ctx.fillText(label, x + 8, center + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2);
   ctx.font = theme.font;
 }
 

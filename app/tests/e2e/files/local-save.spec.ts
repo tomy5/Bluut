@@ -137,10 +137,27 @@ test("書き込み中に全文を書き始めたら、保存が済んでも書�
   expect((await savedBook(page, "全文.bluut")).tables[0]!.readRows(0, 1)).toEqual([["大阪"]]);
 });
 
+test("開いた直後の通常保存は書き込まず、名前を付けて保存ではコピーを作れる", async ({ page }) => {
+  await openLocalFile(page, "売上.bluut", Buffer.from(await twoTableBook(1200)));
+  await page.keyboard.press("ControlOrMeta+s");
+  await (await ribbonButton(page, "保存")).click();
+  await setFs(page, { nextSave: "別名.bluut" });
+  await (await ribbonButton(page, "名前を付けて保存")).click();
+  await expect(page.getByTestId("save-target")).toHaveText("別名.bluut");
+  const result = await fs(page);
+  expect(result.writes).toBe(1);
+  expect(result.files["売上.bluut"]!.lastModified).toBe(500);
+  expect((await savedBook(page, "別名.bluut")).tables).toHaveLength(2);
+});
+
 test("開いた CSV には、初めの1回だけ確かめてから上書きする。ほかで書き換えられていたら確かめる", async ({ page }) => {
   await openLocalFile(page, "売上.csv", "支店,金額\n東京,1200\n大阪,300\n");
   await expect(page.getByTestId("save-target")).toHaveText("売上.csv");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
+  // 開いた直後の保存では、上書きを確認せず元の改行と文字コードを保つ。
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect((await fs(page)).files["売上.csv"]!.lastModified).toBe(500);
   await typeFirstCell(page, "福岡");
 
   // 初めての上書き：値だけになることを確かめる。やめたら書かない
@@ -337,9 +354,14 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   expect(after.readRows(0, 2)).toEqual([["2", "3"]]);
 
   await setFs(page, { holdWrite: true, writes: 0 });
+  await clickCell(page, 0, 0);
   await typeFirstCell(page, "4");
   await page.keyboard.press("ControlOrMeta+s");
   await waitForWrite(page);
+  // 1回目に含まれなかった変更があるときだけ、続けて保存する。
+  await page.keyboard.type("5");
+  await page.keyboard.press("Enter");
+  await expect(editor).toHaveClass(/\bidle\b/);
   await page.keyboard.press("ControlOrMeta+s");
   await page.keyboard.press("ControlOrMeta+s");
   await finishWrite(page);
@@ -347,6 +369,7 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await page.clock.fastForward(500);
   expect((await fs(page)).writes).toBe(2);
+  expect((await savedBook(page, "裏.bluut")).tables[0]!.readRows(0, 2)).toEqual([["5", "3"]]);
 });
 
 test("裏で保存しているあいだは、ほかのファイルを開かずに理由を出す", async ({ page }) => {
@@ -409,6 +432,8 @@ test("確定を待たずに ⌘S を押しても、確定し終えてから保�
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(page.getByTestId("error")).toHaveCount(0);
   await expect.poll(() => cellText(page, 1, 0)).toBe("1500");
+  await expect.poll(async () => (await fs(page)).writes).toBe(2);
+  expect((await savedBook(page, "速い.bluut")).tables[0]!.readRows(0, 2)).toEqual([["1200", "1500"]]);
 });
 
 test("インストールしたアプリで .bluut をダブルクリックして開くと（file_handlers）、そのファイルを開き、⌘S でそのファイルに上書きする", async ({ page, request }) => {

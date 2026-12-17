@@ -1,0 +1,38 @@
+# Bluut デスクトップ版
+
+Apple Silicon 搭載 Mac と Windows x64 が対象です。ブラウザ版と同じ画面と計算エンジンを同梱します。
+
+## ビルド
+
+Node.js 26 と npm を使います。Mac 版には macOS と Python 3 も必要です。リポジトリのルートから実行します。
+
+```sh
+cd app
+npm ci
+npm run build
+cd ../desktop
+npm ci
+npm test
+```
+
+続けて、作成する形式に合わせて次のコマンドを実行します。アプリや文書を変更したら、先に `app/` で `npm run build` を再実行します。
+
+| コマンド | 出力先（リポジトリのルートから） | 更新方法 |
+|---|---|---|
+| `npm run package:mac` | `out/mac/Bluut.app` | 通知から手動で入れ替え |
+| `npm run package:win` | `out/win-x64/nsis/Bluut-Setup-x64.exe` | 自動取得後に「再起動して更新」 |
+| 同上 | `out/win-x64/portable/Bluut-Portable-x64.exe` | 通知から手動で入れ替え |
+
+Mac は通常アドホック署名、Windows は未署名です。OS の設定によっては警告が出たり、実行を拒否されたりします。ビルドでは公開しません。
+
+## 更新ファイルの作成
+
+- Mac では `desktop/` で `python3 release-mac.py` を実行します。アプリの署名、機種、バージョンを圧縮前と展開後に確認し、`out/mac/Bluut-mac-arm64.zip` を作ります。環境変数 `BLUUT_SIGN_IDENTITY` に Developer ID Application 証明書を指定してビルドした場合は、事前に Apple の公証を受け、チケットを添付します。
+- Windows では上記の exe 2つと、同時に生成した `nsis/latest.yml` を使います。ファイル名は変更しません。インストーラー全体を取得するため、差分用の blockmap は不要です。
+- 公開の許可を得たら、アプリのバージョンと一致する GitHub Releases のタグ `vX.Y.Z` にそろえて添付し、安定版の Latest に指定します。配布物がない形式には通知されません。更新対象と版番号は [配布とセキュリティ](../docs/design/distribution.md#electron-版の更新) を参照してください。
+
+## 動作確認
+
+- テスト用の CSV と Excel ファイルを開き、上書きの確認をキャンセルすると元のファイルが変わらないことを確認します。
+- Mac 版とポータブル版では通知を押すまでダウンロードが始まらず、押すと該当するリリースページが開くことを確認します。
+- インストーラー版では更新取得後に通常終了しても適用されないこと、未保存のブックがある間は再起動できないこと、すべて保存してから「再起動して更新」を押すと新しい版で起動することを確認します。

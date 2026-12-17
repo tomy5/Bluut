@@ -97,7 +97,9 @@ export const SHORTCUTS = {
   zoomIn: {
     keys: ["Equal", "NumpadAdd"],
     mod: true,
-    also: [{ keys: ["Equal"], mod: true, shift: true }, { keys: ["Semicolon"], mod: true, macOnly: true }],
+    macOnly: true,
+    windows: { keys: ["Equal"], mod: true, label: "=" },
+    also: [{ keys: ["Equal", "Semicolon"], mod: true, anyShift: true, macOnly: true }],
   },
   zoomOut: { keys: ["Minus", "NumpadSubtract"], mod: true },
   zoomReset: { keys: ["Digit0", "Numpad0"], mod: true },
@@ -130,6 +132,16 @@ export const SHORTCUTS = {
 export type ShortcutId = keyof typeof SHORTCUTS;
 
 type KeyLike = Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">;
+
+// Excel の挿入は Mac でも Control。日本語配列の「＋」は Shift+; で入力する。
+export const INSERT_SHORTCUT = IS_MAC ? "⌃⇧+" : "Ctrl+Shift++";
+export function matchesInsertShortcut(e: KeyLike, mac = IS_MAC): boolean {
+  if (!e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.code === "NumpadAdd" || e.key === "+") return true;
+  // Mac の日本語配列では Control と併用しても「＋」の文字が届くとは限らない。
+  // Windows の英語配列では Ctrl+Shift+; が日時入力なので区別する。
+  return e.shiftKey && (e.code === "Equal" || (mac && (e.code === "Semicolon" || e.key === ";")));
+}
 
 function matchesOne(e: KeyLike, s: ShortcutKeys, mac: boolean): boolean {
   if (s.macOnly && !mac) return false;

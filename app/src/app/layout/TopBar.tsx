@@ -1,5 +1,6 @@
 // 上の帯：アプリの名前・ブックの名前・保存の状態・操作を探す・テーマ・言語
 
+import { UpdateButton } from "./UpdateButton";
 import { LOCALES, msg, type Locale } from "../../shared/i18n";
 import type { BookInfo, SaveStatus } from "../../shared/protocol";
 import { saveLabel } from "../appText";
@@ -79,6 +80,7 @@ export function TopBar({
         </>
       )}
       <span className="spacer" />
+      {window.bluutUpdates && <UpdateButton />}
       <button type="button" className="palette-button" onClick={onPalette}>
         <CommandPaletteIcon />
         <span>{msg.palette.title}</span>

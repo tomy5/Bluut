@@ -13,6 +13,8 @@ type Pending = {
 // 計算エンジン（Web Worker）を起動し、リクエストを Promise で扱えるようにする
 export class EngineClient {
   private readonly worker: Worker;
+  get hasPendingRequests(): boolean { return this.pending.size > 0; }
+
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private readonly eventListeners = new Set<(event: EngineEvent) => void>();

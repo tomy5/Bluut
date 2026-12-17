@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Progress } from "../engineClient";
 import { FileWriteError } from "./localFile";
 import { msg } from "../../shared/i18n";
-import type { BookInfo, EngineRequestBody, FileFormat } from "../../shared/protocol";
+import type { BookInfo, EngineRequestBody, FileFormat, SaveStatus } from "../../shared/protocol";
 import { BookFiles, type BookEngine, type BookFilesUi, type ConfirmAsk, type FileTarget, type OpenedBook, type UnsavedChoice } from "./bookFiles";
 import type { DownloadOnlyFileAccess, LocalFileAccess, OpenedFile } from "./fileAccess";
 
@@ -80,6 +80,7 @@ type Answers = {
   blank?: boolean;
   hasScripts?: boolean;
   activeTableId?: string | null;
+  saveStatus?: SaveStatus;
   unsaved?: boolean;
   unsavedChoice?: UnsavedChoice;
   truncate?: boolean;
@@ -128,6 +129,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     fail: (e) => errors.push(String(e)),
     openDownloadMenu: () => downloadMenu++,
     activeTableId: () => (answers.activeTableId === undefined ? "t1" : answers.activeTableId),
+    saveStatus: () => answers.saveStatus ?? "unsaved",
     hasUnsaved: () => answers.unsaved ?? false,
     askUnsaved: async () => {
       askedUnsaved++;
@@ -295,6 +297,42 @@ describe("BookFiles：Safari・Firefox の保存（ダウンロード）", () =>
 });
 
 describe("BookFiles：Chrome・Edge の保存（手元のファイル）", () => {
+  it.each(["bluut", "csv", "tsv", "xlsx"] as const)("変更のない %s は確認も書き出しもせず、別名保存なら書き出せる", async (format) => {
+    const { e, f, u, files } = localBook({ saveStatus: "saved" }, { saveAs: ["別名.bluut"], modified: 999 });
+    const original = opened(`売上.${format}`, format);
+    files.bookOpened(original);
+    expect(await files.save()).toBe(true);
+    expect(files.getState().target).toEqual(original);
+    expect(u.confirms).toEqual([]);
+    expect(f.picks).toEqual([]);
+    expect(f.written).toEqual([]);
+    expect(e.requests).toEqual([]);
+    expect(await files.saveAs()).toBe(true);
+    expect(f.written).toEqual(["別名.bluut"]);
+  });
+
+  it("表示だけを変更した Bluut ファイルは上書き対象になる", async () => {
+    const { f, files } = localBook({ saveStatus: "viewUnsaved" });
+    files.bookOpened(opened("売上.bluut", "bluut"));
+    expect(await files.save()).toBe(true);
+    expect(f.written).toEqual(["売上.bluut"]);
+  });
+
+  it("保存中に再び保存を頼んでも、完了時に変更が残っていなければ書き直さない", async () => {
+    const answers: Answers = { saveStatus: "unsaved" };
+    const { e, f, files } = localBook(answers);
+    files.bookOpened(opened("売上.bluut", "bluut"));
+    const { started, release } = e.holdContent();
+    const first = files.save();
+    await started;
+    const queued = files.save();
+    answers.saveStatus = "saved";
+    release();
+    expect(await Promise.all([first, queued])).toEqual([true, true]);
+    expect(e.types()).toEqual(["fileContent", "fileSaved"]);
+    expect(f.written).toEqual(["売上.bluut"]);
+  });
+
   it("新しいブックは保存先を聞き（初めは Book.bluut）、2回目からはそのファイルに上書きする", async () => {
     const { f, u, files } = localBook({}, { saveAs: ["見積.bluut"] });
 
@@ -637,7 +675,7 @@ describe("BookFiles：開く", () => {
   ] as const)("インストールしたアプリで %s をダブルクリックすると、受信開始後に開いて保存先を覚える", async (name, format) => {
     const { f, u, files } = localBook();
     let launch: ((file: OpenedFile) => void) | null = null;
-    f.access.onLaunch = (open) => (launch = open);
+    f.access.onLaunch = (open) => { launch = open; };
     expect(launch).toBeNull();
     files.listenLaunch();
     launch!({ file: file(name), handle: handle(name) });

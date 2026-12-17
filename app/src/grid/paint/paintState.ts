@@ -2,7 +2,7 @@
 // 状態を変えるのは GridView だけで、描く関数（paintGrid.ts・paintHeaders.ts・paintTransposed.ts）は読むだけ
 
 import { msg } from "../../shared/i18n";
-import type { CellRange } from "../../shared/protocol";
+import type { CellRange, DataCheckStatusResult } from "../../shared/protocol";
 import { summaryLabel, type ChoiceColor } from "../../shared/schema";
 import { TextFitter } from "./ellipsis";
 import type { FilterButtonRect, GridLayout } from "../layout/GridLayout";
@@ -28,7 +28,7 @@ export type PaintState = {
   activeBands: boolean;
   /** マウスを乗せている見出しの列（なければ -1）と、どのボタンの上か */
   hoverCol: number;
-  hoverButton: HeaderButton | null;
+  hoverButton: HeaderButton | "issue" | null;
   /** マウスを乗せている集計行の列（なければ -1）。集計を選んでいない列なら、薄く「集計」と出す */
   summaryHoverCol: number;
   /** 選択肢の列の、選択肢の名前 → 色の名前（実際の色は描くときに今の画面の色から取る） */
@@ -37,6 +37,7 @@ export type PaintState = {
   repeatRank: number[];
   /** 検索で見つけたセル（行の順）と、今の1件の番号（なければ -1） */
   found: FindMarks | null;
+  columnIssues: DataCheckStatusResult["columns"];
   dataCheckMarks: DataCheckMarks | null;
   drag: Drag | null;
 };
@@ -60,6 +61,7 @@ export function createPaintState(layout: Readonly<GridLayout>, cache: RowCache):
     chipColors: [],
     repeatRank: [],
     found: null,
+    columnIssues: {},
     dataCheckMarks: null,
     drag: null,
   };
