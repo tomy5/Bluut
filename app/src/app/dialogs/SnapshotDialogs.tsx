@@ -148,8 +148,8 @@ export function SnapshotsDialog({
       ) : (
         <>
           <p>{t.listHint}</p>
-          <div className="data-check-scroll">
-            <table className="data-check-table snapshot-table" data-testid="snapshot-list">
+          <div className="snapshot-scroll">
+            <table className="snapshot-table" data-testid="snapshot-list">
               <thead>
                 <tr>
                   <th scope="col">{t.numberColumn}</th>

@@ -275,6 +275,8 @@ export default {
     removeFirst: "Retirez d’abord la règle de validation.",
   },
   dataCheck: {
+    duplicateHint: "Cette colonne contient des doublons.",
+    emptyHint: "Cette colonne contient des cellules vides.",
     edgeHint: "Certains textes commencent ou se terminent par des espaces, des tabulations ou des sauts de ligne.",
     formulaHint: "Cette colonne contient des erreurs de formule.",
     validationHint: "Certaines valeurs ne respectent pas la règle de validation.",
@@ -302,7 +304,7 @@ export default {
   duplicateDialog: {
     title: "Supprimer les doublons",
     run: "Supprimer",
-    lead: "Les lignes dont toutes les colonnes choisies sont identiques sont des doublons. La première dans l’ordre actuel est gardée et les lignes identiques en dessous sont supprimées. Pour choisir la ligne à garder, triez d’abord. Le texte est comparé tel quel, majuscules et espaces en début ou fin compris, et les cellules vides sont identiques entre elles. Les colonnes calculées ne sont pas listées, car elles dépendent des colonnes de saisie.",
+    lead: "Si les colonnes choisies correspondent, la première ligne est conservée. Le nombre à droite indique les lignes qui seraient supprimées pour cette seule colonne.",
     wholeTable: "Un filtre est actif, mais tout le tableau est comparé, y compris les lignes masquées.",
     columns: "Colonnes à comparer",
     all: "Toutes les colonnes",

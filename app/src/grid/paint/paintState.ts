@@ -19,6 +19,7 @@ export type DataCheckMarks = {
   columnId: string;
   error: boolean;
 };
+export type ColumnIssue = DataCheckStatusResult["columns"][number][number] | "duplicate";
 export type PaintState = {
   readonly layout: Readonly<GridLayout>;
   readonly cache: RowCache;
@@ -37,6 +38,7 @@ export type PaintState = {
   repeatRank: number[];
   /** 検索で見つけたセル（行の順）と、今の1件の番号（なければ -1） */
   found: FindMarks | null;
+  duplicateColumns: ReadonlySet<number>;
   columnIssues: DataCheckStatusResult["columns"];
   dataCheckMarks: DataCheckMarks | null;
   drag: Drag | null;
@@ -61,6 +63,7 @@ export function createPaintState(layout: Readonly<GridLayout>, cache: RowCache):
     chipColors: [],
     repeatRank: [],
     found: null,
+    duplicateColumns: new Set(),
     columnIssues: {},
     dataCheckMarks: null,
     drag: null,

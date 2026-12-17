@@ -78,13 +78,11 @@ test("設定前に件数が更新され、設定後に違反したセルだけ�
       return rgb[0]! > rgb[1]! && rgb[0]! > rgb[2]!;
     });
   })).toEqual([true, false]);
-  const indicator = page.getByTestId("data-check-indicator");
-  await expect(indicator).toHaveAttribute("data-state", "error");
-  await indicator.click();
-  const table = page.getByTestId("data-check-table");
-  await expect(table.getByRole("columnheader", { name: "入力規則違反" })).toBeVisible();
-  const violation = table.getByRole("row").filter({ hasText: "コード" }).getByRole("button", { name: /入力規則違反/ });
-  await expect(violation).toHaveText("1");
+  await clickCell(page, 0, 1);
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
+  const menu = page.getByRole("dialog", { name: "健康診断：コード" });
+  const violation = menu.getByRole("button", { name: /入力規則違反の 1 行を見る/ });
+  await expect(violation).toHaveText(/入力規則違反\s*1/);
   await violation.click();
   await expect(page.getByTestId("table-size")).toContainText("1 / 2行を表示");
   // 絞り込み前の描画完了フラグが残るので、更新後のキャッシュからセルを読めることを確認する。

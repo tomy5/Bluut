@@ -4,15 +4,40 @@ import { msg } from "../../shared/i18n";
 import type { CellRange } from "../../shared/protocol";
 import { TYPE_ICON_SPACE } from "../gridTypes";
 import { drawErrorMark, drawFilterButton, drawTypeIcon } from "./paintParts";
-import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type PaintState } from "./paintState";
+import { headerButtonShown, isFiltered, isHovered, summaryCell, typeIconKind, type ColumnIssue, type PaintState } from "./paintState";
 import { FONT_FAMILY, theme } from "../theme";
 
-/** 列番号と診断の点の位置を描画とマウス判定で共有する。 */
-export function issuePosition(ctx: CanvasRenderingContext2D, x: number, w: number, number: string) {
+/** 列番号の両側に情報と警告を分ける。狭い列では間隔と記号を縮め、判定にも同じ座標を使う。 */
+export function headerMarks(ctx: CanvasRenderingContext2D, v: PaintState, col: number) {
+  const x = v.layout.columnX(col);
+  const w = v.layout.widths[col]!;
+  const issues = v.columnIssues[col] ?? [];
+  const right: ColumnIssue[] = [];
+  if (issues.includes("formula")) right.push("formula");
+  if (issues.includes("validation")) right.push("validation");
+  if (issues.includes("edgeSpace")) right.push("edgeSpace");
+  const leftCount = issues.includes("empty") ? 2 : v.duplicateColumns.has(col) ? 1 : 0;
+  const step = Math.min(16, (w - 16) / Math.max(1, leftCount + right.length));
+  const left = x + 4 + step * leftCount;
+  const end = x + w - 4 - step * right.length;
   ctx.font = theme.columnNumberFont;
-  const width = Math.min(ctx.measureText(number).width, w - 16);
-  const center = Math.min(x + w / 2, x + w - 12 - width / 2);
-  return { width, center, dot: center + width / 2 + 7 };
+  const number = (col + 1).toLocaleString("ja-JP");
+  const width = Math.min(ctx.measureText(number).width, end - left);
+  const center = Math.max(left + width / 2, Math.min(x + w / 2, end - width / 2));
+  const marks: { kind: ColumnIssue; cx: number }[] = [];
+  if (v.duplicateColumns.has(col)) marks.push({ kind: "duplicate", cx: x + 4 + step / 2 });
+  if (issues.includes("empty")) marks.push({ kind: "empty", cx: x + 4 + step * 1.5 });
+  right.forEach((kind, i) => marks.push({ kind, cx: center + width / 2 + step * (i + .5) }));
+  return { number, width, center, marks, step };
+}
+
+function drawMark(ctx: CanvasRenderingContext2D, kind: ColumnIssue, x: number, y: number, step: number) {
+  const c = theme.colors;
+  ctx.fillStyle = kind === "edgeSpace" ? c.warningDot
+    : kind === "formula" || kind === "validation" ? c.formulaError : c.muted;
+  ctx.beginPath();
+  ctx.arc(Math.round(x), y, Math.min(3, step / 3), 0, Math.PI * 2);
+  ctx.fill();
 }
 
 /** 見出しの列 cols を、画面の clipLeft から clipRight のあいだに描く */
@@ -50,19 +75,9 @@ export function paintHeaders(
     ctx.font = theme.columnNumberFont;
     ctx.fillStyle = c.muted;
     ctx.textAlign = "center";
-    const number = (col + 1).toLocaleString("ja-JP");
-    const issue = v.columnIssues[col];
-    if (issue) {
-      // 幅が狭い列でも、点と列番号が隣の列に重ならないようにする。
-      const { width, center, dot } = issuePosition(ctx, x, w, number);
-      ctx.fillText(number, center, bandH / 2, width);
-      ctx.fillStyle = issue === "error" ? c.formulaError : c.warningDot;
-      ctx.beginPath();
-      ctx.arc(dot, bandH / 2, 3, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillText(number, x + w / 2, bandH / 2);
-    }
+    const { number, center, width, marks, step } = headerMarks(ctx, v, col);
+    ctx.fillText(number, center, bandH / 2, width);
+    for (const mark of marks) drawMark(ctx, mark.kind, mark.cx, bandH / 2, step);
     const filterButton = v.layout.headerButtonRect(col);
     if (filterButton && headerButtonShown(v, col, filterButton)) {
       drawFilterButton(ctx, filterButton, isHovered(v, col, "filter"), isFiltered(v, col));

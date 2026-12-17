@@ -4,7 +4,7 @@
 // 起動してすぐ（画面を描く前）に読めるよう、IndexedDB ではなく localStorage を使う。
 // 同じ決め方を index.html の先頭の小さなスクリプトでも行い、読み込み中に明るい色が一瞬見えないようにしている。
 
-import { applyColorScheme } from "../../grid/theme";
+import { applyColorScheme, theme } from "../../grid/theme";
 import { msg } from "../../shared/i18n";
 
 export type ColorScheme = "light" | "dark";
@@ -49,6 +49,6 @@ const prefersDarkQuery = (): MediaQueryList | null =>
 /** 画面全体（app.css の変数とブラウザの部品）と表（Canvas）の色を切り替える。表は呼んだ側で描き直す */
 export function applyColorSchemeToPage(scheme: ColorScheme): void {
   document.documentElement.dataset["theme"] = scheme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", scheme === "dark" ? "#22272e" : "#ffffff");
   applyColorScheme(scheme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.colors.background.toLowerCase());
 }

@@ -35,9 +35,10 @@ test("上の帯の「テーマ」のスイッチでライトとダークを切�
   await button.click();
   await expect(button).toHaveAttribute("aria-checked", "true");
   await expect(title).toHaveCSS("color", "rgb(193, 206, 255)");
-  await expect(topbar).toHaveCSS("background-color", "rgb(34, 48, 75)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(52, 66, 89)");
   expect(await theme(page)).toBe("dark");
-  await expect.poll(() => gridBackground(page)).toBe("34,39,46");
+  await expect.poll(() => gridBackground(page)).toBe("50,52,56");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#323438");
   expect(await pageBackground(page)).not.toBe("rgb(255, 255, 255)");
 
   // 見た目の設定なので、元に戻す記録には残さない
@@ -48,7 +49,7 @@ test("上の帯の「テーマ」のスイッチでライトとダークを切�
   expect(await theme(page)).toBe("dark");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await waitForGridDrawn(page);
-  await expect.poll(() => gridBackground(page)).toBe("34,39,46");
+  await expect.poll(() => gridBackground(page)).toBe("50,52,56");
 
   // ショートカットキー（⇧⌥⌘D / Ctrl+Alt+Shift+D）でも切り替えられる
   await page.getByTestId("cell-editor").focus();

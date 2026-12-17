@@ -8,7 +8,7 @@ import { msg } from "../../shared/i18n";
 type PickerType = { description: string; accept: Record<string, string[]> };
 
 type FilePickers = {
-  showOpenFilePicker(options: { types?: PickerType[]; excludeAcceptAllOption?: boolean; multiple?: boolean }): Promise<FileSystemFileHandle[]>;
+  showOpenFilePicker(options: { id?: string; types?: PickerType[]; excludeAcceptAllOption?: boolean; multiple?: boolean }): Promise<FileSystemFileHandle[]>;
   showSaveFilePicker(options: { suggestedName?: string; types?: PickerType[]; excludeAcceptAllOption?: boolean }): Promise<FileSystemFileHandle>;
 };
 
@@ -92,7 +92,7 @@ function isAbort(e: unknown): boolean {
 /** 開くファイルを選ぶ。やめたら null */
 export async function pickFileToOpen(): Promise<{ file: File; handle: FileSystemFileHandle } | null> {
   try {
-    const [handle] = await pickers().showOpenFilePicker({ types: OPEN_TYPES, multiple: false });
+    const [handle] = await pickers().showOpenFilePicker({ id: "bluut-open", types: OPEN_TYPES, multiple: false });
     if (!handle) return null;
     return { file: await handle.getFile(), handle };
   } catch (e) {

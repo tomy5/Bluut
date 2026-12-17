@@ -181,7 +181,9 @@ test("絞り込みで全行が隠れると健康診断は使えないが、テ�
   await page.getByTestId("filter-min").fill("2000");
   await page.getByTestId("filter-min").press("Enter");
   await expect(page.getByTestId("table-size")).toContainText("0 / 5行を表示");
-  await expect(page.getByTestId("data-check-indicator")).toBeDisabled();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
+  await expect(page.getByTestId("notice")).toContainText("健康診断…：対象の行に値がありません");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(await ribbonButton(page, "重複を削除")).toBeEnabled();
 });
 

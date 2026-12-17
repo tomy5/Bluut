@@ -112,31 +112,31 @@
   --formula-function: #d2a8ff;
   --formula-string: #7ee787;
   --formula-number: #ffa657;
-  --surface: #22272e;
+  --surface: #323438;
   --brand: #c1ceff;
-  --topbar-bg: #22304b;
+  --topbar-bg: #344259;
   --on-accent: #101a2a;
-  --text: #dce3ea;
-  --muted: #abb6c3;
-  --muted-2: #a1adba;
-  --text-2: #adbac7;
-  --strong-line: #768390;
-  --border: #444c56;
-  --border-soft: #3d444d;
-  --line: #373e47;
-  --subtle: #1c2128;
-  --hover: #343d49;
-  --hover-2: #303a47;
-  --placeholder: #2d333b;
-  --subtle-2: #2d333b;
+  --text: #e6e8eb;
+  --muted: #b9bfc7;
+  --muted-2: #b4bac2;
+  --text-2: #c5cad0;
+  --strong-line: #92989f;
+  --border: #575b61;
+  --border-soft: #505359;
+  --line: #494c51;
+  --subtle: #2c2e32;
+  --hover: #464b52;
+  --hover-2: #424850;
+  --placeholder: #3c3f44;
+  --subtle-2: #3c3f44;
   --accent: #80baff;
   --accent-2: #539bf5;
   --accent-strong: #a2ceff;
-  --selected: #263f63;
-  --accent-soft: #213a5e;
-  --info-bg: #1c3048;
+  --selected: #3d5576;
+  --accent-soft: #344e70;
+  --info-bg: #334860;
   --selected-border: #4a6aa8;
-  --danger: #e5534b;
+  --danger: #ff847c;
   --danger-text: #ff938a;
   --on-danger: #ffffff;
   --danger-strong: #bd3632;
@@ -152,10 +152,10 @@
   --shadow-strong: rgba(0, 0, 0, 0.55);
   --backdrop: rgba(0, 0, 0, 0.6);
   --focus-ring: rgba(83, 155, 245, 0.35);
-  --surface-veil: rgba(34, 39, 46, 0.92);
-  --danger-ring: rgba(229, 83, 75, 0.35);
-  --choice-gray-bg: #373e47;
-  --choice-gray-text: #cdd9e5;
+  --surface-veil: rgba(50, 52, 56, 0.92);
+  --danger-ring: rgba(255, 132, 124, 0.35);
+  --choice-gray-bg: #494c51;
+  --choice-gray-text: #e1e5ea;
   --choice-blue-bg: #1e3a5f;
   --choice-blue-text: #a5c8ff;
   --choice-green-bg: #1f3d2b;
@@ -878,28 +878,6 @@ body,
     75% { transform: translateX(2px); }
   }
 }
-
-.data-check-indicator {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 24px;
-  margin: -1px -10px -1px -6px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--muted-2);
-  cursor: pointer;
-}
-.data-check-indicator:hover { background: var(--hover); }
-.data-check-indicator[aria-disabled="true"] { opacity: .6; cursor: default; }
-.data-check-indicator[data-state="warning"] { color: var(--warn); }
-.data-check-indicator[data-state="error"] { color: var(--danger); }
-@media (prefers-reduced-motion: no-preference) {
-  .data-check-indicator[data-state="checking"] .icon { animation: checking-data 1s linear infinite; }
-}
-@keyframes checking-data { to { transform: rotate(360deg); } }
 
 .statusbar > * {
   flex-shrink: 0;
@@ -2940,6 +2918,12 @@ body.resizing-panel {
   padding: 3px 0;
 }
 
+.duplicate-column-name { overflow-wrap: anywhere; }
+.duplicate-column-count {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
 .duplicate-count {
   margin: 0;
   font-weight: 600;
@@ -2991,77 +2975,19 @@ body.resizing-panel {
   margin-bottom: 4px;
 }
 
-/* 健康診断の窓。0 でない数は、警告ではなく行への入口なので、リンクの色と下線で見せる（赤や警告の印は使わない） */
-.data-check-status {
-  margin: 0 0 8px;
-  font-weight: 600;
-}
-
-.data-check-scroll {
-  max-height: 360px;
+/* 列の診断。件数を押すと絞り込み、削除は独立した操作にする。 */
+.data-check-menu {
+  width: min(290px, calc(100vw - 12px));
+  max-height: calc(100vh - 12px);
   overflow: auto;
-  border: 0;
-  border-top: 1px solid var(--line);
+  outline: none;
 }
-
-.data-check-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.data-check-table th,
-.data-check-table td {
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.data-check-table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-  color: var(--muted);
-  font-weight: 600;
-  text-align: right;
-}
-
-.data-check-table thead th:first-child,
-.data-check-table tbody th {
-  text-align: left;
-}
-
-.data-check-table tbody th {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 400;
-}
-
-.data-check-table td {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.data-check-status span {
-  margin-inline-start: 0.3em;
-}
-
-.data-check-count {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.data-check-trim { margin-inline-start: 8px; }
-
-.data-check-reason {
-  margin: 8px 0 0;
-}
+.data-check-title, .data-check-status { padding: 6px 10px; color: var(--muted); }
+.data-check-title { font-weight: 600; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.data-check-row { display: flex; align-items: center; gap: 4px; }
+.data-check-row .menu-item { flex: 1; min-width: 0; gap: 8px; cursor: pointer; }
+.data-check-row strong { font-variant-numeric: tabular-nums; color: var(--accent); }
+.data-check-row .btn { flex-shrink: 0; }
 
 /* 畳んだ右パネル（ディスカッション 109）。開く矢印だけの細い欄 */
 .side-strip {
@@ -3081,6 +3007,52 @@ body.resizing-panel {
 
 /* 履歴の一覧の窓（ディスカッション 107・116）。番号・残した日時・メモ・操作。
    窓が狭いときや言葉が長いときは、横に動かさずに済むよう、メモと操作のボタンを折り返す */
+.snapshot-scroll {
+  max-height: 360px;
+  overflow: auto;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.snapshot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.snapshot-table th,
+.snapshot-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.snapshot-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: right;
+}
+
+.snapshot-table thead th:first-child,
+.snapshot-table tbody th {
+  text-align: left;
+}
+
+.snapshot-table tbody th {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+
+.snapshot-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .snapshot-table th,
 .snapshot-table td,
 .snapshot-table thead th {

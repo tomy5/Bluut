@@ -275,6 +275,8 @@ export default {
     removeFirst: "Remove the validation rule first.",
   },
   dataCheck: {
+    duplicateHint: "This column contains duplicate values.",
+    emptyHint: "This column contains empty cells.",
     edgeHint: "Some values start or end with spaces, tabs, or line breaks.",
     formulaHint: "This column contains formula errors.",
     validationHint: "Some values do not match the validation rule.",
@@ -302,7 +304,7 @@ export default {
   duplicateDialog: {
     title: "Remove duplicates",
     run: "Remove",
-    lead: "Rows whose chosen columns all match are treated as duplicates. The topmost one in the current order is kept and the matching rows below it are removed. To choose which row to keep, sort first. Text is compared exactly, including case and leading or trailing spaces, and empty cells match each other. Calculated columns are not listed because they depend on input columns.",
+    lead: "Keep the first row matching all selected columns. Each count shows how many rows that column alone would remove.",
     wholeTable: "A filter is on, but the whole table is compared, including hidden rows.",
     columns: "Columns to compare",
     all: "All columns",

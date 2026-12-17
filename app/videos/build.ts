@@ -98,10 +98,12 @@ async function synthesize(): Promise<void> {
   console.log(`ナレーション：${Object.keys(durations).length}文、${total.toFixed(1)}秒（読みは確認表で確かめた。すべての文の読みは ${VOICE}/readings.txt）`);
 }
 
-await synthesize();
-execFileSync("npx", ["playwright", "test", "-c", "videos/playwright.config.ts"], { stdio: "inherit" });
+// 売上編の日本語版を維持したまま、問い合わせ編の英語版だけを撮り直せるようにする。
+const englishOnly = process.env.EN_ONLY === "1";
+if (!englishOnly) await synthesize();
+execFileSync("npx", ["playwright", "test", "-c", "videos/playwright.config.ts", ...(englishOnly ? ["--project=en"] : [])], { stdio: "inherit" });
 
-for (const lang of ["ja", "en"]) {
+for (const lang of englishOnly ? ["en"] : ["ja", "en"]) {
   const { begin, end, cues } = JSON.parse(readFileSync(`${OUT}/intro-${lang}.json`, "utf8")) as { begin: number; end: number; cues: { key: NarrationKey; t: number }[] };
   const mp4 = `${VIDEOS}/intro-${lang}.mp4`;
   const input = ["-ss", begin.toFixed(2), "-to", end.toFixed(2), "-i", `${OUT}/intro-${lang}.webm`];

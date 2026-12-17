@@ -60,6 +60,12 @@ describe(`計算列のサンプル（${FORMULA_SAMPLE_FILE}）`, () => {
     opened.tables.forEach((t, i) => expect(t.readRows(0, t.rowCount)).toEqual(built.tables[i]!.readRows(0, t.rowCount)));
   });
 
+  it("社員名簿の入社年は桁区切りを付けず、入社日が空の12行目では空欄を保つ", () => {
+    const staff = build().tables.find((t) => t.name === "社員名簿")!;
+    const year = staff.columns.findIndex((c) => c.meta.name === "入社年");
+    expect(staff.readRows(10, 2)[year]).toEqual(["2026", ""]);
+  });
+
   it("計算できない行は、わざと入れた行だけ", () => {
     const wb = build();
     wb.tables.forEach((t, i) => {

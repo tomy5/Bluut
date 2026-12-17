@@ -8,7 +8,6 @@ export const QUICK_ACCESS_KEY = "frogel.quickAccess";
 export const RIBBON_COLLAPSED_KEY = "frogel.ribbonCollapsed";
 const ACTIVE_BANDS_KEY = "bluut.activeBands";
 export const SIDEBAR_COLLAPSED_KEY = "frogel.sidebarCollapsed";
-export const PANEL_COLLAPSED_KEY = "frogel.panelCollapsed";
 
 /** 初めて開いたときに入れておくボタン（Excel と同じ） */
 export const DEFAULT_QUICK_ACCESS: readonly string[] = ["save", "undo", "redo"];
@@ -110,26 +109,6 @@ export function loadSidebarCollapsed(storage: Pick<Storage, "getItem"> | null = 
 export function saveSidebarCollapsed(collapsed: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
   try {
     storage?.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
-  } catch {
-    // 覚えられなくても、今の画面では使える
-  }
-}
-
-/**
- * 右パネル（列の設定・全文・定数）を畳んでいるか（ディスカッション #109）。初めは畳んでおく（使わない人の表を狭くしないため）。
- * 開いたことを覚えていれば開く。読めなければ畳んでおく
- */
-export function loadPanelCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
-  try {
-    return storage?.getItem(PANEL_COLLAPSED_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-export function savePanelCollapsed(collapsed: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
-  try {
-    storage?.setItem(PANEL_COLLAPSED_KEY, String(collapsed));
   } catch {
     // 覚えられなくても、今の画面では使える
   }

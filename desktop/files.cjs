@@ -165,4 +165,32 @@ function createFiles() {
   return { grant, stat, read, begin, append, finish, abort: (id) => run(id, discard), dispose };
 }
 
-module.exports = { createFiles };
+// 保存ダイアログとは独立して、ファイル名を含まないディレクトリだけを記録する。
+function openHistory(userData) {
+  const settings = path.join(userData, "last-open-directory.json");
+  async function directory() {
+    try {
+      const dir = JSON.parse(await fs.readFile(settings, "utf8"));
+      if (typeof dir === "string" && path.isAbsolute(dir) && (await fs.stat(dir)).isDirectory()) {
+        await fs.access(dir, constants.R_OK | constants.X_OK);
+        return dir;
+      }
+    } catch {
+      // 初回、移動済みのフォルダ、取り外したドライブなどでは OS に任せる。
+    }
+    return undefined;
+  }
+  async function open(files, file) {
+    const handle = await files.grant(file);
+    await files.stat(handle.id);
+    try {
+      await fs.writeFile(settings, JSON.stringify(path.dirname(file)), { mode: 0o600 });
+    } catch {
+      // 設定を保存できなくてもファイルは開ける。
+    }
+    return handle;
+  }
+  return { directory, open };
+}
+
+module.exports = { createFiles, openHistory };

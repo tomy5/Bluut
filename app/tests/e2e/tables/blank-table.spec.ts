@@ -42,11 +42,7 @@ test.beforeEach(async ({ page }) => {
 
 test("重複を削除と健康診断は、空の表では使えず、値が 0 でも使える。最後の値を消すと再び使えない", async ({ page }) => {
   const duplicates = await ribbonButton(page, "重複を削除");
-  const check = page.getByTestId("data-check-indicator");
-  await expect(check).toBeVisible();
-  await expect(check).toHaveAttribute("data-state", "unavailable");
   await expect(duplicates).toBeDisabled();
-  await expect(check).toBeDisabled();
   for (const [key, label] of [["U", "重複を削除"], ["H", "健康診断"]] as const) {
     await page.keyboard.press(`ControlOrMeta+Alt+Shift+Key${key}`);
     await expect(page.getByTestId("notice")).toContainText(label + "…：対象の行に値がありません");
@@ -57,12 +53,16 @@ test("重複を削除と健康診断は、空の表では使えず、値が 0 �
   await page.keyboard.type("0");
   await page.keyboard.press("Enter");
   await expect(duplicates).toBeEnabled();
-  await expect(check).toBeEnabled();
-  await expect(check).toHaveAttribute("data-state", "normal");
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
+  await expect(page.getByTestId("data-check-menu")).toContainText("該当する値はありません。");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("Delete");
   await expect(duplicates).toBeDisabled();
-  await expect(check).toBeDisabled();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
+  await expect(page.getByTestId("notice")).toContainText("健康診断…：対象の行に値がありません");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("入力用の空行と空列の見出しをクリックしても追加しない", async ({ page }) => {

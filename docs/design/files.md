@@ -204,6 +204,8 @@ Workbook の isBlankColumn・isBlankTable・isBlankConstant で決める。
 | Chrome・Edge | showOpenFilePicker | 受け取り、あとで上書きできるようにする |
 | Safari・Firefox | `<input type=file>` | 受け取れない |
 
+「開く」の初期フォルダは「名前を付けて保存」と分ける。Chrome・Edge では `showOpenFilePicker` の ID に `bluut-open` を指定し、ブラウザに記憶を任せる。Electron 版は選択・ドロップ・ファイルからの起動で受け取ったファイルの親フォルダだけを端末に記録する。キャンセル時は変更せず、記録した場所を利用できないときは OS の初期位置に戻す。
+
 Chrome・Edge では、ドロップでも DataTransferItem.getAsFileSystemHandle で場所を受け取る。ドロップの処理の中で呼ぶ必要がある。場所を渡さないドロップなら、初めの保存で、保存先を選ぶ画面を出す。
 
 ### CSV・TSV

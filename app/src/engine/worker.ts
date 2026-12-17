@@ -32,7 +32,7 @@ const engine = createEngine({
 
 // 操作は届いた順に1つずつ処理する（読み込みの途中に編集が割り込まないように）
 let queue: Promise<unknown> = Promise.resolve();
-let backgroundCheck: AbortController | undefined;
+const backgroundChecks = new Map<"dataCheckStatus" | "duplicateColumns", AbortController>();
 const cancellable = new Map<number, AbortController>();
 self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
   const request = event.data;
@@ -48,18 +48,23 @@ self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
     return;
   }
   // 順番待ちの間に届く中止も受け取る。
-  const controller = request.cancellable || request.type === "dataCheckStatus" ? new AbortController() : undefined;
+  const check = request.type === "dataCheckStatus" || request.type === "duplicateColumns" ? request.type : undefined;
+  const controller = request.cancellable || check ? new AbortController() : undefined;
   if (controller) cancellable.set(request.id, controller);
   queue = queue.then(() => {
     // 自動診断は直前の編集が済んでから開始し、後続の操作は待たせない。
     // 表を書き換える可能性がある処理の前に中止する。描画用の読み取りとは並行できる。
-    if (request.type !== "getRows" && request.type !== "getEditText") backgroundCheck?.abort();
+    if (check) backgroundChecks.get(check)?.abort();
+    else if (request.type !== "getRows" && request.type !== "getEditText" &&
+        request.type !== "countDuplicates" && request.type !== "duplicateCounts" && request.type !== "dataCheck") {
+      for (const active of backgroundChecks.values()) active.abort();
+    }
     const result = engine.handle(request, post, controller?.signal).then(post).finally(() => {
       if (controller) cancellable.delete(request.id);
-      if (backgroundCheck === controller) backgroundCheck = undefined;
+      if (check && backgroundChecks.get(check) === controller) backgroundChecks.delete(check);
     });
-    if (request.type === "dataCheckStatus") {
-      backgroundCheck = controller;
+    if (check && controller) {
+      backgroundChecks.set(check, controller);
       return;
     }
     return result;

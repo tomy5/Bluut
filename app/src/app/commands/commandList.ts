@@ -78,7 +78,7 @@ export type CommandInput = {
     openFind: (replace: boolean) => void;
     setDownloadOpen: Setter<boolean>;
     setDuplicateDialog: Setter<boolean>;
-    setDataCheckOpen: Setter<boolean>;
+    openDataCheck: (col: number) => void;
     openScripts: (mode: "functions" | "macros") => Promise<void>;
     /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
     setSnapshotDialog: Setter<"add" | "list" | null>;
@@ -100,7 +100,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const { save: saveNow, saveAs: saveAsNew, download: saveToFile } = files;
   const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, focusTextPanel } = view;
   const { sidebarCollapsed, toggleSidebar, panelCollapsed, togglePanelCollapsed } = view;
-  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, setDataCheckOpen, setSnapshotDialog, setHelp, setPaletteOpen } = view;
+  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, openDataCheck, setSnapshotDialog, setHelp, setPaletteOpen } = view;
   const tableIndex = tables.findIndex((t) => t.id === activeId);
 
   const noBook = !ready || busy !== null ? msg.commands.reasons.loading : null;
@@ -270,7 +270,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       keywords: C.dataCheckKeywords,
       shortcut: "dataCheck",
       disabledReason: noTable ?? (activeTable?.dataRows ? null : WHY.noRowValues),
-      run: () => setDataCheckOpen(true),
+      run: () => openDataCheck(activeCol),
     },
     { id: "addColumns", group: G.column, label: C.addColumns, keywords: C.addColumnsKeywords, shortcut: "addColumns", disabledReason: noTable, run: () => void insertColumns(false) },
     { id: "addColumnsLeft", group: G.column, label: C.addColumnsLeft, keywords: C.addColumnsKeywords, shortcut: "addColumnsLeft", disabledReason: noTable, run: () => void insertColumns(true) },

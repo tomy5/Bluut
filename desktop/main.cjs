@@ -3,7 +3,7 @@ const { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell, Menu
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { helpURL } = require("./help.cjs");
-const { createFiles } = require("./files.cjs");
+const { createFiles, openHistory } = require("./files.cjs");
 
 // 商品コードなどの末尾の連続スペースをピリオドに置き換えない。Bluut の設定だけに限定する。
 if (process.platform === "darwin" && app.isPackaged) {
@@ -26,6 +26,7 @@ const updates = require("./updates.cjs").createUpdates({
   getUpdater: () => require("electron-updater").autoUpdater,
   editors: () => [...contexts.keys()],
 });
+const history = openHistory(app.getPath("userData"));
 const pending = [];
 const disposals = new Set();
 protocol.registerSchemesAsPrivileged([{ scheme: "bluut", privileges: {
@@ -140,13 +141,14 @@ ipcMain.handle("bluut:file", async (event, action, ...args) => {
       case "launch": {
         const file = ctx.launch;
         ctx.launch = undefined;
-        return file ? await files.grant(file) : null;
+        return file ? await history.open(files, file) : null;
       }
       case "open": {
         const result = await dialog.showOpenDialog(win, {
+          defaultPath: await history.directory(),
           properties: ["openFile"], filters: [{ name: "Bluut / CSV / TSV / Excel", extensions: inputs }]
         });
-        return result.canceled ? null : await files.grant(result.filePaths[0]);
+        return result.canceled ? null : await history.open(files, result.filePaths[0]);
       }
       case "save": {
         const name = path.basename(args[0]);
@@ -157,7 +159,7 @@ ipcMain.handle("bluut:file", async (event, action, ...args) => {
         });
         return result.canceled ? null : await files.grant(result.filePath);
       }
-      case "drop": return await files.grant(args[0]);
+      case "drop": return await history.open(files, args[0]);
       case "read": case "stat": case "begin": case "append": case "abort": case "finish":
         return await files[action](...args);
       default: throw new Error();

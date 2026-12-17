@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 60;
+export const ENGINE_PROTOCOL_VERSION = 61;
 
 // ---- 絞り込み ----
 
@@ -78,8 +78,8 @@ export type FormulaValues = Float64Array<ArrayBuffer>;
 
 export type DataCheckStatusResult = {
   status: "normal" | "warning" | "error" | "incomplete" | "stopped";
-  /** 表示行に問題がある列だけを、0始まりの列位置で返す。 */
-  columns: Record<number, "warning" | "error">;
+  /** 表示行に該当する項目がある列だけを、0始まりの列位置で返す。 */
+  columns: Record<number, Array<"empty" | "edgeSpace" | "formula" | "validation">>;
 };
 
 /** 健康診断の結果。rows：調べた行の数。filtered：絞り込み中で、見えている行だけを調べた */
@@ -404,7 +404,11 @@ export type EngineRequestBody =
   | { type: "deleteRows"; tableId: string; start: number; end: number }
   /** 1列の値でテーブル全体の行を並べ替える（その時の1回だけ） */
   | { type: "sortRows"; tableId: string; keys: SortKey[] }
-  /** columnIds の列の値がすべて同じ行（重複）の数と、消したあとに残る行の数。テーブル全体を見る（絞り込みによらない） */
+  /** テーブル全体で空セル以外の値に重複がある列の位置（0始まり）。計算列も含む */
+  | { type: "duplicateColumns"; tableId: string }
+  /** 入力列ごとに、その列だけで重複を削除した場合の削除行数。完全な空行も比較する */
+  | { type: "duplicateCounts"; tableId: string }
+  /** 指定列の値がすべて同じ行の数と残る行の数。絞り込みによらず、全行を比較する */
   | { type: "countDuplicates"; tableId: string; columnIds: string[] }
   /** 重複している行を消す（今の並びで一番上の行を残す） */
   | { type: "removeDuplicates"; tableId: string; columnIds: string[] }
@@ -505,10 +509,10 @@ export type EngineRequestBody =
   | { type: "reapplyFilter"; tableId: string }
   /** 値の一覧で絞り込むための、列の違う値と行数 */
   | { type: "filterValues"; tableId: string; columnId: string }
-  /** フッターに表示する健康状態。重複や空のセルは数えない */
+  /** 表示行の健康状態と列ごとの該当項目。空欄は警告に含めない */
   | { type: "dataCheckStatus"; tableId: string }
-  /** 健康診断：列ごとに、空のセル・重複する値・数式エラーの件数を数える。progress は調べ終えた列の数 */
-  | { type: "dataCheck"; tableId: string }
+  /** 見えている行の診断件数。columnId を省略した場合だけ全列を調べる。progress は調べ終えた列の数 */
+  | { type: "dataCheck"; tableId: string; columnId?: string }
   /** 健康診断をやめる（順番待ちの外で受け取る） */
   | { type: "cancelDataCheck" }
   | { type: "undo" }
@@ -569,6 +573,8 @@ export type EngineResultMap = {
   promoteHeaders: EditResult & ({ ok: true; changed: number } | { ok: false });
   deleteRows: { workbook: WorkbookInfo };
   sortRows: { workbook: WorkbookInfo };
+  duplicateCounts: { counts: Record<string, number> };
+  duplicateColumns: { status: "done"; columns: number[] } | { status: "stopped" };
   countDuplicates: { ok: true; duplicates: number; remaining: number } | { ok: false; message: string };
   removeDuplicates: { ok: true; workbook: WorkbookInfo; removed: number } | { ok: false; message: string };
   addColumns: { columnIds: string[]; workbook: WorkbookInfo };

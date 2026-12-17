@@ -44,6 +44,7 @@ export function GridHost({ table, transposed = false, activeBands, actions, onFr
       filterClicked: (c) => latest().filterClicked?.(c),
       typeIconClicked: (c) => latest().typeIconClicked?.(c),
       moveColumns: (t, start, count, to) => latest().moveColumns?.(t, start, count, to),
+      checkColumn: (col) => latest().checkColumn?.(col),
       contextMenu: (kind, x, y) => latest().contextMenu?.(kind, x, y),
       zoomChanged: (z) => latest().zoomChanged?.(z),
       editInTextPanel: (d) => latest().editInTextPanel?.(d),

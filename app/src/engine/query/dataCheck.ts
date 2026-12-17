@@ -217,9 +217,11 @@ function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty:
 }
 
 /** 完了順に進捗を送り、結果は元の列順で返す。 */
-export async function checkTable(table: Table, control: JobControl, options?: WorkerGroup): Promise<DataCheckColumn[] | null> {
+export async function checkTable(
+  table: Table, control: JobControl, options?: WorkerGroup, targets: readonly TableColumn[] = table.columns,
+): Promise<DataCheckColumn[] | null> {
   const slots = visibleSlots(table);
-  const total = table.columns.length;
+  const total = targets.length;
   const results = new Array<DataCheckColumn>(total);
   const stopped = () => control.shouldStop() || options?.signal?.aborted;
   let done = 0;
@@ -227,7 +229,7 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
   const numeric: number[] = [];
   const local: number[] = [];
   for (let i = 0; i < total; i++) {
-    if (table.columns[i]!.data instanceof TextColumn) local.push(i);
+    if (targets[i]!.data instanceof TextColumn) local.push(i);
     else numeric.push(i);
   }
   const workers = options && slots.length >= 100_000 ? Math.min(numeric.length, options.concurrency) : 0;
@@ -243,7 +245,7 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
     try {
       while (!stopped() && next < numeric.length) {
         const i = numeric[next++]!;
-        const column = table.columns[i]!;
+        const column = targets[i]!;
         const values = copyValues(column.data as TypedColumn, slots);
         // 転送後は配列を読めないので空の件数を先に確定する。
         const empty = slots.length - values.length;
@@ -260,7 +262,7 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
     for (const i of indices) {
       if (stopped()) return;
       if (results[i]) continue;
-      results[i] = checkColumn(table, table.columns[i]!, slots);
+      results[i] = checkColumn(table, targets[i]!, slots);
       control.onProgress?.(++done, total);
       await control.pause();
     }
@@ -268,8 +270,8 @@ export async function checkTable(table: Table, control: JobControl, options?: Wo
   if (options && workers >= 2) {
     await Promise.all([...Array.from({ length: workers }, () => runWorker(options)), runLocal(local)]);
   }
-  // 小さい表では全列、子 Worker が使えなかった場合は未完了の列だけを調べる。
-  if (!stopped() && done < total) await runLocal([...table.columns.keys()]);
+  // 小さい表では対象列すべて、子 Worker が使えなかった場合は未完了の列だけを調べる。
+  if (!stopped() && done < total) await runLocal([...targets.keys()]);
   return stopped() ? null : results;
 }
 
@@ -280,11 +282,11 @@ type ColumnStatus = {
   shown: number;
   errors: TableColumn["errors"];
   violations: TableColumn["violations"];
-  status: "normal" | "warning" | "error";
+  issues: DataCheckStatusResult["columns"][number];
 };
 const statusCache = new WeakMap<Table, WeakMap<TableColumn, ColumnStatus>>();
 
-/** 自動診断は詳細の集計と違い、表示中のエラーと不可視文字の有無だけを確認する。 */
+/** 表示行を列ごとに一度ずつ調べる。空欄は列の情報として返すが、警告には含めない。 */
 export async function checkStatus(table: Table, control: JobControl): Promise<DataCheckStatusResult> {
   if (control.shouldStop()) return { status: "stopped", columns: {} };
   const rows = table.viewCount();
@@ -298,21 +300,18 @@ export async function checkStatus(table: Table, control: JobControl): Promise<Da
     const errors = meta.formula === undefined ? undefined : column.errors;
     const violations = meta.validation ? column.violations : undefined;
     if (meta.validation && !violations) incomplete = true;
-    const hasErrors = errors?.count || violations?.count;
-    if (hasErrors && !table.filtered) {
-      columns[index] = "error";
-      continue;
-    }
-    if (!hasErrors && !(data instanceof TextColumn)) continue;
-
     const cached = cache.get(column);
     if (cached && cached.data === data && cached.version === data.version &&
         cached.order === table.orderVersion && cached.shown === table.shownVersion &&
         cached.errors === errors && cached.violations === violations) {
-      if (cached.status !== "normal") columns[index] = cached.status;
+      if (cached.issues.length) columns[index] = cached.issues;
       continue;
     }
-    let found: ColumnStatus["status"] = "normal";
+    const text = data instanceof TextColumn ? data : undefined;
+    let empty = false;
+    let edgeSpace = false;
+    let formula = false;
+    let validation = false;
     for (let row = 0; row < rows; row++) {
       if ((row & 4095) === 0 && performance.now() >= deadline) {
         await control.pause();
@@ -320,19 +319,22 @@ export async function checkStatus(table: Table, control: JobControl): Promise<Da
         deadline = performance.now() + 5;
       }
       const slot = table.viewSlot(row);
-      if (errors?.at[slot] || violations?.marks[slot]) {
-        found = "error";
-        break;
-      }
-      if (found === "normal" && data instanceof TextColumn && !data.isNull(slot) && hasEdgeSpace(data.get(slot))) {
-        found = "warning";
-        if (!hasErrors) break;
-      }
+      if (errors?.at[slot]) formula = true;
+      if (violations?.marks[slot]) validation = true;
+      if (data.isNull(slot)) empty = true;
+      else if (text && !edgeSpace && hasEdgeSpace(text.get(slot))) edgeSpace = true;
+      if (empty && (!text || edgeSpace) && (!errors?.count || formula) && (!violations?.count || validation)) break;
     }
-    cache.set(column, { data, version: data.version, order: table.orderVersion, shown: table.shownVersion, errors, violations, status: found });
-    if (found !== "normal") columns[index] = found;
+    const issues: ColumnStatus["issues"] = [];
+    if (empty) issues.push("empty");
+    if (edgeSpace) issues.push("edgeSpace");
+    if (formula) issues.push("formula");
+    if (validation) issues.push("validation");
+    cache.set(column, { data, version: data.version, order: table.orderVersion, shown: table.shownVersion, errors, violations, issues });
+    if (issues.length) columns[index] = issues;
   }
   const issues = Object.values(columns);
-  const status = issues.includes("error") ? "error" : incomplete ? "incomplete" : issues.length ? "warning" : "normal";
-  return { status, columns };
+  const error = issues.some((list) => list.includes("formula") || list.includes("validation"));
+  const warning = issues.some((list) => list.includes("edgeSpace"));
+  return { status: error ? "error" : incomplete ? "incomplete" : warning ? "warning" : "normal", columns };
 }

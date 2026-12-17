@@ -18,6 +18,7 @@ test("比べる列を選ぶと消す行の数が出る。削除すると一番�
   await (await ribbonButton(page, "重複を削除")).click();
   await expect(dialog(page)).toBeVisible();
   const count = dialog(page).getByTestId("duplicate-count");
+  await expect(dialog(page).getByTestId("duplicate-column-count")).toHaveText(["3", "2"]);
   // 初めはすべての列で比べる
   await expect(count).toHaveText("重複している 2 行を削除します。残るのは 3 行です");
   // 金額を外すと、支店だけで比べる
@@ -68,4 +69,28 @@ test("空行も件数に含め、一番上の空行だけを残す。元に戻�
 
   await page.keyboard.press("ControlOrMeta+KeyZ");
   await expect(size(page)).toHaveText("7行 × 2列");
+});
+
+test("重複がある列でも右クリックには重複削除を出さず、リボンで削除すると印が消える", async ({ page }) => {
+  const grid = page.getByRole("grid");
+  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  const hoverMark = async () => {
+    await page.mouse.move(rect.left + 12, rect.top + 10);
+    return grid.getAttribute("title");
+  };
+  const title = "重複する値があります。";
+  await expect.poll(hoverMark).toBe(title);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
+  await expect(page.getByRole("menu", { name: "列のメニュー" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "重複を削除…" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await (await ribbonButton(page, "重複を削除")).click();
+  await dialog(page).getByRole("checkbox", { name: "金額" }).uncheck();
+  await expect(dialog(page).getByTestId("duplicate-count")).toContainText("重複している 3 行");
+  await dialog(page).getByTestId("duplicate-dialog-apply").click();
+  await expect(size(page)).toHaveText("2行 × 2列");
+  await expect.poll(hoverMark).not.toBe(title);
+  await page.keyboard.press("ControlOrMeta+KeyZ");
+  await expect(size(page)).toHaveText("5行 × 2列");
+  await expect.poll(hoverMark).toBe(title);
 });

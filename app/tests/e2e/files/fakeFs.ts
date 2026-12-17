@@ -9,6 +9,7 @@ export type FakeFs = {
   files: Record<string, { bytes: number[]; lastModified: number }>;
   nextSave: string | null;
   nextOpen: string | null;
+  openPickerId?: string;
   savePickers: { suggestedName: string; first: string }[];
   /** 次の close を、テスト側で書き込みを許可するまで保留する */
   holdWrite?: boolean;
@@ -68,7 +69,8 @@ export async function installFakeFs(page: Page): Promise<void> {
       if (fs.nextSave === null) throw abort();
       return handle(fs.nextSave);
     };
-    w["showOpenFilePicker"] = async () => {
+    w["showOpenFilePicker"] = async (options: { id?: string }) => {
+      fs.openPickerId = options.id ?? "";
       if (fs.nextOpen === null) throw abort();
       return [handle(fs.nextOpen)];
     };

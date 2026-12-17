@@ -91,6 +91,7 @@ export interface GridActions {
   /** 見出しのドラッグで列を移す（start 列目から count 列を、ほかの列のあいだの to 番目へ。to は移す列を除いて数える） */
   moveColumns?(tableId: string, start: number, count: number, to: number): void;
   /** 右クリック（またはメニューキー）。x, y は画面（ビューポート）上の位置 */
+  checkColumn?(col: number): void;
   contextMenu?(kind: ContextMenuKind, x: number, y: number): void;
   /** 表示倍率が変わった（Ctrl+ホイール、トラックパッドのピンチ） */
   zoomChanged?(zoom: number): void;

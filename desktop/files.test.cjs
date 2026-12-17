@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { mkdtemp, readdir, readFile, rm, stat, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
-const { createFiles } = require("./files.cjs");
+const { createFiles, openHistory } = require("./files.cjs");
 
 async function setup(t) {
   const dir = await mkdtemp(join(tmpdir(), "bluut-files-"));
@@ -17,6 +17,22 @@ async function setup(t) {
   });
   return { dir, files };
 }
+
+test("開く場所は再起動後も残り、保存先や存在しないファイルで変わらない", async t => {
+  const { dir, files } = await setup(t);
+  const folder = await mkdtemp(join(dir, "売上 "));
+  const source = join(folder, "明細.csv");
+  await writeFile(source, "A,B");
+  const history = openHistory(dir);
+  assert.equal(await history.directory(), undefined);
+  await history.open(files, source);
+  assert.equal(await openHistory(dir).directory(), folder);
+  await files.grant(join(dir, "別名.bluut"));
+  await assert.rejects(history.open(files, join(dir, "なし.csv")));
+  assert.equal(await history.directory(), folder);
+  await rm(folder, { recursive: true });
+  assert.equal(await history.directory(), undefined);
+});
 
 test("許可した形式の名前とIDだけを渡し、拡張子のないファイルや二重拡張子の偽装を拒否する", async (t) => {
   const { dir, files } = await setup(t);

@@ -24,7 +24,7 @@ import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesInsertShortcut, matchesShortcut } from "./commands/shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./ribbon/RibbonButtons";
-import { loadActiveBands, saveActiveBands, loadPanelCollapsed, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, savePanelCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./ribbon/quickAccess";
+import { loadActiveBands, saveActiveBands, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./ribbon/quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
@@ -33,7 +33,7 @@ import { ValidationDialog } from "./dialogs/ValidationDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
 import { debugMessages } from "../shared/i18n/debug";
 import { ScriptsDialog, type ScriptActions } from "./dialogs/ScriptsDialog";
-import { DataCheckDialog } from "./dialogs/DataCheckDialog";
+import { DataCheckMenu } from "./menus/DataCheckMenu";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
 import { applyLocaleToPage, saveLocale } from "./preferences/localeChoice";
@@ -63,7 +63,7 @@ import { ColumnNameEditor, NEW_COLUMN } from "./components/NameEditors";
 import { Ribbon, type RibbonTab } from "./ribbon/Ribbon";
 import { RibbonContent } from "./ribbon/RibbonContent";
 import { ConstantList, TableList } from "./layout/Sidebar";
-import { DataCheckIndicator } from "./layout/DataCheckIndicator";
+import { useColumnChecks } from "./layout/useColumnChecks";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
 import { TopBar } from "./layout/TopBar";
 
@@ -98,12 +98,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [constantId, setConstantId] = useState<string | null>(null);
   const [constantFocus, setConstantFocus] = useState(0);
   const panelOpen = sidePanel === "column";
-  /**
-   * 右パネルを閉じているか（ディスカッション #109）。閉じると、右は開く矢印だけの細い欄になる。初めは閉じておく。
-   * 列の見出し・リボン・⌥⌘P などで使う人が開いたときは広げる。ブックには入れず、ブラウザに覚える
-   */
-  const [panelCollapsed, setPanelCollapsed] = useState(() => loadPanelCollapsed());
-  useEffect(() => savePanelCollapsed(panelCollapsed), [panelCollapsed]);
+  // 起動時は表を広く使えるよう、前回の開閉状態を引き継がない。
+  const [panelCollapsed, setPanelCollapsed] = useState(true);
   /**
    * true：右パネルを「列の設定」で開く。
    * false：別のブックを開いたときなど。定数の設定を開いていれば列の設定に戻す。開閉は変えない
@@ -270,7 +266,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setMacroPanel({ ...macroPanel, offline: true });
     }
   }, [workbook.scripts, macroPanel]);
-  const [dataCheckOpen, setDataCheckOpen] = useState(false);
+  const [checkMenu, setCheckMenu] = useState<(ColumnPopover & { tableId: string }) | null>(null);
+  const checkColumn = useRef<(col: number) => void>(() => {});
+  const closeCheck = useCallback(() => {
+    setCheckMenu(null);
+    grid.current?.focus();
+  }, []);
   /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
   /** 表の表示倍率（1 = 100%） */
@@ -903,6 +904,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       formulaConstants: () => constantsRef.current,
       formulaTables: () => formulaTablesRef.current,
       moveColumns: (_tableId, start, count, to) => columnsDropped.current(start, count, to),
+      checkColumn: (col) => checkColumn.current(col),
       contextMenu: (kind, x, y) => setMenu({ kind, x, y }),
       zoomChanged: (z) => setZoom(z),
       readOnlyBlocked: () => setNotice(lockRef.current ?? transposedMessage()),
@@ -948,6 +950,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   const sorting = sortDuplicateActions(ctx, { setSortDialog });
   const { sortByKeys, countDuplicates, removeDuplicates, sortDialogInitial } = sorting;
+  const countColumns = useCallback(async (signal: AbortSignal) => {
+    if (!engine || !activeTable) return {};
+    return (await engine.request({ type: "duplicateCounts", tableId: activeTable.id }, undefined, undefined, signal)).counts;
+  }, [engine, activeTable]);
   const rowColumns = rowColumnActions(ctx, { askConfirm, setFormulaRequest });
   const { insertColumns, openFormulaEditor } = rowColumns;
   const filtering = filterActions(ctx, { filterOpen, setFilterOpen, setBusy });
@@ -981,6 +987,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   // 表（GridView）からの知らせは gridActions が ref を通して呼ぶ。いつも今の値で作った操作になるよう、描き直すたびに入れ直す
   filterClicked.current = filtering.clickFilter;
+  const checkedColumn = checkMenu?.tableId === activeTable?.id
+    ? activeTable?.columns.find((column) => column.id === checkMenu?.columnId) : undefined;
+  checkColumn.current = (col) => {
+    if (!activeTable || busy) return;
+    const column = activeTable.columns[col];
+    if (!column) return setNotice(msg.check.columnNotFound);
+    grid.current?.revealColumn(col);
+    const rect = grid.current?.headerScreenRect(col);
+    if (rect) setCheckMenu({ tableId: activeTable.id, columnId: column.id, anchor: { left: rect.left, top: rect.bottom + 2 } });
+  };
   typeIconClicked.current = columnOps.clickTypeIcon;
   columnEdgeDoubleClicked.current = (columnIds) => void fitting.fitColumns(columnIds);
   summaryClicked.current = (col: number) => summaryOps.openSummaryMenu(col);
@@ -1202,7 +1218,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       openFind,
       setDownloadOpen,
       setDuplicateDialog,
-      setDataCheckOpen,
+      openDataCheck: (col) => checkColumn.current(col),
       openScripts: async (mode) => {
         if (grid.current && !(await grid.current.commitEdit())) return;
         if (!(await commitTextPanel()) || switching.current || busyRef.current) return;
@@ -1217,6 +1233,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   });
   const commandById = new Map(commands.map((c) => [c.id, c]));
   const cmd = (id: string): Command => commandById.get(id)!;
+  useColumnChecks(ctx, ready && !cmd("dataCheck").disabledReason);
 
   const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen: panelOpen && !panelCollapsed, sidebarCollapsed, activeBands, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
   // 登録できるボタンと、開き直したときに復元できるボタンの定義を共通にする
@@ -1474,7 +1491,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         </main>
       </div>
       <StatusBar
-        dataCheck={<DataCheckIndicator grid={grid} engine={ready ? engine : null} table={activeTable} command={cmd("dataCheck")} />}
         status={status}
         activeTable={activeTable}
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}
@@ -1513,6 +1529,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           columns={activeTable.columns.filter((c) => c.formula === undefined)}
           filtered={!!activeTable.filter}
           count={countDuplicates}
+          countColumns={countColumns}
           onRemove={(ids) => void removeDuplicates(ids)}
           onClose={() => setDuplicateDialog(false)}
         />
@@ -1520,14 +1537,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       {functionsOpen && scriptActions && (
         <ScriptsDialog mode="functions" scripts={workbook.scripts} {...scriptActions} onClose={() => setFunctionsOpen(false)} />
       )}
-      {dataCheckOpen && activeTable && engine && (
-        <DataCheckDialog
-          key={activeTable.id}
-          tableName={activeTable.name}
-          columns={activeTable.columns}
-          check={async (onProgress) => {
+      {checkMenu && checkedColumn && activeTable && engine && (
+        <DataCheckMenu
+          key={JSON.stringify([activeTable.id, activeTable.revision, checkedColumn.id])}
+          anchor={checkMenu.anchor}
+          column={checkedColumn}
+          check={async () => {
             try {
-              return await engine.request({ type: "dataCheck", tableId: activeTable.id }, onProgress);
+              return await engine.request({ type: "dataCheck", tableId: activeTable.id, columnId: checkedColumn.id });
             } catch (e) {
               return { message: message(e) };
             }
@@ -1547,7 +1564,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               if (reason) setError(reason);
             })
           }
-          onClose={() => setDataCheckOpen(false)}
+          onClose={closeCheck}
         />
       )}
       {snapshotDialog === "add" && engine && (

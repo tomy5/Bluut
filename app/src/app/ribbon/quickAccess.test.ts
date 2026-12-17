@@ -14,9 +14,6 @@ import {
   saveSidebarCollapsed,
   RIBBON_COLLAPSED_KEY,
   SIDEBAR_COLLAPSED_KEY,
-  loadPanelCollapsed,
-  savePanelCollapsed,
-  PANEL_COLLAPSED_KEY,
 } from "./quickAccess";
 
 function memory(initial: Record<string, string> = {}) {
@@ -84,11 +81,10 @@ const broken = {
   setItem: () => { throw new Error("書けない"); },
 };
 
-describe("リボンと左右のパネルの表示状態", () => {
+describe("リボンと左パネルの表示状態", () => {
   it.each([
     ["リボン", RIBBON_COLLAPSED_KEY, loadRibbonCollapsed, saveRibbonCollapsed, false],
     ["左パネル", SIDEBAR_COLLAPSED_KEY, loadSidebarCollapsed, saveSidebarCollapsed, false],
-    ["右パネル", PANEL_COLLAPSED_KEY, loadPanelCollapsed, savePanelCollapsed, true],
   ] as const)("%s は開閉を覚え、設定を読めないときは初期状態を使う", (_, key, load, save, initial) => {
     const s = memory();
     expect(load(s)).toBe(initial);
@@ -101,16 +97,13 @@ describe("リボンと左右のパネルの表示状態", () => {
     expect(() => save(!initial, broken)).not.toThrow();
   });
 
-  it("右パネルの開閉で左パネルとリボンの表示状態が変わらない", () => {
+  it("左パネルとリボンの開閉を個別に記憶する", () => {
     const s = memory();
-    savePanelCollapsed(false, s);
-    expect(loadSidebarCollapsed(s)).toBe(false);
     saveSidebarCollapsed(true, s);
+    expect(loadRibbonCollapsed(s)).toBe(false);
     saveRibbonCollapsed(true, s);
-    savePanelCollapsed(false, s);
-    expect(loadSidebarCollapsed(s)).toBe(true);
+    saveSidebarCollapsed(false, s);
+    expect(loadSidebarCollapsed(s)).toBe(false);
     expect(loadRibbonCollapsed(s)).toBe(true);
-    expect(loadPanelCollapsed(s)).toBe(false);
   });
-
 });

@@ -59,13 +59,58 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
 }
 
 describe("createEngine", () => {
-  it("同じIDの表を別のブックで開いても、フッターの診断を引き継がない", async () => {
+  it("同じIDの表を別のブックで開いても、列の診断を引き継がない", async () => {
     const { send } = setup();
     const { tableId } = await importSales(send, '列名\n"空白 "\n');
     const request = { type: "dataCheckStatus", tableId } as const;
-    expect(await send(request)).toEqual({ status: "warning", columns: { 0: "warning" } });
+    expect(await send(request)).toEqual({ status: "warning", columns: { 0: ["edgeSpace"] } });
     expect((await importSales(send, "列名\n空白\n")).tableId).toBe(tableId);
     expect(await send(request)).toEqual({ status: "normal", columns: {} });
+  });
+
+  it("重複した値のある列を取得し、別のブックの同じIDの表と区別する", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "支店,金額\n東京,1\n東京,2\n");
+    const request = { type: "duplicateColumns", tableId } as const;
+    expect(await send(request)).toEqual({ status: "done", columns: [0] });
+    expect((await importSales(send)).tableId).toBe(tableId);
+    expect(await send(request)).toEqual({ status: "done", columns: [] });
+  });
+
+  it("指定した列の表示行だけを診断し、存在しない列では全列診断に切り替えない", async () => {
+    const { send, raw, emitted } = setup();
+    const { tableId } = await importSales(send, "支店,金額\n東京,100\n大阪,100\n東京,200\n");
+    await send({ type: "setFilter", tableId, columnId: "c1", condition: { kind: "values", values: ["東京"], empty: false } });
+    emitted.length = 0;
+    expect(await send({ type: "dataCheck", tableId, columnId: "c2" })).toMatchObject({
+      status: "done", rows: 2, filtered: true, columns: [{ columnId: "c2", duplicated: 0 }],
+    });
+    expect(emitted.at(-1)).toMatchObject({ kind: "progress", loaded: 1, total: 1 });
+    expect(await raw({ type: "dataCheck", tableId, columnId: "gone" })).toMatchObject({ kind: "error", error: msg.check.columnNotFound });
+    expect(await send({ type: "dataCheck", tableId })).toMatchObject({
+      status: "done", columns: [{ columnId: "c1", duplicated: 2 }, { columnId: "c2", duplicated: 0 }],
+    });
+  });
+
+  it("各入力列を単独で指定した削除件数と一括取得の件数が一致する", async () => {
+    const { send, engine } = setup();
+    const t = testTable("d", "重複", [
+      [meta("a", "支店", "text"), ["A", "A", "A", "a", null, null, null]],
+      [meta("b", "合計", "number", { formula: "1" }), [1, 1, 1, 1, 1, null, null]],
+      [meta("c", "金額", "number"), [-0, 0, 3, 4, null, null, null]],
+    ]);
+    // 完全な空行と計算列だけ値のある行を区別するため、計算済みの表をそのまま使う。
+    engine.workbook.tables.push(t);
+    t.setFilter([{ columnId: "a", condition: { kind: "notEmpty" } }], Uint8Array.of(1, 1, 1, 1, 0, 0, 0));
+    await send({ type: "duplicateColumns", tableId: t.id });
+    const request = { type: "duplicateCounts", tableId: t.id } as const;
+    const { counts } = await send(request);
+    expect(counts).toEqual({ a: 3, c: 2 });
+    for (const id of ["a", "c"]) {
+      expect(counts[id]).toBe(engine.workbook.countDuplicates(t.id, [id]).duplicates);
+    }
+    t.columns[2]!.data.set(6, 9);
+    expect(await send(request)).toEqual({ counts: { a: 2, c: 1 } });
   });
 
   it("ping にプロトコルのバージョンを返す", async () => {

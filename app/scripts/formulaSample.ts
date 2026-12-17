@@ -102,9 +102,9 @@ export const FORMULA_SAMPLE: SampleTable[] = [
       ["0377", "吉田 蓮", "営業", "", "r.yoshida@example.com"],
     ],
     formulas: [
-      // 入社日が空の行（入社の手続き中）は計算できない
+      // 入社日が空の行では勤続年数がエラーになり、入社年は空のまま
       { name: "勤続年数", formula: 'DATEDIFF([入社日], TODAY(), "year")', width: 80, errors: 1 },
-      { name: "入社年", formula: "YEAR([入社日])", width: 70, errors: 1 },
+      { name: "入社年", formula: "YEAR([入社日])", width: 70, errors: 0 },
       { name: "社員コード", formula: '"E-" & [社員番号]', width: 90, errors: 0 },
       { name: "表示名", formula: '[氏名] & "（" & [部署] & "）"', width: 150, errors: 0 },
       { name: "アカウント", formula: 'UPPER(REPLACE([メール], "@example.com", ""))', width: 130, errors: 0 },

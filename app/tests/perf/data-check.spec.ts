@@ -1,36 +1,35 @@
 import { trackWorkers } from "./workers";
 import { expect, test } from "@playwright/test";
-import { importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
+import { clickCell, importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
 
-test("健康診断の起動から全列の表示まで（100万行×20列）", async ({ page }) => {
+test("健康診断の起動から支店列の件数表示まで（100万行×20列）", async ({ page }) => {
   const children = await trackWorkers(page, "duplicateWorker");
   await openApp(page);
   console.log("論理CPU数", await page.evaluate(() => navigator.hardwareConcurrency));
   await importCsv(page, "../site/samples/large/売上_100万行.csv");
   await waitForGridDrawn(page);
-  const results = page.getByTestId("data-check-table");
-  const button = page.getByTestId("data-check-indicator");
-  // 初回の自動検査を待ち、詳細を開いてから表示されるまでを測る。
-  await expect(button).toHaveAttribute("data-state", /^(normal|warning|error)$/);
+  await clickCell(page, 0, 2);
+  const results = page.getByTestId("data-check-menu");
+  // 初回の計測はウォームアップとし、集計には含めない。
   const times: number[] = [];
-  let reference: string[] | undefined;
   for (let i = 0; i < 6; i++) {
     // Playwright の要素待ちはポーリング間隔が長いため、結果の描画フレームで測る。
-    const elapsed = await button.evaluate((element) => new Promise<number>((resolve) => {
+    const elapsed = await page.getByRole("grid").evaluate((element) => new Promise<number>((resolve) => {
+      const mac = /Mac|iPhone|iPad/.test(navigator.platform);
       const start = performance.now();
-      (element as HTMLButtonElement).click();
+      element.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "H", code: "KeyH", ctrlKey: !mac, metaKey: mac, shiftKey: true, altKey: true, bubbles: true, cancelable: true,
+      }));
       const frame = () => {
-        if (document.querySelector('[data-testid="data-check-table"] tbody tr')) resolve(performance.now() - start);
+        if (document.querySelector('[data-testid="data-check-menu"] button')) resolve(performance.now() - start);
         else requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
     }));
     if (i > 0) times.push(Math.round(elapsed));
-    const rows = await results.locator("tbody tr").allInnerTexts();
-    expect(rows).toHaveLength(20);
-    reference ??= rows;
-    expect(rows).toEqual(reference);
-    await page.getByRole("dialog").getByRole("button", { name: "閉じる" }).last().click();
+    await expect(results).toHaveAccessibleName("健康診断：支店");
+    await expect(results.getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*1,000,000/);
+    await page.keyboard.press("Escape");
     await results.waitFor({ state: "hidden" });
   }
   console.log("健康診断（ms）", times, "中央値", [...times].sort((a, b) => a - b)[2]);

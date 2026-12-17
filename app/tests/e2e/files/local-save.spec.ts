@@ -145,6 +145,7 @@ test("開いた直後の通常保存は書き込まず、名前を付けて保�
   await (await ribbonButton(page, "名前を付けて保存")).click();
   await expect(page.getByTestId("save-target")).toHaveText("別名.bluut");
   const result = await fs(page);
+  expect(result.openPickerId).toBe("bluut-open");
   expect(result.writes).toBe(1);
   expect(result.files["売上.bluut"]!.lastModified).toBe(500);
   expect((await savedBook(page, "別名.bluut")).tables).toHaveLength(2);

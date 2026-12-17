@@ -275,6 +275,8 @@ export default {
     removeFirst: "请先移除验证规则。",
   },
   dataCheck: {
+    duplicateHint: "此列包含重复值。",
+    emptyHint: "此列包含空单元格。",
     edgeHint: "文本开头或结尾有空格、制表符或换行符等。",
     formulaHint: "此列有公式错误。",
     validationHint: "部分值不符合输入规则。",
@@ -302,7 +304,7 @@ export default {
   duplicateDialog: {
     title: "删除重复项",
     run: "删除",
-    lead: "所选列的值全部相同的行视为重复。保留当前顺序中最上面的一行，删除其下相同的行。如需选择保留哪一行，请先排序。文字按原样比较，区分大小写和前后空格，空单元格彼此视为相同。计算列由输入列决定，因此不列出。",
+    lead: "所选列的值均相同时，只保留第一行。右侧数字表示仅按该列比较时将删除的行数。",
     wholeTable: "当前正在筛选，但会比较整个表，包括隐藏的行。",
     columns: "要比较的列",
     all: "所有列",

@@ -49,6 +49,7 @@ import { inputError, inspectColumn, refreshViolations, ruleError } from "./valid
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
 import type { WorkerGroup } from "./parallel";
+import { duplicateColumns, duplicateCounts } from "./query/duplicates";
 import { checkTable, checkStatus } from "./query/dataCheck";
 import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/protocol";
 import { msg } from "../shared/i18n";
@@ -699,14 +700,20 @@ export function createEngine(options: EngineOptions = {}) {
    * 開いている表の見えている行だけを対象に、列ごとに健康診断の件数を数える。
    * 順番待ちの中で行うので、数えているあいだに表は変わらない。窓を閉じたら途中でやめる
    */
-  async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void): Promise<DataCheckResult> {
+  async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void, columnId?: string): Promise<DataCheckResult> {
     activeCheck?.abort();
     activeCheck = new AbortController();
     const { signal } = activeCheck;
     const table = wb.table(tableId);
+    let targets = table.columns;
+    if (columnId !== undefined) {
+      const column = table.columns[table.columnIndex(columnId)];
+      if (!column) throw new EditError(msg.check.columnNotFound);
+      targets = [column];
+    }
     const workers = options.dataCheckWorkers;
     const columns = await checkTable(table, { shouldStop: () => signal.aborted, pause: yieldToEvents, onProgress },
-      workers && { ...workers, signal });
+      workers && { ...workers, signal }, targets);
     if (!columns) return { status: "stopped" };
     return { status: "done", rows: table.viewCount(), filtered: table.filtered, columns };
   }
@@ -857,6 +864,13 @@ export function createEngine(options: EngineOptions = {}) {
       case "sortRows":
         await wb.sortRows(request.tableId, request.keys, options.sortWorkers);
         return { workbook: wb.info() };
+      case "duplicateColumns":
+        return duplicateColumns(wb.table(request.tableId), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents });
+      case "duplicateCounts": {
+        const counts = await duplicateCounts(wb.table(request.tableId), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents });
+        if (!counts) throw signal?.reason;
+        return { counts };
+      }
       case "countDuplicates":
         try {
           return { ok: true, ...wb.countDuplicates(request.tableId, request.columnIds) };
@@ -1058,7 +1072,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "dataCheckStatus":
         return checkStatus(wb.table(request.tableId), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents });
       case "dataCheck":
-        return dataCheck(request.tableId, onProgress);
+        return dataCheck(request.tableId, onProgress, request.columnId);
       case "cancelDataCheck":
         activeCheck?.abort();
         return {};

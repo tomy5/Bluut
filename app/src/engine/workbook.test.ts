@@ -1431,6 +1431,7 @@ describe("重複を削除", () => {
     wb.setCell("d1", 3, "c2", "200");
     wb.setCell("d1", 5, "c2", "250");
     wb.markSaved();
+    expect(wb.countDuplicates("d1", ["c1", "c2"])).toEqual({ duplicates: 1, remaining: 6 });
     expect(wb.removeDuplicates("d1", ["c1", "c2"])).toBe(1);
     expect(wb.contentChanged()).toBe(false);
     expect(rows()).toEqual([["東京", "100"], ["", ""], ["東京", "200"], ["大阪", "300"], ["東京", "250"], ["大阪", "400"]]);

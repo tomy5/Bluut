@@ -79,7 +79,7 @@ test("セル移動で表示形式の設定とセルの値が同時に変わり�
   await expect(textInput(page)).toHaveAttribute("rows", "8");
 });
 
-test("ボタンで閉じると 24px の欄になって表が広がり、開くと列の設定に戻る。読み込み直しても残り、保存の状態は変わらない", async ({ page }) => {
+test("ボタンで閉じると 24px の欄になって表が広がり、開くと列の設定に戻る。読み込み直すと必ず閉じ、保存の状態は変わらない", async ({ page }) => {
   const status = page.getByTestId("save-status");
   const before = await status.getAttribute("data-status");
   const undoDisabled = await (await ribbonButton(page, "元に戻す")).isDisabled();
@@ -94,11 +94,14 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
   await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
   await expect(columnPanel(page)).toBeVisible();
 
-  // 開いたまま読み込み直すと、両方とも表示される
+  // 以前の版で「開く」が記録されていても、起動時は閉じる。
+  await page.evaluate(() => localStorage.setItem("frogel.panelCollapsed", "false"));
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+  await expect(strip(page)).toBeVisible();
+  await expect(rightPanel(page)).toHaveCount(0);
+  await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
   await expect(textPanel(page)).toBeVisible();
-  await expect(rightPanel(page)).toBeVisible();
   // 閉じて読み込み直すと、閉じたまま始まる
   await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await page.reload();

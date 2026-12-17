@@ -1,4 +1,67 @@
-import type { Column, TextColumn, TypedColumn } from "../store/column";
+import type { EngineResultMap } from "../../shared/protocol";
+import type { JobControl } from "../search/find";
+import { TextColumn, type Column, type TypedColumn } from "../store/column";
+import type { Table } from "../store/table";
+
+type DuplicateStatus = { version: number; order: number; count: number; complete: boolean };
+const duplicateCache = new WeakMap<Table, WeakMap<Column, DuplicateStatus>>();
+
+/** 見出し用は最初の重複で打ち切り、削除の候補は入力列だけを最後まで調べる。空行は別に扱う。 */
+async function scanDuplicates(table: Table, control: JobControl, mode: "first" | "counts"): Promise<number[] | null> {
+  if (control.shouldStop()) return null;
+  const counts: number[] = [];
+  let cache = duplicateCache.get(table);
+  if (!cache) duplicateCache.set(table, cache = new WeakMap());
+  let deadline = performance.now() + 5;
+  for (const [index, { data, meta }] of table.columns.entries()) {
+    if (mode === "counts" && meta.formula !== undefined) continue;
+    const cached = cache.get(data);
+    if (cached && cached.version === data.version && cached.order === table.orderVersion && (cached.complete || mode === "first")) {
+      counts[index] = cached.count;
+      continue;
+    }
+    const dict = data instanceof TextColumn && data.encoding === "dict" ? data : undefined;
+    const seen = new Set<string | number>();
+    let count = 0;
+    for (let row = 0; row < table.rowCount; row++) {
+      if ((row & 4095) === 0 && performance.now() >= deadline) {
+        await control.pause();
+        if (control.shouldStop()) return null;
+        deadline = performance.now() + 5;
+      }
+      const slot = table.order[row]!;
+      if (data.isNull(slot)) continue;
+      const value = dict ? dict.code(slot) : data.get(slot);
+      const size = seen.size;
+      seen.add(value);
+      if (seen.size === size) {
+        count++;
+        if (mode === "first") break;
+      }
+    }
+    cache.set(data, { version: data.version, order: table.orderVersion, count, complete: mode === "counts" || count === 0 });
+    counts[index] = count;
+  }
+  return counts;
+}
+
+export async function duplicateColumns(table: Table, control: JobControl): Promise<EngineResultMap["duplicateColumns"]> {
+  const counts = await scanDuplicates(table, control, "first");
+  if (!counts) return { status: "stopped" };
+  const columns: number[] = [];
+  counts.forEach((count, index) => { if (count) columns.push(index); });
+  return { status: "done", columns };
+}
+
+export async function duplicateCounts(table: Table, control: JobControl): Promise<Record<string, number> | null> {
+  const counts = await scanDuplicates(table, control, "counts");
+  if (!counts) return null;
+  // 完全な空行は全列に共通し、別の列の編集でも増減するので列のキャッシュには含めない。
+  const blanks = Math.max(0, table.blankRows().length - 1);
+  const result: Record<string, number> = Object.create(null);
+  counts.forEach((count, index) => { result[table.columns[index]!.meta.id] = count + blanks; });
+  return result;
+}
 
 /**
  * 重複している行を探す。表示順 order の先頭 n 行を上から見て、比べる列の値がすべて同じ行が前にあれば、その行を重複とする

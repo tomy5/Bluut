@@ -1,6 +1,5 @@
 // 下の欄：表の大きさ・絞り込み・読み取り専用・選んだ範囲・エラーと知らせ・エンジンの状態・表示倍率
 
-import type { ReactNode } from "react";
 import { msg } from "../../shared/i18n";
 import type { CellRange, TableInfo } from "../../shared/protocol";
 import { nf } from "../appText";
@@ -12,7 +11,6 @@ export type EngineStatus = { kind: "connecting" } | { kind: "ready" } | { kind: 
 
 export function StatusBar({
   status,
-  dataCheck,
   activeTable,
   tableName,
   range,
@@ -27,7 +25,6 @@ export function StatusBar({
   onZoom,
 }: {
   status: EngineStatus;
-  dataCheck: ReactNode;
   activeTable: TableInfo | null;
   /** 左パネルを閉じているときに出す、開いているテーブルの名前。開いているときは null */
   tableName: string | null;
@@ -47,7 +44,6 @@ export function StatusBar({
   const selectedCells = range ? (range.rowEnd - range.rowStart) * (range.colEnd - range.colStart) : 0;
   return (
     <footer className="statusbar">
-      {dataCheck}
       {tableName !== null && (
         <span className="statusbar-table" data-testid="statusbar-table">
           {msg.app.currentTable(tableName)}

@@ -70,19 +70,26 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await button("適用").click();
   });
   await shot(118, async () => {
-    const indicator = page.getByTestId("data-check-indicator");
-    await expect(indicator).toHaveAttribute("data-state", "warning");
-    await indicator.hover();
+    const remarks = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(4)!);
+    const x = (remarks.left + remarks.right) / 2 + 11;
+    const y = remarks.top + 10;
+    await expect.poll(async () => {
+      await page.mouse.move(x, y);
+      return page.getByRole("grid").getAttribute("title");
+    }).toContain("文字の前後に");
     await wait(650);
-    await indicator.click();
-    const table = page.getByTestId("data-check-table");
-    await expect(table).toBeVisible();
-    for (const name of ["空", "不可視文字", "重複する値"]) {
-      await table.getByRole("columnheader", { name, exact: true }).hover();
-      await wait(970);
-    }
-    const count = table.getByRole("row").filter({ hasText: "注文番号" }).getByRole("button");
-    await expect(count).toHaveText("2");
+    await page.mouse.click(x, y);
+    const checks = page.getByTestId("data-check-menu");
+    await checks.getByRole("button", { name: "「備考」の不可視文字の 1 行を見る" }).hover();
+    await wait(1350);
+    await page.keyboard.press("Escape");
+    await expect(checks).toBeHidden();
+    const order = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+    await page.mouse.move(order.left + 12, order.top + 10, { steps: 24 });
+    await expect(page.getByRole("grid")).toHaveAttribute("title", "重複する値があります。");
+    await wait(680);
+    await page.mouse.click(order.left + 12, order.top + 10);
+    const count = checks.getByRole("button", { name: "「注文番号」の重複する値の 2 行を見る" });
     await count.hover();
     await wait(1280);
     await count.click();

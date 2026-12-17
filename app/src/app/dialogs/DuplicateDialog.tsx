@@ -15,6 +15,7 @@ export function DuplicateDialog({
   columns,
   filtered,
   count,
+  countColumns,
   onRemove,
   onClose,
 }: {
@@ -22,6 +23,7 @@ export function DuplicateDialog({
   columns: readonly Column[];
   /** 絞り込み中か（テーブル全体を比べることを知らせる） */
   filtered: boolean;
+  countColumns: (signal: AbortSignal) => Promise<Record<string, number>>;
   count: (columnIds: string[]) => Promise<DuplicateCount>;
   onRemove: (columnIds: string[]) => void;
   onClose: () => void;
@@ -46,6 +48,18 @@ export function DuplicateDialog({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    void countColumns(signal).then((values) => {
+      if (!signal.aborted) setCounts(values);
+    }).catch(() => {
+      if (!signal.aborted) setCounts({});
+    });
+    return () => controller.abort();
+  }, [countColumns]);
 
   const toggle = (id: string) =>
     setChosen((s) => {
@@ -91,8 +105,11 @@ export function DuplicateDialog({
         </label>
         {columns.map((c) => (
           <label key={c.id} className="duplicate-column">
-            <input type="checkbox" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
-            {c.name}
+            <input type="checkbox" aria-label={c.name} checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
+            <span className="duplicate-column-name">{c.name}</span>
+            <span className="duplicate-column-count" data-testid="duplicate-column-count">
+              {counts === null ? "…" : counts[c.id]?.toLocaleString("ja-JP") ?? "—"}
+            </span>
           </label>
         ))}
       </fieldset>

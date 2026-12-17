@@ -216,16 +216,16 @@ describe("健康診断の並列処理", () => {
   });
 });
 
-describe("フッターの自動診断", () => {
+describe("列見出しの自動診断", () => {
   it("空欄と重複は正常。編集後は変更した列の空白だけを調べ直す", async () => {
     const t = table([[meta("a", "A", "text"), ["A", null]], [meta("b", "B", "text"), ["B", "B"]]]);
-    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: {} });
+    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: { 0: ["empty"] } });
     const unchanged = vi.spyOn(t.columns[0]!.data, "get");
     t.columns[1]!.data.set(1, "B ");
-    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 1: "warning" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: ["empty"], 1: ["edgeSpace"] } });
     expect(unchanged).not.toHaveBeenCalled();
     t.columns[1]!.data.set(1, "B");
-    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: {} });
+    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: { 0: ["empty"] } });
   });
 
   it("エラー、未検査、不可視文字の順で優先し、表示行が同数でも内容が替われば再検査する", async () => {
@@ -236,17 +236,24 @@ describe("フッターの自動診断", () => {
     ]);
     t.columns[1]!.errors = { count: 1, messages: ["error"], at: Uint32Array.of(0, 1, 0) };
     const show = (slots: number[]) => t.setFilter([{ columnId: "a", condition: { kind: "notEmpty" } }], Uint8Array.from(slots));
-    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 0: "warning", 1: "error" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 0: ["edgeSpace"], 1: ["empty", "formula"] } });
     show([1, 0, 0]);
-    expect(await checkStatus(t, control)).toEqual({ status: "incomplete", columns: { 0: "warning" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "incomplete", columns: { 0: ["edgeSpace"] } });
     t.columns[2]!.violations = { count: 1, marks: Uint8Array.of(0, 0, 1) };
-    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: "warning" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: ["edgeSpace"] } });
     show([0, 1, 0]);
-    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 1: "error" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 1: ["empty", "formula"] } });
     show([0, 0, 1]);
-    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 2: "error" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 2: ["validation"] } });
     delete t.columns[2]!.meta.validation;
     expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: {} });
+  });
+
+  it("同じ列で複数の種類を検出し、絞り込みで隠れた行の印は外す", async () => {
+    const t = table([[meta("a", "A", "text"), ["A ", null]]]);
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: ["empty", "edgeSpace"] } });
+    t.setFilter([{ columnId: "a", condition: { kind: "empty" } }], Uint8Array.of(0, 1));
+    expect(await checkStatus(t, control)).toEqual({ status: "normal", columns: { 0: ["empty"] } });
   });
 
   it("途中で中止した列を診断済みとして扱わない", async () => {
@@ -258,6 +265,6 @@ describe("フッターの自動診断", () => {
     } finally {
       clock.mockRestore();
     }
-    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: "warning" } });
+    expect(await checkStatus(t, control)).toEqual({ status: "warning", columns: { 0: ["edgeSpace"] } });
   });
 });

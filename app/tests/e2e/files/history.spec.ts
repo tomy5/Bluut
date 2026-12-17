@@ -125,7 +125,7 @@ test("窓が狭く、メモが長く、言葉がフランス語でも、横に�
   await page.getByRole("tab", { name: "Fichier" }).click();
   await page.getByRole("button", { name: "Historique", exact: true }).click();
   const list = page.getByRole("dialog", { name: "Historique" });
-  const scroll = list.locator(".data-check-scroll");
+  const scroll = list.locator(".snapshot-scroll");
   await expect(list.getByTestId("snapshot-1")).toBeVisible();
   // 一覧の箱は横に動かない
   expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);

@@ -22,11 +22,12 @@ import {
 } from "./gridTypes";
 import { GridLayout, type FilterButtonRect } from "./layout/GridLayout";
 import { oneLine } from "./paint/paintParts";
-import { issuePosition } from "./paint/paintHeaders";
+import { headerMarks } from "./paint/paintHeaders";
 import { paintGrid } from "./paint/paintGrid";
 import {
   createPaintState,
   type DataCheckMarks,
+  type ColumnIssue,
   fillHandleAt,
   fillRange,
   headerButtonShown,
@@ -146,6 +147,7 @@ export class GridView {
     if (sameTable && table.revision < prev.revision) return;
     if (!sameTable || table.revision !== prev.revision) {
       this.view.columnIssues = {};
+      this.view.duplicateColumns = new Set();
       if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
     }
     if (!sameTable || (this.view.dataCheckMarks && table.revision > this.view.dataCheckMarks.revision)) this.view.dataCheckMarks = null;
@@ -218,6 +220,13 @@ export class GridView {
     if (this.table?.id !== tableId || this.table.revision !== revision) return;
     if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
     this.view.columnIssues = columns;
+    this.invalidate();
+  }
+
+  setDuplicateColumns(tableId: string, revision: number, columns: ReadonlySet<number>): void {
+    if (this.table?.id !== tableId || this.table.revision !== revision) return;
+    if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
+    this.view.duplicateColumns = columns;
     this.invalidate();
   }
 
@@ -880,6 +889,10 @@ export class GridView {
       this.canvas.setPointerCapture(event.pointerId);
       return;
     }
+    if (hit.kind === "header" && !event.shiftKey && this.issueAt(hit, x, y)) {
+      this.actions.checkColumn?.(hit.col);
+      return;
+    }
     if (hit.kind === "filterButton") {
       this.actions.filterClicked?.(hit.col);
       return;
@@ -1081,13 +1094,9 @@ export class GridView {
               ? "grab"
               : "default";
       if (event.pointerType === "mouse") {
-        let onIssue = false;
-        if (hit.kind === "header" && this.view.columnIssues[hit.col] && Math.abs(y - theme.columnNumberHeight / 2) <= 6) {
-          const col = hit.col;
-          const { dot } = issuePosition(this.ctx, this.layout.columnX(col), this.layout.widths[col]!, (col + 1).toLocaleString("ja-JP"));
-          onIssue = Math.abs(x - dot) <= 6;
-        }
-        this.setHover(hit, onIssue);
+        const issue = this.issueAt(hit, x, y);
+        if (issue) this.canvas.style.cursor = "pointer";
+        this.setHover(hit, issue);
       }
       return;
     }
@@ -1209,8 +1218,14 @@ export class GridView {
     return true;
   }
 
+  private issueAt(hit: Hit, x: number, y: number): ColumnIssue | undefined {
+    if (this.layout.transposed || hit.kind !== "header" || Math.abs(y - theme.columnNumberHeight / 2) > 7) return;
+    const { marks, step } = headerMarks(this.ctx, this.view, hit.col);
+    return marks.find(({ cx }) => Math.abs(x - cx) < step / 2)?.kind;
+  }
+
   /** マウスを乗せている見出しの列を覚え、変わったら描き直す。ボタンの上なら、押すと何が起きるかを出す */
-  private setHover(hit: Hit, onIssue = false): void {
+  private setHover(hit: Hit, issue?: ColumnIssue): void {
     const col =
       hit.kind === "header" ||
       hit.kind === "filterButton" ||
@@ -1218,15 +1233,21 @@ export class GridView {
       hit.kind === "resize"
         ? hit.col
         : -1;
-    const button = onIssue ? "issue" : hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : null;
+    const button = issue ? "issue" : hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : null;
+    if (issue) {
+      const check = msg.dataCheck;
+      this.canvas.title = { duplicate: check.duplicateHint, empty: check.emptyHint, edgeSpace: check.edgeHint,
+        formula: check.formulaHint, validation: check.validationHint }[issue];
+    }
     if (col === this.view.hoverCol && button === this.view.hoverButton) return;
     this.view.hoverCol = col;
     this.view.hoverButton = button;
     const meta = this.table?.columns[col];
-    if (meta && button === "issue") {
-      this.canvas.title = this.view.columnIssues[col] === "warning" ? msg.dataCheck.edgeHint
-        : meta.formula !== undefined ? msg.dataCheck.formulaHint : msg.dataCheck.validationHint;
-    } else if (meta && button === "type") {
+    if (issue) {
+      this.invalidate();
+      return;
+    }
+    if (meta && button === "type") {
       this.canvas.title = msg.grid.typeButton(this.typeIconTitle(col));
     } else if (meta && button === "filter") {
       this.canvas.title = isFiltered(this.view, col) ? msg.grid.filterChange(meta.name) : msg.grid.filterBy(meta.name);
