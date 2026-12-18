@@ -164,3 +164,30 @@ test("4 MiB を超える追記を拒否し、直前に書いた分も破棄し�
   assert.deepEqual(await readdir(dir), ["表.bluut"]);
   assert.equal(await readFile(path, "utf8"), "元の内容");
 });
+
+test("新規保存先に同名ファイルが出現したら書き込み開始前でも確定前でも上書きしない", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "新版.bluut");
+  const first = await files.grant(path);
+  const second = await files.grant(path);
+  await files.begin(first.id);
+  await files.append(first.id, Uint8Array.of(1));
+  await writeFile(path, "他のアプリ");
+  await assert.rejects(files.finish(first.id));
+  await assert.rejects(files.begin(second.id));
+  assert.equal(await readFile(path, "utf8"), "他のアプリ");
+  assert.deepEqual(await readdir(dir), ["新版.bluut"]);
+});
+
+test("新規保存先に現れたファイルの状態を確認し直してからなら上書きできる", async (t) => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "新版.bluut");
+  const { id } = await files.grant(path);
+  assert.equal(await files.stat(id, true), null);
+  await writeFile(path, "ABC");
+  assert.equal((await files.stat(id, true)).size, 3);
+  await files.begin(id);
+  await files.append(id, Uint8Array.of(1));
+  await files.finish(id);
+  assert.deepEqual([...await readFile(path)], [1]);
+});

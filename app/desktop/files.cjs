@@ -44,7 +44,7 @@ function createFiles() {
     return result;
   }
 
-  async function grant(input) {
+  async function grant(input, saving = false) {
     check(typeof input === "string" && path.isAbsolute(input) && !input.includes("\0"));
     const name = path.basename(input);
     const ext = path.extname(name).toLowerCase();
@@ -52,17 +52,22 @@ function createFiles() {
     const dir = await fs.realpath(path.dirname(input));
     check((await fs.stat(dir)).isDirectory());
     const file = path.join(dir, name);
-    await inspect(file);
+    const selected = await inspect(file);
     check(!disposing);
     const id = randomUUID();
     const key = process.platform === "win32" ? file.toLowerCase() : file;
-    entries.set(id, { file, key, writable: WRITE.has(ext), pending: Promise.resolve(), tx: null });
-    return { id, name };
+    // 初回の保存前確認が済むまで、新規の保存先に現れたファイルを保護する。
+    entries.set(id, { file, key, checked: selected ? undefined : null, writable: WRITE.has(ext), pending: Promise.resolve(), tx: null });
+    return saving ? { id, name, selectedModified: selected ? Number(selected.mtimeMs) : null } : { id, name };
   }
 
-  function stat(id) {
-    return run(id, async ({ file }) => {
-      const info = await inspect(file);
+  function stat(id, forSave = false) {
+    return run(id, async entry => {
+      const info = await inspect(entry.file);
+      if (forSave) {
+        entry.checked = info;
+        if (!info) return null;
+      }
       check(info);
       return { size: Number(info.size), lastModified: Number(info.mtimeMs) };
     });
@@ -97,6 +102,8 @@ function createFiles() {
       writers.add(entry.key);
       try {
         const before = await inspect(entry.file);
+        // 画面での最終確認と一時ファイル作成の間に起きた変更も検出する。
+        if (entry.checked !== undefined) check(unchanged(entry.checked, before));
         if (before) await fs.access(entry.file, constants.W_OK);
         const temp = path.join(path.dirname(entry.file), ".bluut-" + randomUUID() + ".tmp");
         const handle = await fs.open(temp, "wx", 0o600);
@@ -145,8 +152,21 @@ function createFiles() {
         if (tx.before) await tx.handle.chmod(Number(tx.before.mode & 0o777n));
         await tx.handle.sync();
         await tx.handle.close();
-        check(unchanged(tx.before, await inspect(entry.file)));
-        await fs.rename(tx.temp, entry.file);
+        if (tx.before) {
+          check(unchanged(tx.before, await inspect(entry.file)));
+          await fs.rename(tx.temp, entry.file);
+        } else {
+          // 新規は存在確認と作成を分けない。同名が先に作られたら EEXIST で止める。
+          try {
+            await fs.link(tx.temp, entry.file);
+          } catch (error) {
+            // exFAT などハードリンクが使えない保存先でも、既存ファイルを置換しない。
+            if (!["ENOTSUP", "EOPNOTSUPP", "EPERM", "ENOSYS"].includes(error.code)) throw error;
+            await fs.copyFile(tx.temp, entry.file, constants.COPYFILE_EXCL);
+          }
+          await fs.unlink(tx.temp);
+        }
+        entry.checked = undefined;
         entry.tx = null;
         writers.delete(entry.key);
       } catch (error) {

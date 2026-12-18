@@ -25,6 +25,7 @@ import {
   type FindQuery,
   type FindResult,
   type ImportColumnSpec,
+  type RenamedName,
   type ReplaceResult,
   type SaveStatus,
 } from "../shared/protocol";
@@ -124,7 +125,7 @@ export function createEngine(options: EngineOptions = {}) {
   // クリップボードへの書き込み中に、同じ座標が別の値を指すようになったら消さない。
   let cutVersion = 0;
   /** いちばん新しく作った、手元のファイルに書く内容（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの内容とする */
-  let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp; blanks: Blanks["inTables"] } | null = null;
+  let lastContent: { revision: number; stamp: ContentStamp; blanks: Blanks["inTables"] } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
 
   /** 型に合わない入力などを、エラーではなく結果として返す操作 */
@@ -144,6 +145,7 @@ export function createEngine(options: EngineOptions = {}) {
    * ブックを切り替え、最初のテーブルを開く。テーブルがなければ（新しいブック）空の表を1つ用意する。開いたところを「保存済み」とする
    */
   function switchBook(next: Workbook, name: string, named: boolean, calculated = false): string | null {
+    lastContent = null;
     wb = next;
     cutVersion++;
     saveCache = new Map();
@@ -461,16 +463,21 @@ export function createEngine(options: EngineOptions = {}) {
 
   /** 手元のファイルに保存内容。空のテーブル・行・列は入れない（ダウンロードと同じ） */
   async function fileContent(format: FileFormat, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
+    lastContent = null;
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
     if (format !== "bluut" && wb.hasScripts) {
       return { ok: false, message: scriptMessages().format };
     }
-    const at = revision;
+    // 未編集の再試行でも、前の保存完了・中止を区別する。
+    const at = ++revision;
     // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの内容と同じ
     // 数式も書くのは .bluut だけなので、数式が使う空の列を残すのも .bluut だけ
     const keepFormulaColumns = format === "bluut";
     const blanks = wb.findBlanks(keepFormulaColumns);
-    lastContent = { revision: at, wb, stamp: wb.contentStamp(), blanks: blanks.inTables };
+    const prepared = (file: Blob, renamed: RenamedName[] = []) => {
+      lastContent = { revision: at, stamp: wb.contentStamp(), blanks: blanks.inTables };
+      return { ok: true, file, fileName, revision: at, renamed } as const;
+    };
     const tables = wb.tablesWithoutBlanks(keepFormulaColumns, blanks);
     const fileName = `${safeFileName(bookName)}.${format}`;
     try {
@@ -484,13 +491,13 @@ export function createEngine(options: EngineOptions = {}) {
             message: msg.handler.oneTableOnly(label, tables.length),
           };
         }
-        return { ok: true, file: await writeCsv(tables[0]!, onProgress, format === "tsv" ? "\t" : ","), fileName, revision: at, renamed: [] };
+        return prepared(await writeCsv(tables[0]!, onProgress, format === "tsv" ? "\t" : ","));
       }
       if (format === "xlsx") {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
-        return { ok: true, file, fileName, revision: at, renamed };
+        return prepared(file, renamed);
       }
-      return { ok: true, file: await writeBluut({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache }), fileName, revision: at, renamed: [] };
+      return prepared(await writeBluut({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache }));
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };
@@ -502,7 +509,7 @@ export function createEngine(options: EngineOptions = {}) {
    * 書いているあいだに変わっていても、比べる元は書いた内容に替える（前に保存した内容のままだと、元に戻したときにファイルと違うのに「保存済み」になる）
    */
   function fileSaved(at: number, name: string, keepBlanks: boolean): EngineResult {
-    if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
+    if (lastContent?.revision !== at) return { ok: true, book: bookInfo(), saved: false };
     bookName = name.trim().slice(0, MAX_BOOK_NAME) || bookName;
     bookNamed = true;
     const { stamp, blanks } = lastContent;
@@ -749,6 +756,9 @@ export function createEngine(options: EngineOptions = {}) {
         return copyWithoutHistory(onProgress);
       case "fileContent":
         return fileContent(request.format, onProgress);
+      case "discardSave":
+        if (lastContent?.revision === request.revision) lastContent = null;
+        return { ok: true };
       case "fileSaved":
         return fileSaved(request.revision, request.name, request.keepBlanks === true);
       case "setBookName":

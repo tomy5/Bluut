@@ -1225,6 +1225,26 @@ describe("手元のファイルに保存する", () => {
     expect(reopened.workbook.tables.map((t) => [t.name, t.rowCount])).toEqual([["売上", 2]]);
   });
 
+  it("同じ内容を再生成しても古い保存完了や中止が新しい保存に作用しない", async () => {
+    const { send } = setup();
+    await importSales(send);
+    const first = await send({ type: "fileContent", format: "bluut" });
+    const next = await send({ type: "fileContent", format: "bluut" });
+    if (!first.ok || !next.ok) throw new Error("保存データの生成に失敗");
+    expect(await send({ type: "fileSaved", revision: first.revision, name: "旧" })).toMatchObject({ saved: false });
+    await send({ type: "discardSave", revision: first.revision });
+    expect(await send({ type: "fileSaved", revision: next.revision, name: "新" })).toMatchObject({ saved: true });
+  });
+
+  it("中止した保存の完了通知でブック名や保存状態を変えない", async () => {
+    const { send } = setup();
+    await importSales(send);
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "discardSave", revision: file.revision });
+    expect(await send({ type: "fileSaved", revision: file.revision, name: "旧" })).toMatchObject({ saved: false, book: { name: "売上" } });
+  });
+
   it("書いているあいだに変わったら、保存済みにしない", async () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });

@@ -36,7 +36,7 @@ export interface LocalFileAccess extends CommonFileAccess {
   pickToSave(suggestedName: string, preferred: FileFormat): Promise<FileHandle | null>;
   /** ファイルに書く（内容をすべて置き換える）。書いたあとの最終更新の時刻を返す。書けなければ FileWriteError */
   write(handle: FileHandle, data: Blob): Promise<number | null>;
-  /** ファイルの最終更新の時刻。読めなければ null */
+  /** 保存前の最終更新の時刻。存在しなければ null、取得に失敗したら例外 */
   lastModified(handle: FileHandle): Promise<number | null>;
   /** ファイルの現在の内容（外で変わったファイルの読み直し）。読めなければ（消された・許可がない）null */
   read(handle: FileHandle, previous?: number): Promise<File | null>;

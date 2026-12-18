@@ -2,7 +2,7 @@ import type { FileHandle, LocalFileAccess, OpenedFile } from "./fileAccess";
 import { msg } from "../../shared/i18n";
 import { FileWriteError } from "./localFile";
 
-export type DesktopHandle = { name: string; id: string };
+export type DesktopHandle = { name: string; id: string; selectedModified?: number | null };
 type FileInfo = { size: number; lastModified: number };
 type Bridge = {
   open(): Promise<DesktopHandle | null>;
@@ -10,6 +10,7 @@ type Bridge = {
   launch(): Promise<DesktopHandle | null>;
   save(name: string): Promise<DesktopHandle | null>;
   stat(id: string): Promise<FileInfo>;
+  stat(id: string, forSave: true): Promise<FileInfo | null>;
   read(id: string, offset: number, length: number): Promise<Uint8Array<ArrayBuffer>>;
   begin(id: string): Promise<void>;
   append(id: string, bytes: Uint8Array): Promise<void>;
@@ -62,7 +63,12 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
       return "id" in handle ? getFile(handle, previous).catch(() => null) : null;
     },
     async lastModified(handle) {
-      return "id" in handle ? api.stat(handle.id).then(info => info.lastModified, () => null) : null;
+      if (!("id" in handle)) throw new FileWriteError(msg.files.noPermission(handle.name));
+      try {
+        return (await api.stat(handle.id, true))?.lastModified ?? null;
+      } catch (error) {
+        throw new FileWriteError(msg.files.writeFailed(handle.name, String(error)));
+      }
     },
     async write(handle, data) {
       if (!("id" in handle)) throw new Error(msg.files.noPermission(handle.name));
@@ -81,7 +87,8 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
       } catch (error) {
         throw new FileWriteError(msg.files.writeFailed(name, String(error)));
       }
-      return this.lastModified(handle);
+      // 書き込み完了後に更新日時を読めなくても、書き込みの失敗にはしない。
+      return this.lastModified(handle).catch(() => null);
     },
   };
 }

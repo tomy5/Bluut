@@ -10,8 +10,13 @@ import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type S
 import { message } from "../appText";
 import type { EngineClient, Progress } from "../engineClient";
 import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "./localFile";
-import type { FileAccess, FileHandle, OpenedFile } from "./fileAccess";
+import type { FileAccess, FileHandle, LocalFileAccess, OpenedFile } from "./fileAccess";
 import { fetchSample, sampleFileName } from "./sample";
+
+function selectedModified(access: LocalFileAccess, handle: FileHandle): Promise<number | null> {
+  return "id" in handle && handle.selectedModified !== undefined
+    ? Promise.resolve(handle.selectedModified) : access.lastModified(handle);
+}
 
 /** エンジンとのやり取り（単体テストでは偽物を渡す） */
 export type BookEngine = Pick<EngineClient, "request">;
@@ -589,9 +594,11 @@ export class BookFiles {
     if (source === "current" && !(await this.confirmValidation())) return false;
     const access = this.access;
     let handle: FileHandle | null = null;
+    let checkDestination: (() => Promise<boolean>) | undefined;
     if (access.canWriteInPlace) {
       try {
         handle = await access.pickToSave(`${suggested}.bluut`, "bluut");
+        if (handle) checkDestination = this.destinationCheck(access, handle, await selectedModified(access, handle));
       } catch (e) {
         this.ui.fail(e);
         return false;
@@ -610,6 +617,7 @@ export class BookFiles {
         return false;
       }
       if (handle && access.canWriteInPlace) {
+        if (!checkDestination || !(await checkDestination())) return false;
         await access.write(handle, r.file);
         this.ui.notice(msg.app.savedTo(handle.name));
       } else {
@@ -624,6 +632,11 @@ export class BookFiles {
     } finally {
       busyView.done();
     }
+  }
+
+  private async discardSave(engine: BookEngine, revision: number): Promise<void> {
+    // 通信障害で解放を通知できない場合も元の保存エラーは残す。次の保存・ブック切替でも解放する。
+    await engine.request({ type: "discardSave", revision }).catch(() => {});
   }
 
   /** エンジンに保存の成功を知らせ、画面の空行・空列が消えたら表にも反映する */
@@ -669,6 +682,7 @@ export class BookFiles {
     const engine = this.ui.engine();
     if (!engine) return false;
     if (!(await this.ensureBookName())) return false;
+    let pending: number | undefined;
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
     try {
       const r = await engine.request({ type: "fileContent", format: "bluut" }, busyView.progress);
@@ -676,8 +690,10 @@ export class BookFiles {
         this.ui.saveError(r.message);
         return false;
       }
+      pending = r.revision;
       this.access.download(r.file, r.fileName);
       await this.markFileSaved(engine, r.revision, this.ui.book().name);
+      pending = undefined;
       this.update({ downloaded: true });
       this.ui.notice(this.savedNotice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed)));
       return true;
@@ -685,6 +701,7 @@ export class BookFiles {
       this.ui.saveError(message(e));
       return false;
     } finally {
+      if (pending !== undefined) await this.discardSave(engine, pending);
       busyView.done();
     }
   }
@@ -713,13 +730,49 @@ export class BookFiles {
       this.ui.saveError(msg.scripts.saveFormat);
       return false;
     }
+    // 形式の確認中に別のアプリが同名ファイルを作る場合もある。保存先を選んだ時点を基準にする。
+    let lastModified: number | null;
+    try {
+      lastModified = await selectedModified(access, handle);
+    } catch (error) {
+      this.ui.saveError(message(error));
+      return false;
+    }
     // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
     if (format === "csv" || format === "tsv") {
       const ok = await this.ui.confirm({ title: msg.app.saveTextTitle(handle.name), paragraphs: [msg.app.overwriteText(FORMAT_LABELS[format])], confirmLabel: msg.commands.save });
       if (!ok) return false;
     }
     if (generation !== this.bookGeneration) return false;
-    return this.writeBook({ handle, name: handle.name, format, lastModified: null, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
+    return this.writeBook({ handle, name: handle.name, format, lastModified, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
+  }
+
+  /** 同じ保存操作の中で、最後に確認した状態を保持する。 */
+  private destinationCheck(access: LocalFileAccess, handle: FileHandle, checked: number | null) {
+    const generation = this.bookGeneration;
+    return async () => {
+      for (;;) {
+        let now: number | null;
+        try {
+          now = await access.lastModified(handle);
+        } catch (error) {
+          this.ui.saveError(message(error));
+          return false;
+        }
+        if (generation !== this.bookGeneration) return false;
+        const changed = now !== null && now !== checked;
+        checked = now;
+        if (!changed) return true;
+        const ok = await this.ui.confirm({
+          title: msg.app.overwriteTitle(handle.name),
+          paragraphs: [msg.app.changedOutside],
+          confirmLabel: msg.app.overwrite,
+          danger: true,
+        });
+        if (!ok || generation !== this.bookGeneration) return false;
+        // 確認画面を開いている間の変更も見逃さない。
+      }
+    };
   }
 
   /**
@@ -745,25 +798,9 @@ export class BookFiles {
       });
       if (!ok) return false;
     }
-    let checked = target.lastModified;
-    const checkOutside = async () => {
-      for (;;) {
-        const now = await access.lastModified(handle);
-        if (now === null) return true;
-        const changed = checked !== null && now !== checked;
-        checked = now;
-        if (!changed) return true;
-        const ok = await this.ui.confirm({
-          title: msg.app.overwriteTitle(target.name),
-          paragraphs: [msg.app.changedOutside],
-          confirmLabel: msg.app.overwrite,
-          danger: true,
-        });
-        if (!ok || generation !== this.bookGeneration) return false;
-        // 確認画面を開いている間の変更も見逃さない。
-      }
-    };
+    const checkOutside = this.destinationCheck(access, handle, target.lastModified);
     if (!(await checkOutside()) || generation !== this.bookGeneration) return false;
+    let pending: number | undefined;
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
     this.update({ saving: true });
     try {
@@ -773,11 +810,13 @@ export class BookFiles {
         this.ui.saveError(r.message);
         return false;
       }
+      pending = r.revision;
       // 生成中に別のアプリが変更した場合は、直前の許可を使い回さない。
       if (!(await checkOutside()) || generation !== this.bookGeneration) return false;
       const lastModified = await access.write(handle, r.file);
       if (generation !== this.bookGeneration) return false;
       await this.markFileSaved(engine, r.revision, baseName(handle.name));
+      pending = undefined;
       if (generation !== this.bookGeneration) return false;
       // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
       this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
@@ -787,6 +826,7 @@ export class BookFiles {
       this.ui.saveError(message(e));
       return false;
     } finally {
+      if (pending !== undefined) await this.discardSave(engine, pending);
       busyView.done();
     }
   }

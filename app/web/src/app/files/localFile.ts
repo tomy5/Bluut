@@ -116,12 +116,13 @@ export async function pickFileToSave(suggestedName: string, preferred: FileForma
   }
 }
 
-/** ファイルの最終更新の時刻。読めなければ（消された・許可がない）null */
+/** ファイルが存在しない場合だけ null。権限や通信の問題は保存前に通知する */
 export async function lastModifiedOf(handle: FileSystemFileHandle): Promise<number | null> {
   try {
     return (await handle.getFile()).lastModified;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError") return null;
+    throw new FileWriteError(msg.files.writeFailed(handle.name, String(error)));
   }
 }
 
@@ -161,7 +162,7 @@ export async function writeToFile(handle: FileSystemFileHandle, data: Blob): Pro
     }
     throw new FileWriteError(msg.files.writeFailed(handle.name, e instanceof Error ? e.message : String(e)));
   }
-  return lastModifiedOf(handle);
+  return lastModifiedOf(handle).catch(() => null);
 }
 
 /** 拡張子を除いた名前（ブックの名前にする） */

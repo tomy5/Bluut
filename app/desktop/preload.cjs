@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld("bluutFiles", {
     dropped = undefined;
     return path ? call("drop", path) : Promise.resolve(null);
   },
-  stat: id => call("stat", id),
+  stat: (id, forSave) => call("stat", id, forSave),
   read: (id, offset, length) => call("read", id, offset, length),
   begin: id => call("begin", id),
   append: (id, chunk) => call("append", id, chunk),

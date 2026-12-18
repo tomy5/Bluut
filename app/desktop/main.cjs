@@ -158,7 +158,7 @@ ipcMain.handle("bluut:file", async (event, action, ...args) => {
         const result = await dialog.showSaveDialog(win, {
           defaultPath: name, filters: order.map(x => ({name:x.toUpperCase(),extensions:[x]}))
         });
-        return result.canceled ? null : await files.grant(result.filePath);
+        return result.canceled ? null : await files.grant(result.filePath, true);
       }
       case "drop": return await history.open(files, args[0]);
       case "read": case "stat": case "begin": case "append": case "abort": case "finish":

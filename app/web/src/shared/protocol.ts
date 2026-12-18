@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 62;
+export const ENGINE_PROTOCOL_VERSION = 63;
 
 // ---- 絞り込み ----
 
@@ -471,9 +471,10 @@ export type EngineRequestBody =
   | { type: "copyWithoutHistory" }
   /**
    * 手元のファイルに保存するためのデータを作る（形式は保存先のファイルの拡張子）。CSV・TSV はテーブルが1つのときだけ。
-   * 画面側がファイルに書けたら、返した revision を付けて fileSaved を送る
+   * 画面側がファイルに書けたら、保存ごとの revision を付けて fileSaved を送る。中止・失敗時は discardSave で解放する
    */
   | { type: "fileContent"; format: FileFormat }
+  | { type: "discardSave"; revision: number }
   /** 手元のファイルに保存できた。revision のときの内容を「保存したとき」とし、ブックの名前を name にする（以後はファイルのブック） */
   | { type: "fileSaved"; revision: number; name: string; keepBlanks?: boolean }
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける */
@@ -619,6 +620,7 @@ export type EngineResultMap = {
   /** fileName：ダウンロードするときのファイル名（ブックの名前から作る） */
   fileContent: { ok: true; file: Blob; fileName: string; revision: number; renamed: RenamedName[] } | { ok: false; message: string };
   /** saved：現在の内容が、ファイルに書いた内容と同じか（書いているあいだの変更が残っていれば false） */
+  discardSave: { ok: true };
   fileSaved: { ok: true; book: BookInfo; saved: boolean; workbook?: WorkbookInfo };
   setBookName: { book: BookInfo };
   exportCsv: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };

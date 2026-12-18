@@ -29,6 +29,8 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
         case "fileContent":
           if (hold) await hold();
           return { ok: true, file: new Blob(["x"]), fileName: `${book.name}.${body.format}`, revision: ++revision, renamed: [] };
+        case "discardSave":
+          return { ok: true };
         case "fileSaved":
           book = { name: body.name, named: true };
           return { ok: true, book, saved: !changed };
@@ -375,12 +377,12 @@ describe("BookFiles：Chrome・Edge の保存（手元のファイル）", () =>
     f.access.write = async () => { throw new FileWriteError("書き込み失敗"); };
     expect(await files.saveAs()).toBe(false);
     expect(u.errors).toEqual(["書き込み失敗"]);
-    expect(e.types()).toEqual(["fileContent"]);
+    expect(e.requests).toEqual([{ type: "fileContent", format: "bluut" }, { type: "discardSave", revision: 1 }]);
     expect(files.getState()).toMatchObject({ target: original, saving: false });
     f.access.write = write;
     expect(await files.save()).toBe(true);
     expect(f.written).toEqual(["見積.bluut"]);
-    expect(e.types()).toEqual(["fileContent", "fileContent", "fileSaved"]);
+    expect(e.types()).toEqual(["fileContent", "discardSave", "fileContent", "fileSaved"]);
   });
 
   it("開いた Excel のファイルに初めて上書きするときは、消えるものとフォントを変えることを書いて確かめる。やめたら書かない。一度上書きしたら次は聞かない", async () => {
@@ -537,6 +539,40 @@ describe("BookFiles：Chrome・Edge の保存（手元のファイル）", () =>
     expect(await first).toBe(false);
     expect(f.written).toEqual([]);
     expect(files.getState().target).toBe(next);
+  });
+
+  it.each([false, true])("別名保存の生成中に新規保存先に同名ファイルが現れたら確認に従う（許可 %s）", async (allow) => {
+    const options = { saveAs: ["新版.bluut"], modified: null as number | null };
+    const { e, f, u, files } = localBook({ confirm: [allow] }, options);
+    const original = opened("原本.bluut", "bluut");
+    files.bookOpened(original);
+    const { started, release } = e.holdContent();
+    const saving = files.saveAs();
+    await started;
+    options.modified = 700;
+    release();
+    expect(await saving).toBe(allow);
+    expect(u.confirms).toMatchObject([{ danger: true, paragraphs: [msg.app.changedOutside] }]);
+    if (allow) {
+      expect(f.written).toEqual(["新版.bluut"]);
+      expect(e.types()).toContain("fileSaved");
+      expect(files.getState().target?.name).toBe("新版.bluut");
+    } else {
+      expect(f.written).toEqual([]);
+      expect(e.types()).not.toContain("fileSaved");
+      expect(files.getState().target).toEqual(original);
+    }
+    expect(files.isSaving).toBe(false);
+  });
+
+  it("別名保存で保存先の状態を取得できなければ書き込まずエラーを知らせる", async () => {
+    const { e, f, u, files } = localBook({}, { saveAs: ["新版.bluut"] });
+    f.access.lastModified = async () => { throw new Error("読み取り失敗"); };
+    expect(await files.saveAs()).toBe(false);
+    expect(u.errors).toHaveLength(1);
+    expect(f.written).toEqual([]);
+    expect(e.types()).not.toContain("fileSaved");
+    expect(files.isSaving).toBe(false);
   });
 
   it.each([500, 600])("保存内容の生成中に外部で変更されたら上書きを拒否できる（生成前の更新時刻 %i）", async (modified) => {
