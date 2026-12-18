@@ -33,7 +33,22 @@ Mac は通常アドホック署名、Windows は未署名です。OS の設定�
 - Windows では上記の exe 2つと、同時に生成した `nsis/latest.yml` を使います。ファイル名は変更しません。インストーラー全体を取得するため、差分用の blockmap は不要です。
 - 公開の許可を得たら、アプリのバージョンと一致する GitHub Releases のタグ `vX.Y.Z` にそろえて添付し、安定版の Latest に指定します。配布物がない形式には通知されません。更新対象とバージョンは [配布とセキュリティ](../../docs/design/distribution.md#electron-版の更新) を参照してください。
 
+## 統合担当の配布手順
+
+Apple Silicon の Mac で両アプリの依存関係を準備し、リポジトリ直下で `node app/desktop/scripts/release.cjs` に以下の引数を付けて実行します。コミット、タグ付け、main への統合、push は[統合担当の手順](../../.claude/CLAUDE.md#統合担当の手順)に従って別途行います。
+
+| 引数 | 処理 |
+| --- | --- |
+| `prepare patch` | 変更のない作業ブランチで番号と変更履歴の日付を日本時間で更新。区切りの指示があれば `prepare minor` |
+| `build` | バージョンと一致するタグのコミットで Web・VS Code 拡張・Mac・Windows 版を作成し、配布物5点のサイズと SHA-256 を `out/release.json` に記録 |
+| `verify` | 同じ作業ディレクトリでタグ、コミット、ビルド、署名、Windows 更新情報と配布物を再検査 |
+| `publish --confirm=vX.Y.Z out/notes.md` | 公開許可を得た後、main で実行。確認済みの公開文を指定し、GitHub の main・タグ・テスト・Pages を照合。下書きに添付した全ファイルのサイズとハッシュを照合してから公開 |
+
+下書き作成後に検査が止まった場合は、下書きを公開せず、エラーになったファイルやコミットを確認します。
+
 ## 動作確認
+
+GitHub Actions の「デスクトップ配布版の検証」は手動で実行します。Mac と Windows の配布物を作成し、別々の利用者設定で CSV を開いて .bluut に保存し、再起動後に読み直します。Windows ではインストール前の展開済みアプリを使います。配布物の公開は行いません。
 
 push ごとに macOS と Windows で `npm test` を実行する。Electron の画面は起動せず、ファイル操作、画面の復元、ヘルプ、更新処理を確認する。公開前は両 OS の配布版を起動し、以下も確認する。
 
