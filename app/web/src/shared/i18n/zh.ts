@@ -7,6 +7,7 @@ export default {
   },
 
   scripts: {
+    editorFailed: "无法加载代码编辑器",
     group: "代码",
     functions: "自定义函数",
     macros: "宏",

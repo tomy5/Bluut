@@ -32,7 +32,7 @@ import { SortDialog } from "./dialogs/SortDialog";
 import { ValidationDialog } from "./dialogs/ValidationDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
 import { debugMessages } from "../shared/i18n/debug";
-import { ScriptsDialog, type ScriptActions } from "./dialogs/ScriptsDialog";
+import type { ScriptActions } from "./dialogs/ScriptsDialog";
 import { DataCheckMenu } from "./menus/DataCheckMenu";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
@@ -196,6 +196,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [sortDialog, setSortDialog] = useState(false);
   const [validationColumnId, setValidationColumnId] = useState<string | null>(null);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
+  const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./dialogs/ScriptsDialog").ScriptsDialog>();
   const [functionsOpen, setFunctionsOpen] = useState(false);
   const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean } | null>(null);
   const [macroBusy, setMacroBusy] = useState(false);
@@ -1017,8 +1018,20 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setDuplicateDialog,
       openDataCheck: (col) => checkColumn.current(col),
       openScripts: async (mode) => {
+        // 読み込み失敗時も表は残し、別のブックに切り替わっていたら開かない。
+        const bookId = macroBook.current;
+        if (!ScriptsDialog) {
+          try {
+            const editor = await import("./dialogs/ScriptsDialog");
+            setScriptsDialog(() => editor.ScriptsDialog);
+          } catch {
+            if (bookId === macroBook.current) setError(msg.scripts.editorFailed);
+            return;
+          }
+          if (bookId !== macroBook.current) return;
+        }
         if (grid.current && !(await grid.current.commitEdit())) return;
-        if (!(await commitTextPanel()) || switching.current || busyRef.current) return;
+        if (!(await commitTextPanel()) || switching.current || busyRef.current || bookId !== macroBook.current) return;
         if (mode === "functions") setFunctionsOpen(true);
         else if (macroPanel) document.querySelector<HTMLTextAreaElement>(".macro-panel textarea")?.focus();
         else setMacroPanel({ scripts: workbook.scripts ?? { functions: "", macros: [] }, offline: false });
@@ -1331,7 +1344,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onClose={() => setDuplicateDialog(false)}
         />
       )}
-      {functionsOpen && scriptActions && (
+      {functionsOpen && scriptActions && ScriptsDialog && (
         <ScriptsDialog mode="functions" scripts={workbook.scripts} {...scriptActions} onClose={() => setFunctionsOpen(false)} />
       )}
       {checkMenu && checkedColumn && activeTable && engine && (
@@ -1481,7 +1494,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         />
       )}
     </div>
-    {macroPanel && scriptActions && (
+    {macroPanel && scriptActions && ScriptsDialog && (
       <ScriptsDialog mode="macros" scripts={macroPanel.scripts} offline={macroPanel.offline}
         {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
         onClose={() => { setMacroPanel(null); grid.current?.focus(); }} />

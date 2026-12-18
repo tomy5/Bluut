@@ -7,6 +7,7 @@ export default {
   },
 
   scripts: {
+    editorFailed: "Impossible de charger l’éditeur de code",
     group: "Code",
     functions: "Fonctions personnalisées",
     macros: "Macros",

@@ -8,6 +8,7 @@ export const ja = {
   },
 
   scripts: {
+    editorFailed: "コードエディターを読み込めませんでした",
     group: "コード",
     functions: "ユーザー定義関数",
     macros: "マクロ",

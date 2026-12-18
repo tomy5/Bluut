@@ -288,3 +288,18 @@ test("一時停止中にマクロを中止してエディタを閉じたら変�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 0)).toBe("200");
 });
+
+test.describe("初回のエディター取得", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("エディターの読み込みに失敗しても表の値を保持して操作できる", async ({ page }) => {
+    await page.route("**/assets/*.js", route => route.abort());
+    await (await ribbonButton(page, "マクロ")).click();
+    await expect(page.getByTestId("error")).toContainText("コードエディターを読み込めませんでした");
+    await clickCell(page, 1, 1);
+    await page.keyboard.type("C");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => cellText(page, 1, 1)).toBe("C");
+    expect(await cellText(page, 0, 1)).toBe("A");
+  });
+});

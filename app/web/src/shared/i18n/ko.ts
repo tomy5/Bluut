@@ -7,6 +7,7 @@ export default {
   },
 
   scripts: {
+    editorFailed: "코드 편집기를 불러올 수 없습니다",
     group: "코드",
     functions: "사용자 지정 함수",
     macros: "매크로",
