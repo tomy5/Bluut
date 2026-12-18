@@ -191,3 +191,25 @@ test("新規保存先に現れたファイルの状態を確認し直してか�
   await files.finish(id);
   assert.deepEqual([...await readFile(path)], [1]);
 });
+
+test("保存先の選択から確定までの状態を引き継ぎ、別のウィンドウで開き直せる", async t => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "新規.csv");
+  const target = await files.grant(path, true);
+  assert.equal(target.selectedModified, null);
+  assert.equal(await files.stat(target.id, true), null);
+  const data = Buffer.from("品名,数量\n本,3\n");
+  await files.begin(target.id);
+  await files.append(target.id, data);
+  await files.finish(target.id);
+  const next = createFiles();
+  t.after(() => next.dispose());
+  const saved = await next.grant(path, true);
+  const info = await next.stat(saved.id);
+  assert.equal(saved.selectedModified, info.lastModified);
+  assert.deepEqual(Buffer.from(await next.read(saved.id, 0, info.size)), data);
+  await next.stat(saved.id, true);
+  await writeFile(path, "確認直後の外部変更");
+  await assert.rejects(next.begin(saved.id));
+  assert.equal(await readFile(path, "utf8"), "確認直後の外部変更");
+});

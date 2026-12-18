@@ -17,6 +17,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # Node 標準のテストだけを使うので Electron のインストールは不要。
+      - run: npm test
+        working-directory: app/desktop
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
