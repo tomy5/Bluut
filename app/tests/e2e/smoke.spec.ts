@@ -119,7 +119,7 @@ test("ヘルプのタブから、このアプリの趣旨とショートカッ�
 
   await ribbon.getByRole("button", { name: "Bluut について" }).click();
   const about = page.getByRole("dialog", { name: "Bluut について" });
-  await expect(about).toContainText("列ごとにデータ型を指定できる表計算ソフトです");
+  await expect(about).toContainText("列ごとにデータ型を指定できるスプレッドシートです");
   await expect(about).toContainText("Apache License 2.0");
   await expect(about).toContainText(/Bluut \d+\.\d+\.\d+/);
   await expect(about.getByRole("link", { name: "ハンドブック" })).toHaveAttribute("href", /docs\/$/);

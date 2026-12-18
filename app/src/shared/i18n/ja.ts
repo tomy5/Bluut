@@ -1373,7 +1373,7 @@ export const ja = {
   /** ヘルプの窓（Bluut について・ショートカットキー・関数一覧）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/src/app/components/RichText.tsx） */
   help: {
     close: "閉じる",
-    aboutLead: "Bluut は、列ごとにデータ型を指定できる表計算ソフトです。",
+    aboutLead: "Bluut は、列ごとにデータ型を指定できるスプレッドシートです。",
     versionTitle: "バージョン",
     versionLine: (version: string) => `**${version}**`,
     versionAfter: (version: string) => `${version} のあとの変更を含むビルドです`,
