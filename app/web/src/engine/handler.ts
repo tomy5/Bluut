@@ -1,4 +1,3 @@
-import { isClipboardCsv } from "../shared/tsv";
 import { debugMessages } from "../shared/i18n/debug";
 import { checkedScripts } from "./scripts";
 import { scriptMessages } from "../shared/i18n/bookScripts";
@@ -20,32 +19,19 @@ import {
   type EngineRequest,
   type EngineResult,
   type FileFormat,
-  type FindFirst,
-  type FindFrom,
-  type FindQuery,
-  type FindResult,
-  type ImportColumnSpec,
   type RenamedName,
-  type ReplaceResult,
   type SaveStatus,
 } from "../shared/protocol";
-import { readXlsx, SpreadsheetError, type ReadSheets } from "./io/excel/xlsxReader";
-import { isCompoundFile, readXls } from "./io/excel/xlsReader";
-import { errorsIn, mergesIn, regionToTable } from "./io/excel/sheetGrid";
-import { XmlError } from "./io/excel/xml";
-import { importNotices, type ImportNoticePart } from "./io/importNotices";
-import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "./io/csv/csvLoader";
+import { CsvLoadError } from "./io/csv/csvLoader";
+import { SearchTimeoutError, type MatchRunner } from "./search/find";
+import { createSearchHandlers } from "./handlers/search";
+import { openCsv, openExcel, openFile, copyTable, pasteTable } from "./handlers/imports";
+import { cancelled, yieldToEvents } from "./handlers/control";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
-import { FILE_EXTENSION, FileFormatError, packBook, readBluutInto, writeBluut, writeSnapshotFile } from "./io/bluut/bluut";
+import { FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/bluut";
 import { ZipError, type PackedBlob } from "./io/zip";
-import type { BookConstant } from "./store/constant";
-import { tableFromClipboardHtml, tableToClipboard } from "./io/clipboard/tableClipboard";
-import type { Table } from "./store/table";
-import { EditedWidths, widestTexts } from "./query/widest";
-import { defaultContext, fileContext } from "./types/values";
-import { cellEditText, columnQueryAt, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type MatchRunner } from "./search/find";
-import { compileSearch } from "./search/matcher";
-import { LocalRunner } from "./search/runner";
+import { EditedWidths } from "./query/widest";
+import { defaultContext } from "./types/values";
 import { inputError, inspectColumn, refreshViolations, ruleError } from "./validation";
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
@@ -56,8 +42,6 @@ import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/p
 import { msg } from "../shared/i18n";
 
 export type Emit = (message: EngineMessage) => void;
-
-const cancelled = () => ({ ok: false, cancelled: true, message: msg.filter.cancel } as const);
 
 export type EngineOptions = {
   /** リクエストと関係なく画面へ知らせる */
@@ -73,23 +57,6 @@ export type EngineOptions = {
   createRegexRunner?: () => MatchRunner;
 };
 
-/** ほかのメッセージに順番を譲る（setTimeout より待ちが短い） */
-function yieldToEvents(): Promise<void> {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
-}
-
-
-/**
- * 計算エンジン本体。Worker に届いたリクエストを処理する。
- * postMessage から切り離しておき、単体テストで直接呼べるようにする。
- */
 /** ファイル名に使えない文字（\ / : * ? " < > | と制御文字）を _ にする */
 function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
@@ -100,6 +67,10 @@ const NEW_BOOK_NAME = "Book";
 /** ブックの名前の長さの上限（長いファイル名は切る） */
 const MAX_BOOK_NAME = 100;
 
+/**
+ * 計算エンジン本体。Worker に届いたリクエストを処理する。
+ * postMessage から切り離しておき、単体テストで直接呼べるようにする。
+ */
 export function createEngine(options: EngineOptions = {}) {
   /** 開いているブックの内容 */
   let wb = new Workbook(defaultContext);
@@ -188,217 +159,10 @@ export function createEngine(options: EngineOptions = {}) {
     return { workbook: wb.info(), activeTableId, book: bookInfo() };
   }
 
-  /** ファイル名から、新しいブックの名前を作る（拡張子を除く） */
-  function bookNameFromFile(fileName: string): string {
+  function activateImport(next: Workbook, fileName: string, calculated = false) {
     const base = fileName.replace(/\.[^.]*$/, "").trim().slice(0, MAX_BOOK_NAME);
-    return base === "" ? NEW_BOOK_NAME : base;
-  }
-
-  /** 表・列の順に幅の候補だけを渡し、画面のフォントで測る。 */
-  function importWidthSamples(book: Workbook): string[][][] {
-    return book.tables.map((table) => table.columns.map((column) => widestTexts(table, column)));
-  }
-
-  /**
-   * CSV・TSV を新しいブックとして開く。型は先頭の行から推測し、確かめる画面は出さない。
-   * 推測した型に合わない値が後ろの行にあれば、値を消さないよう、その列をテキストの列にして読み直し、知らせる
-   */
-  async function openCsv(
-    file: Blob,
-    fileName: string,
-    onProgress: (done: number, total: number) => void,
-    truncateLongText = false,
-    signal?: AbortSignal,
-  ): Promise<EngineResult> {
-    // .tsv はタブ区切り、.csv はカンマ区切り、.txt などは1行目から決める
-    const delimiter = delimiterFromFileName(fileName);
-    try {
-      const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText);
-      if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
-      const { table, notice } = loaded;
-      const next = new Workbook(defaultContext);
-      next.loadTables([table]);
-      const widthSamples = importWidthSamples(next);
-      if (signal) await yieldToEvents();
-      signal?.throwIfAborted();
-      const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
-      return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), widthSamples, notice };
-    } catch (e) {
-      if (!(e instanceof CsvLoadError)) throw e;
-      return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
-    }
-  }
-
-  /**
-   * 区切り文字のテキストを、1行目を列名にしてテーブルにする。型は先頭の行から推測する。
-   * 推測した型に合わない値が後ろの行にあれば、値を消さないよう、その列をテキストの列にして読み直し、知らせる（notice）
-   */
-  async function loadDelimited(
-    file: Blob,
-    name: string,
-    delimiter: DelimiterChoice,
-    onProgress?: (done: number, total: number) => void,
-    truncateLongText = false,
-    source: "file" | "clipboard" = "file",
-  ): Promise<{ table: Table; notice: string | null } | { needTruncate: string }> {
-    const ctx = fileContext();
-    {
-      const preview = await previewCsv(file, ctx, delimiter, source);
-      const specs: ImportColumnSpec[] = preview.columns.map((c) => ({ type: c.type, format: c.format, options: c.options }));
-      const options = { id: "t1", name, ctx, delimiter, truncateLongText, ...(onProgress && { onProgress }) };
-      let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
-      if (failures.length > 0) {
-        const failed = new Set(failures.map((f) => f.columnName));
-        ({ table, rounded, tooLong } = await importCsv(file, specs.map((spec, i) => (failed.has(preview.columns[i]!.name) ? { type: "text" } : spec)), options));
-      }
-      const yearless = preview.columns.filter((c) => c.yearless).map((c) => c.name);
-      const failedNames = new Set(failures.map((f) => f.columnName));
-      const assumedCurrency = preview.columns
-        .filter((c) => c.assumedCurrency && !failedNames.has(c.name))
-        .map((c) => ({ name: c.name, currency: c.format.currency }));
-      const notices = importNotices([{ failures, rounded, tooLong, yearless, assumedCurrency }], truncateLongText);
-      if ("needTruncate" in notices) return notices;
-      const notice = notices.list.length > 0 ? notices.list.join(msg.handler.sentenceSeparator) : null;
-      return { table, notice };
-    }
-  }
-
-  /** Excel 形式（.xlsx・.xlsm・.xls）を新しいブックとして開く。シート（Excel の「テーブル」があればそれぞれ）を1つずつテーブルにする */
-  async function openExcel(
-    file: Blob,
-    fileName: string,
-    onProgress: (done: number, total: number) => void,
-    truncateLongText = false,
-    signal?: AbortSignal,
-  ): Promise<EngineResult> {
-    const fail = (message: string): EngineResult => ({ ok: false, message: msg.handler.cantOpen(fileName, message) });
-    try {
-      const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-      let read: ReadSheets;
-      if (head[0] === 0x50 && head[1] === 0x4b) read = await readXlsx(file, onProgress);
-      else if (isCompoundFile(head)) read = await readXls(file, onProgress);
-      else return fail(msg.handler.notExcel);
-      const ctx = fileContext();
-      const next = new Workbook(defaultContext);
-      const parts: ImportNoticePart[] = [];
-      const tables: Table[] = [];
-      let formulas = 0;
-      let uncalculated = 0;
-      let errors = 0;
-      let skippedErrorRows = 0;
-      let merges = 0;
-      const regions = read.sheets.flatMap((grid) => grid.regions().map((region) => ({ grid, region })));
-      for (const grid of read.sheets) {
-        if (grid.regions().length === 0) continue;
-        formulas += grid.formulas;
-        uncalculated += grid.uncalculated;
-      }
-      for (const { grid, region } of regions) {
-        const { table, failures, rounded, tooLong, yearless, assumedCurrency, droppedCurrency, mixedUnits, errorRows } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText });
-        tables.push(table);
-        errors += errorsIn(grid, region);
-        skippedErrorRows += errorRows;
-        merges += mergesIn(grid, region);
-        parts.push({ failures, rounded, tooLong, yearless: yearless ?? [], assumedCurrency: assumedCurrency ?? [], droppedCurrency: droppedCurrency ?? [], mixedUnits: mixedUnits ?? [], ...(regions.length > 1 && { tableName: table.name }) });
-      }
-      if (tables.length === 0) return fail(msg.handler.noTableValues);
-      const notices = importNotices(parts, truncateLongText);
-      if ("needTruncate" in notices) return { ok: false, message: notices.needTruncate, needTruncate: true };
-      next.loadTables(tables);
-      const list = notices.list;
-      const count = (n: number) => n.toLocaleString("ja-JP");
-      if (formulas > 0) {
-        list.push(
-          msg.handler.formulaCells(count(formulas)) + (uncalculated > 0 ? msg.handler.uncalculated(count(uncalculated)) : ""),
-        );
-      }
-      if (errors > 0) {
-        list.push(msg.handler.errorCells(count(errors)) + (skippedErrorRows > 0 ? msg.handler.errorRows(count(skippedErrorRows)) : ""));
-      }
-      if (merges > 0) list.push(msg.handler.mergedCells(count(merges)));
-      if (read.hiddenSheets > 0) list.push(msg.handler.hiddenSheets(count(read.hiddenSheets)));
-      const opened = msg.handler.opened(fileName, tables.map((t) => msg.handler.quotedTable(t.name)).join(msg.handler.tableSeparator));
-      const notice = list.length > 0 ? [opened, ...list].join(msg.handler.sentenceSeparator) : null;
-      const widthSamples = importWidthSamples(next);
-      if (signal) await yieldToEvents();
-      signal?.throwIfAborted();
-      const activeTableId = switchBook(next, bookNameFromFile(fileName), true);
-      return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo(), widthSamples, notice, font: read.font?.name ?? null };
-    } catch (e) {
-      if (e instanceof SpreadsheetError || e instanceof ZipError || e instanceof XmlError) return fail(e.message);
-      throw e;
-    }
-  }
-
-  /** テーブルをまるごとクリップボードの形にする */
-  async function copyTable(tableId: string, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
-    const table = wb.tables.find((t) => t.id === tableId);
-    if (!table) return { ok: false, message: msg.handler.tableNotFound };
-    try {
-      const { text, html } = await tableToClipboard(table, wb.constants, onProgress);
-      return { ok: true, text, html, rows: table.rowCount };
-    } catch (e) {
-      if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
-      return { ok: false, message: e.message };
-    }
-  }
-
-  /** クリップボードの内容をテーブルとして貼る（Bluut のテーブルならそのまま、ほかはタブ区切りの表として読む） */
-  async function pasteTable(
-    afterTableId: string | null, html: string, text: string, truncateLongText: boolean | undefined,
-    onProgress: (done: number, total: number) => void, signal?: AbortSignal,
-  ): Promise<EngineResult> {
-    let notice: string | null = null;
-    let source: Table | null;
-    let constants: BookConstant[] = [];
-    try {
-      const copied = await tableFromClipboardHtml(html, onProgress);
-      source = copied?.table ?? null;
-      constants = copied?.constants ?? [];
-    } catch (e) {
-      if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
-      return { ok: false, message: msg.handler.cantPaste(e.message) };
-    }
-    if (!source) {
-      if (text.trim() === "") return { ok: false, message: msg.handler.nothingToPaste };
-      try {
-        const delimiter = isClipboardCsv(text.replace(/^\uFEFF/, "")) ? "," : "\t";
-        const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), delimiter, onProgress, truncateLongText, "clipboard");
-        if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
-        ({ table: source, notice } = loaded);
-      } catch (e) {
-        if (!(e instanceof CsvLoadError)) throw e;
-        return { ok: false, message: msg.handler.cantPaste(e.message) };
-      }
-    }
-    let pasted;
-    try {
-      if (signal) await yieldToEvents();
-      signal?.throwIfAborted();
-      pasted = wb.pasteTable(source, afterTableId, constants);
-    } catch (e) {
-      if (!(e instanceof EditError)) throw e;
-      return { ok: false, message: e.message };
-    }
-    return { ok: true, tableId: pasted.tableId, workbook: wb.info(), notice: [notice, pasted.notice].filter((n) => n !== null).join(msg.handler.sentenceSeparator) || null };
-  }
-
-  /** 専用ファイルを新しいブックとして開く。開けなければ今のブックのまま、理由を返す */
-  async function openFile(file: Blob, fileName: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EngineResult> {
-    const next = new Workbook(defaultContext);
-    try {
-      await readBluutInto(next, file, onProgress);
-    } catch (e) {
-      if (!(e instanceof FileFormatError)) throw e;
-      return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
-    }
-    const workers = options.formulaWorkers;
-    signal?.throwIfAborted();
-    if (workers) await next.recalcParallel(workers);
-    if (signal) await yieldToEvents();
-    signal?.throwIfAborted();
-    const activeTableId = switchBook(next, bookNameFromFile(fileName), true, !!workers);
-    return { ok: true, workbook: wb.info(), activeTableId, book: bookInfo() };
+    const activeTableId = switchBook(next, base || NEW_BOOK_NAME, true, calculated);
+    return { workbook: next.info(), activeTableId, book: bookInfo() };
   }
 
   // ---- 履歴の時点（ディスカッション #107） ----
@@ -553,14 +317,11 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  // ---- 検索と置換 ----
-
-  const localRunner = new LocalRunner();
-  let regexRunner: MatchRunner | null = null;
-  /** 正規表現は（あれば）検索用の Worker で、ふつうの検索は同じスレッドで照らし合わせる（爆発しないため） */
-  const runnerFor = (query: FindQuery): MatchRunner =>
-    query.regex ? (regexRunner ??= options.createRegexRunner?.() ?? localRunner) : localRunner;
-  const validationRunner = () => runnerFor({ query: "", regex: true });
+  // 全行の再計算中は新旧の値が混ざるため、検索も完了を待つ。
+  let recalculating: Promise<void> | undefined;
+  const { find, cancelFind, replaceCell, replaceAll, validationRunner } = createSearchHandlers(
+    () => wb, () => recalculating, options.searchWorkers, options.createRegexRunner,
+  );
 
   async function validateColumns(tableId: string, start: number, end: number, values: (col: number) => Iterable<string>) {
     const columns = wb.table(tableId).columns;
@@ -569,105 +330,6 @@ export function createEngine(options: EngineOptions = {}) {
       if (!meta.validation) continue;
       const error = await inputError(meta, values(col), validationRunner);
       if (error) throw new EditError(error);
-    }
-  }
-
-  // 全行の再計算中は新旧の値が混ざるため、検索も完了を待つ。
-  let recalculating: Promise<void> | undefined;
-  let activeFind: AbortController | undefined;
-
-  /**
-   * テーブルを探す。順番待ちの外で呼ばれ、少しずつ進めてほかのメッセージに順番を譲る。
-   * 新しい検索が来た・ブックが替わった・表が変わったときはやめて "stopped" を返す（画面は新しい表で探し直す）
-   */
-  async function find(
-    tableId: string,
-    query: FindQuery,
-    from: FindFrom | undefined,
-    onProgress: (done: number, total: number) => void,
-    onFirst: (cell: FindFirst) => void,
-  ): Promise<FindResult> {
-    activeFind?.abort();
-    activeFind = new AbortController();
-    const { signal } = activeFind;
-    if (recalculating) await recalculating;
-    if (signal.aborted) return { status: "stopped" };
-    const compiled = compileSearch(query);
-    if (!compiled.ok) return { status: "error", message: compiled.message };
-    const current = wb;
-    const table = current.tables.find((t) => t.id === tableId);
-    if (!table) return { status: "stopped" };
-    const unchanged = tableStamp(table);
-    const control = {
-      shouldStop: () => signal.aborted || wb !== current || !current.tables.includes(table) || !unchanged(),
-      pause: yieldToEvents,
-      onProgress,
-    };
-    try {
-      const found = await findInTable(table, query, runnerFor(query), control, undefined, from && { ...from, onFirst: (cell) => !control.shouldStop() && onFirst(cell) },
-        options.searchWorkers && { ...options.searchWorkers, signal });
-      if (!found || control.shouldStop()) return { status: "stopped" };
-      return { status: "done", ...found };
-    } catch (e) {
-      if (signal.aborted) return { status: "stopped" };
-      if (e instanceof SearchTimeoutError) return { status: "error", message: e.message };
-      throw e;
-    }
-  }
-
-  /** 1つのセルの当たる所を置き換える */
-  async function replaceCell(tableId: string, row: number, col: number, query: FindQuery, replacement: string): Promise<ReplaceResult> {
-    const compiled = compileSearch(query);
-    if (!compiled.ok) return { ok: false, message: compiled.message };
-    const table = wb.table(tableId);
-    const text = cellEditText(table, row, col);
-    const cellQuery = columnQueryAt(table, col, query);
-    if (text === null || text === "" || cellQuery === "skip") return { ok: false, message: msg.handler.notFoundInCell };
-    try {
-      const [next] = await runnerFor(query).replace(cellQuery, replacement, [text]);
-      if (next === null || next === undefined) return { ok: false, message: msg.handler.notFoundInCell };
-      if (next !== text) {
-        const message = await inputError(table.columns[col]!.meta, [next], validationRunner);
-        if (message) return { ok: false, message };
-      }
-      const applied = next === text ? { applied: 0, rejected: 0, firstError: null, tooLong: 0, firstTooLong: null } : wb.applyReplacements(tableId, [{ col, row, text: next }], msg.history.replace);
-      return { ok: true, workbook: wb.info(), ...applied };
-    } catch (e) {
-      if (e instanceof SearchTimeoutError) return { ok: false, message: e.message };
-      throw e;
-    }
-  }
-
-  /** テーブル全体の当たる所を置き換える。先に全部の新しい文字を作ってから、1回の「元に戻す」にまとめて書く */
-  async function replaceAll(tableId: string, query: FindQuery, replacement: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<ReplaceResult> {
-    const compiled = compileSearch(query);
-    if (!compiled.ok) return { ok: false, message: compiled.message };
-    const table = wb.table(tableId);
-    try {
-      if (signal?.aborted) return cancelled();
-      // 順番待ちの中で行うので、作っているあいだに表は変わらない
-      const edits = await replacementsInTable(table, query, replacement, runnerFor(query), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress });
-      if (!edits || signal?.aborted) return cancelled();
-      const ruled = new Map<number, string[]>();
-      for (const { col, text } of edits) {
-        if (!table.columns[col]!.meta.validation) continue;
-        const values = ruled.get(col);
-        if (values) values.push(text);
-        else ruled.set(col, [text]);
-      }
-      for (const [col, values] of ruled) {
-        const message = await inputError(table.columns[col]!.meta, values, validationRunner);
-        if (signal?.aborted) return cancelled();
-        if (message) return { ok: false, message };
-      }
-      if (signal) await yieldToEvents();
-      if (signal?.aborted) return cancelled();
-      // ここから先は履歴と表を一括で更新するため、中止しない。
-      const applied = wb.applyReplacements(tableId, edits, msg.history.replaceAll);
-      return { ok: true, workbook: wb.info(), ...applied };
-    } catch (e) {
-      if (e instanceof SearchTimeoutError || e instanceof ReplaceLimitError) return { ok: false, message: e.message };
-      throw e;
     }
   }
 
@@ -768,12 +430,12 @@ export function createEngine(options: EngineOptions = {}) {
       case "exportXlsx":
         return exportXlsx(onProgress);
       case "openFile":
-        return openFile(request.file, request.fileName, onProgress, signal);
+        return openFile(activateImport, options.formulaWorkers, request.file, request.fileName, onProgress, signal);
 
       case "openCsv":
-        return openCsv(request.file, request.fileName, onProgress, request.truncateLongText, signal);
+        return openCsv(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal);
       case "openExcel":
-        return openExcel(request.file, request.fileName, onProgress, request.truncateLongText, signal);
+        return openExcel(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal);
 
       case "getRows": {
         const table = wb.table(request.tableId);
@@ -960,7 +622,7 @@ export function createEngine(options: EngineOptions = {}) {
         try {
           const pending = wb.setFormula(request.tableId, request.columnId, request.formula, options.formulaWorkers);
           if (pending) {
-            activeFind?.abort();
+            cancelFind();
             recalculating = pending;
             await pending;
           }
@@ -1045,9 +707,9 @@ export function createEngine(options: EngineOptions = {}) {
       case "renameTable":
         return tryEdit(() => wb.renameTable(request.tableId, request.name));
       case "copyTable":
-        return copyTable(request.tableId, onProgress);
+        return copyTable(wb, request.tableId, onProgress);
       case "pasteTable":
-        return pasteTable(request.afterTableId, request.html, request.text, request.truncateLongText, onProgress, signal);
+        return pasteTable(wb, request.afterTableId, request.html, request.text, request.truncateLongText, onProgress, signal);
       case "moveTable":
         wb.moveTable(request.tableId, request.to);
         return { workbook: wb.info() };
@@ -1061,7 +723,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "find":
         return find(request.tableId, request.query, request.from, onProgress, (data) => emit({ id: request.id, kind: "partial", data }));
       case "cancelFind":
-        activeFind?.abort();
+        cancelFind();
         return {};
       case "replaceCell":
         return replaceCell(request.tableId, request.row, request.col, request.query, request.replacement);
