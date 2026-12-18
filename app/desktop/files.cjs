@@ -28,7 +28,16 @@ async function inspect(file) {
 
 function unchanged(a, b) {
   if (!a || !b) return a === b;
-  return a.dev === b.dev && a.ino === b.ino && a.ctimeNs === b.ctimeNs && a.size === b.size;
+  return a.dev === b.dev && a.ino === b.ino && a.ctimeNs === b.ctimeNs && a.mtimeNs === b.mtimeNs && a.size === b.size;
+}
+
+function version(info) {
+  return info && {
+    size: Number(info.size),
+    lastModified: Number(info.mtimeMs),
+    // ミリ秒単位の更新日時だけでは、同名ファイルへの差し替えを識別できない。
+    identity: [info.dev, info.ino, info.ctimeNs, info.mtimeNs].join(":"),
+  };
 }
 
 function createFiles() {
@@ -56,9 +65,9 @@ function createFiles() {
     check(!disposing);
     const id = randomUUID();
     const key = process.platform === "win32" ? file.toLowerCase() : file;
-    // 初回の保存前確認が済むまで、新規の保存先に現れたファイルを保護する。
-    entries.set(id, { file, key, checked: selected ? undefined : null, writable: WRITE.has(ext), pending: Promise.resolve(), tx: null });
-    return saving ? { id, name, selectedModified: selected ? Number(selected.mtimeMs) : null } : { id, name };
+    // 画面で保存先を再確認するまでは、選択時点のファイルだけを許可する。
+    entries.set(id, { file, key, checked: selected, writable: WRITE.has(ext), pending: Promise.resolve(), tx: null });
+    return saving ? { id, name, selectedVersion: version(selected) } : { id, name };
   }
 
   function stat(id, forSave = false) {
@@ -69,7 +78,7 @@ function createFiles() {
         if (!info) return null;
       }
       check(info);
-      return { size: Number(info.size), lastModified: Number(info.mtimeMs) };
+      return version(info);
     });
   }
 
@@ -103,7 +112,7 @@ function createFiles() {
       try {
         const before = await inspect(entry.file);
         // 画面での最終確認と一時ファイル作成の間に起きた変更も検出する。
-        if (entry.checked !== undefined) check(unchanged(entry.checked, before));
+        check(unchanged(entry.checked, before));
         if (before) await fs.access(entry.file, constants.W_OK);
         const temp = path.join(path.dirname(entry.file), ".bluut-" + randomUUID() + ".tmp");
         const handle = await fs.open(temp, "wx", 0o600);
@@ -148,10 +157,16 @@ function createFiles() {
     return run(id, async (entry) => {
       const tx = entry.tx;
       check(tx);
+      let written;
+      let copied = false;
       try {
         if (tx.before) await tx.handle.chmod(Number(tx.before.mode & 0o777n));
         await tx.handle.sync();
+        const temp = await tx.handle.stat({ bigint: true });
         await tx.handle.close();
+        // Windows では最後の書き込み時刻が close 後に確定する。
+        written = await inspect(tx.temp);
+        check(written && written.dev === temp.dev && written.ino === temp.ino && written.size === temp.size);
         if (tx.before) {
           check(unchanged(tx.before, await inspect(entry.file)));
           await fs.rename(tx.temp, entry.file);
@@ -163,22 +178,32 @@ function createFiles() {
             // exFAT などハードリンクが使えない保存先でも、既存ファイルを置換しない。
             if (!["ENOTSUP", "EOPNOTSUPP", "EPERM", "ENOSYS"].includes(error.code)) throw error;
             await fs.copyFile(tx.temp, entry.file, constants.COPYFILE_EXCL);
+            copied = true;
           }
         }
-        entry.checked = undefined;
         entry.tx = null;
-        writers.delete(entry.key);
       } catch (error) {
         await discard(entry);
         throw error;
       }
-      // 保存先への作成は確定済み。一時ファイルの削除に失敗しても書き込みを再試行させない。
-      if (!tx.before) {
-        try {
-          await fs.unlink(tx.temp);
-        } catch {
-          await fs.rm(tx.temp, { force: true }).catch(() => console.warn("Bluut: temporary file cleanup failed"));
+      try {
+        // 保存先への作成は確定済み。一時ファイルの削除に失敗しても書き込みを再試行させない。
+        if (!tx.before) {
+          try {
+            await fs.unlink(tx.temp);
+          } catch {
+            await fs.rm(tx.temp, { force: true }).catch(() => console.warn("Bluut: temporary file cleanup failed"));
+          }
         }
+        // リンクの削除でも ctime が変わるため、後始末の後に保存結果を記録する。
+        // 確定後の取得失敗や差し替えは保存失敗にせず、次回は再確認する。
+        const current = await inspect(entry.file).catch(() => null);
+        entry.checked = current && current.size === written.size &&
+          (copied || (current.dev === written.dev && current.ino === written.ino && current.mtimeNs === written.mtimeNs))
+          ? current : null;
+        return version(entry.checked);
+      } finally {
+        writers.delete(entry.key);
       }
     });
   }

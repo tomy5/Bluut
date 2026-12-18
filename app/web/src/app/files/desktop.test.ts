@@ -8,11 +8,11 @@ function setup() {
     save: async () => handle,
     launch: async () => null,
     drop: async () => null,
-    stat: async () => ({ size: 1, lastModified: 10 }),
+    stat: async () => ({ size: 1, lastModified: 10, identity: "original" }),
     read: async () => Uint8Array.of(1),
     begin: async () => {},
     append: async () => {},
-    finish: async () => {},
+    finish: async () => ({ size: 1, lastModified: 10, identity: "saved" }),
     abort: async () => {},
     release: vi.fn(async (_id: string) => {}),
   };
@@ -32,11 +32,29 @@ it("同じ保存先の確認と書き込みが並行しても、最後の通信�
   const wait = new Promise<void>(resolve => { resume = resolve; });
   api.read = async () => { await wait; return Uint8Array.of(1); };
   const reading = access.read(handle);
-  const writing = access.write(handle, new Blob(["書き込み"]));
+  const writing = access.write(handle, new Blob(["書き込み"]), null);
   access.release?.(handle);
-  expect(await writing).toBe(10);
+  expect(await writing).toEqual({ size: 1, lastModified: 10, identity: "saved" });
   expect(api.release).not.toHaveBeenCalled();
   resume();
   expect(await reading).toBeInstanceOf(File);
   expect(api.release).toHaveBeenCalledExactlyOnceWith(handle.id);
+});
+
+it("読み取り中にサイズと更新日時が同じ別ファイルに替わったら開かない", async () => {
+  const { api, access } = setup();
+  let calls = 0;
+  api.stat = async () => ({ size: 1, lastModified: 10, identity: String(++calls) });
+  await expect(access.pickToOpen()).rejects.toThrow();
+});
+
+it("外部変更の監視では同じ版の読み込みを省き、同時刻・同サイズの別ファイルを読み直す", async () => {
+  const { api, handle, access } = setup();
+  const original = await api.stat();
+  const read = vi.spyOn(api, "read");
+  expect(await access.read(handle, original)).toBeNull();
+  expect(read).not.toHaveBeenCalled();
+  api.stat = async () => ({ ...original, identity: "replaced" });
+  expect(await access.read(handle, original)).toMatchObject({ identity: "replaced" });
+  expect(read).toHaveBeenCalledOnce();
 });

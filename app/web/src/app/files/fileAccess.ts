@@ -6,7 +6,7 @@
 import { desktopAccess, type DesktopHandle } from "./desktop";
 export type FileHandle = FileSystemFileHandle | DesktopHandle;
 import type { FileFormat } from "../../shared/protocol";
-import { canSaveToFiles, lastModifiedOf, pickFileToOpen, pickFileToSave, writeToFile } from "./localFile";
+import { canSaveToFiles, type FileVersion, versionOf, pickFileToOpen, pickFileToSave, writeToFile } from "./localFile";
 
 /** 開くファイル。handle は、あとで上書きできるファイルの場所（Chrome・Edge で選ぶ画面・ドロップから開いたときだけ） */
 export type OpenedFile = { file: File; handle: FileHandle | null };
@@ -36,12 +36,12 @@ export interface LocalFileAccess extends CommonFileAccess {
   release?(handle: FileHandle): void;
   /** 保存先を選ぶ（preferred の形式を最初に出す）。やめたら null */
   pickToSave(suggestedName: string, preferred: FileFormat): Promise<FileHandle | null>;
-  /** ファイルに書く（内容をすべて置き換える）。書いたあとの最終更新の時刻を返す。書けなければ FileWriteError */
-  write(handle: FileHandle, data: Blob): Promise<number | null>;
-  /** 保存前の最終更新の時刻。存在しなければ null、取得に失敗したら例外 */
-  lastModified(handle: FileHandle): Promise<number | null>;
+  /** ファイルに書く（内容をすべて置き換える）。書いたあとのファイルの状態を返す。書けなければ FileWriteError */
+  write(handle: FileHandle, data: Blob, checked: FileVersion | null): Promise<FileVersion | null>;
+  /** 保存直前に確認したファイルの状態。存在しなければ null、取得に失敗したら例外 */
+  version(handle: FileHandle): Promise<FileVersion | null>;
   /** ファイルの現在の内容（外で変わったファイルの読み直し）。読めなければ（消された・許可がない）null */
-  read(handle: FileHandle, previous?: number): Promise<File | null>;
+  read(handle: FileHandle, previous?: FileVersion): Promise<File | null>;
 }
 
 /** Safari・Firefox：保存はダウンロード */
@@ -100,11 +100,11 @@ class BrowserLocalFileAccess implements LocalFileAccess {
   onLaunch(open: (file: OpenedFile) => void) {
     listenLaunch(open, true);
   }
-  write(handle: FileSystemFileHandle, data: Blob) {
-    return writeToFile(handle, data);
+  write(handle: FileSystemFileHandle, data: Blob, checked: FileVersion | null) {
+    return writeToFile(handle, data, checked);
   }
-  lastModified(handle: FileSystemFileHandle) {
-    return lastModifiedOf(handle);
+  version(handle: FileSystemFileHandle) {
+    return versionOf(handle);
   }
   read(handle: FileSystemFileHandle) {
     return handle.getFile().catch(() => null);

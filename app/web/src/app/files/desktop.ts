@@ -1,9 +1,9 @@
 import type { FileHandle, LocalFileAccess, OpenedFile } from "./fileAccess";
 import { msg } from "../../shared/i18n";
-import { FileWriteError } from "./localFile";
+import { type FileVersion, FileWriteError, sameVersion } from "./localFile";
 
-export type DesktopHandle = { name: string; id: string; selectedModified?: number | null };
-type FileInfo = { size: number; lastModified: number };
+export type DesktopHandle = { name: string; id: string; selectedVersion?: FileVersion | null };
+type FileInfo = FileVersion & { identity: string };
 type Bridge = {
   open(): Promise<DesktopHandle | null>;
   drop(): Promise<DesktopHandle | null>;
@@ -14,7 +14,7 @@ type Bridge = {
   read(id: string, offset: number, length: number): Promise<Uint8Array<ArrayBuffer>>;
   begin(id: string): Promise<void>;
   append(id: string, bytes: Uint8Array): Promise<void>;
-  finish(id: string): Promise<void>;
+  finish(id: string): Promise<FileInfo | null>;
   abort(id: string): Promise<void>;
   release(id: string): Promise<void>;
 };
@@ -48,9 +48,9 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
     }
   }
 
-  async function getFile({ id, name }: DesktopHandle, previous?: number): Promise<File | null> {
+  async function getFile({ id, name }: DesktopHandle, previous?: FileVersion): Promise<File | null> {
     const info = await api.stat(id);
-    if (info.lastModified === previous) return null;
+    if (previous && sameVersion(info, previous)) return null;
     const parts: Blob[] = [];
     for (let offset = 0; offset < info.size; offset += chunk) {
       const length = Math.min(info.size - offset, chunk);
@@ -59,8 +59,8 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
       parts.push(new Blob([bytes]));
     }
     const end = await api.stat(id);
-    if (end.size !== info.size || end.lastModified !== info.lastModified) throw new Error(msg.app.cannotOpen(name));
-    return new File(parts, name, { lastModified: info.lastModified });
+    if (!sameVersion(end, info)) throw new Error(msg.app.cannotOpen(name));
+    return Object.assign(new File(parts, name, { lastModified: info.lastModified }), { identity: info.identity });
   }
   async function open(handle: DesktopHandle | null): Promise<OpenedFile | null> {
     if (!handle) return null;
@@ -81,20 +81,19 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
     async fromDrop(data) {
       const file = data.files[0];
       const handle = await api.drop();
-      if (file) return { file, handle };
-      return open(handle);
+      return handle ? open(handle) : file ? { file, handle: null } : null;
     },
     async onLaunch(consume) {
       const opened = await open(await api.launch());
       if (opened) consume(opened);
     },
-    async read(handle: FileHandle, previous?: number) {
+    async read(handle: FileHandle, previous?: FileVersion) {
       return "id" in handle ? using(handle, () => getFile(handle, previous)).catch(() => null) : null;
     },
-    async lastModified(handle) {
+    async version(handle) {
       if (!("id" in handle)) throw new FileWriteError(msg.files.noPermission(handle.name));
       try {
-        return (await api.stat(handle.id, true))?.lastModified ?? null;
+        return await api.stat(handle.id, true);
       } catch (error) {
         throw new FileWriteError(msg.files.writeFailed(handle.name, String(error)));
       }
@@ -109,7 +108,7 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
             for (let offset = 0; offset < data.size; offset += chunk) {
               await api.append(id, new Uint8Array(await data.slice(offset, offset + chunk).arrayBuffer()));
             }
-            await api.finish(id);
+            return await api.finish(id);
           } catch (error) {
             await api.abort(id).catch(() => {});
             throw error;
@@ -117,8 +116,6 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
         } catch (error) {
           throw new FileWriteError(msg.files.writeFailed(name, String(error)));
         }
-        // 書き込み完了後に更新日時を読めなくても、書き込みの失敗にはしない。
-        return this.lastModified(handle).catch(() => null);
       });
     },
   };

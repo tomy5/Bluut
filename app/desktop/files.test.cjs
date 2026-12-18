@@ -147,6 +147,8 @@ test("別ウィンドウからの二重保存を防ぎ、保存中に外部で�
   await assert.rejects(files.finish(id));
   assert.equal(await readFile(path, "utf8"), "外部で編集");
   assert.deepEqual(await readdir(dir), ["売上.xlsx"]);
+  await assert.rejects(other.begin(second.id));
+  await other.stat(second.id, true);
   await other.begin(second.id);
   await other.abort(second.id);
 });
@@ -196,7 +198,7 @@ test("保存先の選択から確定までの状態を引き継ぎ、別のウ�
   const { dir, files } = await setup(t);
   const path = join(dir, "新規.csv");
   const target = await files.grant(path, true);
-  assert.equal(target.selectedModified, null);
+  assert.equal(target.selectedVersion, null);
   assert.equal(await files.stat(target.id, true), null);
   const data = Buffer.from("品名,数量\n本,3\n");
   await files.begin(target.id);
@@ -206,7 +208,7 @@ test("保存先の選択から確定までの状態を引き継ぎ、別のウ�
   t.after(() => next.dispose());
   const saved = await next.grant(path, true);
   const info = await next.stat(saved.id);
-  assert.equal(saved.selectedModified, info.lastModified);
+  assert.deepEqual(saved.selectedVersion, info);
   assert.deepEqual(Buffer.from(await next.read(saved.id, 0, info.size)), data);
   await next.stat(saved.id, true);
   await writeFile(path, "確認直後の外部変更");
@@ -262,4 +264,39 @@ test("途中で解放しても保存先を変えず一時ファイルと書込�
   const next = await files.grant(path);
   await files.begin(next.id);
   await files.abort(next.id);
+});
+
+test("同じ更新日時・サイズで入れ替わった保存先を選択時、保存後、書き込み中に識別する", async t => {
+  const { dir, files } = await setup(t);
+  const { rename, utimes } = require("node:fs/promises");
+  const path = join(dir, "保存.csv");
+  const other = join(dir, "差替.csv");
+  const replace = async modified => {
+    await writeFile(other, "new");
+    const time = new Date(modified);
+    await utimes(other, time, time);
+    await rename(other, path);
+  };
+  await writeFile(path, "old");
+  await utimes(path, 1700000000, 1700000000);
+  const target = await files.grant(path, true);
+  const before = await files.stat(target.id);
+  await replace(before.lastModified);
+  const changed = await files.stat(target.id, true);
+  assert.equal(before.lastModified, changed.lastModified);
+  assert.equal(before.size, changed.size);
+  assert.notEqual(before.identity, changed.identity);
+  assert.deepEqual(target.selectedVersion, before);
+  await files.begin(target.id);
+  await files.append(target.id, Buffer.from("own"));
+  const written = await files.finish(target.id);
+  assert.deepEqual(written, await files.stat(target.id));
+  await replace(written.lastModified);
+  await assert.rejects(files.begin(target.id));
+  const confirmed = await files.stat(target.id, true);
+  await files.begin(target.id);
+  await files.append(target.id, Buffer.from("own"));
+  await replace(confirmed.lastModified);
+  await assert.rejects(files.finish(target.id));
+  assert.equal(await readFile(path, "utf8"), "new");
 });

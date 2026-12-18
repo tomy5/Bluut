@@ -9,13 +9,13 @@ import { locale, msg } from "../../shared/i18n";
 import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
 import { message } from "../appText";
 import type { EngineClient, Progress } from "../engineClient";
-import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "./localFile";
+import { FORMAT_LABELS, type FileVersion, FileWriteError, fileVersion, sameVersion, baseName, formatOfName, type OpenedFormat } from "./localFile";
 import type { FileAccess, FileHandle, LocalFileAccess, OpenedFile } from "./fileAccess";
 import { fetchSample, sampleFileName } from "./sample";
 
-function selectedModified(access: LocalFileAccess, handle: FileHandle): Promise<number | null> {
-  return "id" in handle && handle.selectedModified !== undefined
-    ? Promise.resolve(handle.selectedModified) : access.lastModified(handle);
+function selectedVersion(access: LocalFileAccess, handle: FileHandle): Promise<FileVersion | null> {
+  return "id" in handle && handle.selectedVersion !== undefined
+    ? Promise.resolve(handle.selectedVersion) : access.version(handle);
 }
 
 /** エンジンとのやり取り（単体テストでは偽物を渡す） */
@@ -29,7 +29,7 @@ export type FileTarget = {
   handle: FileHandle | null;
   name: string;
   format: OpenedFormat | null;
-  lastModified: number | null;
+  version: FileVersion | null;
   overwriteChecked: boolean;
   font: string | null;
 };
@@ -158,7 +158,7 @@ export class BookFiles {
   /** 外で変わっていないか確かめているところか（重ねて確かめない） */
   private checkingOutside = false;
   /** 保存していない変更があって読み直さなかった、外の変更の時刻（同じ変更で何度も知らせない） */
-  private outsideNoticed: number | null = null;
+  private outsideNoticed: FileVersion | null = null;
 
   constructor(
     readonly access: FileAccess,
@@ -347,7 +347,7 @@ export class BookFiles {
         handle,
         name: file.name,
         format: formatOfName(file.name),
-        lastModified: handle ? file.lastModified : null,
+        version: handle ? fileVersion(file) : null,
         overwriteChecked: false,
         font: "font" in r && typeof r.font === "string" ? r.font : null,
       });
@@ -373,16 +373,16 @@ export class BookFiles {
    */
   checkOutside = async (): Promise<void> => {
     const target = this.state.target;
-    if (!this.access.canWriteInPlace || !target?.handle || target.format !== "bluut" || target.lastModified === null) return;
+    if (!this.access.canWriteInPlace || !target?.handle || target.format !== "bluut" || target.version === null) return;
     if (this.checkingOutside || this.isSaving || this.ui.isBusy() || this.ui.isInteracting()) return;
     this.checkingOutside = true;
     try {
-      const file = await this.access.read(target.handle, target.lastModified);
+      const file = await this.access.read(target.handle, target.version);
       // 確かめているあいだに、別のブックを開いたり保存したりしたら、やめる
-      if (!file || file.lastModified === target.lastModified || this.state.target !== target || this.isSaving || this.ui.isInteracting()) return;
+      if (!file || sameVersion(file, target.version) || this.state.target !== target || this.isSaving || this.ui.isInteracting()) return;
       // 同じ変更は1回だけ扱う（知らせたもの・読み直しに失敗したものを、確かめるたびに繰り返さない）
-      if (this.outsideNoticed === file.lastModified) return;
-      this.outsideNoticed = file.lastModified;
+      if (sameVersion(this.outsideNoticed, file)) return;
+      this.outsideNoticed = fileVersion(file);
       if (this.ui.hasUnsaved()) {
         this.ui.notice(msg.app.changedOutsideUnsaved(file.name));
         return;
@@ -612,7 +612,7 @@ export class BookFiles {
     let handle: FileHandle | null = null;
     let busyView: ReturnType<BookFilesUi["headerProgress"]> | undefined;
     try {
-      let checkDestination: (() => Promise<boolean>) | undefined;
+      let checkDestination: (() => Promise<FileVersion | null | false>) | undefined;
       if (access.canWriteInPlace) {
         handle = await access.pickToSave(`${suggested}.bluut`, "bluut");
         if (!handle) return false;
@@ -620,7 +620,7 @@ export class BookFiles {
           this.ui.error(msg.app.badExtension(handle.name));
           return false;
         }
-        checkDestination = this.destinationCheck(access, handle, await selectedModified(access, handle));
+        checkDestination = this.destinationCheck(access, handle, await selectedVersion(access, handle));
       }
       busyView = this.ui.headerProgress(msg.app.savingProgress);
       const r = await make(engine, busyView.progress);
@@ -629,8 +629,10 @@ export class BookFiles {
         return false;
       }
       if (handle && access.canWriteInPlace) {
-        if (!checkDestination || !(await checkDestination())) return false;
-        await access.write(handle, r.file);
+        if (!checkDestination) return false;
+        const checked = await checkDestination();
+        if (checked === false) return false;
+        await access.write(handle, r.file, checked);
         this.ui.notice(msg.app.savedTo(handle.name));
       } else {
         this.access.download(r.file, r.fileName);
@@ -740,14 +742,14 @@ export class BookFiles {
         return false;
       }
       // 形式の確認中に別のアプリが同名ファイルを作る場合もある。保存先を選んだ時点を基準にする。
-      const lastModified = await selectedModified(access, handle);
+      const version = await selectedVersion(access, handle);
       // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
       if (format === "csv" || format === "tsv") {
         const ok = await this.ui.confirm({ title: msg.app.saveTextTitle(handle.name), paragraphs: [msg.app.overwriteText(FORMAT_LABELS[format])], confirmLabel: msg.commands.save });
         if (!ok) return false;
       }
       if (generation !== this.bookGeneration) return false;
-      return await this.writeBook({ handle, name: handle.name, format, lastModified, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
+      return await this.writeBook({ handle, name: handle.name, format, version, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
     } catch (e) {
       this.ui.saveError(message(e));
       return false;
@@ -757,21 +759,21 @@ export class BookFiles {
   }
 
   /** 同じ保存操作の中で、最後に確認した状態を保持する。 */
-  private destinationCheck(access: LocalFileAccess, handle: FileHandle, checked: number | null) {
+  private destinationCheck(access: LocalFileAccess, handle: FileHandle, checked: FileVersion | null) {
     const generation = this.bookGeneration;
-    return async () => {
+    return async (): Promise<FileVersion | null | false> => {
       for (;;) {
-        let now: number | null;
+        let now: FileVersion | null;
         try {
-          now = await access.lastModified(handle);
+          now = await access.version(handle);
         } catch (error) {
           this.ui.saveError(message(error));
           return false;
         }
         if (generation !== this.bookGeneration) return false;
-        const changed = now !== null && now !== checked;
+        const changed = now !== null && !sameVersion(now, checked);
         checked = now;
-        if (!changed) return true;
+        if (!changed) return now;
         const ok = await this.ui.confirm({
           title: msg.app.overwriteTitle(handle.name),
           paragraphs: [msg.app.changedOutside],
@@ -807,8 +809,8 @@ export class BookFiles {
       });
       if (!ok) return false;
     }
-    const checkOutside = this.destinationCheck(access, handle, target.lastModified);
-    if (!(await checkOutside()) || generation !== this.bookGeneration) return false;
+    const checkOutside = this.destinationCheck(access, handle, target.version);
+    if (await checkOutside() === false || generation !== this.bookGeneration) return false;
     let pending: number | undefined;
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
     this.update({ saving: true });
@@ -821,14 +823,15 @@ export class BookFiles {
       }
       pending = r.revision;
       // 生成中に別のアプリが変更した場合は、直前の許可を使い回さない。
-      if (!(await checkOutside()) || generation !== this.bookGeneration) return false;
-      const lastModified = await access.write(handle, r.file);
+      const checked = await checkOutside();
+      if (checked === false || generation !== this.bookGeneration) return false;
+      const version = await access.write(handle, r.file, checked);
       if (generation !== this.bookGeneration) return false;
       await this.markFileSaved(engine, r.revision, baseName(handle.name));
       pending = undefined;
       if (generation !== this.bookGeneration) return false;
       // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
-      this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
+      this.update({ target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
       this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
       return true;
     } catch (e) {

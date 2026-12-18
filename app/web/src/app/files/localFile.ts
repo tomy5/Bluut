@@ -116,10 +116,22 @@ export async function pickFileToSave(suggestedName: string, preferred: FileForma
   }
 }
 
+export type FileVersion = { lastModified: number; size: number; identity?: string };
+
+/** 監視中にファイル本体を保持しない。デスクトップ版は読み込み時の識別情報も使う。 */
+export function fileVersion({ lastModified, size, identity }: FileVersion): FileVersion {
+  return identity === undefined ? { lastModified, size } : { lastModified, size, identity };
+}
+
+export function sameVersion(a: FileVersion | null, b: FileVersion | null): boolean {
+  if (!a || !b) return a === b;
+  return a.lastModified === b.lastModified && a.size === b.size && a.identity === b.identity;
+}
+
 /** ファイルが存在しない場合だけ null。権限や通信の問題は保存前に通知する */
-export async function lastModifiedOf(handle: FileSystemFileHandle): Promise<number | null> {
+export async function versionOf(handle: FileSystemFileHandle): Promise<FileVersion | null> {
   try {
-    return (await handle.getFile()).lastModified;
+    return fileVersion(await handle.getFile());
   } catch (error) {
     if (error instanceof DOMException && error.name === "NotFoundError") return null;
     throw new FileWriteError(msg.files.writeFailed(handle.name, String(error)));
@@ -129,11 +141,11 @@ export async function lastModifiedOf(handle: FileSystemFileHandle): Promise<numb
 export class FileWriteError extends Error {}
 
 /**
- * ファイルに書く（内容をすべて置き換える）。書いたあとの最終更新の時刻を返す。
+ * ファイルに書く（内容をすべて置き換える）。書いたあとのファイルの状態を返す。
  * createWritable はブラウザが別の一時ファイルに書き、close() で元のファイルと入れ替える（Chrome・Edge）。
  * 途中で失敗したら abort() で一時ファイルを捨て、元のファイルはそのまま残す
  */
-export async function writeToFile(handle: FileSystemFileHandle, data: Blob): Promise<number | null> {
+export async function writeToFile(handle: FileSystemFileHandle, data: Blob, checked: FileVersion | null): Promise<FileVersion | null> {
   const h = handle as WritableHandle;
   try {
     if (h.queryPermission && (await h.queryPermission({ mode: "readwrite" })) !== "granted") {
@@ -144,6 +156,8 @@ export async function writeToFile(handle: FileSystemFileHandle, data: Blob): Pro
     const writable = await h.createWritable();
     try {
       await writable.write(data);
+      // 書き込みや権限確認の間に元ファイルが変わったら、入れ替えずに中止する。
+      if (!sameVersion(checked, await versionOf(handle))) throw new FileWriteError(msg.app.changedOutside);
       await writable.close();
     } catch (e) {
       await writable.abort?.().catch(() => undefined);
@@ -162,7 +176,7 @@ export async function writeToFile(handle: FileSystemFileHandle, data: Blob): Pro
     }
     throw new FileWriteError(msg.files.writeFailed(handle.name, e instanceof Error ? e.message : String(e)));
   }
-  return lastModifiedOf(handle).catch(() => null);
+  return versionOf(handle).catch(() => null);
 }
 
 /** 拡張子を除いた名前（ブックの名前にする） */

@@ -7,7 +7,7 @@ function fakeHandle(original: string, fail: "write" | "close" | null) {
   const handle = {
     name: "売上.bluut",
     async getFile() {
-      return { lastModified: 1 };
+      return { lastModified: 1, size: new Blob([file.content]).size };
     },
     async createWritable() {
       let pending = "";
@@ -32,7 +32,7 @@ function fakeHandle(original: string, fail: "write" | "close" | null) {
 describe("writeToFile", () => {
   it("書けたら内容を入れ替える", async () => {
     const { file, handle } = fakeHandle("前の中身", null);
-    expect(await writeToFile(handle, new Blob(["新しい中身"]))).toBe(1);
+    expect(await writeToFile(handle, new Blob(["新しい中身"]), { lastModified: 1, size: 12 })).toMatchObject({ lastModified: 1, size: 15 });
     expect(file.content).toBe("新しい中身");
     expect(file.aborted).toBe(false);
   });
@@ -42,7 +42,7 @@ describe("writeToFile", () => {
     ["close", "closed"],
   ] as const)("%s の失敗時は abort して元の内容と理由を保つ", async (fail, reason) => {
     const { file, handle } = fakeHandle("前の中身", fail);
-    const writing = writeToFile(handle, new Blob(["新しい中身"]));
+    const writing = writeToFile(handle, new Blob(["新しい中身"]), { lastModified: 1, size: 12 });
     await expect(writing).rejects.toBeInstanceOf(FileWriteError);
     await expect(writing).rejects.toThrow(reason);
     await expect(writing).rejects.toThrow("売上.bluut");
@@ -55,7 +55,14 @@ describe("writeToFile", () => {
       queryPermission: async () => "prompt",
       requestPermission: async () => "denied",
     });
-    await expect(writeToFile(denied, new Blob(["新しい中身"]))).rejects.toThrow("書き込む許可がありません");
+    await expect(writeToFile(denied, new Blob(["新しい中身"]), null)).rejects.toThrow("書き込む許可がありません");
     expect(file).toEqual({ content: "前の中身", aborted: false });
   });
+});
+
+it("一時ファイルの書き込み中に同じ時刻でサイズが変わったら確定しない", async () => {
+  const { file, handle } = fakeHandle("old", null);
+  handle.getFile = async () => new File(["changed"], handle.name, { lastModified: 1 });
+  await expect(writeToFile(handle, new Blob(["new"]), { lastModified: 1, size: 3 })).rejects.toThrow();
+  expect(file).toEqual({ content: "old", aborted: true });
 });
