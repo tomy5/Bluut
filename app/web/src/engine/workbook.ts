@@ -1,3 +1,9 @@
+import { EditError, combine, type Step } from "./operations/steps";
+import { CellChanges, Skipped, decideTypeStep, typeNotice, withNewChoice, type Decided } from "./operations/cells";
+import { insertColumnsStep, insertRowsStep, range, removeColumnsStep, removeRowsStep } from "./operations/structure";
+import { copyTableData, tablesWithoutBlanks, type Blanks } from "./operations/tables";
+import { constantInfo, constantUsers, updateConstantStep } from "./operations/constants";
+import { checkSnapshotSize, snapshotBytes, snapshotInfo } from "./operations/snapshots";
 import type { WorkerGroup } from "./parallel";
 import { sortOrderParallel } from "./query/sort";
 import type { BookScripts } from "../shared/protocol";
@@ -7,10 +13,10 @@ import { scriptMessages } from "../shared/i18n/bookScripts";
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
 
 import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formula/formulaMessages";
-import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SnapshotInfo, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
+import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, NowText, PasteResult, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
 import type { FileSnapshot, PackedBook } from "./io/bluut/bluut";
-import { MAX_ZIP_ENTRIES, type PackedBlob } from "./io/zip";
-import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
+import type { PackedBlob } from "./io/zip";
+import { MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
 import {
   CHOICE_COLOR_ORDER,
   COLUMN_TYPES,
@@ -26,7 +32,6 @@ import {
   defaultWidth,
   headerFitWidth,
   summaryKindsFor,
-  type ColumnFormat,
   type ColumnMeta,
   type ColumnType,
   type CurrencyCode,
@@ -38,141 +43,33 @@ import { clipboardColumn } from "./io/clipboard/columnText";
 import { quoteTsv } from "../shared/tsv";
 import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
-import { makeConstant, MAX_CONSTANT_MEMO, type BookConstant } from "./store/constant";
+import { makeConstant, type BookConstant } from "./store/constant";
 import { Table, type SortKey, type TableColumn } from "./store/table";
 import { sortLabel } from "../shared/sort";
 import { convertColumn } from "./types/convert";
 import { countStale } from "./query/filter";
 import { inferType } from "./types/infer";
 import { FormulaError, columnShapeOf, todayDays, typeName } from "./formula/compile";
-import { closeParens, formulasOf, referencedConstants, referencedNames, renameColumnInFormula, renameColumnsInFormula, renameConstantInFormula, renameTableInFormula, rewriteFormulas, type FormulaKey } from "./formula/parse";
+import { closeParens, referencedNames, renameColumnInFormula, renameColumnsInFormula, renameTableInFormula, rewriteFormulas } from "./formula/parse";
 import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, recalcBookParallel, tableUsersOf } from "./formula/recalc";
-import { editText, formatValue, parseInput, type CellRaw, type ParseContext } from "./types/values";
+import { editText, parseInput, type CellRaw, type ParseContext } from "./types/values";
 import { ruleError } from "./validation";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
 import { decodeWebAddress } from "../shared/links";
 import { duplicatePositions, scanPositions } from "./query/duplicates";
 import { widestTexts } from "./query/widest";
-import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, isDefaultTableName, msg } from "../shared/i18n";
+import { copiedTableName, defaultConstantName, defaultTableName, isDefaultTableName, msg } from "../shared/i18n";
 
 /** 列の幅を、決まった範囲の整数に収める */
 function clampWidth(width: number): number {
   return Math.round(Math.max(MIN_COLUMN_WIDTH, Math.min(MAX_COLUMN_WIDTH, width)));
 }
 
-/** 画面に出せる日本語のメッセージを持つ、操作のエラー */
-export class EditError extends Error {
-  constructor(
-    message: string,
-    readonly notInChoices = false,
-  ) {
-    super(message);
-  }
-}
+export { EditError, formulaCellMessage, formulaInCellMessage };
+export type { Blanks };
 
 type PasteSummary = Omit<PasteResult, "workbook">;
-
-/** 貼り付け・置換で入れなかったセルを、理由（型に合わない・10万字を超える）ごとに数える */
-class Skipped {
-  private rejected = 0;
-  private firstError: string | null = null;
-  private tooLong = 0;
-  private firstTooLong: string | null = null;
-
-  add(parsed: { message: string; tooLong?: number }, table: Table, row: number, name: string): void {
-    // 行番号の整形は最初のエラーを表示するときだけ行う。
-    const where = () => msg.workbook.cellAt((table.viewPosition(row) + 1).toLocaleString("ja-JP"), name);
-    if (parsed.tooLong !== undefined) {
-      this.tooLong++;
-      this.firstTooLong ??= msg.workbook.tooLongAt(where(), parsed.tooLong.toLocaleString("ja-JP"));
-    } else {
-      this.rejected++;
-      this.firstError ??= msg.workbook.errorAt(where(), parsed.message);
-    }
-  }
-
-  summary(): { rejected: number; firstError: string | null; tooLong: number; firstTooLong: string | null } {
-    return { rejected: this.rejected, firstError: this.firstError, tooLong: this.tooLong, firstTooLong: this.firstTooLong };
-  }
-}
-
-/** 書き換えたセルの記録（元に戻す用）。行オブジェクトを作らないよう、配列を並べて持つ */
-class CellChanges {
-  /** table：絞り込み中なら、直した行を覚えさせる（条件に合わなくなっても見せたままにする） */
-  constructor(private readonly table: Table) {}
-
-  readonly columns: Column[] = [];
-  readonly slots: number[] = [];
-  readonly before: (CellRaw | null)[] = [];
-  readonly after: (CellRaw | null)[] = [];
-
-  record(column: Column, slot: number, value: CellRaw | null): void {
-    this.columns.push(column);
-    this.slots.push(slot);
-    this.before.push(column.value(slot));
-    this.after.push(value);
-    column.set(slot, value);
-    this.table.touch(slot);
-  }
-
-  undo(): void {
-    for (let i = this.slots.length - 1; i >= 0; i--) {
-      this.columns[i]!.set(this.slots[i]!, this.before[i]!);
-      this.table.touch(this.slots[i]!);
-    }
-  }
-
-  redo(): void {
-    for (let i = 0; i < this.slots.length; i++) {
-      this.columns[i]!.set(this.slots[i]!, this.after[i]!);
-      this.table.touch(this.slots[i]!);
-    }
-  }
-
-  get size(): number {
-    return this.slots.length;
-  }
-}
-
-export { formulaCellMessage, formulaInCellMessage };
-
-/** 操作の1つの手順。いくつかをまとめて1つの「元に戻す」にする */
-type Step = { undo(): void; redo(): void };
-
-
-function combine(steps: readonly Step[]): Step {
-  return {
-    undo: () => {
-      for (let i = steps.length - 1; i >= 0; i--) steps[i]!.undo();
-    },
-    redo: () => {
-      for (const step of steps) step.redo();
-    },
-  };
-}
-
-/** 値から型を決めた列 */
-type Decided = { name: string; type: ColumnType };
-
-function typeNotice(decided: readonly Decided[]): string | null {
-  if (decided.length === 0) return null;
-  const tail = msg.workbook.typeTail;
-  if (decided.length === 1) return msg.workbook.typeDecidedOne(decided[0]!.name, TYPE_LABELS[decided[0]!.type], tail);
-  const list = decided.map((d) => msg.workbook.typeDecidedItem(d.name, TYPE_LABELS[d.type])).join(msg.workbook.typeDecidedSeparator);
-  return msg.workbook.typeDecidedMany(decided.length, list, tail);
-}
-
-/** 新しく作る列の幅（名前が収まらなければ広げる。headerFitWidth） */
-const NEW_COLUMN_WIDTH = 120;
-
-
-/** 保存するときに消す、空のテーブル・行・列 */
-export type Blanks = {
-  tables: Table[];
-  /** 残すテーブルの、空の行（表示順の位置。昇順）と空の列 */
-  inTables: { table: Table; rows: number[]; columns: TableColumn[] }[];
-};
 
 /**
  * 内容が同じかを見分ける印。mark は内容を変えた操作の番号（History.contentMark）、
@@ -180,19 +77,6 @@ export type Blanks = {
  * view は見た目の設定（列幅・グループ化・列の固定・縞）を変えた回数
  */
 export type ContentStamp = { readonly mark: number; readonly readOnly: string; readonly view: number };
-
-/** ZIP の1項目に足される大きさ（見出しと目次。名前は blobs/ と SHA-256 の16進） */
-const ZIP_ENTRY_OVERHEAD = 30 + 46 + 2 * 70;
-/** ZIP64 を使わないので、ファイルは 4GB 未満（manifest の分を少し残す） */
-const ZIP_MAX_BYTES = 0xffffffff - 64 * 1024 * 1024;
-
-function snapshotInfo(s: FileSnapshot): SnapshotInfo {
-  return { number: s.number, memo: s.memo ?? "", createdAt: s.createdAt, appVersion: s.appVersion };
-}
-
-function range(start: number, end: number): number[] {
-  return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
-}
 
 export class Workbook {
   tables: Table[] = [];
@@ -236,7 +120,7 @@ export class Workbook {
   macroCopy(): Workbook {
     const copy = new Workbook(this.context);
     copy.tables = this.tables.map((source) => {
-      const table = this.copyTableData(source, source.id, source.name);
+      const table = copyTableData(source, source.id, source.name);
       table.readOnly = source.readOnly;
       table.markSorted(source.sorted());
       if (source.filtered) {
@@ -291,11 +175,11 @@ export class Workbook {
   info(): WorkbookInfo {
     return {
       tables: this.tables.map((t) => t.info(this.staleCounter, this.summaryContext())),
-      constants: this.constants.map((c) => this.constantInfo(c)),
+      constants: this.constants.map((c) => constantInfo(this.tables, c)),
       ...(this.scripts && { scripts: this.scripts }),
       ...(this.hasScripts && { hasScripts: true }),
       snapshots: this.snapshots.map(snapshotInfo),
-      snapshotBytes: this.snapshotBytes(),
+      snapshotBytes: snapshotBytes(this.snapshots, this.blobs),
       undoLabel: this.history.undoLabel,
       redoLabel: this.history.redoLabel,
       blank: this.isBlank(),
@@ -325,7 +209,6 @@ export class Workbook {
     while (this.tables.some((t) => t.id === id)) id = `t${this.nextTableId++}`;
     return id;
   }
-
 
   /** 現在の保存対象を識別する印。ファイルに書く内容を作ったときに取っておき、書けたら markSaved に渡す */
   contentStamp(): ContentStamp {
@@ -376,7 +259,7 @@ export class Workbook {
 
   /** 数式が参照する定数は、未入力でもファイルに残す。 */
   private isBlankConstant(c: BookConstant): boolean {
-    return c.untouched === true && this.constantUsers(c.meta.name).length === 0;
+    return c.untouched === true && constantUsers(this.tables, c.meta.name).length === 0;
   }
 
   constantsWithoutBlanks(): BookConstant[] {
@@ -437,24 +320,7 @@ export class Workbook {
    * 値の列はもとのテーブルのものをそのまま使い、行の並びだけを作り直す。keepFormulaColumns は findBlanks と同じ
    */
   tablesWithoutBlanks(keepFormulaColumns = false, blanks = this.findBlanks(keepFormulaColumns)): Table[] {
-    const { tables, inTables } = blanks;
-    const dropped = new Set(tables);
-    return this.tables
-      .filter((t) => !dropped.has(t))
-      .map((table) => {
-        const blank = inTables.find((b) => b.table === table);
-        if (!blank) return table;
-        const copy = new Table(table.id, table.name);
-        const removedColumns = new Set(blank.columns);
-        copy.columns = table.columns.filter((c) => !removedColumns.has(c));
-        copy.frozenColumns = table.columns.slice(0, table.frozenColumns).filter((c) => !removedColumns.has(c)).length;
-        copy.rowStripes = table.rowStripes;
-        copy.columnStripes = table.columnStripes;
-        copy.readOnly = table.readOnly;
-        copy.nextColumnId = table.nextColumnId;
-        copy.loadOrder(table.order.subarray(0, table.rowCount), table.slotCount, blank.rows);
-        return copy;
-      });
+    return tablesWithoutBlanks(this.tables, blanks);
   }
 
   /** 保存成功後に空行・空列をまとめて除く。書き出し時の判定を再利用し、セルを再走査しない。 */
@@ -469,14 +335,14 @@ export class Workbook {
       if (table.readOnly) continue;
       const before = steps.length;
       if (rows.length) {
-        steps.push(this.removeRowsStep(table, rows));
+        steps.push(removeRowsStep(table, rows));
         rowCount += rows.length;
       }
       if (columns.length) {
         const remove = new Set(columns.filter((column) => !kept?.has(column)));
         const targets = table.columns.flatMap((column, index) => remove.has(column) ? [{ column, index }] : []);
         if (targets.length) {
-          steps.push(this.removeColumnsStep(table, targets));
+          steps.push(removeColumnsStep(table, targets));
           columnCount += targets.length;
         }
       }
@@ -668,8 +534,8 @@ export class Workbook {
   createTable(record = true): string {
     this.checkTableLimit();
     const table = new Table(this.newTableId(), this.newTableName());
-    this.insertColumnsStep(table, 0, 1);
-    this.insertRowsStep(table, 0, 1);
+    insertColumnsStep(table, 0, 1);
+    insertRowsStep(table, 0, 1);
     if (record) {
       this.addTable(table, msg.history.createTable);
     } else {
@@ -679,26 +545,10 @@ export class Workbook {
     return table.id;
   }
 
-  /** 消した行は除き、現在の表示順で詰めて写す。 */
-  private copyTableData(source: Table, id: string, name: string): Table {
-    const copy = new Table(id, name);
-    for (const { meta, data } of source.columns) {
-      const values = createColumn(meta.type);
-      for (let r = 0; r < source.rowCount; r++) values.push(data.value(source.slot(r)));
-      copy.columns.push({ meta: structuredClone(meta), data: values });
-    }
-    copy.nextColumnId = source.nextColumnId;
-    copy.frozenColumns = source.frozenColumns;
-    copy.rowStripes = source.rowStripes;
-    copy.columnStripes = source.columnStripes;
-    copy.resetOrder(source.rowCount);
-    return copy;
-  }
-
   duplicateTable(tableId: string): string {
     this.checkTableLimit();
     const source = this.table(tableId);
-    const copy = this.copyTableData(source, this.newTableId(), this.uniqueTableName(copiedTableName(source.name)));
+    const copy = copyTableData(source, this.newTableId(), this.uniqueTableName(copiedTableName(source.name)));
     const add = () => {
       this.tables.splice(this.tables.indexOf(source) + 1, 0, copy);
     };
@@ -815,7 +665,6 @@ export class Workbook {
     return name;
   }
 
-
   // ---- セル ----
 
   getEditText(tableId: string, row: number, columnId: string): string {
@@ -863,23 +712,23 @@ export class Workbook {
     const steps: Step[] = [];
     try {
       // 下の空の行に入れたら、表の最後に行を足す（絞り込み中も、足した行は見せる）
-      if (row === shownRows) steps.push(this.insertRowsStep(table, table.rowCount, 1));
+      if (row === shownRows) steps.push(insertRowsStep(table, table.rowCount, 1));
       let column: TableColumn;
       let col: number;
       if (existing) {
         ({ column, index: col } = existing);
       } else {
-        const added = this.insertColumnsStep(table, table.columns.length, 1);
+        const added = insertColumnsStep(table, table.columns.length, 1);
         steps.push(added.step);
         column = added.columns[0]!;
         col = table.columns.length - 1;
       }
-      const decided = this.undecided(table, column) ? this.decideTypeStep(table, column, [input]) : null;
+      const decided = this.undecided(table, column) ? decideTypeStep(table, column, [input], this.context) : null;
       if (decided?.step) steps.push(decided.step);
       let parsed = parseInput(column.meta, input, this.context());
       if (!parsed.ok && parsed.notInChoices && addChoice) {
         const metaBefore = column.meta;
-        const metaAfter = this.withNewChoice(column.meta, input.trim());
+        const metaAfter = withNewChoice(column.meta, input.trim());
         column.meta = metaAfter;
         steps.push({ undo: () => (column.meta = metaBefore), redo: () => (column.meta = metaAfter) });
         parsed = parseInput(column.meta, input, this.context());
@@ -903,61 +752,6 @@ export class Workbook {
   }
 
   /**
-   * 型がまだ決まっていない列（autoType で空の列）なら、入る値から型を決めて列を作り直す。
-   * 決めなかったら null。型が今と同じなら step は null
-   */
-  private decideTypeStep(table: Table, column: TableColumn, values: readonly string[]): { step: Step | null; decided: Decided } | null {
-    if (!column.meta.autoType) return null;
-    // 以前の貼り付けで自動判定された選択肢は、候補外の値を貼るときだけ文字列に戻す。
-    if (!table.isEmpty(column.data)) {
-      if (column.meta.type !== "choice") return null;
-      const labels = new Set(column.meta.options.map((option) => option.label));
-      if (!values.some((value) => value.trim() && !labels.has(value.trim()))) return null;
-      const before = { meta: column.meta, data: column.data };
-      const next = convertColumn(table, table.columns.indexOf(column), "text", this.context());
-      if (next.failures) return null;
-      next.meta.width = before.meta.width;
-      const step = {
-        undo: () => { column.meta = before.meta; column.data = before.data; },
-        redo: () => { column.meta = next.meta; column.data = next.data; },
-      };
-      step.redo();
-      return { step, decided: { name: before.meta.name, type: "text" } };
-    }
-    const present = values.filter((v) => v.trim() !== "");
-    if (present.length === 0) return null;
-    const inferred = inferType(present, this.context(), "clipboard");
-    const decided = { name: column.meta.name, type: inferred.type };
-    const same =
-      inferred.type === column.meta.type &&
-      inferred.type !== "choice" &&
-      inferred.format.currency === column.meta.format.currency;
-    if (same) return { step: null, decided };
-    const before = { meta: column.meta, data: column.data };
-    const data = createColumn(inferred.type);
-    data.ensureLength(table.slotCount);
-    const after = {
-      meta: { ...column.meta, type: inferred.type, format: inferred.format, options: inferred.options },
-      data,
-    };
-    const apply = (state: { meta: ColumnMeta; data: Column }) => {
-      column.meta = state.meta;
-      column.data = state.data;
-    };
-    apply(after);
-    return { step: { undo: () => apply(before), redo: () => apply(after) }, decided };
-  }
-
-  private withNewChoice(meta: ColumnMeta, label: string): ColumnMeta {
-    if (meta.options.length >= MAX_CHOICES) {
-      throw new EditError(msg.workbook.tooManyChoices(MAX_CHOICES.toLocaleString("ja-JP")));
-    }
-    const id = meta.options.reduce((max, o) => Math.max(max, o.id), 0) + 1;
-    const color = CHOICE_COLOR_ORDER[meta.options.length % CHOICE_COLOR_ORDER.length]!;
-    return { ...meta, autoType: false, options: [...meta.options, { id, label, color }] };
-  }
-
-  /**
    * 貼り付け。表の下や右にはみ出した分は行や列を足す。型に合わない値は入力せず数える。
    * 型がまだ決まっていない列は、貼り付ける値から型を決める
    */
@@ -977,13 +771,13 @@ export class Workbook {
     const columnsAdded = Math.max(0, col + width - table.columns.length);
     const rowsAdded = Math.max(0, row + values.length - shownRows);
     const steps: Step[] = [];
-    if (columnsAdded > 0) steps.push(this.insertColumnsStep(table, table.columns.length, columnsAdded).step);
-    if (rowsAdded > 0) steps.push(this.insertRowsStep(table, table.rowCount, rowsAdded));
+    if (columnsAdded > 0) steps.push(insertColumnsStep(table, table.columns.length, columnsAdded).step);
+    if (rowsAdded > 0) steps.push(insertRowsStep(table, table.rowCount, rowsAdded));
     const decided: Decided[] = [];
     for (let j = 0; j < width; j++) {
       const column = table.columns[col + j]!;
       if (!column.meta.autoType) continue;
-      const d = this.decideTypeStep(table, column, values.map((line) => line[j] ?? ""));
+      const d = decideTypeStep(table, column, values.map((line) => line[j] ?? ""), this.context);
       if (!d) continue;
       if (d.step) steps.push(d.step);
       decided.push(d.decided);
@@ -1283,20 +1077,10 @@ export class Workbook {
     }
     // 見えている at 行目の前（絞り込み中は、その行の表示順の位置の前。いちばん下なら表の最後）
     const position = at < shownRows ? table.viewPosition(at) : table.rowCount;
-    const step = this.insertRowsStep(table, position, count);
+    const step = insertRowsStep(table, position, count);
     // 空の行を足すだけなら内容は変わらない。ただし、計算列が値を入れた行はファイルに入るので、計算し直してから決める
     const rows = range(position, position + count);
     this.commit({ label: msg.history.addRows(count, count.toLocaleString("ja-JP")), ...step }, table, () => rows.every((r) => this.isBlankRow(table, r)));
-  }
-
-  private insertRowsStep(table: Table, at: number, count: number): Step {
-    const first = table.allocateSlots(count);
-    const slots = range(first, first + count);
-    table.insertRows(at, slots);
-    return {
-      undo: () => table.removeRows(range(at, at + count)),
-      redo: () => table.insertRows(at, slots),
-    };
   }
 
   /** 見出しが混ざってテキストになった列を、残りの値をすべて変換できる場合だけ変更する。 */
@@ -1374,7 +1158,7 @@ export class Workbook {
       }
     }
     for (const step of steps) step.redo();
-    steps.push(this.removeRowsStep(table, [0]));
+    steps.push(removeRowsStep(table, [0]));
     let changed = 0;
     for (const column of table.columns) {
       const step = this.inferAfterHeader(table, column);
@@ -1396,7 +1180,7 @@ export class Workbook {
     this.commit({
       label: msg.history.deleteRows(rows.length, rows.length.toLocaleString("ja-JP")),
       neutral,
-      ...this.removeRowsStep(table, rows),
+      ...removeRowsStep(table, rows),
     }, table);
   }
 
@@ -1444,18 +1228,9 @@ export class Workbook {
     this.commit({
       label: msg.history.removeDuplicates(rows.length.toLocaleString("ja-JP")),
       neutral: rows.every((r) => this.isBlankRow(table, r)),
-      ...this.removeRowsStep(table, rows),
+      ...removeRowsStep(table, rows),
     }, table);
     return rows.length;
-  }
-
-  /** 表示順の位置 rows（昇順）の行を消す */
-  private removeRowsStep(table: Table, rows: number[]): Step {
-    const slots = table.removeRows(rows);
-    return {
-      undo: () => table.restoreRows(rows, slots),
-      redo: () => table.removeRows(rows),
-    };
   }
 
   /**
@@ -1504,51 +1279,9 @@ export class Workbook {
   addColumns(tableId: string, at: number, count: number): string[] {
     const table = this.editable(tableId);
     if (!Number.isInteger(count) || count < 1) throw new EditError(msg.workbook.badColumnCount);
-    const { columns, step } = this.insertColumnsStep(table, at, count);
+    const { columns, step } = insertColumnsStep(table, at, count);
     this.commit({ label: msg.history.addColumns(count, count.toLocaleString("ja-JP")), neutral: true, ...step }, table);
     return columns.map((c) => c.meta.id);
-  }
-
-  private insertColumnsStep(table: Table, at: number, count: number): { columns: TableColumn[]; step: Step } {
-    if (table.columns.length + count > MAX_COLUMNS) {
-      throw new EditError(msg.workbook.tooManyColumns(MAX_COLUMNS.toLocaleString("ja-JP")));
-    }
-    const index = Math.max(0, Math.min(at, table.columns.length));
-    const names = new Set(table.columns.map((c) => c.meta.name));
-    const columns: TableColumn[] = [];
-    let n = table.columns.length + 1;
-    for (let k = 0; k < count; k++) {
-      while (names.has(defaultColumnName(n))) n++;
-      names.add(defaultColumnName(n));
-      const meta: ColumnMeta = {
-        id: table.newColumnId(),
-        name: defaultColumnName(n),
-        type: "text",
-        format: { ...DEFAULT_FORMAT },
-        options: [],
-        width: headerFitWidth(defaultColumnName(n), NEW_COLUMN_WIDTH),
-        autoType: true,
-      };
-      const data = createColumn(meta.type);
-      data.ensureLength(table.slotCount);
-      columns.push({ meta, data });
-    }
-    const frozenBefore = table.frozenColumns;
-    const add = () => {
-      table.columns.splice(index, 0, ...columns);
-      if (index < frozenBefore) table.frozenColumns = frozenBefore + count;
-    };
-    add();
-    return {
-      columns,
-      step: {
-        undo: () => {
-          table.columns.splice(index, count);
-          table.frozenColumns = frozenBefore;
-        },
-        redo: add,
-      },
-    };
   }
 
   /** 列を消す。すべての列は消せない（テーブルごと消すのは deleteTable） */
@@ -1584,28 +1317,8 @@ export class Workbook {
     this.commit({
       label: msg.history.deleteColumns(targets.length, targets.length.toLocaleString("ja-JP")),
       neutral,
-      ...this.removeColumnsStep(table, targets),
+      ...removeColumnsStep(table, targets),
     }, table);
-  }
-
-  /** 列を消す。targets は左から順 */
-  private removeColumnsStep(table: Table, targets: readonly { column: TableColumn; index: number }[]): Step {
-    const frozenBefore = table.frozenColumns;
-    const frozenAfter = frozenBefore - targets.filter((t) => t.index < frozenBefore).length;
-    const remove = () => {
-      for (let i = targets.length - 1; i >= 0; i--) table.columns.splice(targets[i]!.index, 1);
-      table.frozenColumns = frozenAfter;
-    };
-    remove();
-    return {
-      undo: () => {
-        for (const t of targets) {
-          table.columns.splice(t.index, 0, t.column);
-        }
-        table.frozenColumns = frozenBefore;
-      },
-      redo: remove,
-    };
   }
 
   /**
@@ -1947,32 +1660,6 @@ export class Workbook {
 
   // ---- 定数 ----
 
-  private constantInfo(c: BookConstant): ConstantInfo {
-    const raw = c.data.isNull(0) ? null : c.data.get(0);
-    return {
-      id: c.meta.id,
-      name: c.meta.name,
-      type: c.meta.type as ConstantType,
-      currency: c.meta.format.currency,
-      percent: !!c.meta.format.percent,
-      value: raw === null ? "" : editText(c.meta, raw),
-      display: raw === null ? "" : formatValue(c.meta, raw),
-      memo: c.memo,
-      usedBy: this.constantUsers(c.meta.name).map(({ table, column, key }) => (key === "summaryFormula" ? msg.workbook.usedBySummary : msg.workbook.usedByColumn)(table.name, column.meta.name)),
-    };
-  }
-
-  /** 名前が name の定数を使っている列（すべてのテーブル。計算列の数式か集計行の式で使う列。key はどちらの式か） */
-  private constantUsers(name: string): { table: Table; column: TableColumn; key: FormulaKey }[] {
-    const out: { table: Table; column: TableColumn; key: FormulaKey }[] = [];
-    for (const table of this.tables) {
-      for (const column of table.columns) {
-        for (const f of formulasOf(column.meta)) if (referencedConstants(f.source).includes(name)) out.push({ table, column, key: f.key });
-      }
-    }
-    return out;
-  }
-
   private constant(id: string): BookConstant {
     const c = this.constants.find((x) => x.meta.id === id);
     if (!c) throw new EditError(msg.workbook.constantNotFound);
@@ -1994,20 +1681,6 @@ export class Workbook {
     return s;
   }
 
-  /** 時点が参照するデータの名前（重なりなし） */
-  private snapshotBlobNames(snapshots: readonly FileSnapshot[] = this.snapshots): Set<string> {
-    const names = new Set<string>();
-    for (const s of snapshots) for (const t of s.tables) for (const c of t.columns) for (const h of Object.values(c.files ?? {})) names.add(h);
-    return names;
-  }
-
-  /** 履歴が参照するデータの、圧縮した大きさの合計 */
-  private snapshotBytes(): number {
-    let bytes = 0;
-    for (const name of this.snapshotBlobNames()) bytes += this.blobs.get(name)?.body.length ?? 0;
-    return bytes;
-  }
-
   /**
    * 今の状態を、メモを添えて履歴に残し、付けた番号を返す。book は今の状態を packBook で圧縮したもの（残すと決めた時点のデータで固める）。
    * 残したあとのファイルが ZIP の項目の数か大きさの上限を超えるなら、何も変えずに EditError（古い時点は消さない）
@@ -2025,11 +1698,7 @@ export class Workbook {
       ...(book.constants.length > 0 && { constants: book.constants }),
     };
     // 保存したあとのファイル：今の状態は残した時点と同じ内容なので、時点のデータと manifest で見積もる
-    const names = this.snapshotBlobNames([...this.snapshots, snapshot]);
-    if (names.size + 1 > MAX_ZIP_ENTRIES) throw new EditError(msg.workbook.snapshotTooManyEntries);
-    let bytes = 0;
-    for (const n of names) bytes += (this.blobs.get(n) ?? book.blobs.get(n))!.body.length + ZIP_ENTRY_OVERHEAD;
-    if (bytes > ZIP_MAX_BYTES) throw new EditError(msg.workbook.snapshotTooLarge);
+    checkSnapshotSize([...this.snapshots, snapshot], this.blobs, book);
     for (const [n, blob] of book.blobs) if (!this.blobs.has(n)) this.blobs.set(n, blob);
     // 番号の順に並べておく。元に戻して足し直しても、同じ場所に戻る
     const add = () => this.snapshots.splice(this.snapshots.filter((s) => s.number < number).length, 0, snapshot);
@@ -2094,91 +1763,14 @@ export class Workbook {
    * 型を変えて今の値が読めないときや、使っている数式が成り立たなくなるときは、何も変えずに EditError
    */
   updateConstant(id: string, changes: ConstantChanges): void {
-    const constant = this.constant(id);
-    const before = { meta: constant.meta, data: constant.data, memo: constant.memo, untouched: !!constant.untouched };
-    const meta: ColumnMeta = { ...before.meta, format: { ...before.meta.format } };
-    if (changes.name !== undefined) {
-      const name = changes.name.trim();
-      if (name === "") throw new EditError(msg.workbook.enterConstantName);
-      if (/[\r\n]/.test(name)) throw new EditError(msg.workbook.constantNameNewline);
-      if (this.constants.some((c) => c !== constant && c.meta.name === name)) throw new EditError(msg.workbook.duplicateConstant(name));
-      meta.name = name;
-    }
-    if (changes.type !== undefined) {
-      if (!CONSTANT_TYPES.includes(changes.type)) throw new EditError(msg.workbook.constantTypeNotAllowed);
-      meta.type = changes.type;
-    }
-    if (changes.currency !== undefined) meta.format.currency = changes.currency;
-    // % は見せ方だけ（値はそのまま）。数値の定数で使う
-    if (changes.percent !== undefined) {
-      if (changes.percent) meta.format.percent = true;
-      else delete meta.format.percent;
-    }
-    let memo = before.memo;
-    if (changes.memo !== undefined) {
-      if (changes.memo.length > MAX_CONSTANT_MEMO) throw new EditError(msg.workbook.memoTooLong(MAX_CONSTANT_MEMO.toLocaleString("ja-JP")));
-      memo = changes.memo;
-    }
-    // 値：入れた文字か、型を変えたなら今の値を新しい型で読み直す
-    let data = before.data;
-    const typeChanged = meta.type !== before.meta.type;
-    if (changes.value !== undefined || typeChanged) {
-      const text = changes.value ?? (before.data.isNull(0) ? "" : editText(before.meta, before.data.get(0)));
-      data = createColumn(meta.type);
-      data.ensureLength(1);
-      if (text.trim() === "") data.set(0, null);
-      else {
-        const parsed = parseInput(meta, text, this.context());
-        if (!parsed.ok) {
-          throw new EditError(
-            changes.value === undefined ? msg.workbook.constantValueMismatch(text, TYPE_LABELS[meta.type]) : parsed.message,
-          );
-        }
-        data.set(0, parsed.value);
-      }
-    }
-    if (before.untouched && meta.name === before.meta.name && !typeChanged && data.isNull(0)
-      && meta.format.currency === before.meta.format.currency && !meta.format.percent && !memo) return;
-    // 名前を変えたら、使っている数式の中の名前も書き換える（すべてのテーブル）
-    const rewritten: { column: TableColumn; before: ColumnMeta; after: ColumnMeta }[] = [];
-    if (meta.name !== before.meta.name) {
-      const users = new Set(this.constantUsers(before.meta.name).map((u) => u.column));
-      for (const column of users) {
-        const next = rewriteFormulas(column.meta, (source) => renameConstantInFormula(source, before.meta.name, meta.name));
-        if (next !== column.meta) rewritten.push({ column, before: column.meta, after: next });
-      }
-    }
-    const after = { meta, data, memo, untouched: false };
-    const apply = (state: typeof before, forward: boolean) => {
-      constant.meta = state.meta;
-      constant.data = state.data;
-      constant.memo = state.memo;
-      constant.untouched = state.untouched;
-      for (const r of rewritten) r.column.meta = forward ? r.after : r.before;
-    };
-    apply(after, true);
-    // 型・通貨を変えて、使っている数式が成り立たなくなるなら変えない
-    if (typeChanged || meta.format.currency !== before.meta.format.currency) {
-      const today = todayDays();
-      for (const { table, column, key } of this.constantUsers(meta.name)) {
-        try {
-          if (key === "formula") checkFormula(table, column, column.meta.formula!, today, this.constants, this.tables);
-          else checkSummaryFormula(table, column.meta.summaryFormula!, today, this.constants, this.tables);
-        } catch (e) {
-          if (!(e instanceof FormulaError)) throw e;
-          apply(before, false);
-          const where = key === "formula" ? msg.workbook.whereFormula : msg.workbook.whereSummary;
-          throw new EditError(msg.workbook.constantTypeUsed(meta.name, table.name, column.meta.name, where, TYPE_LABELS[meta.type], e.message));
-        }
-      }
-    }
-    this.commit({ label: msg.history.changeConstant, undo: () => apply(before, false), redo: () => apply(after, true) });
+    const step = updateConstantStep(this.constant(id), changes, this.constants, this.tables, this.context);
+    if (step) this.commit({ label: msg.history.changeConstant, ...step });
   }
 
   /** 定数を消す。計算列で使っていれば消さずに EditError */
   deleteConstant(id: string): void {
     const constant = this.constant(id);
-    const users = this.constantUsers(constant.meta.name);
+    const users = constantUsers(this.tables, constant.meta.name);
     if (users.length > 0) {
       const names = users.slice(0, 3).map(({ table, column, key }) => (key === "summaryFormula" ? msg.workbook.usedBySummary : msg.workbook.usedByColumn)(table.name, column.meta.name)).join(msg.workbook.listSeparator);
       const what = users.every((u) => u.key === "formula") ? msg.workbook.constantUsersFormula : msg.workbook.constantUsersMixed;
@@ -2205,7 +1797,7 @@ export class Workbook {
       if (change) this.commit(change, table);
       return { col: existing.index, typeNotice: null };
     }
-    const added = this.insertColumnsStep(table, table.columns.length, 1);
+    const added = insertColumnsStep(table, table.columns.length, 1);
     try {
       const change = this.formulaChange(table, added.columns[0]!, input);
       const steps = change ? [added.step, change] : [added.step];
@@ -2324,7 +1916,7 @@ export class Workbook {
     const table = this.editable(tableId);
     if (!Number.isInteger(count) || count < 0) throw new EditError(msg.workbook.badRowPosition);
     if (count === 0) return;
-    this.commit({ label, ...this.insertRowsStep(table, table.rowCount, count) }, table);
+    this.commit({ label, ...insertRowsStep(table, table.rowCount, count) }, table);
   }
 
   /** 表示順の位置 positions の行を消す（重なりは1つにまとめ、昇順に並べてから消す） */
@@ -2335,7 +1927,7 @@ export class Workbook {
     }
     const rows = [...new Set(positions)].sort((a, b) => a - b);
     if (rows.length === 0) return 0;
-    this.commit({ label, ...this.removeRowsStep(table, rows) }, table);
+    this.commit({ label, ...removeRowsStep(table, rows) }, table);
     return rows.length;
   }
 
