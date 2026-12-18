@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from "react";
+import type { GridView } from "../../grid/GridView";
+import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "../preferences/colorScheme";
+import { loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../ribbon/quickAccess";
+import type { RibbonTab } from "../ribbon/Ribbon";
+
+export function useLayout(grid: RefObject<GridView | null>) {
+  const [ribbonTab, setRibbonTab] = useState<RibbonTab>("actions");
+  /** リボンを隠しているか（タブの行だけを出す）。ブラウザに覚えさせる */
+  const [ribbonCollapsed, setRibbonCollapsed] = useState(() => loadRibbonCollapsed());
+  const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
+  useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
+  const [activeBands, setActiveBands] = useState(loadActiveBands);
+  useEffect(() => saveActiveBands(activeBands), [activeBands]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
+  useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
+  const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
+  /** 表の表示倍率（1 = 100%） */
+  const [zoom, setZoom] = useState(1);
+  /** テーマ（ライト・ダーク） */
+  const [colorScheme, setColorScheme] = useState<ColorScheme>(loadColorScheme);
+  // テーマ
+  useLayoutEffect(() => {
+    applyColorSchemeToPage(colorScheme);
+    grid.current?.redraw();
+  }, [colorScheme, grid]);
+  const toggleColorScheme = () => {
+    const next: ColorScheme = colorScheme === "dark" ? "light" : "dark";
+    setColorScheme(next);
+    saveColorScheme(next);
+  };
+
+  return {
+    ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
+    activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    zoom, setZoom, colorScheme, toggleColorScheme,
+  };
+}

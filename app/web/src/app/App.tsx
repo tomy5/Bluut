@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import type { TableHint } from "../shared/formula/formulaComplete";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
@@ -7,16 +7,15 @@ import { DownloadIcon } from "./components/icons";
 import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
 import type { BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
-import type { ContextMenuKind, FrameInfo, GridActions } from "../grid/gridTypes";
+import type { FrameInfo, GridActions } from "../grid/gridTypes";
 import { single, type Selection } from "../grid/layout/selection";
 import { ConstantPanel } from "./panels/ConstantPanel";
 import { ColumnPanel } from "./panels/ColumnPanel";
 import { formulaCellMessage } from "../shared/formula/formulaMessages";
 import { readOnlyMessage } from "../shared/readOnly";
 import { MAX_CONSTANTS } from "../shared/schema";
-import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "./preferences/colorScheme";
-import { TextPanel, type TextPanelHandle } from "./panels/TextPanel";
-import { PANEL_DEFAULT_WIDTH, RightPanel, clampPanelWidth } from "./panels/RightPanel";
+import { TextPanel } from "./panels/TextPanel";
+import { RightPanel } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
 import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
@@ -24,7 +23,7 @@ import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesInsertShortcut, matchesShortcut } from "./commands/shortcuts";
 import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./ribbon/RibbonButtons";
-import { loadActiveBands, saveActiveBands, loadQuickAccess, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "./ribbon/quickAccess";
+import { loadQuickAccess } from "./ribbon/quickAccess";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
@@ -37,12 +36,10 @@ import { DataCheckMenu } from "./menus/DataCheckMenu";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
 import { applyLocaleToPage, saveLocale } from "./preferences/localeChoice";
-import { FindBar, type FindBarHandle } from "./search/FindBar";
+import { FindBar } from "./search/FindBar";
 import { FilterPopover } from "./menus/FilterPopover";
 import { TypeMenu } from "./components/TypeIcon";
-import { browserFileAccess } from "./files/fileAccess";
-import { BookFiles, type UnsavedChoice } from "./files/bookFiles";
-import { readSampleParam } from "./files/sample";
+import type { UnsavedChoice } from "./files/bookFiles";
 import { ShowReason } from "./components/ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
 import { writeClipboard } from "./clipboard";
@@ -50,21 +47,26 @@ import { createCommands } from "./commands/commandList";
 import { gridMenu, quickAccessMenu, tableMenuItems } from "./menus/menus";
 import { createRibbonItems } from "./ribbon/ribbonItems";
 import { columnActions } from "./actions/columns";
-import { constantActions, type SidePanel } from "./actions/constants";
+import { constantActions } from "./actions/constants";
 import { actionContext, type Busy } from "./actions/context";
-import { filterActions, type ColumnPopover } from "./actions/filter";
+import { filterActions } from "./actions/filter";
 import { fitColumnActions } from "./actions/fitColumns";
 import { rowColumnActions } from "./actions/rowsColumns";
 import { sortDuplicateActions } from "./actions/sortDuplicates";
-import { summaryActions, type SummaryPreview } from "./actions/summary";
+import { summaryActions } from "./actions/summary";
 import { tableActions, type PickedTables } from "./actions/tables";
 import { FIND_COMMANDS } from "./commands/commandRules";
 import { ColumnNameEditor, NEW_COLUMN } from "./components/NameEditors";
-import { Ribbon, type RibbonTab } from "./ribbon/Ribbon";
+import { Ribbon } from "./ribbon/Ribbon";
 import { RibbonContent } from "./ribbon/RibbonContent";
 import { ConstantList, TableList } from "./layout/Sidebar";
 import { useColumnChecks } from "./layout/useColumnChecks";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
+import { usePanels } from "./panels/usePanels";
+import { useLayout } from "./layout/useLayout";
+import { useMenus } from "./menus/useMenus";
+import { useFindBar } from "./search/useFindBar";
+import { useBookFiles } from "./files/useBookFiles";
 import { TopBar } from "./layout/TopBar";
 
 /** 読み込みを始めてから、表の見えている範囲がすべて描けるまでの時間を測る */
@@ -92,80 +94,40 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [workbook, setWorkbook] = useState<WorkbookInfo>(EMPTY_WORKBOOK);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(single(0, 0));
-  const [sidePanel, setSidePanel] = useState<NonNullable<SidePanel>>("column");
-  const leaveConstant = useCallback(() => setSidePanel("column"), []);
-  /** 定数の設定で開いている定数の id */
-  const [constantId, setConstantId] = useState<string | null>(null);
-  const [constantFocus, setConstantFocus] = useState(0);
-  const panelOpen = sidePanel === "column";
-  // 起動時は表を広く使えるよう、前回の開閉状態を引き継がない。
-  const [panelCollapsed, setPanelCollapsed] = useState(true);
-  /**
-   * true：右パネルを「列の設定」で開く。
-   * false：別のブックを開いたときなど。定数の設定を開いていれば列の設定に戻す。開閉は変えない
-   */
-  const setPanelOpen = useCallback(
-    (open: boolean) => {
-      if (open) {
-        setPanelCollapsed(false);
-        setSidePanel("column");
-      } else leaveConstant();
-    },
-    [setSidePanel, leaveConstant],
-  );
-  /** 定数の操作から：「constant」なら定数の設定を開き、null なら列の設定に戻す */
-  const openSidePanel = useCallback(
-    (v: SidePanel | ((s: SidePanel) => SidePanel)) => {
-      const next = typeof v === "function" ? v("constant") : v;
-      if (next === null) leaveConstant();
-      else {
-        setPanelCollapsed(false);
-        setSidePanel(next);
-      }
-    },
-    [setSidePanel, leaveConstant],
-  );
-  const textPanel = useRef<TextPanelHandle>(null);
-  /** 入力中の Alt+Enter で「セルの値」に渡す文字 */
-  const [textDraft, setTextDraft] = useState<{ text: string; caret: number; n: number } | null>(null);
-  const [textPanelFocus, setTextPanelFocus] = useState(0);
-  // 引き渡し済みの下書きやフォーカス要求を、次のブックで再実行しない。
-  useEffect(() => {
-    if (textDraft) setTextDraft(null);
-    if (textPanelFocus) setTextPanelFocus(0);
-  }, [textDraft, textPanelFocus]);
+  const grid = useRef<GridView | null>(null);
+  const {
+    sidePanel, leaveConstant, openSidePanel, panelOpen, setPanelOpen, panelCollapsed,
+    constantId, setConstantId, constantFocus, setConstantFocus, panelWidth, setPanelWidth,
+    textPanel, textDraft, setTextDraft, textPanelFocus, setTextPanelFocus, panelFocus,
+    formulaRequest, setFormulaRequest, summaryFormulaRequest, setSummaryFormulaRequest,
+    loadCellText, saveCellText, commitTextPanel, toggleColumnSettings, focusTextPanel, togglePanelCollapsed,
+  } = usePanels(grid, engine);
+  const {
+    ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
+    activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    zoom, setZoom, colorScheme, toggleColorScheme,
+  } = useLayout(grid);
+  const {
+    menu, setMenu, closeMenu, tableMenu, setTableMenu, closeTableMenu,
+    summaryMenu, setSummaryMenu, summaryPreview, setSummaryPreview,
+    renamingId, setRenamingId, renamingColumn, setRenamingColumn,
+    quickMenu, setQuickMenu, checkMenu, setCheckMenu, closeCheck,
+    filterOpen, setFilterOpen, typeMenu, setTypeMenu, closeEditingPanels,
+  } = useMenus(grid);
+  const {
+    findBar, findRef, getGrid, openFind, closeFind,
+  } = useFindBar(grid);
   /** 左サイドパネルでテーブルをドラッグしているとき：どのテーブルを、どのすき間（gap 番目のテーブルの上）へ。gap が null なら動かさない */
   const [tableDrop, setTableDrop] = useState<{ tableId: string; gap: number | null } | null>(null);
   const suppressTableClick = useRef(false);
   /** 左サイドパネルで複数選んだテーブル（Shift・⌘＋クリック、Shift+↑↓）。null なら開いているテーブルだけ。anchor は Shift で広げる起点 */
   const [pickedTables, setPickedTables] = useState<PickedTables | null>(null);
-  /** 右パネルの幅。タブで共通にし、左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
-  const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(PANEL_DEFAULT_WIDTH));
   /** 列ヘッダーから列全体を選択した直後か */
   const headerPicked = useRef(false);
   const saveStatusRef = useRef<SaveStatus>("saved");
   const [save, setSave] = useState<SaveStatus>("saved");
   /** 開いているのが、起動したときの新しいブックのままか（ファイルを開いたら false） */
   const [startBook, setStartBook] = useState(true);
-  /**
-   * 保存・ダウンロードの進み具合。表の真ん中には出さず、ヘッダー（ブック名の右）に「保存中… 45%」のように出す
-   * （2026-12-09 に開発者が決めた）。保存中も入力できる（保存内容は依頼時点のもの。エンジンは頼まれた順に1つずつ処理する）
-   */
-  const [headerTask, setHeaderTask] = useState<Busy | null>(null);
-  const headerTaskIdRef = useRef(0);
-  const headerProgress = useCallback((label: string, cancel?: () => void) => {
-    const id = ++headerTaskIdRef.current;
-    setHeaderTask({ label, loaded: 0, total: 0, ...(cancel && { cancel }) });
-    return {
-      progress: (loaded: number, total: number) => {
-        if (headerTaskIdRef.current === id) setHeaderTask({ label, loaded, total, ...(cancel && { cancel }) });
-      },
-      done: () => {
-        if (headerTaskIdRef.current === id) setHeaderTask(null);
-      },
-    };
-  }, []);
-  const headerProgressRef = useRef(headerProgress);
   const [busy, setBusy] = useState<Busy | null>(null);
   const busyRef = useRef(busy);
   busyRef.current = busy;
@@ -199,17 +161,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [menu, setMenu] = useState<{ kind: ContextMenuKind; x: number; y: number } | null>(null);
-  /** 集計行の集計を選ぶメニュー（列の id と、出す位置） */
-  const [summaryMenu, setSummaryMenu] = useState<{ columnId: string; x: number; y: number } | null>(null);
-  /** 集計の一覧に並べる、それぞれを選んだら出る値（一覧はすぐ出し、値は計算でき次第入れる） */
-  const [summaryPreview, setSummaryPreview] = useState<SummaryPreview | null>(null);
-  /** 左サイドパネルで右クリックしたテーブルのメニュー */
-  const [tableMenu, setTableMenu] = useState<{ tableId: string; x: number; y: number } | null>(null);
-  /** 左サイドパネルで名前を変えているテーブル */
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  /** 見出しの上で名前を変えている列 */
-  const [renamingColumn, setRenamingColumn] = useState<string | null>(null);
   /** 列名の変更を始める（グリッドの操作から呼ぶので、いつも最新の関数を指す） */
   const startColumnRename = useRef<(col: number) => void>(() => {});
   /** 選んだセルの続きを、最後の行まで入れる（右下のつまみのダブルクリックと ⌘D） */
@@ -230,19 +181,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const columnEdgeDoubleClicked = useRef<(columnIds: string[]) => void>(() => {});
   /** 見出しのドラッグで列を移す */
   const columnsDropped = useRef<(start: number, count: number, to: number) => void>(() => {});
-  const [ribbonTab, setRibbonTab] = useState<RibbonTab>("actions");
-  /** リボンを隠しているか（タブの行だけを出す）。ブラウザに覚えさせる */
-  const [ribbonCollapsed, setRibbonCollapsed] = useState(() => loadRibbonCollapsed());
-  const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
-  useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
-  // 左パネル（テーブルと定数の一覧）を閉じているか。ブックには入れず、ブラウザに覚える（ディスカッション #109）
-  const [activeBands, setActiveBands] = useState(loadActiveBands);
-  useEffect(() => saveActiveBands(activeBands), [activeBands]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
-  useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
-  const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
-  /** クイックアクセスツールバーに足す・外すメニュー */
-  const [quickMenu, setQuickMenu] = useState<{ id: string; x: number; y: number; from: "ribbon" | "quick" } | null>(null);
   /** ヘルプの画面（「Bluut について」「ショートカットキー」） */
   const [help, setHelp] = useState<HelpPage | null>(null);
   /** ヘルプを閉じる。セルに入力中なら、読んだあとすぐ続きを打てるよう入力欄に戻す（窓が閉じて、開く前のボタンにフォーカスを戻したあとに） */
@@ -266,21 +204,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setMacroPanel({ ...macroPanel, offline: true });
     }
   }, [workbook.scripts, macroPanel]);
-  const [checkMenu, setCheckMenu] = useState<(ColumnPopover & { tableId: string }) | null>(null);
   const checkColumn = useRef<(col: number) => void>(() => {});
-  const closeCheck = useCallback(() => {
-    setCheckMenu(null);
-    grid.current?.focus();
-  }, []);
   /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
-  /** 表の表示倍率（1 = 100%） */
-  const [zoom, setZoom] = useState(1);
-  /** 固定する設定だが、表に入りきらないので固定していない列の数 */
   /** 行と列を入れ替えて表示しているか（読み取りのみ）。テーブルごとには覚えず、ブックを開き直すと元の表示に戻る */
   const [transposed, setTransposed] = useState(false);
-  /** テーマ（ライト・ダーク） */
-  const [colorScheme, setColorScheme] = useState<ColorScheme>(loadColorScheme);
   /** 開いているブック（名前は、開いたファイルか、保存したファイルの名前。新しいブックは名前が付いていない） */
   const [book, setBook] = useState<BookInfo>({ name: "", named: false });
   /** 名前のないブックをダウンロードする前に、名前を聞いているところ（null は名前を付けずにやめた） */
@@ -289,31 +217,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [downloadOpen, setDownloadOpen] = useState(false);
   /** 操作を探す画面（コマンドパレット） */
   const [paletteOpen, setPaletteOpen] = useState(false);
-  /** 検索の欄（開いていなければ null）。replace は開いたときに置換の欄も開くか */
-  const [findBar, setFindBar] = useState<{ replace: boolean } | null>(null);
-  /** 開いている絞り込みの欄（どの列か、どこに出すか） */
-  const [filterOpen, setFilterOpen] = useState<ColumnPopover | null>(null);
-  /** 開いている型のメニュー（列ヘッダーのデータ型アイコンを押したとき） */
-  const [typeMenu, setTypeMenu] = useState<ColumnPopover | null>(null);
-  const findRef = useRef<FindBarHandle>(null);
-  /** 列の設定を開いたときに、パネルへフォーカスを移す（キーボードで開いたとき）。数が変わるたびに移す */
-  const [panelFocus, setPanelFocus] = useState(0);
-  /** 数が変わったら、列の設定で今の列の数式の欄を出す */
-  const [formulaRequest, setFormulaRequest] = useState(0);
-  /** 変わったら、列の設定で列 columnId の集計の式の欄を出してフォーカスを移す */
-  const [summaryFormulaRequest, setSummaryFormulaRequest] = useState<{ columnId: string; n: number } | null>(null);
   /** 保存していない変更があるときの確認 */
   const [unsavedAsk, setUnsavedAsk] = useState<{ resolve: (choice: UnsavedChoice) => void } | null>(null);
-  /** 「開く」で使う（専用ファイル・Excel・CSV・TSV） */
-  const openFileInput = useRef<HTMLInputElement>(null);
-  /**
-   * ファイルの出し入れ（ブラウザごとの違いはこの中）。Chrome・Edge は手元のファイルに直接保存し、
-   * Safari・Firefox は、Bluut 形式（.bluut）のファイルをダウンロードする（ほかの形式も「ダウンロード」で作る）
-   */
-  const [access] = useState(() => browserFileAccess(() => openFileInput.current?.click()));
-  const FILE_SAVE = access.canWriteInPlace;
   const timing = useRef<LoadTiming | null>(null);
-  const grid = useRef<GridView | null>(null);
   /** 列の設定の数式の欄で打っているあいだ、表の列を押したら列名を入れる */
   const setColumnPicker = useCallback((picker: ((col: number) => boolean) | null) => {
     if (grid.current) grid.current.columnPicker = picker;
@@ -465,113 +371,80 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     grid.current.select(kept.selection);
     grid.current.scrollTo(kept.scroll.x, kept.scroll.y);
   }, [activeTable]);
-  /**
-   * 保存・読み込みの入口（app/web/src/app/files/bookFiles.ts）。手順はそちらが持ち、ここは画面とのやり取りの関数を渡すだけ。
-   * 保存は裏で行い、保存中も入力を続けられる。ヘッダーには「保存中…」と出し、表の真ん中には何も出さない（2026-12-09 に開発者が決めた）
-   */
-  const [files] = useState(
-    () =>
-      new BookFiles(access, {
-        saveStatus: () => saveStatusRef.current,
-        engine: () => engineRef.current,
-        book: () => bookRef.current,
-        setBook: (b) => {
-          bookRef.current = b;
-          setBook(b);
-        },
-        applyWorkbook: apply,
-        isBlank: () => blankRef.current,
-        tables: () => tablesRef.current,
-        showReason,
-        commitEdit: async () => !grid.current || (await grid.current.commitEdit()),
-        confirm: ({ paragraphs, ...rest }) =>
-          new Promise<boolean>((resolve) =>
-            setConfirm({
-              ...rest,
-              message: (
-                <>
-                  {paragraphs.map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </>
-              ),
-              onConfirm: () => resolve(true),
-              onCancel: () => resolve(false),
-            }),
-          ),
-        askBookName: async () => {
-          const name = await new Promise<string | null>((resolve) => setNameAsk({ resolve }));
-          setNameAsk(null);
-          return name;
-        },
-        headerProgress: (label, cancel) => headerProgressRef.current(label, cancel),
-        notice: (text) => setNotice(text),
-        error: (text) => setError(text),
-        saveError: (text) => {
-          // バックグラウンド保存中に別の操作で出たエラーは残す。
-          if (text === null) setError(current => typeof current === "string" ? current : null);
-          else setError({ save: text });
-        },
-        fail: (e) => setError(message(e)),
-        openDownloadMenu: () => {
-          setRibbonTab("file");
-          setDownloadOpen(true);
-        },
-        activeTableId: () => activeIdRef.current,
-        hasUnsaved: () => hasUnsavedRef.current,
-        askUnsaved: () => new Promise<UnsavedChoice>((resolve) => setUnsavedAsk({ resolve })),
-        isBusy: () => busyRef.current !== null,
-        setBusy: (b) => {
-          busyRef.current = b;
-          setBusy(b);
-        },
-        setSwitching: (on) => {
-          switching.current = on;
-        },
-        askTruncate: (title, text, label) => askTruncate(title, text, label),
-        fitWidth: (meta, texts) => grid.current?.fitWidth(meta, texts) ?? meta.width,
-        showBook: (opened, keepView) => showBookRef.current(opened, keepView),
-        isEditing: () => !!grid.current?.isEditing || textPanel.current?.hasDraft() === true ||
-          !!document.activeElement?.matches(".column-name-input, .column-name-field"),
-        isInteracting: () => !!grid.current?.isEditing || workbookBlocked(),
-        measureLoad: (tableId, startedAt) => {
-          timing.current = { tableId, startedAt };
-          setLoadSeconds(null);
-        },
-        focusGrid: () => grid.current?.focus(),
-        snapshotCount: () => snapshotCountRef.current,
-        hasScripts: () => hasScriptsRef.current,
-      }),
-  );
-  const filesState = useSyncExternalStore(files.subscribe, files.getState);
-  const fileTarget = filesState.target;
-  const downloaded = filesState.downloaded;
-  const savingInBackground = filesState.saving;
-  // インストールしたアプリで .bluut をダブルクリックしたときのファイルは、エンジンの準備ができてから受け取る（それまではブラウザが預かる）
-  // 紹介ページの「アプリで開く」（?sample=）は、エンジンの準備ができてから1回だけ開く。?sample= はアドレスから消す
-  const sampleRead = useRef(false);
-  useEffect(() => {
-    if (status.kind !== "ready") return;
-    files.listenLaunch();
-    if (sampleRead.current) return;
-    sampleRead.current = true;
-    const sample = readSampleParam(location.href);
-    if (sample.cleaned !== null) history.replaceState(history.state, "", sample.cleaned);
-    if (sample.path) void files.openSample(sample.path, location.href);
-  }, [status.kind, files]);
-  // 開いている .bluut が外（マクロなど）で書き換えられたら読み直す（Chrome・Edge）
-  useEffect(() => {
-    if (status.kind === "ready") return files.watchOutside();
-  }, [status.kind, files]);
-  const saveNow = files.save;
-  const saveToFile = files.download;
+  const {
+    files, openFileInput, FILE_SAVE, headerTask,
+    fileTarget, downloaded, savingInBackground, saveNow, saveToFile,
+  } = useBookFiles(status.kind === "ready", () => ({
+      saveStatus: () => saveStatusRef.current,
+      engine: () => engineRef.current,
+      book: () => bookRef.current,
+      setBook: (b) => {
+        bookRef.current = b;
+        setBook(b);
+      },
+      applyWorkbook: apply,
+      isBlank: () => blankRef.current,
+      tables: () => tablesRef.current,
+      showReason,
+      commitEdit: async () => !grid.current || (await grid.current.commitEdit()),
+      confirm: ({ paragraphs, ...rest }) =>
+        new Promise<boolean>((resolve) =>
+          setConfirm({
+            ...rest,
+            message: (
+              <>
+                {paragraphs.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </>
+            ),
+            onConfirm: () => resolve(true),
+            onCancel: () => resolve(false),
+          }),
+        ),
+      askBookName: async () => {
+        const name = await new Promise<string | null>((resolve) => setNameAsk({ resolve }));
+        setNameAsk(null);
+        return name;
+      },
+      notice: (text) => setNotice(text),
+      error: (text) => setError(text),
+      saveError: (text) => {
+        // バックグラウンド保存中に別の操作で出たエラーは残す。
+        if (text === null) setError(current => typeof current === "string" ? current : null);
+        else setError({ save: text });
+      },
+      fail: (e) => setError(message(e)),
+      openDownloadMenu: () => {
+        setRibbonTab("file");
+        setDownloadOpen(true);
+      },
+      activeTableId: () => activeIdRef.current,
+      hasUnsaved: () => hasUnsavedRef.current,
+      askUnsaved: () => new Promise<UnsavedChoice>((resolve) => setUnsavedAsk({ resolve })),
+      isBusy: () => busyRef.current !== null,
+      setBusy: (b) => {
+        busyRef.current = b;
+        setBusy(b);
+      },
+      setSwitching: (on) => {
+        switching.current = on;
+      },
+      askTruncate: (title, text, label) => askTruncate(title, text, label),
+      fitWidth: (meta, texts) => grid.current?.fitWidth(meta, texts) ?? meta.width,
+      showBook: (opened, keepView) => showBookRef.current(opened, keepView),
+      isEditing: () => !!grid.current?.isEditing || textPanel.current?.hasDraft() === true ||
+        !!document.activeElement?.matches(".column-name-input, .column-name-field"),
+      isInteracting: () => !!grid.current?.isEditing || workbookBlocked(),
+      measureLoad: (tableId, startedAt) => {
+        timing.current = { tableId, startedAt };
+        setLoadSeconds(null);
+      },
+      focusGrid: () => grid.current?.focus(),
+      snapshotCount: () => snapshotCountRef.current,
+      hasScripts: () => hasScriptsRef.current,
+  }));
 
-  // テーマ
-  useLayoutEffect(() => {
-    applyColorSchemeToPage(colorScheme);
-    grid.current?.redraw();
-  }, [colorScheme]);
-  /** テーマのスイッチ：ライトとダークを切り替える */
   // ---- 表示言語 ----
 
   /** 今の言語（変えると画面を描き直す。文言そのものは src/shared/i18n の msg が持つ） */
@@ -594,11 +467,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setUiLocale(next);
   };
 
-  const toggleColorScheme = () => {
-    const next: ColorScheme = colorScheme === "dark" ? "light" : "dark";
-    setColorScheme(next);
-    saveColorScheme(next);
-  };
 
   // ⌘S / Ctrl+S で保存（ブラウザの「ページを保存」は出さない）。セルの入力中でも使える
   useEffect(() => {
@@ -936,36 +804,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         else setTextPanelFocus((n) => n + 1);
       },
     };
-  }, [engine, apply, fail, undo, redo, setPanelOpen, setSidePanel, askConfirm]);
+  }, [engine, apply, fail, undo, redo, setPanelOpen, setTextDraft, setTextPanelFocus, askConfirm]);
 
   // ---- 表の操作（ツールバー・列の設定） ----
-
-  // 右サイドパネルの「セルの値」
-  const loadCellText = useCallback(
-    async (tableId: string, row: number, columnId: string) =>
-      engine ? (await engine.request({ type: "getEditText", tableId, row, columnId })).text : "",
-    [engine],
-  );
-  const saveCellText = useCallback(
-    async (target: { tableId: string; row: number; columnId: string | null }, text: string) =>
-      grid.current
-        ? grid.current.setCellText(target.tableId, target.row, target.columnId, text)
-        : { ok: false as const, message: msg.app.gridNotReady },
-    [],
-  );
 
   /** 操作（actions/）に渡す材料。描き直すたびに作り直す */
   const ctx = actionContext({ engine, grid, switching, busy, tables, activeTable, lockMessage, selection, apply, fail, setError, setNotice, setConfirm, setPanelOpen });
   const { range, activeCol } = ctx;
-
-  /**
-   * 値を変えるメニュー（型・列名の入力）を閉じる。右パネルを閉じずに変更できない理由を出す
-   */
-  const closeEditingPanels = () => {
-    setMenu(null);
-    setTypeMenu(null);
-    setRenamingColumn(null);
-  };
 
   const sorting = sortDuplicateActions(ctx, { setSortDialog });
   const { sortByKeys, countDuplicates, removeDuplicates, sortDialogInitial } = sorting;
@@ -1066,19 +911,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setLoadSeconds((performance.now() - t.startedAt) / 1000);
   }, []);
 
-  const closeTableMenu = useCallback(() => setTableMenu(null), []);
-
-  const closeMenu = useCallback(() => {
-    setMenu(null);
-    grid.current?.focus();
-  }, []);
-
   const onReady = useCallback((g: GridView | null) => {
     grid.current = g;
     if (debug) window.__bluut = { grid: g };
   }, []);
-  /** 検索の欄が使う表（いつも同じ関数にして、検索欄の effect を余計に動かさない） */
-  const getGrid = useCallback(() => grid.current, []);
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -1111,38 +947,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setSelection(single(0, 0));
     grid.current?.focus();
   };
-  const commitTextPanel = async () => (await textPanel.current?.commit()) ?? true;
-  const toggleColumnSettings = (focusPanel: boolean) => {
-    if (panelOpen && !panelCollapsed) {
-      void togglePanelCollapsed();
-      return;
-    }
-    setPanelOpen(true);
-    if (focusPanel) setPanelFocus((n) => n + 1);
-  };
-  const focusTextPanel = () => {
-    setPanelOpen(true);
-    setTextPanelFocus((n) => n + 1);
-  };
-  /** 右パネルを開閉する。閉じるときは、全文の書きかけを先に確定する（確定できなければ閉じない） */
-  const togglePanelCollapsed = async () => {
-    if (panelCollapsed) {
-      setPanelCollapsed(false);
-      return;
-    }
-    if (!(await commitTextPanel())) return;
-    setPanelCollapsed(true);
-    grid.current?.focus();
-  };
-  useEffect(() => {
-    if (!panelOpen || panelCollapsed) setPanelFocus(0);
-  }, [panelOpen, panelCollapsed]);
-  /** 検索の欄を開く。replace（置換のショートカット）なら、開いている欄の置換の段を開け閉めする */
-  const openFind = (replace: boolean) => {
-    if (!findBar) setFindBar({ replace });
-    else if (replace) findRef.current?.toggleReplace();
-    else findRef.current?.focus(false);
-  };
   // 読み取り専用のテーブルに切り替えたら（ほかで読み取り専用にしても）、値を変えるパネルやメニューを閉じる
   const activeReadOnly = activeTable?.readOnly === true;
   useEffect(() => {
@@ -1158,10 +962,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     }
     setTransposed(next);
     setNotice(next ? msg.app.transposedOn : msg.app.transposedOff);
-    grid.current?.focus();
-  };
-  const closeFind = () => {
-    setFindBar(null);
     grid.current?.focus();
   };
   const scriptActions: ScriptActions | null = engine && {
