@@ -1,0 +1,43 @@
+name: デスクトップ配布版の検証
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: mac
+          - os: windows-2025
+            target: win
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+        working-directory: app/web
+      - run: npm run build
+        working-directory: app/web
+      - run: npm ci
+        working-directory: app/desktop
+      - run: npm run package:${{ matrix.target }}
+        working-directory: app/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - if: matrix.target == 'mac'
+        run: python3 app/desktop/release-mac.py
+      - run: node app/desktop/scripts/verify-release.cjs ${{ matrix.target }}
+      - run: node app/desktop/scripts/smoke-release.cjs
+        env:
+          BLUUT_RUNNER: ${{ runner.environment }}
