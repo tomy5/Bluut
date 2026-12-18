@@ -172,3 +172,15 @@ test("更新の適用に失敗したら操作を再開できる", async () => {
   assert.equal(enabled, true);
   assert.equal(updates.status().kind, "manual");
 });
+
+test("製品バージョンは Web のマニフェストでのみ指定する", () => {
+  const { version } = require("../web/package.json");
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  const lock = require("../web/package-lock.json");
+  assert.equal(lock.version, version);
+  assert.equal(lock.packages[""].version, version);
+  const desktop = require("./package-lock.json");
+  for (const manifest of [require("./package.json"), desktop, desktop.packages[""]]) {
+    assert.equal(manifest.version, undefined);
+  }
+});

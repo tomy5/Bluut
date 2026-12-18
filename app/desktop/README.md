@@ -25,6 +25,8 @@ npm test
 
 Mac は通常アドホック署名、Windows は未署名です。OS の設定によっては警告が出たり、実行を拒否されたりします。ビルドでは公開しません。
 
+製品のバージョンは `app/web/package.json` で管理します。Mac 版と Windows 版はパッケージ作成時にこの番号を取り込みます。
+
 ## 更新ファイルの作成
 
 - Mac では `app/desktop/` で `python3 release-mac.py` を実行します。アプリの署名、機種、バージョンを圧縮前と展開後に確認し、`out/mac/Bluut-mac-arm64.zip` を作ります。環境変数 `BLUUT_SIGN_IDENTITY` に Developer ID Application 証明書を指定してビルドした場合は、事前に Apple の公証を受け、チケットを添付します。

@@ -100,6 +100,10 @@ Worker の起動とデータ転送の負担を抑えるため、表示中の行�
 
 `npm run bench -- workflows` と `npm run bench:browser` はリポジトリ直下の `out/performance.jsonl` に結果を追記し、`out/performance.html` に推移を描く。同じ環境、行数、指標で比較する。Node.js の RSS はプロセス全体の使用量で、最大値には先に実行した処理も含む。ブック切り替え直後の値だけではメモリの解放を判断できない。
 
+### 連続操作のメモリを測る
+
+`app/web/` で `npm run bench -- endurance --execArgv=--expose-gc` を実行する。10万行の CSV を開いて新規ブックに戻る操作を5回、10万セルの貼り付けと一括置換を各12回繰り返す。全24回の取り消しとやり直しで値を確かめる。メモリ回収後のヒープと配列バッファの合計をプロセス全体の RSS と分けて記録する。
+
 ### ブラウザで測る：`npm run bench:browser`
 
 ヘッドレスの Chromium で大きな CSV を実際に開き、スクロールし、セルを直して測る。

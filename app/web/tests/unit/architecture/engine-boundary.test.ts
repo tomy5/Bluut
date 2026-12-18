@@ -60,3 +60,68 @@ it("画面側の依存方向を app → grid → shared に保つ", () => {
   }
   expect(violations).toEqual([]);
 });
+
+// 起動時のモジュール初期化順に関わる相対参照だけを追う。型と import() は対象外。
+function staticImports(file: string, source: string): string[] {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+  const paths: string[] = [];
+  for (const node of tree.statements) {
+    if (ts.isImportDeclaration(node)) {
+      const clause = node.importClause;
+      const named = clause?.namedBindings;
+      if (clause?.isTypeOnly || (!clause?.name && named && ts.isNamedImports(named) &&
+          named.elements.length && named.elements.every(e => e.isTypeOnly))) continue;
+    } else if (ts.isExportDeclaration(node)) {
+      const named = node.exportClause;
+      if (node.isTypeOnly || (named && ts.isNamedExports(named) &&
+          named.elements.length && named.elements.every(e => e.isTypeOnly))) continue;
+    } else continue;
+    const spec = node.moduleSpecifier;
+    if (spec && ts.isStringLiteral(spec) && spec.text.startsWith(".")) paths.push(spec.text);
+  }
+  return paths;
+}
+
+function importCycles(sources: Map<string, string>): string[] {
+  const visited = new Set<string>();
+  const stack: string[] = [];
+  const cycles: string[] = [];
+  function visit(file: string) {
+    const start = stack.indexOf(file);
+    if (start !== -1) {
+      cycles.push([...stack.slice(start), file].join(" → "));
+      return;
+    }
+    if (visited.has(file)) return;
+    visited.add(file);
+    stack.push(file);
+    for (const spec of staticImports(file, sources.get(file)!)) {
+      const base = join(dirname(file), spec).replace(/\.jsx?$/, "");
+      const target = [base, base + ".ts", base + ".tsx", join(base, "index.ts"), join(base, "index.tsx")]
+        .find(path => sources.has(path));
+      if (target) visit(target);
+    }
+    stack.pop();
+  }
+  for (const file of sources.keys()) visit(file);
+  return cycles;
+}
+
+it("副作用 import と再エクスポートの循環を検出し、型だけの参照や動的 import は除く", () => {
+  const index = join("ui", "index.tsx");
+  const sources = new Map([
+    ["a.ts", 'import "./ui";'],
+    [index, 'export { type A, value } from "../b.js";'],
+    ["b.ts", 'import type { A } from "./a"; export { type B } from "./a"; const later = import("./a");'],
+  ]);
+  expect(importCycles(sources)).toEqual([]);
+  sources.set("b.ts", 'export * from "./a";');
+  expect(importCycles(sources)).toEqual([`a.ts → ${index} → b.ts → a.ts`]);
+});
+
+it("本体の TypeScript に静的な循環依存がない", () => {
+  const src = dirname(ENGINE_DIR);
+  const files = listSourceFiles(src).filter(file => !/\.(test|d)\.tsx?$/.test(file));
+  const sources = new Map(files.map(file => [relative(src, file), readFileSync(file, "utf8")]));
+  expect(importCycles(sources)).toEqual([]);
+});
