@@ -850,18 +850,30 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           .then((r) => apply(r.workbook), fail);
       },
       copyCells: async (tableId, range, cut, transposed) => {
+        const bookId = macroBook.current;
+        const revision = tablesRef.current.find(t => t.id === tableId)?.revision;
+        const sameSource = () => engineRef.current === engine && bookId === macroBook.current &&
+          revision !== undefined && tablesRef.current.find(t => t.id === tableId)?.revision === revision;
         const cells = (range.rowEnd - range.rowStart) * (range.colEnd - range.colStart);
         const confirmed = cells > CLIPBOARD_CONFIRM_CELLS;
         if (confirmed && !(await confirmClipboard(cut ? msg.commands.cut : msg.commands.copy, cells))) return;
         // 行と列を入れ替えた表示では、見えているとおりの並びでコピーする
-        const text = need()
-          .request({ type: "copyCells", tableId, range, confirmed })
-          .then((r) => (transposed ? transposeTsv(r.text) : r.text));
+        if (cut && !sameSource()) return;
+        const copied = need().request({ type: "copyCells", tableId, range, confirmed });
+        const text = copied.then((r) => (transposed ? transposeTsv(r.text) : r.text));
         writeClipboard(text)
           .then(async () => {
             if (cut && blocked()) return;
-            if (cut) apply((await need().request({ type: "clearCells", tableId, range })).workbook);
-            setNotice((cut ? msg.app.cutCells : msg.app.copiedCells)(nf.format(cells)));
+            let cleared = false;
+            if (cut && sameSource() && !grid.current?.isEditing && !textPanel.current?.hasDraft()) {
+              const { cutVersion } = await copied;
+              const result = await need().request({ type: "clearCells", tableId, range, cutVersion });
+              if (!result.skipped) {
+                apply(result.workbook);
+                cleared = true;
+              }
+            }
+            setNotice((cleared ? msg.app.cutCells : msg.app.copiedCells)(nf.format(cells)));
           })
           .catch((e: unknown) => setError(msg.app.clipboardWriteFailed(message(e))));
       },
@@ -1547,14 +1559,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           key={JSON.stringify([activeTable.id, activeTable.revision, checkedColumn.id])}
           anchor={checkMenu.anchor}
           column={checkedColumn}
-          check={async () => {
+          check={async (signal) => {
             try {
-              return await engine.request({ type: "dataCheck", tableId: activeTable.id, columnId: checkedColumn.id });
+              return await engine.request({ type: "dataCheck", tableId: activeTable.id, columnId: checkedColumn.id }, undefined, undefined, signal);
             } catch (e) {
               return { message: message(e) };
             }
           }}
-          cancel={() => void engine.request({ type: "cancelDataCheck" }).catch(() => {})}
           onTrim={lockMessage ? null : (columnId) =>
             void ctx.tableOp(engine.request({ type: "trimEdgeSpace", tableId: activeTable.id, columnId }))
           }

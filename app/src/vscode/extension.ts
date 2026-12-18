@@ -1,18 +1,18 @@
 // Bluut の VS Code 拡張。マクロの .ts を開いて F5 を押すと、ブックを一覧から選び、型を確かめてから動かす。
 //
-// 流れ（デバッガーの種類 frogel の DebugConfigurationProvider）：
-//   1. launch.json がなくても、開いているファイルが .ts なら frogel の構成を補う
+// 流れ（デバッガーの種類 bluut の DebugConfigurationProvider）：
+//   1. launch.json がなくても、開いているファイルが .ts なら bluut の構成を補う
 //   2. ブックを選ぶ（このマクロで前に使ったもの・前に使ったもの・同じフォルダの .bluut・ほかのファイルを選ぶ…）
 //   3. マクロのフォルダに型定義を書く（拡張の中のコマンドの setup。VS Code で候補が出るように）
 //   4. 「Bluut マクロ」のターミナル（Pseudoterminal）に、拡張が起こしたコマンドの出力を流す。
 //      F5 は debug（1手ずつ書き戻し、デバッガーの口 127.0.0.1:9230 を開いて待つ）、Ctrl+F5 は run（最後に1回書き戻す）
 //   5. F5 なら、口が開くのを待って、node のデバッガーの「つなぐ」構成を startDebugging で始める。
-//      frogel の構成そのものは何もせずに終える（変数を置き換えたあとの段階で種類を node に変えて返すと、
+//      bluut の構成そのものは何もせずに終える（変数を置き換えたあとの段階で種類を node に変えて返すと、
 //      VS Code が node のデバッガーを用意しないまま始めようとして止まるため）
 //
-// マクロは、VS Code の中の Node ではなく、外の Node（25 以上。設定 frogel.nodePath）で動かす（通信を止める権限の仕組みのため）。
+// マクロは、VS Code の中の Node ではなく、外の Node（25 以上。設定 bluut.nodePath）で動かす（通信を止める権限の仕組みのため）。
 // 型の確かめには、VS Code に入っている TypeScript（JavaScript のライブラリ typescript.js）を使う（拡張に TypeScript を入れると、OS ごとに分かれて大きくなるため）。
-// エンジンは import しない（ブックを読むのも、型定義を書くのも、拡張の中のコマンド frogel.js が行う）
+// エンジンは import しない（ブックを読むのも、型定義を書くのも、拡張の中のコマンド bluut.js が行う）
 
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
@@ -26,9 +26,9 @@ import { bookChoices, MIN_NODE_MAJOR, nodeMajor, rememberBook, type BookChoice }
 import { Session } from "./commands";
 import { isRunnable, resolveNode } from "./nodePath";
 
-const DEBUG_TYPE = "frogel";
-const RECENT_KEY = "frogel.recentBooks";
-const LAST_KEY = "frogel.lastBookForMacro";
+const DEBUG_TYPE = "bluut";
+const RECENT_KEY = "bluut.recentBooks";
+const LAST_KEY = "bluut.lastBookForMacro";
 
 let locale: Locale = "en";
 let extensionPath = "";
@@ -49,7 +49,7 @@ export async function deactivate(): Promise<void> {
 type MacroConfig = vscode.DebugConfiguration & { program?: string; book?: string; slow?: number };
 
 class MacroConfigurationProvider implements vscode.DebugConfigurationProvider {
-  /** launch.json がない F5：開いているファイルが .ts なら、frogel の構成を補う */
+  /** launch.json がない F5：開いているファイルが .ts なら、bluut の構成を補う */
   resolveDebugConfiguration(_folder: vscode.WorkspaceFolder | undefined, config: MacroConfig): MacroConfig | undefined {
     if (!config.type && !config.request && !config.name) {
       return { type: DEBUG_TYPE, request: "launch", name: msg.vscode.launchName, program: "${file}" };
@@ -95,8 +95,8 @@ async function start(folder: vscode.WorkspaceFolder | undefined, config: MacroCo
 
   const { session, out } = await macroTerminal();
   const cwd = dirname(program);
-  const env = { ...process.env, FROGEL_LANG: locale, FROGEL_TSC: tsc, INIT_CWD: cwd };
-  const cli = join(extensionPath, "frogel.js");
+  const env = { ...process.env, BLUUT_LANG: locale, BLUUT_TSC: tsc, INIT_CWD: cwd };
+  const cli = join(extensionPath, "bluut.js");
   // マクロのフォルダに型定義を書く（VS Code の候補のもと。確かめるときは、コマンドがいつも今のブックの型を使う）
   const setup = await session.run(node, [cli, "setup", cwd, book], { cwd, env });
   // 使う人が止めたとき（ターミナルを閉じた・動かし直した）は、失敗ではないので知らせない
@@ -156,9 +156,9 @@ function realOrSame(path: string): string {
   }
 }
 
-/** 外の Node の絶対パス（設定 frogel.nodePath。空なら PATH の node）。見つからない・古いときは理由を出す */
+/** 外の Node の絶対パス（設定 bluut.nodePath。空なら PATH の node）。見つからない・古いときは理由を出す */
 async function findNode(): Promise<string> {
-  const setting = vscode.workspace.getConfiguration("frogel").get<string>("nodePath")?.trim() || "node";
+  const setting = vscode.workspace.getConfiguration("bluut").get<string>("nodePath")?.trim() || "node";
   const node = resolveNode(setting, process.env["PATH"] ?? "", process.platform, isRunnable);
   if (node === null) throw new ShownError(msg.vscode.noNode(setting));
   const version = await new Promise<string | null>((done) => execFile(node, ["--version"], (error, stdout) => done(error ? null : stdout)));

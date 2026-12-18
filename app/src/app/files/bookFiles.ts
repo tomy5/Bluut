@@ -143,7 +143,8 @@ function isFrogelFile(file: File): boolean {
 export class BookFiles {
   private state: BookFilesState = { target: null, downloaded: false, saving: false };
   private readonly listeners = new Set<() => void>();
-  /** 裏で行っている保存 */
+  private bookGeneration = 0;
+  /** 保存先の選択や順番待ちも含む、最後に受け付けた保存 */
   private savingRun: Promise<boolean> | null = null;
   /** 保存中にもう一度頼まれた保存（今の保存が終わってから1回だけ） */
   private queuedSave: Promise<boolean> | null = null;
@@ -182,6 +183,7 @@ export class BookFiles {
 
   /** 別のブックを開いた。保存先を覚え直す（手元のファイルに保存できないブラウザでは覚えない） */
   bookOpened(target: FileTarget | null): void {
+    this.bookGeneration++;
     this.update({ target: this.access.canWriteInPlace ? target : null, downloaded: false });
   }
 
@@ -450,41 +452,59 @@ export class BookFiles {
   }
 
   /** 保存する。手元のファイルに保存できるなら、開いたファイルに上書きする（新しいブックなら保存先を聞く）。保存できたら true */
-  save = async (): Promise<boolean> => {
-    if (!this.ui.engine()) return false;
-    // 裏で保存しているあいだに頼まれたら、終わってから1回だけ続けて保存する（何回押しても1回）
-    if (this.savingRun) {
-      this.queuedSave ??= this.savingRun.then(() => {
-        this.queuedSave = null;
-        return this.save();
-      });
-      return this.queuedSave;
-    }
+  save = (): Promise<boolean> => this.enqueueSave(false);
+
+  /** 保存先選択・確認も含めて順に処理する。別名保存をまたいで通常保存をまとめない。 */
+  private enqueueSave(asNew: boolean): Promise<boolean> {
+    if (!this.ui.engine()) return Promise.resolve(false);
+    const previous = this.savingRun;
+    if (!asNew && previous && previous === this.queuedSave) return previous;
+    const generation = this.bookGeneration;
+    const start = async (ok: boolean) => {
+      if (this.queuedSave === run) this.queuedSave = null;
+      // 別名保存を取り消した直後に、待機中の保存で元ファイルを上書きしない。
+      if ((!ok && !asNew) || generation !== this.bookGeneration) return false;
+      return this.saveNow(asNew, generation);
+    };
+    const run: Promise<boolean> = (previous ?? Promise.resolve(true)).then(start, () => start(false)).finally(() => {
+      if (this.savingRun === run) {
+        this.savingRun = null;
+        if (this.state.saving) this.update({ saving: false });
+      }
+    });
+    this.savingRun = run;
+    this.queuedSave = previous && !asNew ? run : null;
+    return run;
+  }
+
+  private async saveNow(asNew: boolean, generation: number): Promise<boolean> {
     // 入力中のセルは先に確定する。型に合わなければ保存しない
     if (!(await this.ui.commitEdit())) {
       this.ui.saveError(msg.app.invalidEditSave);
       return false;
     }
     if (this.ui.isBlank()) {
-      this.ui.showReason(msg.commands.save, nothingToSave());
+      this.ui.showReason(asNew ? msg.commands.saveAs : msg.commands.save, nothingToSave());
       return false;
     }
+    if (generation !== this.bookGeneration) return false;
     const target = this.state.target;
     // 入力確定後の状態で判断する。別形式への保存が必要な .xls・.xlsm は従来どおり保存先を尋ねる。
-    if (target?.handle && target.format !== null && target.format !== "xls") {
+    if (!asNew && target?.handle && target.format !== null && target.format !== "xls") {
       const status = this.ui.saveStatus();
       if (status === "saved" || (status === "viewUnsaved" && target.format !== "bluut")) {
         this.changedWhileSaving = false;
         return true;
       }
     }
-    if (!(await this.confirmValidation())) return false;
+    if (!(await this.confirmValidation()) || generation !== this.bookGeneration) return false;
     if (!this.access.canWriteInPlace) return this.downloadBook();
+    if (asNew) return this.saveAsFile();
     if (this.ui.hasScripts?.() && target?.format !== "bluut") return this.saveAsFile();
     // 開いたファイルに上書きする（.xls・.xlsm には書けないので、保存先を選んでもらう）
     if (target?.handle && target.format !== null && target.format !== "xls") return this.writeBook({ ...target, handle: target.handle, format: target.format }, false);
     return this.saveAsFile();
-  };
+  }
 
   /** 「名前を付けて保存」。場所・名前・形式を選んで保存する。手元のファイルに保存できないブラウザでは、ダウンロードの形式を選ぶ */
   saveAs = async (): Promise<boolean> => {
@@ -493,16 +513,7 @@ export class BookFiles {
       this.ui.openDownloadMenu();
       return false;
     }
-    if (!(await this.ui.commitEdit())) {
-      this.ui.saveError(msg.app.invalidEditSave);
-      return false;
-    }
-    if (this.ui.isBlank()) {
-      this.ui.showReason(msg.commands.saveAs, nothingToSave());
-      return false;
-    }
-    if (!(await this.confirmValidation())) return false;
-    return this.saveAsFile();
+    return this.enqueueSave(true);
   };
 
   /** 選んだ形式でファイルを作り、ダウンロードする。CSV・TSV は開いているテーブルだけ */
@@ -617,8 +628,10 @@ export class BookFiles {
 
   /** エンジンに保存の成功を知らせ、画面の空行・空列が消えたら表にも反映する */
   private async markFileSaved(engine: BookEngine, revision: number, name: string): Promise<void> {
+    const generation = this.bookGeneration;
     const keepBlanks = this.ui.isEditing();
     const done = await engine.request({ type: "fileSaved", revision, name, keepBlanks });
+    if (generation !== this.bookGeneration) return;
     this.ui.saveError(null);
     this.changedWhileSaving = !done.saved;
     this.ui.setBook(done.book);
@@ -680,6 +693,7 @@ export class BookFiles {
   private async saveAsFile(): Promise<boolean> {
     const access = this.access;
     if (!access.canWriteInPlace) return false;
+    const generation = this.bookGeneration;
     const current = this.state.target?.format ?? null;
     const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "bluut" : current === "xls" ? "xlsx" : current;
     let handle: FileHandle | null;
@@ -704,17 +718,19 @@ export class BookFiles {
       const ok = await this.ui.confirm({ title: msg.app.saveTextTitle(handle.name), paragraphs: [msg.app.overwriteText(FORMAT_LABELS[format])], confirmLabel: msg.commands.save });
       if (!ok) return false;
     }
+    if (generation !== this.bookGeneration) return false;
     return this.writeBook({ handle, name: handle.name, format, lastModified: null, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
   }
 
   /**
-   * 手元のファイルに保存する。isNew は「名前を付けて保存」で選んだばかりのファイル（確かめずに書く）。
+   * 手元のファイルに保存する。isNew は「名前を付けて保存」で選んだばかりのファイル（形式の確認は済んでいる）。
    * 開いたファイルに初めて上書きするとき（Excel・CSV・TSV）と、開いたあとにほかで書き換えられていたときは、先に確かめる
    */
   private async writeBook(target: FileTarget & { handle: FileHandle; format: FileFormat }, isNew: boolean): Promise<boolean> {
     const engine = this.ui.engine();
     const access = this.access;
     if (!engine || !access.canWriteInPlace) return false;
+    const generation = this.bookGeneration;
     const { handle, format } = target;
     if (!isNew && !target.overwriteChecked && format !== "bluut") {
       // 元のフォントが今の言語で書き出すフォントでなければ、変えることと、その理由を書く
@@ -729,48 +745,49 @@ export class BookFiles {
       });
       if (!ok) return false;
     }
-    if (!isNew && target.lastModified !== null) {
-      const now = await access.lastModified(handle);
-      if (now !== null && now !== target.lastModified) {
+    let checked = target.lastModified;
+    const checkOutside = async () => {
+      for (;;) {
+        const now = await access.lastModified(handle);
+        if (now === null) return true;
+        const changed = checked !== null && now !== checked;
+        checked = now;
+        if (!changed) return true;
         const ok = await this.ui.confirm({
           title: msg.app.overwriteTitle(target.name),
           paragraphs: [msg.app.changedOutside],
           confirmLabel: msg.app.overwrite,
           danger: true,
         });
-        if (!ok) return false;
+        if (!ok || generation !== this.bookGeneration) return false;
+        // 確認画面を開いている間の変更も見逃さない。
       }
-    }
-    // 保存は裏で行う：表の真ん中には何も出さず、上の帯に「保存中… 45%」と出す（上書き保存も名前を付けて保存も）
+    };
+    if (!(await checkOutside()) || generation !== this.bookGeneration) return false;
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
-    const run = (async () => {
-      try {
-        // 保存する中身は、ここで頼んだ時点のもの（このあとの入力は次の保存に入る）
-        const r = await engine.request({ type: "fileContent", format }, busyView.progress);
-        if (!r.ok) {
-          this.ui.saveError(r.message);
-          return false;
-        }
-        const lastModified = await access.write(handle, r.file);
-        await this.markFileSaved(engine, r.revision, baseName(handle.name));
-        // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
-        this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
-        this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
-        return true;
-      } catch (e) {
-        this.ui.saveError(message(e));
-        return false;
-      } finally {
-        busyView.done();
-      }
-    })();
-    this.savingRun = run;
     this.update({ saving: true });
     try {
-      return await run;
+      // 保存する中身は、ここで頼んだ時点のもの（このあとの入力は次の保存に入る）
+      const r = await engine.request({ type: "fileContent", format }, busyView.progress);
+      if (!r.ok) {
+        this.ui.saveError(r.message);
+        return false;
+      }
+      // 生成中に別のアプリが変更した場合は、直前の許可を使い回さない。
+      if (!(await checkOutside()) || generation !== this.bookGeneration) return false;
+      const lastModified = await access.write(handle, r.file);
+      if (generation !== this.bookGeneration) return false;
+      await this.markFileSaved(engine, r.revision, baseName(handle.name));
+      if (generation !== this.bookGeneration) return false;
+      // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
+      this.update({ target: { handle, name: handle.name, format, lastModified, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
+      this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
+      return true;
+    } catch (e) {
+      this.ui.saveError(message(e));
+      return false;
     } finally {
-      this.savingRun = null;
-      this.update({ saving: false });
+      busyView.done();
     }
   }
 }

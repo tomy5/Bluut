@@ -15,11 +15,10 @@ const CHECKS: readonly { key: Check; label: () => string; count: (c: DataCheckCo
   { key: "validationErrors", label: () => msg.validation.violations, count: (c) => c.violations ?? null },
 ];
 
-export function DataCheckMenu({ anchor, column, check, cancel, onFilter, onTrim, onClose }: {
+export function DataCheckMenu({ anchor, column, check, onFilter, onTrim, onClose }: {
   anchor: ColumnPopover["anchor"];
   column: Column;
-  check: () => Promise<DataCheckResult | { message: string }>;
-  cancel: () => void;
+  check: (signal: AbortSignal) => Promise<DataCheckResult | { message: string }>;
   onTrim: ((columnId: string) => void) | null;
   onFilter: (columnId: string, condition: FilterCondition) => void;
   onClose: () => void;
@@ -28,9 +27,9 @@ export function DataCheckMenu({ anchor, column, check, cancel, onFilter, onTrim,
   const [result, setResult] = useState<DataCheckResult | { message: string } | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   useEffect(() => {
-    let live = true;
-    void check().then((r) => { if (live) setResult(r); });
-    return () => { live = false; cancel(); };
+    const controller = new AbortController();
+    void check(controller.signal).then((r) => { if (!controller.signal.aborted) setResult(r); });
+    return () => controller.abort();
     // テーブル・列・版が変わると親が key で作り直す。
   }, []);
 

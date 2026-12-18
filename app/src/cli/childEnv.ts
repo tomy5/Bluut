@@ -6,7 +6,7 @@ const PASSED: ReadonlySet<string> = new Set([
   // パスを数える元と言葉（src/cli/frogel.ts が読む）
   "INIT_CWD",
   "FROGEL_REAL_BASE",
-  "FROGEL_LANG",
+  "BLUUT_LANG",
   // 言葉と時刻帯（今日の日付などは時刻帯で決まる）。LC_ で始まるものをまとめて許すと、別の用途の値も通るので、1つずつ書く
   "LANG",
   "LC_ALL",

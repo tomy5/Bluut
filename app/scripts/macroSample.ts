@@ -1,6 +1,6 @@
 // マクロを試すサンプル（site/samples/macros/）の、例のブック（売上.bluut）の中身
 //
-// .bluut は形式が変わると開けなくなるので、手で作らずここから作る。型定義（frogel.d.ts・book.d.ts）と
+// .bluut は形式が変わると開けなくなるので、手で作らずここから作る。型定義（bluut.d.ts・book.d.ts）と
 // VS Code 用の tsconfig.json・package.json も、npm run macro -- init と同じものをここから作る。
 //   作り直す：npm run samples
 //   今の版で開けて、型定義がブックと合っていることは tests/unit/samples/macroSample.test.ts が、

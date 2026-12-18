@@ -52,7 +52,7 @@ import { ruleError } from "./validation";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
 import { decodeWebAddress } from "../shared/links";
-import { duplicatePositions } from "./query/duplicates";
+import { duplicatePositions, scanPositions } from "./query/duplicates";
 import { widestTexts } from "./query/widest";
 import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, isDefaultTableName, msg } from "../shared/i18n";
 
@@ -1404,7 +1404,7 @@ export class Workbook {
    * 重複している行（columnIds の列の値がすべて同じ行が上にある行）の、表示順の位置。テーブル全体を見る（絞り込みによらない）。
    * 比べられるのは入力の列だけ（計算列は入力の列から決まるので比べない）
    */
-  private duplicateRows(table: Table, columnIds: string[]): number[] {
+  private duplicateArgs(table: Table, columnIds: string[]): Parameters<typeof scanPositions> {
     if (columnIds.length === 0) throw new EditError(msg.workbook.chooseDuplicateColumns);
     const seen = new Set<string>();
     const columns = columnIds.map((id) => {
@@ -1414,20 +1414,32 @@ export class Workbook {
       seen.add(id);
       return { type: column.meta.type, data: column.data };
     });
-    return duplicatePositions(table.order, table.rowCount, columns, (position) => table.isBlankRow(position));
+    return [table.order, table.rowCount, columns, (position) => table.isBlankRow(position)];
+  }
+
+  async previewDuplicates(tableId: string, columnIds: string[], pause: () => Promise<void>, signal?: AbortSignal) {
+    const table = this.table(tableId);
+    const scan = scanPositions(...this.duplicateArgs(table, columnIds));
+    let step = scan.next();
+    while (!step.done) {
+      await pause();
+      signal?.throwIfAborted();
+      step = scan.next();
+    }
+    return { duplicates: step.value.length, remaining: table.rowCount - step.value.length };
   }
 
   /** 重複している行の数と、消したあとに残る行の数（消す前に見せる） */
   countDuplicates(tableId: string, columnIds: string[]): { duplicates: number; remaining: number } {
     const table = this.table(tableId);
-    const duplicates = this.duplicateRows(table, columnIds).length;
+    const duplicates = duplicatePositions(...this.duplicateArgs(table, columnIds)).length;
     return { duplicates, remaining: table.rowCount - duplicates };
   }
 
   /** 重複している行を消す（今の並びで一番上の行を残す）。消した行の数を返す。元に戻すと元の位置に戻る */
   removeDuplicates(tableId: string, columnIds: string[]): number {
     const table = this.editable(tableId);
-    const rows = this.duplicateRows(table, columnIds);
+    const rows = duplicatePositions(...this.duplicateArgs(table, columnIds));
     if (rows.length === 0) return 0;
     this.commit({
       label: msg.history.removeDuplicates(rows.length.toLocaleString("ja-JP")),

@@ -151,22 +151,31 @@ function copyValues(data: TypedColumn, slots: Uint32Array): DuplicateValues {
 }
 
 export function checkColumn(table: Table, column: TableColumn, slots: Uint32Array): DataCheckColumn {
+  const scan = scanColumn(table, column, slots, false);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value;
+}
+
+function* scanColumn(table: Table, column: TableColumn, slots: Uint32Array, interruptible: boolean): Generator<void, DataCheckColumn> {
   const { data } = column;
-  if (!(data instanceof TextColumn)) {
+  // 大きな数値列は子 Worker が使えないときだけ、途中で止められるように Map で数える。
+  if (!(data instanceof TextColumn) && (!interruptible || slots.length < 16384)) {
     const values = copyValues(data as TypedColumn, slots);
     return resultFor(table, column, slots, slots.length - values.length, countDuplicates(values));
   }
   // 件数だけなら行ごとの印は不要。初回・2回目・それ以降を区別し、1回の走査で数える。
   let empty = 0;
   let edgeSpace = 0;
-  const hasSpace = edgeSpaceTest(column);
+  const hasSpace = data instanceof TextColumn ? edgeSpaceTest(column) : null;
   let duplicated = 0;
-  if (data.encoding === "dict") {
+  if (data instanceof TextColumn && data.encoding === "dict") {
     const seen = new Uint8Array(data.dictionary().length);
     for (let i = 0; i < slots.length; i++) {
+      if (i && (i & 16383) === 0) yield;
       const slot = slots[i]!;
       if (data.isNull(slot)) { empty++; continue; }
-      if (hasSpace(slot)) edgeSpace++;
+      if (hasSpace?.(slot)) edgeSpace++;
       const key = data.code(slot);
       if (!seen[key]) seen[key] = 1;
       else {
@@ -175,11 +184,12 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
       }
     }
   } else {
-    const seen = new Map<string, boolean>();
+    const seen = new Map<string | number, boolean>();
     for (let i = 0; i < slots.length; i++) {
+      if (i && (i & 16383) === 0) yield;
       const slot = slots[i]!;
       if (data.isNull(slot)) { empty++; continue; }
-      if (hasSpace(slot)) edgeSpace++;
+      if (hasSpace?.(slot)) edgeSpace++;
       const value = data.get(slot);
       const repeated = seen.get(value);
       if (repeated === undefined) seen.set(value, false);
@@ -190,7 +200,7 @@ export function checkColumn(table: Table, column: TableColumn, slots: Uint32Arra
       }
     }
   }
-  return resultFor(table, column, slots, empty, duplicated, edgeSpace);
+  return resultFor(table, column, slots, empty, duplicated, hasSpace ? edgeSpace : null);
 }
 
 function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty: number, duplicated: number, edgeSpace: number | null = null): DataCheckColumn {
@@ -262,12 +272,19 @@ export async function checkTable(
     for (const i of indices) {
       if (stopped()) return;
       if (results[i]) continue;
-      results[i] = checkColumn(table, targets[i]!, slots);
+      const scan = scanColumn(table, targets[i]!, slots, true);
+      let step = scan.next();
+      while (!step.done) {
+        await control.pause();
+        if (stopped()) return;
+        step = scan.next();
+      }
+      results[i] = step.value;
       control.onProgress?.(++done, total);
       await control.pause();
     }
   }
-  if (options && workers >= 2) {
+  if (options && (workers >= 2 || (workers === 1 && options.signal))) {
     await Promise.all([...Array.from({ length: workers }, () => runWorker(options)), runLocal(local)]);
   }
   // 小さい表では対象列すべて、子 Worker が使えなかった場合は未完了の列だけを調べる。

@@ -3,7 +3,7 @@ import { locale } from "./index";
 const errors = {
   ja: {
     entry: "ブックを受け取る同期関数 main を1つ定義してください",
-    imports: "読み込めるのは frogel の型定義だけです",
+    imports: "読み込めるのは bluut の型定義だけです",
     invalid: "マクロの引数または戻り値を確認してください",
     source: "マクロは64,000文字以内で記述してください",
     limit: "マクロの時間または処理量の上限に達しました。処理を分けてください",
@@ -14,7 +14,7 @@ const errors = {
   },
   en: {
     entry: "Define one synchronous main function that accepts the workbook",
-    imports: "Only type imports from frogel are allowed",
+    imports: "Only type imports from bluut are allowed",
     invalid: "Check the macro arguments and return value",
     source: "Limit the macro to 64,000 characters",
     limit: "Macro time or work limit reached. Split the operation into smaller steps",
@@ -25,7 +25,7 @@ const errors = {
   },
   zh: {
     entry: "请定义一个接收工作簿的同步函数 main",
-    imports: "只能从 frogel 导入类型",
+    imports: "只能从 bluut 导入类型",
     invalid: "请检查宏的参数和返回值",
     source: "宏不能超过 64,000 个字符",
     limit: "宏已达到时间或处理量上限。请分步处理",
@@ -36,7 +36,7 @@ const errors = {
   },
   fr: {
     entry: "Définissez une seule fonction synchrone main recevant le classeur",
-    imports: "Seuls les types de frogel peuvent être importés",
+    imports: "Seuls les types de bluut peuvent être importés",
     invalid: "Vérifiez les arguments et la valeur de retour de la macro",
     source: "Limitez la macro à 64 000 caractères",
     limit: "Durée ou volume de traitement dépassé. Divisez la macro en plusieurs étapes",
@@ -47,7 +47,7 @@ const errors = {
   },
   de: {
     entry: "Definieren Sie genau eine synchrone Funktion main, die die Arbeitsmappe als Argument erhält",
-    imports: "Sie können nur Typen aus frogel importieren",
+    imports: "Sie können nur Typen aus bluut importieren",
     invalid: "Prüfen Sie die Argumente und den Rückgabewert des Makros",
     source: "Beschränken Sie das Makro auf 64.000 Zeichen",
     limit: "Das Makro hat das Zeit- oder Verarbeitungslimit erreicht. Teilen Sie die Aufgabe in kleinere Schritte auf",
@@ -58,7 +58,7 @@ const errors = {
   },
   it: {
     entry: "Definisci una sola funzione sincrona main che riceva la cartella di lavoro come argomento",
-    imports: "Puoi importare solo tipi da frogel",
+    imports: "Puoi importare solo tipi da bluut",
     invalid: "Controlla gli argomenti e il valore restituito dalla macro",
     source: "Limita la macro a 64.000 caratteri",
     limit: "La macro ha raggiunto il limite di tempo o di elaborazione. Suddividi l’operazione in più passaggi",
@@ -69,7 +69,7 @@ const errors = {
   },
   ko: {
     entry: "통합 문서를 인수로 받는 동기 함수 main을 하나만 정의하세요",
-    imports: "frogel의 형식만 가져올 수 있습니다",
+    imports: "bluut의 형식만 가져올 수 있습니다",
     invalid: "매크로의 인수와 반환값을 확인하세요",
     source: "매크로는 64,000자 이내로 작성하세요",
     limit: "매크로의 실행 시간 또는 처리량이 한도에 도달했습니다. 작업을 여러 단계로 나누세요",
@@ -80,7 +80,7 @@ const errors = {
   },
   es: {
     entry: "Define una única función síncrona main que reciba el libro como argumento",
-    imports: "Solo se pueden importar tipos de frogel",
+    imports: "Solo se pueden importar tipos de bluut",
     invalid: "Revisa los argumentos y el valor devuelto por la macro",
     source: "Limita la macro a 64 000 caracteres",
     limit: "La macro alcanzó el límite de tiempo o de procesamiento. Divide la operación en pasos más pequeños",

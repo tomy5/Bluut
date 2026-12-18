@@ -16,7 +16,7 @@ const dir = fileURLToPath(new URL(`../../../../site/samples/${MACRO_SAMPLE_DIR}/
 
 /** 例のブックから作るファイル（ブック・型定義・設定） */
 const generated = (wb: Workbook): Record<string, string> => ({
-  "frogel.d.ts": frogelDts(),
+  "bluut.d.ts": frogelDts(),
   "book.d.ts": bookDts(wb),
   "tsconfig.json": tsconfigJson(),
   "package.json": packageJson(),

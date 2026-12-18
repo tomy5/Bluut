@@ -1,4 +1,4 @@
-import type { Book } from "frogel";
+import type { Book } from "bluut";
 
 // 「売上」のうち、日付が CUTOFF より前の行を消す。
 // 動かすたびに行が減るので、試すときはフォルダごとコピーしてから（README.md）

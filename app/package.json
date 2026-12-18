@@ -1,8 +1,8 @@
 {
-  "name": "frogel",
+  "name": "bluut",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.7.15",
+  "version": "0.7.16",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -24,7 +24,7 @@
     "package": "npm run build && node scripts/package.ts",
     "vscode:package": "node scripts/vscodePackage.ts",
     "licenses": "node scripts/licenses.ts",
-    "macro": "vite build -c vite.cli.config.ts && node dist-cli/frogel.js"
+    "macro": "vite build -c vite.cli.config.ts && node dist-cli/bluut.js"
   },
   "dependencies": {
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",

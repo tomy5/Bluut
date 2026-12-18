@@ -28,7 +28,7 @@ export function compileMacro(source: string, wb?: Workbook, lines?: number[]): s
   if (entries.length !== 1 || !entry?.body || entry.asteriskToken || entry.parameters.length > 1 ||
       entry.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.AsyncKeyword)) throw new MacroError(m.entry);
   function check(node: ts.Node): void {
-    if ((ts.isImportDeclaration(node) && (!node.importClause?.isTypeOnly || !ts.isStringLiteral(node.moduleSpecifier) || node.moduleSpecifier.text !== "frogel")) ||
+    if ((ts.isImportDeclaration(node) && (!node.importClause?.isTypeOnly || !ts.isStringLiteral(node.moduleSpecifier) || !["bluut", "frogel"].includes(node.moduleSpecifier.text))) ||
       ts.isImportEqualsDeclaration(node) || node.kind === ts.SyntaxKind.ImportKeyword || ts.isExportDeclaration(node) || ts.isExportAssignment(node)) throw new MacroError(m.imports);
     ts.forEachChild(node, check);
   }
@@ -36,7 +36,9 @@ export function compileMacro(source: string, wb?: Workbook, lines?: number[]): s
   const files = new Map([["macro.ts", script]]);
   const add = (name: string, text: string) => files.set(name, ts.createSourceFile(name, text, target, true));
   add("lib.d.ts", library);
-  add("frogel.d.ts", frogelDts() + '\ntype Book = import("frogel").Book;\n');
+  add("bluut.d.ts", frogelDts() + '\ntype Book = import("bluut").Book;\n');
+  // 保存済みのブックに書かれた旧名の型 import も、同じ API で検査する。
+  add("legacy.d.ts", 'declare module "frogel" { export * from "bluut"; }');
   if (wb) add("book.d.ts", bookDts(wb));
   const program = ts.createProgram([...files.keys()], {
     target, moduleDetection: ts.ModuleDetectionKind.Force, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -62,7 +64,7 @@ export function compileMacro(source: string, wb?: Workbook, lines?: number[]): s
   if (wb) {
     // ブックを渡して呼び出せる関数かを、マクロ自身の型注釈とは独立に検査する。
     const checker = program.getTypeChecker();
-    const book = files.get("frogel.d.ts")!.statements.find(ts.isTypeAliasDeclaration)!;
+    const book = files.get("bluut.d.ts")!.statements.find(ts.isTypeAliasDeclaration)!;
     const param = entry.parameters[0];
     if (param && !checker.isTypeAssignableTo(checker.getTypeAtLocation(book), checker.getTypeAtLocation(param))) throw new MacroError(m.entry);
     const signature = checker.getSignatureFromDeclaration(entry);

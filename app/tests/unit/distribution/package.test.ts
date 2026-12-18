@@ -5,8 +5,9 @@ import { appFiles, zip } from "../../../scripts/package";
 // 社内のサーバーに置く zip（npm run package）
 describe("package", () => {
   it("アプリとハンドブック、必要な画像を入れる。紹介ページ・その他の写真・動画・サンプルと .map は入れない", () => {
-    expect(appFiles(["sw.js", "about/index.html", "assets/index.js", "assets/index.js.map", "docs/formulas.html", "docs/index.html", "docs/handbook.css", "images/icon.svg", "images/overview.png", "images/a.png", "videos/a.mp4", "samples/a.csv", "fonts/a.woff2", "index.html"])).toEqual([
+    expect(appFiles(["sw.js", "about/index.html", "assets/index.js", "assets/index.js.map", "docs/formulas.html", "docs/enterprise.html", "docs/index.html", "docs/handbook.css", "images/icon.svg", "images/overview.png", "images/a.png", "videos/a.mp4", "samples/a.csv", "fonts/a.woff2", "index.html"])).toEqual([
       "assets/index.js",
+      "docs/enterprise.html",
       "docs/formulas.html",
       "docs/handbook.css",
       "docs/index.html",
@@ -22,11 +23,11 @@ describe("package", () => {
     const big = new TextEncoder().encode("東京".repeat(1000));
     const small = new Uint8Array([1, 2, 3]);
     const data = zip([
-      { name: "frogel/index.html", data: big },
-      { name: "frogel/置き方.txt", data: small },
+      { name: "bluut/index.html", data: big },
+      { name: "bluut/置き方.txt", data: small },
     ]);
     const reader = await ZipReader.open(new Blob([data as Uint8Array<ArrayBuffer>]));
-    expect(await reader.read("frogel/index.html")).toEqual(big);
-    expect(await reader.read("frogel/置き方.txt")).toEqual(small);
+    expect(await reader.read("bluut/index.html")).toEqual(big);
+    expect(await reader.read("bluut/置き方.txt")).toEqual(small);
   });
 });

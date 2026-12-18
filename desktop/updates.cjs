@@ -68,7 +68,7 @@ async function prepareRestart(windows) {
   }
 }
 
-function createUpdates({ app, getUpdater, net, shell, target, editors }) {
+function createUpdates({ app, getUpdater, net, shell, target, editors, windowFor }) {
   let updater;
   let state = null;
   let restarting = false;
@@ -105,15 +105,33 @@ function createUpdates({ app, getUpdater, net, shell, target, editors }) {
     if (state?.kind !== "ready" || restarting) return false;
     restarting = true;
     const windows = editors();
+    // Windows インストーラー版だけ。先に確認が済んだ窓でも下書きを始められないようにする。
+    const locked = [];
+    const unlock = () => {
+      for (const win of locked) if (!win.isDestroyed()) win.setEnabled(true);
+      restarting = false;
+    };
+    let installing = false;
     try {
+      for (const wc of windows) {
+        const win = !wc.isDestroyed() && windowFor(wc);
+        if (!win || win.isDestroyed() || !win.isEnabled()) return false;
+        win.setEnabled(false);
+        locked.push(win);
+      }
       if (!await prepareRestart(windows)) return false;
       const current = editors();
       if (state.kind !== "ready" || current.length !== windows.length ||
           current.some(wc => !windows.includes(wc) || wc.isDestroyed())) return false;
+      updater.once("error", unlock);
       updater.quitAndInstall(true, true);
+      installing = true;
       return true;
     } finally {
-      restarting = false;
+      if (!installing) {
+        updater.removeListener("error", unlock);
+        unlock();
+      }
     }
   }
   return { check, apply, status: () => state };

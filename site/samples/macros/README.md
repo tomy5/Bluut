@@ -9,19 +9,19 @@
 ## 用意する
 
 1. Node 25 以上と、VS Code 1.150 以上を入れる
-2. [GitHub の Releases](https://github.com/tomy5/bluut/releases/latest) から `frogel-macro-（バージョン）.vsix` をダウンロードする
+2. [GitHub の Releases](https://github.com/tomy5/bluut/releases/latest) から `bluut-macro-（バージョン）.vsix` をダウンロードする
 3. VS Code の拡張機能の画面で、右上の「…」から「VSIX からのインストール…」を選び、ダウンロードしたファイルを指定する
 
 - 拡張は自動では新しくならない。Bluut が新しくなったら入れ直す
 - Windows では、まだ動きを確かめていない
-- Node が見つからないと出たら、VS Code のユーザー設定の「frogel.nodePath」に Node の場所を書く。ワークスペースの設定に書いても使われない
+- Node が見つからないと出たら、VS Code のユーザー設定の「bluut.nodePath」に Node の場所を書く。ワークスペースの設定に書いても使われない
 
 ## 例を動かす
 
 1. このフォルダを、別の場所にコピーする
 
    ```sh
-   cp -R site/samples/macros ~/frogel-macros     # リポジトリの一番上のフォルダで打つ
+   cp -R site/samples/macros ~/bluut-macros     # リポジトリの一番上のフォルダで打つ
    ```
 
 2. コピーしたフォルダを VS Code で開き、`01_督促リスト.ts` を開く
@@ -31,12 +31,14 @@
 
 Chrome・Edge でブックを開いたまま動かすと、アプリが気づいて読み直す。アプリに保存していない変更があるときは読み直さず、そのことを知らせる。
 
+旧版から移行する場合は、旧拡張を無効にし、設定を `bluut.nodePath` に、マクロの型の読み込み先を `"bluut"` に変更する。デバッグ構成に旧拡張の種類を指定している場合は `"type": "bluut"` に変更する。
+
 ## マクロを書く
 
 好きなフォルダに `.ts` のファイルを作り、次の形で書く。
 
 ```ts
-import type { Book } from "frogel";
+import type { Book } from "bluut";
 
 export default function (book: Book): void {
   const sales = book.table("売上");
@@ -128,7 +130,7 @@ npm run macro -- types ~/macros ~/macros/売上.bluut                # 表や列
 | 03_支店別の集計.ts | 支店ごとの件数と合計を「支店別」に、合計の大きい順で入れる（大阪 637,900・東京 388,100・福岡 146,300） |
 | 04_古い行を消す.ts | 日付が 2025-04-01 より前の行（3行）を消す。消えた行は、マクロを動かし直しても戻らない |
 | 05_電話番号をそろえる.ts | 全角の数字・空白・かっこの混ざった電話番号を `03-1234-5678` の形にそろえる（9件）。「不明」はそのまま |
-| frogel.d.ts・book.d.ts | マクロの API と、ブックの表・列の型。VS Code の候補のもと |
+| bluut.d.ts・book.d.ts | マクロの API と、ブックの表・列の型。VS Code の候補のもと |
 | tsconfig.json・package.json | VS Code で型を確かめるための設定 |
 
 どのマクロも、何度動かしても同じ結果になる。会社名・電話番号はすべて架空。

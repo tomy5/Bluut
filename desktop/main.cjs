@@ -25,6 +25,7 @@ const updates = require("./updates.cjs").createUpdates({
   app, net, shell, target,
   getUpdater: () => require("electron-updater").autoUpdater,
   editors: () => [...contexts.keys()],
+  windowFor: wc => contexts.get(wc)?.win,
 });
 const history = openHistory(app.getPath("userData"));
 const pending = [];

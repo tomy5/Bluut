@@ -7,7 +7,7 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 describe("VS Code 拡張の .vsix", () => {
   const vsix = buildVsix("1.2.3", {
     "extension.cjs": bytes("本体"),
-    "frogel.js": bytes("コマンド"),
+    "bluut.js": bytes("コマンド"),
     "icon.png": bytes("絵"),
     "LICENSE.txt": bytes("ライセンス"),
     "NOTICE.txt": bytes("NOTICE"),

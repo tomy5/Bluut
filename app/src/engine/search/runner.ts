@@ -63,7 +63,8 @@ export const RUNNER_TIMEOUT_MS = 1000;
 export class WorkerRunner implements MatchRunner {
   private worker: Worker | null = null;
   private nextId = 1;
-  private readonly pending = new Map<number, { resolve: (r: RunnerResponse) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  private queue = Promise.resolve();
+  private active: undefined | { id: number; resolve: (r: RunnerResponse) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> };
 
   constructor(
     private readonly create: () => Worker,
@@ -82,35 +83,47 @@ export class WorkerRunner implements MatchRunner {
     if (this.worker) return this.worker;
     const worker = this.create();
     worker.addEventListener("message", (event: MessageEvent<RunnerResponse>) => {
-      const entry = this.pending.get(event.data.id);
-      if (!entry) return;
-      this.pending.delete(event.data.id);
+      const entry = this.active;
+      if (entry?.id !== event.data.id) return;
+      this.active = undefined;
       clearTimeout(entry.timer);
       entry.resolve(event.data);
     });
-    worker.addEventListener("error", () => this.stop(new Error(msg.check.searchWorkerStopped)));
+    worker.addEventListener("error", () => {
+      if (worker === this.worker) this.stop(new Error(msg.check.searchWorkerStopped));
+    });
     this.worker = worker;
     return worker;
   }
 
-  /** Worker を止め、待っている照らし合わせをすべて error で終える */
   private stop(error: Error): void {
     this.worker?.terminate();
     this.worker = null;
-    for (const entry of this.pending.values()) {
-      clearTimeout(entry.timer);
-      entry.reject(error);
+    if (this.active) {
+      clearTimeout(this.active.timer);
+      this.active.reject(error);
+      this.active = undefined;
     }
-    this.pending.clear();
   }
 
-  private async send(body: MatchTask & { options: SearchOptions }): Promise<Extract<RunnerResponse, { ok: true }>> {
+  // 検索と入力規則は同じ Worker を使う。待ち時間を計測せず、失敗しても次の依頼に進む。
+  private send(body: MatchTask & { options: SearchOptions }) {
+    const result = this.queue.then(() => this.execute(body));
+    this.queue = result.then(() => {}, () => {});
+    return result;
+  }
+
+  private async execute(body: MatchTask & { options: SearchOptions }): Promise<Extract<RunnerResponse, { ok: true }>> {
     const worker = this.ensure();
     const id = this.nextId++;
     const response = await new Promise<RunnerResponse>((resolve, reject) => {
       const timer = setTimeout(() => this.stop(new SearchTimeoutError()), this.timeoutMs);
-      this.pending.set(id, { resolve, reject, timer });
-      worker.postMessage({ ...body, id } as RunnerRequest);
+      this.active = { id, resolve, reject, timer };
+      try {
+        worker.postMessage({ ...body, id } as RunnerRequest);
+      } catch (error) {
+        this.stop(error instanceof Error ? error : new Error(msg.check.searchWorkerStopped));
+      }
     });
     if (!response.ok) throw new Error(response.message);
     return response;

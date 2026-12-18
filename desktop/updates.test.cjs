@@ -41,7 +41,7 @@ test("正式版で、現在より新しく、配布先と配布形式が一致�
 });
 
 function contents(executeJavaScript) {
-  return { isDestroyed: () => false, executeJavaScript };
+  return { isDestroyed: () => false, executeJavaScript, win: { isDestroyed: () => false, isEnabled: () => true, setEnabled() {} } };
 }
 
 test("全ウィンドウが明示的に許可した場合だけ再起動できる", async () => {
@@ -84,7 +84,7 @@ function setup(target = "nsis", response = feed()) {
     target, app: { getVersion: () => current }, getUpdater: () => updater,
     net: { fetch: async () => ({ ok: true, json: async () => response }) },
     shell: { openExternal: async href => log.push(href) },
-    editors: () => [...editors],
+    editors: () => [...editors], windowFor: wc => wc.win,
   });
   return { updates, updater, log, editors, info, file };
 }
@@ -143,4 +143,32 @@ test("壊れたフィードは無視し、保存や起動を妨げない", async
   await updates.check();
   assert.equal(updates.status(), null);
   assert.deepEqual(log, []);
+});
+
+test("全員の再起動確認が終わるまで新しい編集を止め、拒否時は操作を戻す", async () => {
+  const { updates, editors } = setup();
+  await updates.check();
+  let enabled = true;
+  const win = { isEnabled: () => enabled, setEnabled: value => { enabled = value; }, isDestroyed: () => false };
+  editors[0].win = win;
+  let during;
+  editors.push(contents(async () => {
+    during = enabled;
+    return false;
+  }));
+  assert.equal(await updates.apply(), false);
+  assert.equal(during, false);
+  assert.equal(enabled, true);
+});
+
+test("更新の適用に失敗したら操作を再開できる", async () => {
+  const { updates, updater, editors } = setup();
+  await updates.check();
+  let enabled = true;
+  editors[0].win.setEnabled = value => { enabled = value; };
+  assert.equal(await updates.apply(), true);
+  assert.equal(enabled, false);
+  updater.emit("error", new Error("install failed"));
+  assert.equal(enabled, true);
+  assert.equal(updates.status().kind, "manual");
 });

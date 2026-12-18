@@ -1,4 +1,4 @@
-import type { Book } from "frogel";
+import type { Book } from "bluut";
 
 // 「売上」のうち状態が「未入金」の行を、「督促リスト」に期日の早い順で写す。
 // 督促リストの前の行は置き換わるので、何度動かしても同じ結果になる

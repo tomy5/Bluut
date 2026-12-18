@@ -21,7 +21,7 @@ describe("型定義", () => {
     expect(bookDts(wb)).toBe(
       `${API_MARK} ${MACRO_API_VERSION}\n` +
         "// ブックの表と列の型です。表や列を変えたら npm run macro -- types で作り直してください。書き換えないでください。\n\n" +
-        'declare module "frogel" {\n' +
+        'declare module "bluut" {\n' +
         "  interface Tables {\n" +
         '    "売上": {\n' +
         '      "顧客": string;\n' +

@@ -4,11 +4,11 @@ import { extname, join, normalize } from "node:path";
 import { expect, test, type Page } from "../fixtures";
 import { SMALL_CSV, cellText, chooseFileToOpen, waitForGridDrawn, withoutFilePickers } from "../helpers";
 
-// 社内のサーバーの途中のパス（https://intra.example.co.jp/tools/frogel/ のような所）に、ビルドしたファイル（dist/）を
+// 社内のサーバーの途中のパス（https://intra.example.co.jp/tools/bluut/ のような所）に、ビルドしたファイル（dist/）を
 // そのまま置いたときに動くことを確かめる。ほかのテストと同じ dist/ を、ここで作る小さな静的ファイルのサーバーで配る
 // （置き方の手順書に書く MIME の設定と同じものを返す）
 
-const BASE = "/tools/frogel/";
+const BASE = "/tools/bluut/";
 
 /** 拡張子ごとの MIME（置き方の手順書の表と同じ） */
 const MIME: Record<string, string> = {

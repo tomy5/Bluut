@@ -7,7 +7,7 @@
 //   npm run macro -- debug <マクロ.ts> <ブック.bluut>  1手ずつ書き戻しながら、VS Code のデバッガーがつながるのを待つ
 //   setup <フォルダ> <ブック.bluut>                     VS Code の拡張が使う。型定義を書き、tsconfig.json・package.json はなければ書く
 //
-// 型の確かめに使う tsc は、FROGEL_TSC（tsc の .js の場所）で決められる（VS Code の拡張は、VS Code に入っている TypeScript を渡す）。
+// 型の確かめに使う tsc は、BLUUT_TSC（tsc の .js の場所）で決められる（VS Code の拡張は、VS Code に入っている TypeScript を渡す）。
 // なければ app/node_modules の typescript を使う。
 //
 // run の流れ：TypeScript だけを受け付け、型の確かめを外す書き方（@ts-ignore など）を断る → 手元の tsc で、
@@ -17,7 +17,7 @@
 // 1手ずつ（--slow・debug）のときは、ブックを変える操作のたびに子がブックへ直接書き戻す（アプリが読み直して、画面が1手ずつ変わる）。
 // 始める前に親が「<名前>.before.bluut」に写しを残し、最後まで動いたら消す。途中で止まったら写しを残して、戻し方を出す。
 // debug は子に --allow-inspector と --inspect-brk を足す（デバッガーの口が開くので、デバッグのあいだは守りが弱くなる）。
-// Vite で dist-cli/frogel.js にまとめてから動かす（vite.cli.config.ts）
+// Vite で dist-cli/bluut.js にまとめてから動かす（vite.cli.config.ts）
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -70,7 +70,7 @@ function realOrSame(path: string): string {
 
 /** ターミナルの言語（LC_ALL・LC_MESSAGES・LANG の順。なければ OS の言語） */
 function terminalLocale(): Locale {
-  const forced = process.env["FROGEL_LANG"];
+  const forced = process.env["BLUUT_LANG"];
   if (isLocale(forced)) return forced;
   const tags = [process.env["LC_ALL"], process.env["LC_MESSAGES"], process.env["LANG"]]
     .filter((v): v is string => !!v && v !== "C" && v !== "POSIX")
@@ -113,7 +113,7 @@ function writeFolder(folder: string, wb: Workbook, kind: "init" | "types" | "set
     writeFileSync(path, content);
     written.push(name);
   };
-  put("frogel.d.ts", frogelDts(), true);
+  put("bluut.d.ts", frogelDts(), true);
   put("book.d.ts", bookDts(wb), true);
   if (kind !== "types") {
     put("tsconfig.json", tsconfigJson(), false);
@@ -121,7 +121,7 @@ function writeFolder(folder: string, wb: Workbook, kind: "init" | "types" | "set
   }
   if (kind === "init") {
     put(msg.macroTypes.sampleFile, sampleMacro(), false);
-    // VS Code の「実行とデバッグ」の構成。コマンドのある app/ は、このコマンド（dist-cli/frogel.js）の1つ上
+    // VS Code の「実行とデバッグ」の構成。コマンドのある app/ は、このコマンド（dist-cli/bluut.js）の1つ上
     const app = dirname(dirname(realpathSync(fileURLToPath(import.meta.url))));
     const real = realpathSync(folder);
     const rel = relative(real, realpathSync(bookPath));
@@ -162,19 +162,19 @@ function refuseCheckOff(folder: string): void {
 
 /** 手元の tsc（app/node_modules の typescript）で型を確かめる。誤りがあれば並べて止める */
 async function typeCheck(macro: string, wb: Workbook, work: string): Promise<void> {
-  writeFileSync(join(work, "frogel.d.ts"), frogelDts());
+  writeFileSync(join(work, "bluut.d.ts"), frogelDts());
   writeFileSync(join(work, "book.d.ts"), bookDts(wb));
   // マクロの形（export default function (book: Book): void）も確かめる
   writeFileSync(
     join(work, "check.ts"),
-    `import type { Macro } from "frogel";\nimport macro from ${JSON.stringify(macro)};\nconst checked: Macro = macro;\nvoid checked;\n`,
+    `import type { Macro } from "bluut";\nimport macro from ${JSON.stringify(macro)};\nconst checked: Macro = macro;\nvoid checked;\n`,
   );
   const tsc = tscPath();
   // 空の一覧（types: []）は渡さない（TypeScript 6 は空の値を受け付けない。一時フォルダには @types もないので、渡さなくても同じ）
   const options = Object.entries(COMPILER_OPTIONS).flatMap(([name, value]) =>
     value === true ? [`--${name}`] : Array.isArray(value) ? (value.length > 0 ? [`--${name}`, value.join(",")] : []) : [`--${name}`, String(value)],
   );
-  const tscArgs = [...options, "--pretty", "false", "--locale", TSC_LOCALES[currentLocale], "frogel.d.ts", "book.d.ts", "check.ts"];
+  const tscArgs = [...options, "--pretty", "false", "--locale", TSC_LOCALES[currentLocale], "bluut.d.ts", "book.d.ts", "check.ts"];
   // VS Code に入っている TypeScript には tsc（コマンド）がなく、ライブラリ（typescript.js）だけがあるので、その入口を呼ぶ
   const args = basename(tsc) === "typescript.js" ? ["-e", TSC_FROM_LIBRARY, tsc, ...tscArgs] : [tsc, ...tscArgs];
   const { code, output } = await new Promise<{ code: number | null; output: string }>((done, fail) => {
@@ -206,9 +206,9 @@ let currentLocale: Locale = "ja";
 /** TypeScript のライブラリ（typescript.js）から tsc と同じことをする（引数の1つ目がライブラリの場所、残りが tsc の引数） */
 const TSC_FROM_LIBRARY = "const ts = require(process.argv[1]); ts.executeCommandLine(ts.sys, () => {}, process.argv.slice(2));";
 
-/** 型の確かめに使う tsc（FROGEL_TSC があればそれ。tsc か、TypeScript のライブラリ typescript.js。なければ app/node_modules の typescript） */
+/** 型の確かめに使う tsc（BLUUT_TSC があればそれ。tsc か、TypeScript のライブラリ typescript.js。なければ app/node_modules の typescript） */
 function tscPath(): string {
-  const given = process.env["FROGEL_TSC"];
+  const given = process.env["BLUUT_TSC"];
   if (given) {
     if (!existsSync(given)) throw new CliError(msg.macro.noTsc(given));
     return given;
@@ -269,7 +269,7 @@ async function run(macroArg: string, bookArg: string, mode: RunMode = { live: fa
   refuseCheckOff(folder);
 
   // フォルダの型定義が古ければ知らせる（確かめるときは、いつもブックから作り直した型を使う）
-  const folderApi = existsSync(join(folder, "frogel.d.ts")) ? apiVersionOf(readFileSync(join(folder, "frogel.d.ts"), "utf-8")) : null;
+  const folderApi = existsSync(join(folder, "bluut.d.ts")) ? apiVersionOf(readFileSync(join(folder, "bluut.d.ts"), "utf-8")) : null;
   const folderBook = existsSync(join(folder, "book.d.ts")) ? readFileSync(join(folder, "book.d.ts"), "utf-8") : null;
   if (folderApi !== MACRO_API_VERSION || folderBook !== bookDts(wb)) {
     console.log(msg.macro.typesOutdated(shown(folder), shown(book)));
@@ -279,7 +279,7 @@ async function run(macroArg: string, bookArg: string, mode: RunMode = { live: fa
   if (mode.live && existsSync(backup)) throw new CliError(msg.macro.backupExists(shown(backup)));
   if (mode.live && mode.debug && !(await portFree(DEBUG_PORT))) throw new CliError(msg.macro.portInUse(DEBUG_PORT));
 
-  const work = realpathSync(mkdtempSync(join(tmpdir(), "frogel-macro-")));
+  const work = realpathSync(mkdtempSync(join(tmpdir(), "bluut-macro-")));
   let backedUp = false;
   // 止める合図を受けたら、子のプロセスも止め、終わるのを待って片付ける
   // （何もしないと子だけが残り、ブレークポイントで止まったままデバッガーの口を開き続ける）

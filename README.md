@@ -28,7 +28,8 @@ Bluut は、列ごとにデータ型を指定できるスプレッドシート�
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 開発責任者と各担当の役割、並行作業の進め方、完了条件 |
 | [.claude/CLAUDE.md](.claude/CLAUDE.md) | Bluut 固有の設計方針と、実装・検証・文書管理・公開の決まり |
-| [app/](app/README.md) | アプリのコード・テスト・設定 |
+| [app/](app/README.md) | ブラウザ版とデスクトップ版で共通の画面・計算エンジン・テスト |
+| [desktop/](desktop/README.md) | Electron 版の起動・ファイル操作・更新・配布 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | [.vscode/settings.json](.vscode/settings.json) | VS Code でリポジトリのルートフォルダを開くと、ビルド結果や大きなサンプルを検索対象から外す |
 

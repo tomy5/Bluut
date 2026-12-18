@@ -5,7 +5,7 @@ describe("子のプロセスに渡す環境変数", () => {
   it("動かすのに要るものだけを渡し、知らない名前は渡さない", () => {
     const parent = {
       INIT_CWD: "/work",
-      FROGEL_LANG: "ja",
+      BLUUT_LANG: "ja",
       LANG: "ja_JP.UTF-8",
       LC_ALL: "C",
       TZ: "Asia/Tokyo",
@@ -14,13 +14,13 @@ describe("子のプロセスに渡す環境変数", () => {
       HOME: "/home/x",
       GITHUB_TOKEN: "secret",
       LC_SECRET: "secret",
-      FROGEL_TSC: "/tsc.js",
+      BLUUT_TSC: "/tsc.js",
       NODE_OPTIONS: "--require x",
       VSCODE_INSPECTOR_OPTIONS: "{}",
     };
     expect(childEnv(parent, "/real/work")).toEqual({
       INIT_CWD: "/work",
-      FROGEL_LANG: "ja",
+      BLUUT_LANG: "ja",
       LANG: "ja_JP.UTF-8",
       LC_ALL: "C",
       TZ: "Asia/Tokyo",

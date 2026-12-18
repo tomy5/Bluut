@@ -20,12 +20,12 @@ describe("VS Code の拡張の宣言", () => {
 
   it("動かす Node の場所は、開いたフォルダの設定では決められない", () => {
     const m = extensionManifest("1.2.3") as { contributes: { configuration: { properties: Record<string, { scope?: string }> } } };
-    expect(m.contributes.configuration.properties["frogel.nodePath"]!.scope).toBe("machine");
+    expect(m.contributes.configuration.properties["bluut.nodePath"]!.scope).toBe("machine");
   });
 
-  it("版は渡したものになり、デバッガーの種類は frogel", () => {
+  it("版は渡したものになり、デバッガーの種類は bluut", () => {
     const m = extensionManifest("1.2.3") as { version: string; contributes: { debuggers: { type: string }[] } };
     expect(m.version).toBe("1.2.3");
-    expect(m.contributes.debuggers[0]!.type).toBe("frogel");
+    expect(m.contributes.debuggers[0]!.type).toBe("bluut");
   });
 });

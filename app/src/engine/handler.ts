@@ -121,6 +121,8 @@ export function createEngine(options: EngineOptions = {}) {
   };
   /** 中身が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
   let revision = 0;
+  // クリップボードへの書き込み中に、同じ座標が別の値を指すようになったら消さない。
+  let cutVersion = 0;
   /** いちばん新しく作った、手元のファイルに書く中身（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの中身とする */
   let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp; blanks: Blanks["inTables"] } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
@@ -143,6 +145,7 @@ export function createEngine(options: EngineOptions = {}) {
    */
   function switchBook(next: Workbook, name: string, named: boolean, calculated = false): string | null {
     wb = next;
+    cutVersion++;
     saveCache = new Map();
     bookName = name;
     bookNamed = named;
@@ -155,10 +158,14 @@ export function createEngine(options: EngineOptions = {}) {
     status = "saved";
     wb.onChange = () => {
       revision++;
+      cutVersion++;
       reportStatus();
     };
     // 見た目の設定は、ファイルに書いているあいだに変わったかの見分け（revision）には数えない
-    wb.onViewChange = reportStatus;
+    wb.onViewChange = () => {
+      cutVersion++;
+      reportStatus();
+    };
     notify({ type: "saveStatus", status: "saved" });
     return activeTableId;
   }
@@ -694,16 +701,11 @@ export function createEngine(options: EngineOptions = {}) {
 
   // ---- 健康診断 ----
 
-  let activeCheck: AbortController | undefined;
-
   /**
    * 開いている表の見えている行だけを対象に、列ごとに健康診断の件数を数える。
    * 順番待ちの中で行うので、数えているあいだに表は変わらない。窓を閉じたら途中でやめる
    */
-  async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void, columnId?: string): Promise<DataCheckResult> {
-    activeCheck?.abort();
-    activeCheck = new AbortController();
-    const { signal } = activeCheck;
+  async function dataCheck(tableId: string, onProgress: (done: number, total: number) => void, columnId?: string, signal?: AbortSignal): Promise<DataCheckResult> {
     const table = wb.table(tableId);
     let targets = table.columns;
     if (columnId !== undefined) {
@@ -712,8 +714,8 @@ export function createEngine(options: EngineOptions = {}) {
       targets = [column];
     }
     const workers = options.dataCheckWorkers;
-    const columns = await checkTable(table, { shouldStop: () => signal.aborted, pause: yieldToEvents, onProgress },
-      workers && { ...workers, signal }, targets);
+    const columns = await checkTable(table, { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress },
+      workers && signal ? { ...workers, signal } : workers, targets);
     if (!columns) return { status: "stopped" };
     return { status: "done", rows: table.viewCount(), filtered: table.filtered, columns };
   }
@@ -819,6 +821,9 @@ export function createEngine(options: EngineOptions = {}) {
         return { ...summary, workbook: wb.info() };
       }
       case "clearCells":
+        if (request.cutVersion !== undefined && request.cutVersion !== cutVersion) {
+          return { workbook: wb.info(), skipped: true };
+        }
         wb.clearCells(request.tableId, request.range);
         return { workbook: wb.info() };
       case "trimEdgeSpace": {
@@ -849,7 +854,7 @@ export function createEngine(options: EngineOptions = {}) {
           return { ok: false, message: e.message };
         }
       case "copyCells":
-        return { text: wb.copyCells(request.tableId, request.range, request.confirmed) };
+        return { cutVersion, text: wb.copyCells(request.tableId, request.range, request.confirmed) };
       case "addRows":
         wb.addRows(request.tableId, request.at, 1);
         return { workbook: wb.info() };
@@ -873,7 +878,7 @@ export function createEngine(options: EngineOptions = {}) {
       }
       case "countDuplicates":
         try {
-          return { ok: true, ...wb.countDuplicates(request.tableId, request.columnIds) };
+          return { ok: true, ...await wb.previewDuplicates(request.tableId, request.columnIds, yieldToEvents, signal) };
         } catch (e) {
           if (!(e instanceof EditError)) throw e;
           return { ok: false, message: e.message };
@@ -1072,10 +1077,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "dataCheckStatus":
         return checkStatus(wb.table(request.tableId), { shouldStop: () => !!signal?.aborted, pause: yieldToEvents });
       case "dataCheck":
-        return dataCheck(request.tableId, onProgress, request.columnId);
-      case "cancelDataCheck":
-        activeCheck?.abort();
-        return {};
+        return dataCheck(request.tableId, onProgress, request.columnId, signal);
       case "filterValues": {
         const table = wb.table(request.tableId);
         const index = table.columnIndex(request.columnId);

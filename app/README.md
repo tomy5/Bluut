@@ -36,7 +36,7 @@
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
 | `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/frogel.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.bluut>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.bluut>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.bluut>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Bluut：マクロをデバッグ」で F5）。Node 25 以上が要る |
-| `npm run vscode:package` | Bluut の VS Code 拡張を作る（`src/vscode/` と `dist-cli/frogel.js` を `dist-vscode/` に並べ、`release/frogel-macro-<バージョン>.vsix` にする）。入れ方は `code --install-extension release/frogel-macro-<バージョン>.vsix`。入れると、マクロの .ts を開いて F5 で動かせる |
+| `npm run vscode:package` | Bluut の VS Code 拡張を作る（`src/vscode/` と `dist-cli/bluut.js` を `dist-vscode/` に並べ、`release/bluut-macro-<バージョン>.vsix` にする）。入れ方は `code --install-extension release/bluut-macro-<バージョン>.vsix`。入れると、マクロの .ts を開いて F5 で動かせる |
 
 ### 変更に合わせた確認
 

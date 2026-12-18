@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SearchHits, SearchTask } from "../../shared/protocol";
 import { searchBlock } from "./searchBlock";
 import { meta, testTable } from "../../../tests/unit/engine/table";
@@ -377,6 +377,39 @@ class FakeWorker {
 }
 
 describe("WorkerRunner", () => {
+  it("検索と入力規則が各800msなら、合計1秒を超えても両方成功する", async () => {
+    vi.useFakeTimers();
+    try {
+      class SlowWorker extends FakeWorker {
+        override postMessage(request: RunnerRequest) {
+          setTimeout(() => super.postMessage(request), 800);
+        }
+      }
+      const runner = new WorkerRunner(() => new SlowWorker(true) as unknown as Worker);
+      const results = Promise.allSettled([
+        runner.test({ query: "a", regex: true }, ["a"]),
+        runner.test({ query: "b", regex: true, validation: true }, ["x"]),
+      ]);
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(await results).toEqual([
+        { status: "fulfilled", value: Uint8Array.of(1) },
+        { status: "fulfilled", value: Uint8Array.of(0) },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("先に送った検索が時間切れでも、待っていた入力規則は新しい Worker で調べる", async () => {
+    let created = 0;
+    const runner = new WorkerRunner(() => new FakeWorker(created++ > 0) as unknown as Worker, 20);
+    const search = runner.test({ query: "a", regex: true }, ["a"]);
+    const validation = runner.test({ query: "b", regex: true, validation: true }, ["b"]);
+    const results = await Promise.allSettled([search, validation]);
+    expect(results[0]).toMatchObject({ status: "rejected", reason: expect.any(SearchTimeoutError) });
+    expect(results[1]).toEqual({ status: "fulfilled", value: Uint8Array.of(1) });
+  });
+
   it("検索用の Worker の返事を返す", async () => {
     const runner = new WorkerRunner(() => new FakeWorker(true) as unknown as Worker);
     expect(Array.from(await runner.test({ query: "b", regex: true }, ["abc", "x"]))).toEqual([1, 0]);

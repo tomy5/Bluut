@@ -57,7 +57,7 @@ function vsixManifest(version: string): string {
 }
 
 /** ビルドしたもの・写すだけのもの（宣言・言葉・README はここで作る） */
-export type VsixFiles = Record<"extension.cjs" | "frogel.js" | "icon.png" | "LICENSE.txt" | "NOTICE.txt", Uint8Array>;
+export type VsixFiles = Record<"extension.cjs" | "bluut.js" | "icon.png" | "LICENSE.txt" | "NOTICE.txt", Uint8Array>;
 
 export function buildVsix(version: string, files: VsixFiles, deflate?: (data: Uint8Array) => Uint8Array): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder();

@@ -60,6 +60,25 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
 }
 
 describe("createEngine", () => {
+  it("コピー後に編集した表や別ブックの同じ座標を切り取りで消さない", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send);
+    const range = { rowStart: 0, rowEnd: 1, colStart: 0, colEnd: 1 };
+    const copy = () => send({ type: "copyCells", tableId, range });
+    const clear = (cutVersion: number) => send({ type: "clearCells", tableId, range, cutVersion });
+    const before = await copy();
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "名古屋" });
+    expect((await clear(before.cutVersion)).skipped).toBe(true);
+    const edited = await copy();
+    expect(edited.text).toBe("名古屋");
+    expect((await importSales(send)).tableId).toBe(tableId);
+    expect((await clear(edited.cutVersion)).skipped).toBe(true);
+    const current = await copy();
+    expect(current.text).toBe("東京");
+    await clear(current.cutVersion);
+    expect((await send({ type: "getEditText", tableId, row: 0, columnId: "c1" })).text).toBe("");
+  });
+
   it("同じIDの表を別のブックで開いても、列の診断を引き継がない", async () => {
     const { send } = setup();
     const { tableId } = await importSales(send, '列名\n"空白 "\n');
@@ -91,6 +110,18 @@ describe("createEngine", () => {
     expect(await send({ type: "dataCheck", tableId })).toMatchObject({
       status: "done", columns: [{ columnId: "c1", duplicated: 2 }, { columnId: "c2", duplicated: 0 }],
     });
+  });
+
+  it("重複削除の件数を数えている途中で閉じても、次の集計は中止しない", async () => {
+    const { engine, send } = setup();
+    const t = testTable("d", "重複", [[meta("a", "支店", "text"), Array(50000).fill("A")]]);
+    engine.workbook.tables.push(t);
+    const request = { type: "countDuplicates" as const, tableId: t.id, columnIds: ["a"] };
+    const controller = new AbortController();
+    const pending = engine.handle({ ...request, id: 100 }, () => {}, controller.signal);
+    controller.abort();
+    expect(await pending).toMatchObject({ kind: "error", cancelled: true });
+    expect(await send({ ...request })).toEqual({ ok: true, duplicates: 49999, remaining: 1 });
   });
 
   it("各入力列を単独で指定した削除件数と一括取得の件数が一致する", async () => {

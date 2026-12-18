@@ -162,10 +162,11 @@ Bluut で作業する AI は、最初に [AGENTS.md](../AGENTS.md) とこの文�
 
 ## ファイルの置き場所
 
-- ルートには README.md、AGENTS.md、LICENSE、NOTICE と app/、docs/、site/ を置く。開発用の指示や設定は .agents/、.claude/、.github/、.vscode/ にまとめる。新しい開発用ファイルをルートに増やさない。Git に入れない出力の置き場として、out/ だけは置く。
+- ルートには README.md、AGENTS.md、LICENSE、NOTICE と app/、desktop/、docs/、site/ を置く。開発用の指示や設定は .agents/、.claude/、.github/、.vscode/ にまとめる。新しい開発用ファイルをルートに増やさない。Git に入れない出力の置き場として、out/ だけは置く。
 - `.agents/` にはサブエージェントの共通指示と担当別の手順を置く。[起動時に渡す指示](../AGENTS.md#起動時に渡す指示)に従い、個別の依頼内容は起動時に伝える。開発体制や製品固有の決まりは元の文書を参照し、重複して管理しない。
-- コード、テスト、設定、スクリプトは app/ に置き、コマンドも app/ で実行する。[開発用 README](../app/README.md) を参照する。app/ にはアプリを作り、確かめるためのものだけを置く。
+- Web 版と共通のコード、テスト、設定、スクリプトは app/ に置き、コマンドも app/ で実行する。[開発用 README](../app/README.md) を参照する。app/ にはアプリを作り、確かめるためのものだけを置く。
 - 設計書は docs/design/、ハンドブックの公開用ファイルは docs/handbook/、次の開発に使う文書は docs/kit/ に置く。
+- デスクトップ版固有のコード、テスト、設定、配布スクリプトは desktop/ に置き、[デスクトップ版の手順](../desktop/README.md) に従って検証する。
 - 広報担当の文書は docs/marketing/ に置く。[紹介ページと動画の制作手順](../docs/marketing/site.md)を参照する。
 - 紹介ページは site/about/、動画と表紙は site/videos/、[サンプル](../site/samples/README.md)は site/samples/ に置く。ハンドブックと共有する画面の写真は docs/images/ で管理する。
 - 動画、10万行のサンプルなど大きいファイルは Git に入れない。out/ は `npm run stats` などが書く出力の置き場で、Git に入れない。
@@ -328,7 +329,7 @@ Bluut で作業する AI は、最初に [AGENTS.md](../AGENTS.md) とこの文�
 
 次のときは上げない。
 
-- 前回の main への push から、アプリのコードが変わっていない。アプリのコードとは、app/ の中のこと
+- 前回の main への push から、アプリのコードが変わっていない。アプリのコードとは、app/ と desktop/ の中のこと
 - 「区切り」のあとに、アプリのコードが変わっていない。このときは、番号を上げずに main とタグを push する
 
 アプリのコードかどうかは、中身や拡張子ではなく、置き場所だけで決める。ビルドが「そのバージョンと一致するもの」かを見分けるときも、同じ範囲を比べている。
@@ -336,7 +337,7 @@ Bluut で作業する AI は、最初に [AGENTS.md](../AGENTS.md) とこの文�
 | 変えたもの | 番号 |
 |---|---|
 | README.md、AGENTS.md、.claude/CLAUDE.md、.agents/、.vscode/、docs/、site/ | 上げない |
-| app/ の中。app/README.md・app/tests/・app/bench/・app/scripts/ も含む | 上げる |
+| app/ または desktop/ の中。各フォルダの README、テスト、スクリプトも含む | 上げる |
 
 #### 「区切り」と指示されたとき
 

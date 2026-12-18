@@ -32,10 +32,10 @@ export function sortDuplicateActions(ctx: ActionContext, { setSortDialog }: { se
   };
 
   /** 重複している行の数を数える（重複を削除する窓で、消す前に見せる） */
-  const countDuplicates = async (columnIds: string[]): Promise<DuplicateCount> => {
+  const countDuplicates = async (columnIds: string[], signal: AbortSignal): Promise<DuplicateCount> => {
     if (!engine || !activeTable) return { message: msg.workbook.chooseDuplicateColumns };
     try {
-      const r = await engine.request({ type: "countDuplicates", tableId: activeTable.id, columnIds });
+      const r = await engine.request({ type: "countDuplicates", tableId: activeTable.id, columnIds }, undefined, undefined, signal);
       return r.ok ? { duplicates: r.duplicates, remaining: r.remaining } : { message: r.message };
     } catch (e) {
       return { message: message(e) };

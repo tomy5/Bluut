@@ -1,4 +1,4 @@
-import type { Book } from "frogel";
+import type { Book } from "bluut";
 
 // 「売上」を支店ごとに集計し、件数と合計を「支店別」に、合計の大きい順で入れる。
 // 支店別の前の行は消してから入れるので、何度動かしても同じ結果になる

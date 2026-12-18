@@ -16,11 +16,11 @@ Apple Silicon 搭載の Mac と Windows x64 で、Web 版と同じ画面と計�
 
 ### Electron 版の更新
 
-起動の5秒後にメインプロセスが GitHub Releases の最新の安定版を確認する。ブックの中身は送らない。
+起動の5秒後にメインプロセスが GitHub API で GitHub Releases の最新の安定版を確認する。ブックの中身は送らない。
 
 - Mac 版と Windows のポータブル版は、GitHub API で新しいバージョンに該当する配布ファイルがあることを確認してから通知する。利用者が通知からリリースページを開き、手動で入れ替える
 - Windows のインストーラー版（NSIS）は、`electron-updater` で更新を自動ダウンロードする。未保存の変更を守るため、適用は「再起動して更新」を押したときに限る。通常の終了時には適用しない
-- 更新のための再起動は全ウィンドウの許可がそろったときだけ行う。未保存の変更があるときや、編集中、マクロの実行中、応答を確認できないときは再起動しない
+- 「再起動して更新」を押した後、再起動の可否を確認する間は全ウィンドウで新たな入力を止め、すべての許可がそろったときだけ再起動する。中止した場合は入力を再開する。未保存の変更があるときや、編集中、マクロの実行中、応答を確認できないときは再起動しない
 
 ## 通信する先
 
@@ -77,7 +77,7 @@ tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探�
 
 ### 相対パスでビルドする
 
-vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages の /bluut/ にも、社内の /tools/frogel/ のような途中のパスにも、そのまま置ける。
+vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages の /bluut/ にも、社内の /tools/bluut/ のような途中のパスにも、そのまま置ける。
 
 - index.html のアイコン・manifest・スクリプトは ./ から、CSS のフォントは ../fonts/ から、Worker は import.meta.url から読む
 - Service Worker は import.meta.env.BASE_URL で登録する。受け持つ範囲は、置いた場所になる
@@ -85,9 +85,9 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### 配布用の zip
 
-`npm run package` が、ビルドしてから app/release/frogel-<バージョン>.zip を作る。scripts/package.ts。
+`npm run package` が、ビルドしてから app/release/bluut-<バージョン>.zip を作る。scripts/package.ts。
 
-- 中身は frogel/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。about/・videos/・samples/ と .map は入れない
+- 中身は bluut/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。about/・videos/・samples/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
 - tests/unit/distribution/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
 
@@ -114,7 +114,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### サブディレクトリへの配置の検証
 
-tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `dist/` を `/tools/frogel/` に配信する。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、配信先のパス以外にアクセスしないこと、オフラインでも起動できることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../handbook/enterprise.html#intranet)と同じにする。
+tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `dist/` を `/tools/bluut/` に配信する。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、配信先のパス以外にアクセスしないこと、オフラインでも起動できることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../handbook/enterprise.html#intranet)と同じにする。
 
 ## ライセンス
 
@@ -168,7 +168,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 released は、次のどれかなら true にする。
 
 - 今のコミットに、タグ v{version} が付いている
-- タグのコミットから、app/ の中が変わっていない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[番号を上げるものの一覧](../../.claude/CLAUDE.md#ふだんの-push)を参照
+- タグのコミットから、app/ と desktop/ のどちらも変わっていない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[番号を上げるものの一覧](../../.claude/CLAUDE.md#ふだんの-push)を参照
 - git がない
 
 GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。main だけが先に届くとタグのないままビルドされるので、main とタグは一緒に push する。
@@ -187,7 +187,7 @@ GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth
 GitHub Releases への配布物の登録は、明示的な公開指示がある場合に限る。
 
 1. `npm run package` で zip、`npm run vscode:package` で .vsix を作る
-2. `gh release create v0.3.0 release/frogel-0.3.0.zip` の形で載せる。説明は、CHANGELOG のそのバージョンの節から取る
+2. `gh release create v0.3.0 release/bluut-0.3.0.zip` の形で載せる。説明は、CHANGELOG のそのバージョンの節から取る
 
 Electron 版の更新を配布する場合は、[更新ファイルの作成手順](../../desktop/README.md#更新ファイルの作成)に従って配布ファイルと更新情報を同じ安定版に添付する。
 

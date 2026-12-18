@@ -481,6 +481,84 @@ describe("BookFiles：Chrome・Edge の保存（手元のファイル）", () =>
     expect(files.getState().saving).toBe(false);
   });
 
+  it("上書き中の別名保存は完了を待ち、その後の保存にも新しい保存先を使う", async () => {
+    const { e, f, files } = localBook({}, { saveAs: ["新版.bluut"] });
+    files.bookOpened(opened("原本.bluut", "bluut"));
+    const { started, release } = e.holdContent();
+    const first = files.save();
+    await started;
+    const second = files.saveAs();
+    // 先の保存を止めたまま、後続の非同期処理が進めるところまで進める。
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(f.written).toEqual([]);
+    expect(files.isSaving).toBe(true);
+    release();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(await files.save()).toBe(true);
+    expect(f.written).toEqual(["原本.bluut", "新版.bluut", "新版.bluut"]);
+    expect(files.isSaving).toBe(false);
+  });
+
+  it("別名保存の保存先を選んでいる間に保存を押しても原本には書き込まない", async () => {
+    const { f, files } = localBook();
+    files.bookOpened(opened("原本.bluut", "bluut"));
+    let choose!: () => void;
+    const picking = new Promise<void>((resolve) => {
+      f.access.pickToSave = () => new Promise((accept) => {
+        choose = () => accept(handle("新版.bluut"));
+        resolve();
+      });
+    });
+    const first = files.saveAs();
+    await picking;
+    const second = files.save();
+    choose();
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(f.written).toEqual(["新版.bluut", "新版.bluut"]);
+  });
+
+  it("別名保存を取り消したら、待機中の通常保存で元ファイルを上書きしない", async () => {
+    const { f, files } = localBook({}, { saveAs: [null] });
+    files.bookOpened(opened("原本.bluut", "bluut"));
+    expect(await Promise.all([files.saveAs(), files.save()])).toEqual([false, false]);
+    expect(f.written).toEqual([]);
+    expect(files.isSaving).toBe(false);
+  });
+
+  it("保存内容の生成中に別ブックに切り替わった場合、古い保存先を復元しない", async () => {
+    const { e, f, files } = localBook();
+    files.bookOpened(opened("原本.bluut", "bluut"));
+    const { started, release } = e.holdContent();
+    const first = files.save();
+    await started;
+    const next = opened("別ブック.bluut", "bluut");
+    files.bookOpened(next);
+    release();
+    expect(await first).toBe(false);
+    expect(f.written).toEqual([]);
+    expect(files.getState().target).toBe(next);
+  });
+
+  it.each([500, 600])("保存内容の生成中に外部で変更されたら上書きを拒否できる（生成前の更新時刻 %i）", async (modified) => {
+    const options = { modified };
+    const confirm = modified === 500 ? [false] : [true, false];
+    const { e, f, u, files } = localBook({ confirm }, options);
+    const original = opened("原本.bluut", "bluut", { lastModified: 500 });
+    files.bookOpened(original);
+    const { started, release } = e.holdContent();
+    const saving = files.save();
+    await started;
+    options.modified = 700;
+    release();
+    expect(await saving).toBe(false);
+    expect(u.confirms).toHaveLength(confirm.length);
+    expect(u.confirms.at(-1)).toMatchObject({ danger: true, paragraphs: [msg.app.changedOutside] });
+    expect(f.written).toEqual([]);
+    expect(e.types()).not.toContain("fileSaved");
+    expect(files.getState().target).toEqual(original);
+    expect(files.isSaving).toBe(false);
+  });
+
   it("何も入っていないブックは保存しない。入力中のセルが型に合わなければ保存しない", async () => {
     const e = fakeEngine();
     const blank = fakeUi(e.engine, { blank: true });

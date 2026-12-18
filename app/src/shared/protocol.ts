@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 61;
+export const ENGINE_PROTOCOL_VERSION = 62;
 
 // ---- 絞り込み ----
 
@@ -392,7 +392,7 @@ export type EngineRequestBody =
   | { type: "pasteCells"; confirmed?: boolean; tableId: string; row: number; col: number; values: string[][] }
   /** 範囲に今日の日付か今の日時を入れる。値は画面側の時計で作る（date：2026-12-06、datetime：2026-12-06 14:30:05） */
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
-  | { type: "clearCells"; tableId: string; range: CellRange }
+  | { type: "clearCells"; cutVersion?: number; tableId: string; range: CellRange }
   | { type: "trimEdgeSpace"; tableId: string; columnId: string }
   /** 選んだ範囲の値の続きを、その下から最後の行まで入れる。値のあるセルがあれば、overwrite でなければ数だけ返す */
   | { type: "decodeUrls"; tableId: string; range: CellRange }
@@ -513,8 +513,6 @@ export type EngineRequestBody =
   | { type: "dataCheckStatus"; tableId: string }
   /** 見えている行の診断件数。columnId を省略した場合だけ全列を調べる。progress は調べ終えた列の数 */
   | { type: "dataCheck"; tableId: string; columnId?: string }
-  /** 健康診断をやめる（順番待ちの外で受け取る） */
-  | { type: "cancelDataCheck" }
   | { type: "undo" }
   | { type: "redo" };
 
@@ -559,7 +557,7 @@ export type EngineResultMap = {
   setCell: SetCellResult;
   pasteCells: PasteResult;
   insertNow: PasteResult;
-  clearCells: { workbook: WorkbookInfo };
+  clearCells: { workbook: WorkbookInfo; skipped?: boolean };
   trimEdgeSpace: { workbook: WorkbookInfo };
   /** decoded：読める形に戻したセルの数。failed：UTF-8 として読めず変えなかったセルの数（firstFailed はその最初の場所） */
   decodeUrls: { workbook: WorkbookInfo; decoded: number; failed: number; firstFailed: string | null };
@@ -568,7 +566,7 @@ export type EngineResultMap = {
     | { ok: true; workbook: WorkbookInfo; filled: number }
     | { ok: false; needOverwrite: number }
     | { ok: false; message: string };
-  copyCells: { text: string };
+  copyCells: { text: string; cutVersion: number };
   addRows: { workbook: WorkbookInfo };
   promoteHeaders: EditResult & ({ ok: true; changed: number } | { ok: false });
   deleteRows: { workbook: WorkbookInfo };
@@ -638,7 +636,6 @@ export type EngineResultMap = {
   filterValues: FilterValuesResult;
   dataCheckStatus: DataCheckStatusResult;
   dataCheck: DataCheckResult;
-  cancelDataCheck: Record<string, never>;
   undo: { workbook: WorkbookInfo; label: string | null };
   redo: { workbook: WorkbookInfo; label: string | null };
 };

@@ -272,3 +272,22 @@ test("選択肢の列は候補から選べ、ない値は確かめてから選�
   await alert.getByRole("button", { name: "「保留」を選択肢に追加して入力" }).click();
   await expect.poll(() => cellText(page, 1, 1)).toBe("保留");
 });
+
+test("切り取りのコピー待ちに書き換えた値は消さない", async ({ page }) => {
+  await page.evaluate(() => {
+    navigator.clipboard.write = async (items) => {
+      const data = await items[0]!.getType("text/plain");
+      document.body.dataset.copied = await data.text();
+      await new Promise<void>(resolve => window.addEventListener("finish-copy", () => resolve(), { once: true }));
+    };
+  });
+  await clickCell(page, 0, 1);
+  await page.keyboard.press("ControlOrMeta+x");
+  await expect(page.locator("body")).toHaveAttribute("data-copied", "東京");
+  await page.keyboard.type("福岡");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 1)).toBe("福岡");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-copy")));
+  await expect(page.getByTestId("notice")).toHaveText("1セルをコピーしました");
+  expect(await cellText(page, 0, 1)).toBe("福岡");
+});

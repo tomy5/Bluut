@@ -24,7 +24,7 @@ export function DuplicateDialog({
   /** 絞り込み中か（テーブル全体を比べることを知らせる） */
   filtered: boolean;
   countColumns: (signal: AbortSignal) => Promise<Record<string, number>>;
-  count: (columnIds: string[]) => Promise<DuplicateCount>;
+  count: (columnIds: string[], signal: AbortSignal) => Promise<DuplicateCount>;
   onRemove: (columnIds: string[]) => void;
   onClose: () => void;
 }) {
@@ -38,14 +38,12 @@ export function DuplicateDialog({
       setResult(null);
       return;
     }
-    let live = true;
+    const controller = new AbortController();
     setResult(null);
-    void count(ids).then((r) => {
-      if (live) setResult(r);
+    void count(ids, controller.signal).then((r) => {
+      if (!controller.signal.aborted) setResult(r);
     });
-    return () => {
-      live = false;
-    };
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 

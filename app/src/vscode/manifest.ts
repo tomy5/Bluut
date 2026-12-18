@@ -13,7 +13,7 @@ import zh from "../shared/i18n/zh";
 import type { Messages } from "../shared/i18n";
 
 /** 拡張の名前（.vsix のファイル名にも使う） */
-export const EXTENSION_NAME = "frogel-macro";
+export const EXTENSION_NAME = "bluut-macro";
 
 /** 拡張の宣言。言葉は %キー% で nls から引く */
 export function extensionManifest(version: string): Record<string, unknown> {
@@ -22,21 +22,21 @@ export function extensionManifest(version: string): Record<string, unknown> {
     displayName: "%displayName%",
     description: "%description%",
     version,
-    publisher: "frogel",
+    publisher: "bluut",
     license: "Apache-2.0",
     repository: { type: "git", url: "https://github.com/tomy5/bluut" },
     icon: "icon.png",
     engines: { vscode: "^1.150.0" },
     categories: ["Debuggers", "Programming Languages"],
     main: "./extension.cjs",
-    // 隣のマクロのコマンド（frogel.js）は ES モジュール。書いておかないと、Node が一度 CommonJS として読もうとして警告を出す
+    // 隣のマクロのコマンド（bluut.js）は ES モジュール。書いておかないと、Node が一度 CommonJS として読もうとして警告を出す
     // （拡張の本体は拡張子が .cjs なので、これに左右されない）
     type: "module",
-    activationEvents: ["onDebugResolve:frogel", "onDebugInitialConfigurations"],
+    activationEvents: ["onDebugResolve:bluut", "onDebugInitialConfigurations"],
     contributes: {
       debuggers: [
         {
-          type: "frogel",
+          type: "bluut",
           label: "%debuggerLabel%",
           languages: ["typescript"],
           configurationAttributes: {
@@ -48,14 +48,14 @@ export function extensionManifest(version: string): Record<string, unknown> {
               },
             },
           },
-          initialConfigurations: [{ type: "frogel", request: "launch", name: "%launchName%", program: "${file}" }],
+          initialConfigurations: [{ type: "bluut", request: "launch", name: "%launchName%", program: "${file}" }],
         },
       ],
       configuration: {
         title: "Bluut",
         properties: {
           // ここに書いたものは、権限を絞らずに動く。開いたフォルダの .vscode/settings.json で決められないよう、使う人の設定だけで効かせる
-          "frogel.nodePath": { type: "string", scope: "machine", default: "", description: "%nodePathDescription%" },
+          "bluut.nodePath": { type: "string", scope: "machine", default: "", description: "%nodePathDescription%" },
         },
       },
     },
@@ -87,11 +87,11 @@ export function extensionReadme(): string {
     "",
     "Write Bluut macros in TypeScript and run them on a `.bluut` book with F5.",
     "",
-    "1. Open a folder, create `my-macro.ts` and write `import type { Book } from \"frogel\";` then `export default function (book: Book): void { … }`.",
+    "1. Open a folder, create `my-macro.ts` and write `import type { Book } from \"bluut\";` then `export default function (book: Book): void { … }`.",
     "2. Press F5, then choose the book. The first time, choose “Bluut Macro” as the debugger. Types are checked first; breakpoints work, and a book open in Bluut in Chrome or Edge is reloaded after each step.",
     "3. Ctrl+F5 runs without the debugger.",
     "",
-    "Requires Node 25 or later. Set `frogel.nodePath` in your user settings if `node` is not on the PATH. Workspace settings are ignored for it. Macros run without network access and can only write to the book.",
+    "Requires Node 25 or later. Set `bluut.nodePath` in your user settings if `node` is not on the PATH. Workspace settings are ignored for it. Macros run without network access and can only write to the book.",
     "",
     "---",
     "",
@@ -99,11 +99,11 @@ export function extensionReadme(): string {
     "",
     "TypeScript で Bluut のマクロを書き、F5 で `.bluut` のブックに対して動かします。",
     "",
-    "1. フォルダを開いて `督促.ts` などを作り、`import type { Book } from \"frogel\";` と `export default function (book: Book): void { … }` を書きます。",
+    "1. フォルダを開いて `督促.ts` などを作り、`import type { Book } from \"bluut\";` と `export default function (book: Book): void { … }` を書きます。",
     "2. F5 を押し、ブックを選びます。初めてのときは、デバッガーの選択で「Bluut マクロ」を選びます。型を確かめてから動き、ブレークポイントで止められます。Chrome・Edge の Bluut で開いているブックは、1手ごとに読み直されます。",
     "3. Ctrl+F5 では、デバッガーなしで動かします。",
     "",
-    "Node 25 以上が要ります。PATH に node がなければ、ユーザー設定の `frogel.nodePath` に場所を書きます。ワークスペースの設定に書いても使われません。マクロは通信のできない環境で動き、書けるのはブックだけです。",
+    "Node 25 以上が要ります。PATH に node がなければ、ユーザー設定の `bluut.nodePath` に場所を書きます。ワークスペースの設定に書いても使われません。マクロは通信のできない環境で動き、書けるのはブックだけです。",
     "",
   ].join("\n");
 }

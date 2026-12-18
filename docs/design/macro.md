@@ -20,10 +20,10 @@ function summary(name: string, rows: number): string {
 }
 ```
 
-ブック内のマクロでは `Book` 型をそのまま使える。`main` が実行の入口で、`import` と `export` は不要。同じマクロ内に補助関数を定義して `main` から呼び出せる。上の例では `summary` でテーブル名と行数を1行の文字列にまとめる。従来の `import type { Book } from "frogel";` と `export default function` を使ったマクロも実行できる。
+ブック内のマクロでは `Book` 型をそのまま使える。`main` が実行の入口で、`import` と `export` は不要。同じマクロ内に補助関数を定義して `main` から呼び出せる。上の例では `summary` でテーブル名と行数を1行の文字列にまとめる。従来の `import type { Book } from "bluut";` と `export default function` を使ったマクロも実行できる。
 
 - 1ブックに32件まで。[マクロ名とソース](../../app/src/engine/scripts.ts)の上限はそれぞれ64、64,000 UTF-16 コード単位。名前はブック内で重複できない
-- [型検査](../../app/src/macro/checkMacro.ts)はコードの変更時と実行時に、現在のブックの型定義を使って行う。入口は同期関数で、読み込めるのは `frogel` の型だけ
+- [型検査](../../app/src/macro/checkMacro.ts)はコードの変更時と実行時に、現在のブックの型定義を使って行う。入口は同期関数で、読み込めるのは `bluut` の型だけ。保存済みのブックでは旧名の `frogel` も同じ型として扱う
 - [実行環境](../../app/src/macro/runtime.ts)は Worker 内の QuickJS（WebAssembly 版）。[マクロ API](#api) とログ出力を提供し、DOM・外部通信・ファイルへのアクセスは提供しない。実行時間は3秒、QuickJS のメモリは64 MiB まで
 - [ブックのコピー](../../app/src/engine/workbook.ts)に対して操作する。エラー、制限超過、中止のいずれかでコピーを破棄する。成功して変更を反映したときだけ、それまでの「元に戻す」「やり直す」の記録を消す。[履歴の時点](files.md#履歴の時点)は残る。ファイルへの保存は利用者が行う
 
@@ -95,7 +95,7 @@ src/macro/frogelTypes.ts が作る。
 
 | ファイル | 中身 |
 | --- | --- |
-| frogel.d.ts | API の型。`declare module "frogel"` |
+| bluut.d.ts | API の型。`declare module "bluut"` |
 | book.d.ts | ブックから作る、表と列の型。`interface Tables` に書き足す。選択肢は各候補名のユニオン型、計算列は読み取り専用の `Computed<T>` |
 
 - 1行目に API の番号 MACRO_API_VERSION を書く
@@ -106,9 +106,9 @@ src/macro/frogelTypes.ts が作る。
 
 src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code の拡張は setup も使う。
 
-- Vite で dist-cli/frogel.js にまとめてから動かす。設定は vite.cli.config.ts。エンジンは拡張子なしで import しているので、Node でそのままは動かせないため
+- Vite で dist-cli/bluut.js にまとめてから動かす。設定は vite.cli.config.ts。エンジンは拡張子なしで import しているので、Node でそのままは動かせないため
 - 相対パスはコマンドを実行したディレクトリ（`INIT_CWD`）を基準に解決する
-- 表示言語は `FROGEL_LANG` で指定できる。指定がなければ `LC_ALL`、`LC_MESSAGES`、`LANG`、OS の言語の順に参照する
+- 表示言語は `BLUUT_LANG` で指定できる。指定がなければ `LC_ALL`、`LC_MESSAGES`、`LANG`、OS の言語の順に参照する
 
 ### run の流れ
 
@@ -149,15 +149,15 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 
 マクロの .ts ファイルを開いて F5 を押し、一覧から対象ブックを選択する。実行コマンドを拡張に同梱しているため、リポジトリの取得やフォルダごとの初期設定は不要。
 
-コードは src/vscode/。デバッガーの種類 `frogel` の DebugConfigurationProvider だけを持ち、デバッグアダプターは持たない。
+コードは src/vscode/。デバッガーの種類 `bluut` の DebugConfigurationProvider だけを持ち、デバッグアダプターは持たない。
 
 ### F5 の流れ
 
-1. launch.json がなくても、開いているファイルが .ts なら、frogel の構成を補う。resolveDebugConfiguration
+1. launch.json がなくても、開いているファイルが .ts なら、bluut の構成を補う。resolveDebugConfiguration
 2. ブックを選ぶ。bookPicker.ts
 3. `setup <フォルダ> <ブック>` で、型定義を書く。tsconfig.json・package.json は、なければ書く。VS Code の候補のもとになる
 4. 「Bluut マクロ」のターミナルに、コマンドの出力を流す。F5 は `debug`、Ctrl+F5 は `run`。launch.json に slow があれば --slow を付ける
-5. F5 なら、127.0.0.1:9230 が開くのを待ち、node の「つなぐ」構成を vscode.debug.startDebugging で始める。frogel の構成は、undefined を返して終える
+5. F5 なら、127.0.0.1:9230 が開くのを待ち、node の「つなぐ」構成を vscode.debug.startDebugging で始める。bluut の構成は、undefined を返して終える
 
 - 2 からは resolveDebugConfigurationWithSubstitutedVariables で行う。ここで種類を node に変えて返すと、VS Code が node のデバッガーを用意しないまま始めようとして止まる
 - 型エラーなどでポートが開く前にコマンドが終了した場合は、ターミナルに出力した理由を確認するよう案内する
@@ -171,9 +171,9 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 
 ### Node
 
-マクロの通信を制限するため、VS Code とは別にインストールした Node.js 25 以上で実行する。実行ファイルは `frogel.nodePath` で指定する。未設定の場合は `PATH` から `node` を探す。見つからない場合やバージョンが古い場合は理由を表示する。
+マクロの通信を制限するため、VS Code とは別にインストールした Node.js 25 以上で実行する。実行ファイルは `bluut.nodePath` で指定する。未設定の場合は `PATH` から `node` を探す。見つからない場合やバージョンが古い場合は理由を表示する。
 
-`frogel.nodePath` は、ユーザー設定とリモートの設定でだけ効く。宣言の scope を machine にしている。ここに書いたプログラムは、マクロと違って権限を絞らずに動く。ワークスペースの設定で決められると、もらったフォルダを開いて F5 を押しただけで、フォルダの作り手が選んだプログラムが動いてしまうため。
+`bluut.nodePath` は、ユーザー設定とリモートの設定でだけ効く。宣言の scope を machine にしている。ここに書いたプログラムは、マクロと違って権限を絞らずに動く。ワークスペースの設定で決められると、もらったフォルダを開いて F5 を押しただけで、フォルダの作り手が選んだプログラムが動いてしまうため。
 
 `src/vscode/nodePath.ts` で実行ファイルの絶対パスを特定してから起動する。Windows で実行ファイル名だけを指定すると、`PATH` より先に作業フォルダが検索され、マクロと同じフォルダにある `node.exe` が起動するおそれがある。このため、`PATH` や設定に含まれる相対パスは使わない。Windows での動作は未確認。
 
@@ -190,20 +190,20 @@ src/vscode/commands.ts の Session が実行中のコマンドを1つに制限�
 
 ### 型の確かめ
 
-VS Code に入っている TypeScript を使い、コマンドに FROGEL_TSC で渡す。場所は `vscode.env.appRoot` の extensions/node_modules/typescript/lib/typescript.js。拡張には入れない。入れると、.vsix が OS ごとに分かれ、大きくなるため。
+VS Code に入っている TypeScript を使い、コマンドに BLUUT_TSC で渡す。場所は `vscode.env.appRoot` の extensions/node_modules/typescript/lib/typescript.js。拡張には入れない。入れると、.vsix が OS ごとに分かれ、大きくなるため。
 
 - VS Code にはライブラリだけがあり、tsc.js は入っていない。コマンドは `node -e` で executeCommandLine を呼ぶ。引数と出力は tsc と同じ
 - TypeScript 6 は、空の `--types` を受け付けない。空の一覧の設定は渡さない
 
 ### 言葉
 
-VS Code の言語から選び、コマンドにも FROGEL_LANG で渡す。文言は i18n の `vscode` の節。拡張の一覧・設定に出る package.nls*.json は、ビルドのときに src/vscode/manifest.ts が i18n の表から作る。既定は英語。
+VS Code の言語から選び、コマンドにも BLUUT_LANG で渡す。文言は i18n の `vscode` の節。拡張の一覧・設定に出る package.nls*.json は、ビルドのときに src/vscode/manifest.ts が i18n の表から作る。既定は英語。
 
 ### ビルドと配り方
 
-`npm run vscode:package` が、app/release/frogel-macro-<バージョン>.vsix を作る。scripts/vscodePackage.ts。
+`npm run vscode:package` が、app/release/bluut-macro-<バージョン>.vsix を作る。scripts/vscodePackage.ts。
 
-- 拡張は、vite.vscode.config.ts で CommonJS の extension.cjs にする。コマンドの frogel.js と、宣言・nls・README・LICENSE・NOTICE・アイコンをまとめる
+- 拡張は、vite.vscode.config.ts で CommonJS の extension.cjs にする。コマンドの bluut.js と、宣言・nls・README・LICENSE・NOTICE・アイコンをまとめる
 - .vsix は ZIP なので、エンジンの writeZipSync で作る。src/vscode/vsix.ts。node_modules は入れない
 - @vscode/vsce は署名用の @vscode/vsce-sign に依存する。この依存関係がライセンス方針に合わないため採用しない
 - インストールには `code --install-extension <.vsix>` または VS Code の「VSIX からのインストール…」を使う。配布先は Releases。マーケットプレイスへの掲載はマクロ API が安定してから検討する
@@ -213,7 +213,7 @@ VS Code の言語から選び、コマンドにも FROGEL_LANG で渡す。文�
 | テスト | 確かめること |
 | --- | --- |
 | src/macro/api.test.ts・frogelTypes.test.ts | 読み書き・型の止め方・行・テーブル・型定義 |
-| tests/unit/macro/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・FROGEL_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
+| tests/unit/macro/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・BLUUT_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
 | tests/unit/samples/macroSample.test.ts | site/samples/macros/ のブックと型定義 |
 | src/cli/backup.test.ts | 写しで戻す・写しを消す |
 | src/vscode の bookPicker・commands・manifest・vsix のテスト | 一覧の順・止め方・全対応言語の宣言がそろうこと・.vsix の中身 |

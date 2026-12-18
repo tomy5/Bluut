@@ -1,8 +1,8 @@
 // Bluut の VS Code 拡張（npm run vscode:package）を作る。
 // 1. 拡張（vite.vscode.config.ts）とマクロのコマンド（vite.cli.config.ts）をビルドする
-// 2. 拡張の宣言（package.json）・言葉（package.nls*.json）・README と、LICENSE・NOTICE・アイコン・コマンド（frogel.js）をまとめて、
-//    app/release/frogel-macro-<版>.vsix を作る（src/vscode/vsix.ts。依存は1つの .js にまとめてあるので、node_modules は入れない）
-// 入れ方：code --install-extension app/release/frogel-macro-<版>.vsix
+// 2. 拡張の宣言（package.json）・言葉（package.nls*.json）・README と、LICENSE・NOTICE・アイコン・コマンド（bluut.js）をまとめて、
+//    app/release/bluut-macro-<版>.vsix を作る（src/vscode/vsix.ts。依存は1つの .js にまとめてあるので、node_modules は入れない）
+// 入れ方：code --install-extension app/release/bluut-macro-<版>.vsix
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -36,7 +36,7 @@ writeFileSync(
     version,
     {
       "extension.cjs": readFileSync(join(OUT, "extension.cjs")),
-      "frogel.js": readFileSync(join(APP, "dist-cli", "frogel.js")),
+      "bluut.js": readFileSync(join(APP, "dist-cli", "bluut.js")),
       "icon.png": readFileSync(join(APP, "public", "icon-192.png")),
       "LICENSE.txt": readFileSync(join(APP, "..", "LICENSE")),
       "NOTICE.txt": readFileSync(join(APP, "..", "NOTICE")),

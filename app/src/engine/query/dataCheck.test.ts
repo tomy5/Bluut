@@ -116,6 +116,19 @@ describe("健康診断の数", () => {
     expect((await checkTable(t, control))?.map((c) => [c.edgeSpace, c.duplicated])).toEqual([[1, 0], [0, 2]]);
   });
 
+  it("1列だけでも、走査の途中で閉じたら完了を通知しない", async () => {
+    const t = table([[meta("c1", "a", "text"), Array(50000).fill("a")]]);
+    const seen: number[] = [];
+    let stop = false;
+    const result = await checkTable(t, {
+      shouldStop: () => stop,
+      pause: async () => { stop = true; },
+      onProgress: (done) => seen.push(done),
+    });
+    expect(result).toBeNull();
+    expect(seen).toEqual([0]);
+  });
+
   it("進み具合は調べ終えた列の数。やめる知らせが来たら null を返す", async () => {
     const t = table([
       [meta("c1", "a", "text"), ["x"]],
@@ -203,6 +216,17 @@ describe("健康診断の並列処理", () => {
     for (const { worker } of pending) worker.onerror?.(new Event("error"));
     expect(await result).toMatchObject([{ empty: 1, duplicated: 2 }, { empty: 0, duplicated: 100_000 }]);
     expect(pending.every(({ worker }) => worker.stopped)).toBe(true);
+  });
+
+  it("列メニューの数値列1列だけでも、閉じたときに集計中の Worker を止める", async () => {
+    const { pending, options } = workers();
+    const controller = new AbortController();
+    const t = largeTable();
+    const result = checkTable(t, control, { ...options, signal: controller.signal }, [t.columns[0]!]);
+    controller.abort();
+    expect(await result).toBeNull();
+    expect(pending).toHaveLength(1);
+    expect(pending[0]!.worker.stopped).toBe(true);
   });
 
   it("診断を閉じると応答を待たずに全 Worker を止め、部分結果を返さない", async () => {

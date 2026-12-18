@@ -173,7 +173,7 @@ function buildInfo() {
   }
   const version = (JSON.parse(readFileSync("package.json", "utf-8")) as { version: string }).version;
   // その版そのもののビルドか（今のコミットにタグ v0.4.0 が付いているか、タグのコミットからアプリのコードが変わっていないか）。
-  // 違えば、そのあとの変更を含むビルド。文書だけを直した push では番号を上げないので、app/ の中だけを比べる。
+  // 違えば、そのあとの変更を含むビルド。文書だけを直した push では番号を上げないので、app/ と desktop/ の中を比べる。
   // git がなければ分からないので、その版とみなす（番号だけを出す）
   let released = commit === "";
   try {
@@ -185,7 +185,7 @@ function buildInfo() {
   if (!released && commit !== "") {
     try {
       // 違いがなければ 0 で終わる。違いがあるか、タグがなければ例外になる
-      execFileSync("git", ["diff", "--quiet", `v${version}`, "HEAD", "--", "."], { stdio: "ignore" });
+      execFileSync("git", ["diff", "--quiet", `v${version}`, "HEAD", "--", ".", "../desktop"], { stdio: "ignore" });
       released = true;
     } catch {
       // 変わっている（またはタグのコミットがない）ので、そのあとのビルドとして出す
@@ -198,7 +198,7 @@ function buildInfo() {
 export default defineConfig({
   define: { __APP_BUILD__: JSON.stringify(buildInfo()) },
   // 置く場所のパスによらず動くよう、相対パスでビルドする（GitHub Pages の /bluut/ にも、社内のサーバーの
-  // /tools/frogel/ のような途中のパスにも、同じビルドをそのまま置ける。2026-12-10）
+  // /tools/bluut/ のような途中のパスにも、同じビルドをそのまま置ける。2026-12-10）
   base: "./",
   // licenses は serviceWorker より先に置く（licenses.txt も取り置く一覧に入れるため）
   plugins: [react(), contentSecurityPolicy(), licenses(), serviceWorker(), introSite()],

@@ -75,9 +75,17 @@ export async function duplicateCounts(table: Table, control: JobControl): Promis
  * 結果は重ねる順によらない（すべての列が同じ行どうしが同じ組になる）。
  * 返すのは、重複している行の表示順の位置（昇順）。
  */
-export function duplicatePositions(
+export function duplicatePositions(...args: Parameters<typeof scanPositions>): number[] {
+  const scan = scanPositions(...args);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value;
+}
+
+/** 削除時は同期処理のまま、プレビュー時だけ途中で中止を受け付ける。 */
+export function* scanPositions(
   order: Uint32Array, n: number, columns: { type: string; data: Column }[], isBlankRow: (position: number) => boolean,
-): number[] {
+): Generator<void, number[]> {
   if (n === 0 || columns.length === 0) return [];
   // 比べる列がすべて空の行
   const blank = new Uint8Array(n).fill(1);
@@ -85,17 +93,20 @@ export function duplicatePositions(
   // 行ごとの、比べる列の値の組の番号（前の列まで）
   // 最初の列は値の番号がそのまま組の番号になる。0 は空のセル用。
   const firstColumn = ordered[0]!;
-  const initial = valueIds(order, n, firstColumn.type, firstColumn.data, blank);
+  const initial = yield* valueIds(order, n, firstColumn.type, firstColumn.data, blank);
   if (initial.count - 1 === n) return [];
   const group = initial.ids;
   let groups = initial.count;
   for (let c = 1; c < ordered.length; c++) {
+    // 行数が少なくても列数が多い場合は、列の途中で中止を受け付ける。
+    if (n < 16384 && c % Math.ceil(16384 / n) === 0) yield;
     const column = ordered[c]!;
-    const ids = valueIds(order, n, column.type, column.data, blank);
+    const ids = yield* valueIds(order, n, column.type, column.data, blank);
     if (ids.count - 1 === n) return [];
     const seen = new Map<number, number>();
     const width = ids.count + 1;
     for (let i = 0; i < n; i++) {
+      if (i && (i & 16383) === 0) yield;
       const key = group[i]! * width + ids.ids[i]!;
       let id = seen.get(key);
       if (id === undefined) {
@@ -111,6 +122,7 @@ export function duplicatePositions(
   const first = new Uint8Array(groups);
   const out: number[] = [];
   for (let i = 0; i < n; i++) {
+    if (i && (i & 16383) === 0) yield;
     if (blank[i] && !isBlankRow(i)) continue;
     const g = group[i]!;
     if (first[g]) out.push(i);
@@ -120,12 +132,13 @@ export function duplicatePositions(
 }
 
 /** 1列の、表示順の位置ごとの値の番号（空のセルは 0、値は 1 から）。値のあるセルの行は blank を 0 にする */
-function valueIds(order: Uint32Array, n: number, type: string, data: Column, blank: Uint8Array): { ids: Uint32Array; count: number } {
+function* valueIds(order: Uint32Array, n: number, type: string, data: Column, blank: Uint8Array): Generator<void, { ids: Uint32Array; count: number }> {
   const ids = new Uint32Array(n);
   if (type === "text") {
     const text = data as TextColumn;
     const seen = new Map<string, number>();
     for (let i = 0; i < n; i++) {
+      if (i && (i & 16383) === 0) yield;
       const slot = order[i]!;
       if (text.isNull(slot)) continue;
       const value = text.get(slot);
@@ -143,6 +156,7 @@ function valueIds(order: Uint32Array, n: number, type: string, data: Column, bla
   const values = (data as TypedColumn).values;
   const seen = new Map<number, number>();
   for (let i = 0; i < n; i++) {
+    if (i && (i & 16383) === 0) yield;
     const slot = order[i]!;
     if (data.isNull(slot)) continue;
     const value = values[slot]!;

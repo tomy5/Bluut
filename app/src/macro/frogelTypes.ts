@@ -1,4 +1,4 @@
-// マクロを書くフォルダに置くファイル：API の型（frogel.d.ts）、ブックの表と列の型（book.d.ts）、
+// マクロを書くフォルダに置くファイル：API の型（bluut.d.ts）、ブックの表と列の型（book.d.ts）、
 // VS Code 用の tsconfig.json・package.json と、はじめの例のマクロ。
 // 型の確かめ（cli/frogel.ts）でも、ここで作る型を使う（フォルダの中の写しは VS Code に見せるためのもの）
 
@@ -10,7 +10,7 @@ import type { Workbook } from "../engine/workbook";
 export const MACRO_API_VERSION = 2;
 
 /** 型定義のファイルの1行目に書く印（API の番号を読み取る） */
-export const API_MARK = "// frogel-macro-api:";
+export const API_MARK = "// bluut-macro-api:";
 
 export function apiVersionOf(dts: string): number | null {
   const first = dts.split("\n", 1)[0] ?? "";
@@ -23,7 +23,7 @@ export function apiVersionOf(dts: string): number | null {
 const doc = (text: string, indent = "  ") => `${indent}/** ${text.replaceAll("*/", "*\\/")} */\n`;
 
 /**
- * マクロの API の型（frogel.d.ts）。説明は今の言語で書く。
+ * マクロの API の型（bluut.d.ts）。説明は今の言語で書く。
  * ColumnFor は [V] extends […] の形にする（V extends … だと、選択肢の列の型 "東京" | "大阪" が1つずつに分かれ、
  * setValues に選択肢の名前の配列を渡せなくなるため。2026-12-12 にサンプルのマクロで見つけた）
  */
@@ -32,7 +32,7 @@ export function frogelDts(): string {
   return (
     `${API_MARK} ${MACRO_API_VERSION}\n` +
     `// ${d.generated}\n\n` +
-    `declare module "frogel" {\n` +
+    `declare module "bluut" {\n` +
     doc(d.dateText) +
     `  type DateText = string;\n` +
     doc(d.datetimeText) +
@@ -140,7 +140,7 @@ export function bookDts(wb: Pick<Workbook, "tables">): string {
   return (
     `${API_MARK} ${MACRO_API_VERSION}\n` +
     `// ${msg.macroTypes.bookGenerated}\n\n` +
-    `declare module "frogel" {\n  interface Tables {\n${tables.join("")}  }\n}\n`
+    `declare module "bluut" {\n  interface Tables {\n${tables.join("")}  }\n}\n`
   );
 }
 
@@ -213,7 +213,7 @@ export function launchJson(app: string, book: string): string {
 /** はじめの例のマクロ（テーブルごとの行数を出す） */
 export function sampleMacro(): string {
   return (
-    `import type { Book } from "frogel";\n\n` +
+    `import type { Book } from "bluut";\n\n` +
     `// ${msg.macroTypes.sampleComment}\n` +
     `export default function (book: Book): void {\n` +
     `  for (const name of book.tableNames) {\n` +

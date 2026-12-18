@@ -1,7 +1,7 @@
-// frogel-macro-api: 2
+// bluut-macro-api: 2
 // ブックの表と列の型です。表や列を変えたら npm run macro -- types で作り直してください。書き換えないでください。
 
-declare module "frogel" {
+declare module "bluut" {
   interface Tables {
     "売上": {
       "伝票番号": string;

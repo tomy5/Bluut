@@ -30,9 +30,9 @@ describe("ブック内のマクロ", () => {
     await expect(validateMacro(source, wb)).rejects.toThrow(/\n2:41 TS2322\b/);
   });
 
-  it("既存の API で列をまとめて読み書きし、空欄を保ち、ログを返す", async () => {
+  it.each(["bluut", "frogel"])("%s の既存の API で列をまとめて読み書きし、空欄を保ち、ログを返す", async (moduleName) => {
     const { wb, table } = sample();
-    const source = `import type { Book } from "frogel";
+    const source = `import type { Book } from "${moduleName}";
       export default function (book: Book): void {
         const sales = book.table("sales");
         const amounts = sales.column("amount");
@@ -47,7 +47,7 @@ describe("ブック内のマクロ", () => {
 
   it("通常の import、非同期関数、構文の誤り、列に合わない値を拒否する", async () => {
     const { wb } = sample();
-    await expect(validateMacro('import fs from "fs";' + macro(""))).rejects.toThrow(/frogel/);
+    await expect(validateMacro('import fs from "fs";' + macro(""))).rejects.toThrow(/bluut/);
     await expect(validateMacro("export default async function () {}")).rejects.toThrow(/main/);
     await expect(validateMacro("export default function (book: string) {}", wb)).rejects.toThrow(/main/);
     await expect(validateMacro(macro("const n = ;"))).rejects.toThrow(/TS/);

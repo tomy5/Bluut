@@ -10,10 +10,10 @@ import { macroBook } from "../../../src/macro/api";
 import { DEBUG_PORT } from "../../../src/macro/frogelTypes";
 import { MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
 
-// マクロのコマンド（src/cli/frogel.ts）を、まとめた dist-cli/frogel.js で通しで動かす。
+// マクロのコマンド（src/cli/frogel.ts）を、まとめた dist-cli/bluut.js で通しで動かす。
 // 一時フォルダにブックとマクロを作り、型の確かめ・権限を絞った実行・書き戻しを確かめる
 const APP = join(import.meta.dirname, "../../..");
-const CLI = join(APP, "dist-cli", "frogel.js");
+const CLI = join(APP, "dist-cli", "bluut.js");
 const ctx = () => ({ currentYear: 2026 });
 
 let dir: string;
@@ -57,7 +57,7 @@ function cli(...args: string[]): { code: number | null; out: string } {
 function cliWith(extra: Record<string, string>, ...args: string[]): { code: number | null; out: string } {
   const result = spawnSync(process.execPath, [CLI, ...args], {
     cwd: APP,
-    env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja", ...extra },
+    env: { ...process.env, INIT_CWD: dir, BLUUT_LANG: "ja", ...extra },
     encoding: "utf-8",
   });
   if (result.error) throw result.error;
@@ -78,7 +78,7 @@ async function withRunningCli(
 ) {
   const child = spawn(process.execPath, [CLI, ...args], {
     cwd: APP,
-    env: { ...process.env, INIT_CWD: dir, FROGEL_LANG: "ja" },
+    env: { ...process.env, INIT_CWD: dir, BLUUT_LANG: "ja" },
   });
   let output = "";
   for (const stream of [child.stdout, child.stderr]) {
@@ -127,7 +127,7 @@ describe("マクロのコマンド", () => {
   beforeEach(initMacros);
 
   it("init は型定義・tsconfig.json・package.json・例のマクロを書き、例は動く（変わらなければ書き戻さない）", () => {
-    for (const name of ["frogel.d.ts", "book.d.ts", "tsconfig.json", "package.json", "例.ts"]) expect(existsSync(join(dir, "macros", name))).toBe(true);
+    for (const name of ["bluut.d.ts", "book.d.ts", "tsconfig.json", "package.json", "例.ts"]) expect(existsSync(join(dir, "macros", name))).toBe(true);
     expect(readFileSync(join(dir, "macros", "book.d.ts"), "utf-8")).toContain('"状態": "未入金" | "入金済み";');
     const before = statSync(join(dir, "売上.bluut")).mtimeMs;
     const { code, out } = cli("run", "macros/例.ts", "売上.bluut");
@@ -140,7 +140,7 @@ describe("マクロのコマンド", () => {
   it("マクロで変えたブックを書き戻す", async () => {
     write(
       "督促.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 export default function (book: Book): void {
   const sales = book.table("売上");
   const state = sales.column("状態").values();
@@ -162,7 +162,7 @@ export default function (book: Book): void {
   it("型の誤りがあれば、場所と理由を出して動かさない", async () => {
     write(
       "誤り.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 export default function (book: Book): void {
   const amount: string = book.table("売上").column("金額").values()[0] ?? "";
   book.table("売り上げ");
@@ -198,7 +198,7 @@ export default function (book: Book): void {
   it("動かしている途中の誤りは、行を出して止め、ブックは変えない", () => {
     write(
       "途中.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 export default function (book: Book): void {
   const sales = book.table("売上");
   sales.column("金額").setValues([1, 2, 3]);
@@ -218,7 +218,7 @@ export default function (book: Book): void {
   it("通信とファイルへの書き込みは、権限の仕組みで止まる", () => {
     write(
       "通信.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 type Fetch = (url: string) => Promise<unknown>;
 export default async function (book: Book): Promise<void> {
   void book;
@@ -234,7 +234,7 @@ export default async function (book: Book): Promise<void> {
     const target = join(dir, "書いた.txt");
     write(
       "書く.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 type Fs = { writeFileSync(path: string, data: string): void };
 type Process = { getBuiltinModule(name: string): Fs };
 export default function (book: Book): void {
@@ -252,7 +252,7 @@ export default function (book: Book): void {
   it("マクロからは、動かすのに要る環境変数だけが見える", () => {
     write(
       "環境.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 type Process = { env: Record<string, string | undefined> };
 export default function (book: Book): void {
   void book;
@@ -291,7 +291,7 @@ describe("1手ずつ動かす（--slow・debug）", () => {
   const backup = () => join(dir, "売上.before.bluut");
 
   /** 金額を書き換え、行を足し、そのあと止まるマクロ（1手ずつなら、止まる前の2手はブックに書き戻してある） */
-  const stopsAfterTwoSteps = `import type { Book } from "frogel";
+  const stopsAfterTwoSteps = `import type { Book } from "bluut";
 export default function (book: Book): void {
   const sales = book.table("売上");
   sales.column("金額").setValues([1, 2, 3]);
@@ -319,7 +319,7 @@ export default function (book: Book): void {
   it("--slow で最後まで動いたら、写しを消し、圧縮したブックで置き換える。待つ時間のぶん遅くなる", async () => {
     write(
       "二手.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 export default function (book: Book): void {
   const sales = book.table("売上");
   sales.column("金額").setValues([1, 2, 3]);
@@ -348,7 +348,7 @@ export default function (book: Book): void {
   });
 
   it("型の誤りで動かさなかったときは、写しを残さない", () => {
-    write("誤り.ts", `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  const n: number = "a";\n  void n; void book;\n}\n`);
+    write("誤り.ts", `import type { Book } from "bluut";\nexport default function (book: Book): void {\n  const n: number = "a";\n  void n; void book;\n}\n`);
     const { code } = cli("run", "macros/誤り.ts", "売上.bluut", "--slow", "0");
     expect(code).toBe(1);
     expect(existsSync(backup())).toBe(false);
@@ -373,7 +373,7 @@ export default function (book: Book): void {
   it("debug はデバッガーの口を開いて待ち、つないで続けさせると最後まで動く", async () => {
     write(
       "二手.ts",
-      `import type { Book } from "frogel";
+      `import type { Book } from "bluut";
 export default function (book: Book): void {
   book.table("売上").column("金額").setValues([7, 8, 9]);
 }
@@ -404,7 +404,7 @@ export default function (book: Book): void {
 
   // Windows には止める合図がない（拡張は taskkill で子ごと止める）
   it.skipIf(process.platform === "win32")("debug を途中で止めると、子のプロセスも止めてデバッガーの口を閉じる。変える前なら写しも残さない", async () => {
-    write("待つ.ts", `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  book.table("売上").addRows(1);\n}\n`);
+    write("待つ.ts", `import type { Book } from "bluut";\nexport default function (book: Book): void {\n  book.table("売上").addRows(1);\n}\n`);
     const { code, out } = await withRunningCli(["debug", "macros/待つ.ts", "売上.bluut"], async (output) => {
       await debuggerTarget(output);
     });
@@ -415,7 +415,7 @@ export default function (book: Book): void {
   }, 60_000);
 
   it.skipIf(process.platform === "win32")("1手書き戻したあとで止めると、動かす前の写しを残す", async () => {
-    write("二手.ts", `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  book.table("売上").addRows(1);\n  book.table("売上").addRows(1);\n}\n`);
+    write("二手.ts", `import type { Book } from "bluut";\nexport default function (book: Book): void {\n  book.table("売上").addRows(1);\n  book.table("売上").addRows(1);\n}\n`);
     const args = ["run", "macros/二手.ts", "売上.bluut", "--slow", "60000"];
     const { code, out } = await withRunningCli(args, async () => {
       await vi.waitFor(async () => {
@@ -429,21 +429,21 @@ export default function (book: Book): void {
   }, 60_000);
 });
 
-describe("VS Code の拡張から使うもの（setup・FROGEL_TSC）", () => {
+describe("VS Code の拡張から使うもの（setup・BLUUT_TSC）", () => {
   it("setup は型定義・tsconfig.json・package.json を書き、例のマクロと launch.json は書かない", () => {
     const { code, out } = cli("setup", "macros", "売上.bluut");
     expect(code).toBe(0);
-    expect(out).toContain("frogel.d.ts, book.d.ts, tsconfig.json, package.json");
-    for (const name of ["frogel.d.ts", "book.d.ts", "tsconfig.json", "package.json"]) expect(existsSync(join(dir, "macros", name))).toBe(true);
+    expect(out).toContain("bluut.d.ts, book.d.ts, tsconfig.json, package.json");
+    for (const name of ["bluut.d.ts", "book.d.ts", "tsconfig.json", "package.json"]) expect(existsSync(join(dir, "macros", name))).toBe(true);
     expect(existsSync(join(dir, "macros", "例.ts"))).toBe(false);
     expect(existsSync(join(dir, "macros", ".vscode"))).toBe(false);
   });
 
-  it("FROGEL_TSC で型を確かめる tsc を決められる。ないパスなら理由を出して動かさない", () => {
+  it("BLUUT_TSC で型を確かめる tsc を決められる。ないパスなら理由を出して動かさない", () => {
     expect(cli("setup", "macros", "売上.bluut").code).toBe(0);
-    writeFileSync(join(dir, "macros", "誤り.ts"), `import type { Book } from "frogel";\nexport default function (book: Book): void {\n  const n: number = "a";\n  void n; void book;\n}\n`);
+    writeFileSync(join(dir, "macros", "誤り.ts"), `import type { Book } from "bluut";\nexport default function (book: Book): void {\n  const n: number = "a";\n  void n; void book;\n}\n`);
     const tsc = join(APP, "node_modules", "typescript", "bin", "tsc");
-    const run = (path: string) => cliWith({ FROGEL_TSC: path }, "run", "macros/誤り.ts", "売上.bluut");
+    const run = (path: string) => cliWith({ BLUUT_TSC: path }, "run", "macros/誤り.ts", "売上.bluut");
     const given = run(tsc);
     expect(given.code, given.out).toBe(1);
     expect(given.out).toContain("型の誤りがあるので、動かしません");

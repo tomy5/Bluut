@@ -92,11 +92,11 @@ test("サンプル（site/samples/csv/16_リンクとメールアドレス.csv�
   await expect(page.getByTestId("table-size")).toHaveText("15行 × 5列");
   await waitForGridDrawn(page);
   await recordOpens(page);
-  // 7行目のメール（Help.Desk+frogel@…）と、9行目の日本語を含むアドレス
+  // 7行目のメール（Help.Desk+bluut@…）と、9行目の日本語を含むアドレス
   await clickWith(page, 6, 2, "Control");
   await clickWith(page, 8, 3, "Control");
   // 3行目の www.example.net と、4行目の mailto: 付きのメールは開かない
   await clickWith(page, 2, 3, "Control");
   await clickWith(page, 3, 2, "Control");
-  expect(await opened(page)).toEqual(["mailto:Help.Desk+frogel@example.co.jp", "https://ja.wikipedia.org/wiki/表計算ソフト"]);
+  expect(await opened(page)).toEqual(["mailto:Help.Desk+bluut@example.co.jp", "https://ja.wikipedia.org/wiki/表計算ソフト"]);
 });
