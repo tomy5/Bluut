@@ -35,7 +35,7 @@ Chrome・Edge では、保存先を選ぶ画面で付ける。初めの値は「
 
 Safari・Firefox では、.bluut か Excel 形式でダウンロードする前に、「ブックの名前を付ける」の窓で聞く。
 
-- 窓は app/src/app/dialogs/BookDialogs.tsx の BookNameDialog。空の名前では進めず、キャンセルならダウンロードしない
+- 窓は app/web/src/app/dialogs/BookDialogs.tsx の BookNameDialog。空の名前では進めず、キャンセルならダウンロードしない
 - 聞いた名前を `{ type: "setBookName", name }` でブックに付けてから、書き出す
 - CSV・TSV では聞かない。テーブルの名前をファイル名にするため
 
@@ -210,7 +210,7 @@ Chrome・Edge では、ドロップでも DataTransferItem.getAsFileSystemHandle
 
 ### CSV・TSV
 
-列の型は値から推定し、確認画面は表示しない。[csvLoader.ts](../../app/src/engine/io/csv/csvLoader.ts) では、ブラウザがデータを渡す単位に判定結果が左右されないよう、`readBlocks` で先頭から64 KiBずつに区切り直す。
+列の型は値から推定し、確認画面は表示しない。[csvLoader.ts](../../app/web/src/engine/io/csv/csvLoader.ts) では、ブラウザがデータを渡す単位に判定結果が左右されないよう、`readBlocks` で先頭から64 KiBずつに区切り直す。
 
 - **区切り文字**　`.csv` はカンマ、`.tsv` はタブを使う。拡張子で決まらない場合は、先頭64 KiB に含まれる1行目の範囲でカンマとタブの数を比較する。
 - **文字コード**　BOM があれば UTF-8、UTF-16LE、UTF-16BE のいずれかに確定する。BOM がなければ、先頭64 KiB を UTF-8 として読めるかどうかで UTF-8 と Shift_JIS を判別する。
@@ -225,7 +225,7 @@ BOM なしで UTF-8 と判定した後にデコードに失敗した場合、`re
 
 - ページ上下の「アプリを開く」は空のブックで起動する。通常の起動時にサンプルを選ぶ操作は不要とする
 - エンジンの準備が整ったら、同じ配信元の `samples/` から取得し、ドロップしたファイルと同じ処理で開く。取得中は表の中央に進捗を表示する
-- 開けるのは、`app/src/app/files/sample.ts` の一覧にある名前だけ。URL にファイルの場所をそのまま書けるようにはしない。ほかの人が作ったリンクで、思わぬファイルを開かせないため
+- 開けるのは、`app/web/src/app/files/sample.ts` の一覧にある名前だけ。URL にファイルの場所をそのまま書けるようにはしない。ほかの人が作ったリンクで、思わぬファイルを開かせないため
 - `?sample=` は、名前が一覧になくても、読んだらすぐアドレスから消す。消さないと、読み込み直しや「新規」で、同じサンプルがまた開く。「新規」は今のアドレスで新しいタブを開く作りのため
 - サンプルに保存先は設定しない。ファイルに直接書き込める環境では初回保存時に保存先を選ぶ
 - サンプルは、紹介ページからダウンロードできるものと同じ。通信の制限は変えず、使う人のデータも外へ出ない
@@ -233,7 +233,7 @@ BOM なしで UTF-8 と判定した後にデコードに失敗した場合、`re
 
 ## 手元のファイルに保存
 
-起動時に [localFile.ts](../../app/src/app/files/localFile.ts) の `canSaveToFiles` で `showSaveFilePicker` と `showOpenFilePicker` の有無を確認する。両方を利用できる環境では File System Access API で手元のファイルに直接書き込む。
+起動時に [localFile.ts](../../app/web/src/app/files/localFile.ts) の `canSaveToFiles` で `showSaveFilePicker` と `showOpenFilePicker` の有無を確認する。両方を利用できる環境では File System Access API で手元のファイルに直接書き込む。
 
 同じファイルに上書きできるため、保存のたびにダウンロードしたコピーが増えるのを防げる。
 
@@ -648,7 +648,7 @@ TSV も同じ決まりで書く。違うのは、区切り文字がタブにな�
 
 時点が1件もないときは「履歴」を無効にする。「履歴に残す」は最初の時点も記録できる。
 
-「ファイル」タブの「履歴に残す」で、現在のブックの内容を記録する。この操作でブックは未保存になる。通常の .bluut 保存で、現在の内容と記録した時点の両方がファイルに入る。[検討の経緯](https://github.com/tomy5/bluut/discussions/107)と[保存・再読込・履歴を含めないコピーの操作テスト](../../app/tests/e2e/files/history.spec.ts)を参照。
+「ファイル」タブの「履歴に残す」で、現在のブックの内容を記録する。この操作でブックは未保存になる。通常の .bluut 保存で、現在の内容と記録した時点の両方がファイルに入る。[検討の経緯](https://github.com/tomy5/bluut/discussions/107)と[保存・再読込・履歴を含めないコピーの操作テスト](../../app/web/tests/e2e/files/history.spec.ts)を参照。
 
 各時点を通し番号と記録日時で識別し、補足を任意のメモに残す。番号と日時で識別できるため、記録ごとに名前を考える必要はない。[検討の経緯](https://github.com/tomy5/bluut/discussions/116)
 

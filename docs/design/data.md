@@ -72,7 +72,7 @@
 
 ### 選べる形
 
-[schema.ts](../../app/src/shared/schema.ts) の `DATE_PATTERN_GROUPS` と `DATETIME_PATTERN_GROUPS` で定義し、列の設定では `optgroup` ごとに表示する。
+[schema.ts](../../app/web/src/shared/schema.ts) の `DATE_PATTERN_GROUPS` と `DATETIME_PATTERN_GROUPS` で定義し、列の設定では `optgroup` ごとに表示する。
 
 | 型 | まとまり | 形 |
 | --- | --- | --- |
@@ -231,7 +231,7 @@ CSV・Excel の読み込みでは、時刻の列と、既定の書式の日時�
 
 ### 上限
 
-[parseNumber.ts](../../app/src/engine/io/parseNumber.ts) で上限を定義する。
+[parseNumber.ts](../../app/web/src/engine/io/parseNumber.ts) で上限を定義する。
 
 Float64 は 0.1 などの小数を近似値で保持する。例えば 0.1 を17桁で表すと 0.10000000000000001 になる。入力精度を15桁までに制限すると、有効数字15桁で書き出したときに元の10進数を復元できる。
 

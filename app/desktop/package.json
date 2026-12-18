@@ -1,0 +1,21 @@
+{
+  "name": "bluut-desktop",
+  "productName": "Bluut",
+  "version": "0.7.19",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test files.test.cjs updates.test.cjs help.test.cjs display.test.cjs",
+    "package:mac": "node -p \"require('electron')\" && python3 package-mac.py",
+    "package:win": "node package-win.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "description": "Bluut desktop spreadsheet",
+  "author": "tomy5"
+}

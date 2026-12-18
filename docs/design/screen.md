@@ -47,7 +47,7 @@
 
 ### 右サイドパネルの構成と開閉
 
-[RightPanel.tsx](../../app/src/app/panels/RightPanel.tsx) は、[列の設定](#列の設定のパネル)の下に「セルの値」を表示する。定数の編集時は「定数の設定」だけを表示する。初期状態では閉じている。矢印のボタン名は「右パネルを閉じる」「右パネルを開く」と切り替わる。
+[RightPanel.tsx](../../app/web/src/app/panels/RightPanel.tsx) は、[列の設定](#列の設定のパネル)の下に「セルの値」を表示する。定数の編集時は「定数の設定」だけを表示する。初期状態では閉じている。矢印のボタン名は「右パネルを閉じる」「右パネルを開く」と切り替わる。
 
 | 操作・状態 | 右サイドパネルの動作 |
 | --- | --- |
@@ -65,7 +65,7 @@
 
 ### パネルの状態の保存
 
-左サイドパネルの開閉状態だけを [`SIDEBAR_COLLAPSED_KEY`](../../app/src/app/ribbon/quickAccess.ts) として localStorage に保存する。右サイドパネルは起動時と再読み込み時に必ず閉じる。これらの設定はブックに含めず、未保存の変更や「元に戻す」の対象にしない。
+左サイドパネルの開閉状態だけを [`SIDEBAR_COLLAPSED_KEY`](../../app/web/src/app/ribbon/quickAccess.ts) として localStorage に保存する。右サイドパネルは起動時と再読み込み時に必ず閉じる。これらの設定はブックに含めず、未保存の変更や「元に戻す」の対象にしない。
 
 ### 進捗表示と中止
 
@@ -118,7 +118,7 @@ E2E は、文言ではなく data-engine-status で待つ。
 
 ### ユーザー定義関数とマクロの編集
 
-「開発」タブの「ユーザー定義関数」と「マクロ」は共通の[コード入力欄](../../app/src/app/dialogs/ScriptEditor.tsx)を使う。入力中でもキーワード、型、関数名、文字列、数値、コメントを色分けする。色分けにはコンパイラを使わず、「ブックに反映」でコードを検査する。
+「開発」タブの「ユーザー定義関数」と「マクロ」は共通の[コード入力欄](../../app/web/src/app/dialogs/ScriptEditor.tsx)を使う。入力中でもキーワード、型、関数名、文字列、数値、コメントを色分けする。色分けにはコンパイラを使わず、「ブックに反映」でコードを検査する。
 
 ユーザー定義関数は表の上のダイアログで編集する。マクロエディタは画面の右半分に開き、左半分で表を操作できる。もう一度「マクロ」を押すと、下書きを保ったままコード入力欄に戻る。エディタを閉じると表の幅を元に戻す。[元のブックとの接続](macro.md#元のブックとの接続)が切れた場合は、コードをコピーできる状態で残す。
 
@@ -184,7 +184,7 @@ E2E は、文言ではなく data-engine-status で待つ。
 
 ### アイコン
 
-線だけのアイコンを、app/src/app/components/icons.tsx に SVG で自作する。依存ライブラリを増やさないため。
+線だけのアイコンを、app/web/src/app/components/icons.tsx に SVG で自作する。依存ライブラリを増やさないため。
 
 - リボンのボタンは名前の上に、エラーの「閉じる」は文言の前に付ける
 - 「検索」と「操作を探す」は、アイコンだけのクイックアクセスツールバーでも区別できるように形を変える
@@ -325,7 +325,7 @@ Excel と同じく、右下に「−」・つまみ・「＋」と倍率を置�
 
 ### 割り当ての決まり
 
-- 定義は app/src/app/commands/shortcuts.ts の1か所にまとめる
+- 定義は app/web/src/app/commands/shortcuts.ts の1か所にまとめる
 - ブラウザが使っていて止められないキーは使わない。⌘N・⌘T・⌘W、⌥⌘←→、開発者ツールのキーなど
 - 文字のキーは、キーの位置 e.code で見る。⌥ を押すと、Mac では文字が変わるため
 - [行・列の挿入](table.md#挿入)は Mac でも Windows でも Ctrl と「＋」を使う。英語配列は Ctrl+Shift+=、日本語配列は Ctrl+Shift+;、テンキーは Ctrl+＋。行・列それぞれの専用キーも使える
@@ -377,7 +377,7 @@ Mac の ⌘ は Windows の Ctrl、⌥ は Alt にあたる。「ヘルプ」の
 ### 選び方
 
 - ライトとダークを1回の操作で切り替える。初回だけ OS の `prefers-color-scheme` を参照し、以後は OS の設定変更に追従しない
-- テーマは localStorage の [`COLOR_SCHEME_KEY`](../../app/src/app/preferences/colorScheme.ts) に `light` または `dark` として保存する。ブックを共有しても相手の表示設定に影響しない
+- テーマは localStorage の [`COLOR_SCHEME_KEY`](../../app/web/src/app/preferences/colorScheme.ts) に `light` または `dark` として保存する。ブックを共有しても相手の表示設定に影響しない
 
 ### スイッチ
 
@@ -424,13 +424,13 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 
 - 行番号と列番号は、同じ 13px
 - BIZ UDゴシックは、英数字には使わない。細くて読みにくいため
-- 指定は app/src/grid/theme.ts と app/src/app/app.css で揃え、単体テストで確かめる
+- 指定は app/web/src/grid/theme.ts と app/web/src/app/app.css で揃え、単体テストで確かめる
 
 ### Noto Sans Mono
 
 OS ごとのフォントの違いによる表示の差を抑えるため、Noto Sans Mono を同梱する。
 
-- Google Fonts から取った可変フォントの woff2 を、app/public/fonts に置く。latin と latin-ext に分け、latin-ext はその文字が出たときだけ読み込む
+- Google Fonts から取った可変フォントの woff2 を、app/web/public/fonts に置く。latin と latin-ext に分け、latin-ext はその文字が出たときだけ読み込む
 - SIL Open Font License 1.1 の全文を、licenses.txt に入れる
 - オフラインでも使えるよう、Service Worker でキャッシュする
 - Canvas に描くだけでは読み込まれないので、起動したときに document.fonts.load で読み込み始める。待たずに画面を出し、loadingdone で、表が行番号の幅を測り直して描き直す
@@ -445,7 +445,7 @@ OS ごとのフォントの違いによる表示の差を抑えるため、Noto 
 - 初めは、保存・元に戻す・やり直す。Excel と同じ
 - 初期状態では「保存」「元に戻す」「やり直す」を表示する。
 - 登録と復元のどちらにも ribbonItems.ts のボタン定義を使う。テーマのスイッチとダウンロードのメニューは、作りが違うので入れない
-- ボタンの並びはブラウザの localStorage に [`QUICK_ACCESS_KEY`](../../app/src/app/ribbon/quickAccess.ts) として保存する。復元時に `src/app/ribbon/quickAccess.ts` が無効な値、未定義の操作、重複、13個目以降の項目を除外する。
+- ボタンの並びはブラウザの localStorage に [`QUICK_ACCESS_KEY`](../../app/web/src/app/ribbon/quickAccess.ts) として保存する。復元時に `src/app/ribbon/quickAccess.ts` が無効な値、未定義の操作、重複、13個目以降の項目を除外する。
 
 ### ボタンの追加・削除・並べ替え
 
@@ -458,7 +458,7 @@ OS ごとのフォントの違いによる表示の差を抑えるため、Noto 
 
 タブの行の右端の ∧∨、⌘F1、「操作を探す」で切り替える。Mac の Excel の ⌥⌘R は「右に列を追加」に使っているので、Windows の Excel に合わせた。タブのダブルクリックでは切り替えない。続けて押したときに、思わず隠れるため。
 
-- リボンの開閉状態は localStorage の [`RIBBON_COLLAPSED_KEY`](../../app/src/app/ribbon/quickAccess.ts) に保存する。
+- リボンの開閉状態は localStorage の [`RIBBON_COLLAPSED_KEY`](../../app/web/src/app/ribbon/quickAccess.ts) に保存する。
 - 隠しているときにタブを押すと、そのタブのボタンを表の上に重ねて出す。ダウンロードの形式をキーで選ぶときも「ファイル」タブを一時的に出す。クラスは .ribbon.overlay で、表は動かない
 - ボタン、リボンの外側、同じタブのいずれかをクリックするか、Esc を押すと再び隠れる。メニューを開く `aria-haspopup` 付きのボタンは除く。
 - 隠しているあいだは、タブに選んだ印を付けない

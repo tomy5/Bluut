@@ -1,0 +1,47 @@
+{
+  "name": "bluut",
+  "private": true,
+  "license": "Apache-2.0",
+  "version": "0.7.19",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "icons": "node scripts/gen-icons.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "npm run typecheck && vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "bench": "node scripts/gen-csv.ts --if-missing && node scripts/gen-csv.ts 100000 ../../site/samples/large/売上_10万行.csv --if-missing && vitest bench --run --reporter=verbose",
+    "gen:wide": "node scripts/gen-csv.ts 100000 --columns=100",
+    "bench:browser": "node scripts/gen-csv.ts --if-missing && playwright test -c playwright.perf.config.ts",
+    "samples": "WRITE_SAMPLES=1 vitest run tests/unit/samples/formulaSample.test.ts tests/unit/samples/macroSample.test.ts",
+    "docs:screenshots": "playwright test -c playwright.docs.config.ts",
+    "docs:video": "node videos/build.ts",
+    "docs:video:upload": "gh release upload media ../../site/videos/intro-ja.mp4 ../../site/videos/intro-en.mp4 --clobber",
+    "stats": "node scripts/stats.ts",
+    "package": "npm run build && node scripts/package.ts",
+    "vscode:package": "node scripts/vscodePackage.ts",
+    "licenses": "node scripts/licenses.ts",
+    "macro": "vite build -c vite.cli.config.ts && node dist-cli/bluut.js"
+  },
+  "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript-browser": "npm:typescript@6.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "^1.150.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

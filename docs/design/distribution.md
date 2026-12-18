@@ -4,7 +4,7 @@
 
 ## Electron 版のローカル検証
 
-Apple Silicon 搭載の Mac と Windows x64 で、Web 版と同じ画面と計算エンジンを使う。[ビルド手順](../../desktop/README.md)に従い、ファイルからの起動、読み書き、更新を配布形式ごとに検証する。
+Apple Silicon 搭載の Mac と Windows x64 で、Web 版と同じ画面と計算エンジンを使う。[ビルド手順](../../app/desktop/README.md)に従い、ファイルからの起動、読み書き、更新を配布形式ごとに検証する。
 
 - 最後に操作したブックのモニター ID を端末に記録する。起動時の最初のウィンドウはそのモニターで最大化する。初回や取り外し後はメイン画面を使う
 - Mac 版は商品コードなどへの意図しないピリオドの挿入を防ぐため、Bluut 内でスペースの連続入力による自動変換を無効にする
@@ -36,7 +36,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 
 ブックの保存先とブラウザに残る設定は区別する。ブックは[手元のファイル](files.md#ブック)、言語・テーマ・クイックアクセスの設定は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](files.md#前にブラウザの中に保存したデータ)は自動で削除しない。
 
-- [Service Worker](../../app/src/pwa/sw.js) はアプリのファイルを、[サンプルの読み込み処理](../../app/src/app/files/sample.ts) は許可したサンプルを、同じオリジンから GET で取得する
+- [Service Worker](../../app/web/src/pwa/sw.js) はアプリのファイルを、[サンプルの読み込み処理](../../app/web/src/app/files/sample.ts) は許可したサンプルを、同じオリジンから GET で取得する
 - ブラウザ版と PWA では、ファイルの読み書きをブラウザの中で行う。IndexedDB にも、業務データを置かない
 - 外のサーバーのフォント・解析・エラーの報告は使っていない
 - 英語などの文言は、選んだときだけ読み込む
@@ -85,7 +85,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### 配布用の zip
 
-`npm run package` が、ビルドしてから app/release/bluut-<バージョン>.zip を作る。scripts/package.ts。
+`app/web/` で `npm run package` を実行すると、[package.ts](../../app/web/scripts/package.ts) がビルド後に `app/web/release/bluut-<バージョン>.zip` を作る。
 
 - 中身は bluut/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。about/・videos/・samples/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
@@ -160,15 +160,15 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 
 | 情報 | 取り方 |
 | --- | --- |
-| バージョン | package.json の version |
+| バージョン | `app/web/package.json` の `version` |
 | コミット | `git rev-parse --short HEAD`。git がなければ空 |
-| ビルドした日 | [ビルド時刻を日本時間に変換](../../app/scripts/buildDate.ts)し、`YYYY-MM-DD` で記録する。GitHub Actions と手元で日付の切り替わりをそろえるため |
+| ビルドした日 | [ビルド時刻を日本時間に変換](../../app/web/scripts/buildDate.ts)し、`YYYY-MM-DD` で記録する。GitHub Actions と手元で日付の切り替わりをそろえるため |
 | released | そのバージョンそのもののビルドか |
 
 released は、次のどれかなら true にする。
 
 - 今のコミットに、タグ v{version} が付いている
-- タグのコミットから、app/ と desktop/ のどちらも変わっていない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[番号を上げるものの一覧](../../.claude/CLAUDE.md#ふだんの-push)を参照
+- タグのコミットから、`app/` 配下に変更がない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[番号を上げるものの一覧](../../.claude/CLAUDE.md#ふだんの-push)を参照
 - git がない
 
 GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。main だけが先に届くとタグのないままビルドされるので、main とタグは一緒に push する。
@@ -189,7 +189,7 @@ GitHub Releases への配布物の登録は、明示的な公開指示がある�
 1. `npm run package` で zip、`npm run vscode:package` で .vsix を作る
 2. `gh release create v0.3.0 release/bluut-0.3.0.zip` の形で載せる。説明は、CHANGELOG のそのバージョンの節から取る
 
-Electron 版の更新を配布する場合は、[更新ファイルの作成手順](../../desktop/README.md#更新ファイルの作成)に従って配布ファイルと更新情報を同じ安定版に添付する。
+Electron 版の更新を配布する場合は、[更新ファイルの作成手順](../../app/desktop/README.md#更新ファイルの作成)に従って配布ファイルと更新情報を同じ安定版に添付する。
 
 ハンドブックと、マクロの説明の site/samples/macros/README.md は releases/latest を指す。最新のバージョンにする Releases には、必ず .vsix も載せる。zip だけを載せると、リンクの先に拡張がなくなる。
 
@@ -215,7 +215,7 @@ PWA は独立したウィンドウで開き、初回のキャッシュ作成後�
 
 ### manifest とアイコン
 
-manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen-icons.ts が Playwright の Chromium を使って各サイズの画像を書き出す。
+manifest は public/manifest.webmanifest。`npm run icons` で、app/web/scripts/gen-icons.ts が Playwright の Chromium を使って各サイズの画像を書き出す。
 
 [Chrome 144 以降のアイコン更新](https://developer.chrome.com/blog/improvements-to-web-app-updates)に対応するため、ビルド時にアプリとファイルの各アイコンの URL に画像の SHA-256 の先頭12桁を付ける。画像が変わったときだけ URL が変わる。Service Worker はこの URL でも画像をキャッシュする。インストール済みのアプリでは、新しいアイコンの適用に利用者の確認が必要な場合がある。
 
@@ -240,7 +240,7 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen
 
 ### Service Worker
 
-Service Worker は `app/src/pwa/sw.js` に実装し、`vite-plugin-pwa` は使わない。ビルド時に `vite.config.ts` のプラグインが、ファイル一覧とそのハッシュを埋め込んで `dist/sw.js` を生成する。
+Service Worker は `app/web/src/pwa/sw.js` に実装し、`vite-plugin-pwa` は使わない。ビルド時に `vite.config.ts` のプラグインが、ファイル一覧とそのハッシュを埋め込んで `dist/sw.js` を生成する。
 
 - インストール時に画面、計算エンジン、アイコンをキャッシュする。1つでも取得に失敗するとインストールを中止する。
 - `index.html` はネットワークを優先する。`assets/` 配下のファイルは内容のハッシュをファイル名に含むため、キャッシュを優先する。

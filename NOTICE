@@ -3,7 +3,7 @@ Copyright 2026 tomy5
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The built application (app/dist, the GitHub Pages site and the release zip) bundles
+The built application (app/web/dist, the GitHub Pages site and the release zip) bundles
 the following third-party software. Their full license texts are in licenses.txt,
 which is shipped with the application (Help > About Bluut).
 
@@ -14,4 +14,4 @@ which is shipped with the application (Help > About Bluut).
 - QuickJS (MIT License), Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
 - quickjs-emscripten (MIT License), Copyright (c) 2019-2024 Jake Teton-Landis.
 - Noto Sans Mono (SIL Open Font License, Version 1.1), Copyright 2022 The Noto Project Authors
-  (https://github.com/notofonts/latin-greek-cyrillic). The license text is also in app/public/fonts/OFL.txt.
+  (https://github.com/notofonts/latin-greek-cyrillic). The license text is also in app/web/public/fonts/OFL.txt.

@@ -143,7 +143,7 @@ function TAX(amount: number): number {
 }
 ```
 
-ブックを開いたときにも再計算するため、[解析器](../../app/src/engine/formula/custom.ts)が許可した構文だけを式に変換する。ソースを直接実行しない。
+ブックを開いたときにも再計算するため、[解析器](../../app/web/src/engine/formula/custom.ts)が許可した構文だけを式に変換する。ソースを直接実行しない。
 
 - `function` で宣言する。従来の `export function` も使える。引数と戻り値に `number`・`string`・`boolean` のいずれかを指定する。関数名は半角英数字と下線で、先頭に数字は使えない。大文字と小文字を区別せず、組み込み関数との重複も認めない
 - `const`・`if`・`else`・`return`、条件演算子、算術・比較・論理演算を使える。関数内から呼べるのは `Math` の `abs`・`ceil`・`floor`・`max`・`min`・`round`・`sign`・`sqrt`・`trunc` に限る。繰り返しやブックの変更はできない
@@ -152,7 +152,7 @@ function TAX(amount: number): number {
 
 ## 計算列
 
-コードは app/src/engine/formula/ に置く。
+コードは app/web/src/engine/formula/ に置く。
 
 | ファイル | 受け持ち |
 | --- | --- |
@@ -348,7 +348,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 「ヘルプ」タブ・「操作を探す」・数式欄のリンクから「関数一覧」を開く。アプリ内には関数の一覧と、ハンドブックの[数式リファレンス](../handbook/formulas.html)へのリンクを置く。数式の基本ルール、計算記号、例はハンドブックで説明する。
 
-- 説明文は app/src/shared/i18n の guide に表示言語ごとに定義する。src/shared/formula/formulaGuide.ts から、今の言語の表を引く
+- 説明文は app/web/src/shared/i18n の guide に表示言語ごとに定義する。src/shared/formula/formulaGuide.ts から、今の言語の表を引く
 - 数式の誤りに添える書き方と、入力の候補も、同じものを使う
 - guide.test.ts で、すべての対応言語について、利用可能な関数が漏れなく載り、各例の結果が記載どおりになることを確かめる
 
@@ -356,7 +356,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 site/samples/bluut/15_数式.bluut は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
-- サンプルの内容は app/scripts/formulaSample.ts に定義し、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
+- サンプルの内容は app/web/scripts/formulaSample.ts に定義し、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
 - tests/unit/samples/formulaSample.test.ts が、現行バージョンで開けることと、内容が生成時と一致することを確認する。差異があれば原因を調べ、サンプルの更新が必要な場合に再生成する
 
 | テスト | 確かめること |
@@ -512,7 +512,7 @@ id は k1, k2, …。Workbook.constants に並べ、WorkbookInfo.constants で�
 
 ### 画面
 
-左サイドパネルのテーブル一覧の下に定数を並べる。定数を選ぶと、右サイドパネルに「定数の設定」（`app/src/app/panels/ConstantPanel.tsx`）が開く。
+左サイドパネルのテーブル一覧の下に定数を並べる。定数を選ぶと、右サイドパネルに「定数の設定」（`app/web/src/app/panels/ConstantPanel.tsx`）が開く。
 
 - 「＋」を押すと数値型の定数を追加し、名前の入力欄にフォーカスを移す。既定の名前は「定数1」などの連番とする
 - 一覧には名前と値を表示し、値が空のときは名前だけを表示する。カーソルを合わせると数式での参照方法を表示する。既存のメモがあれば併せて表示する

@@ -1,12 +1,12 @@
 {
   "search.exclude": {
     "**/node_modules": true,
-    "app/dist": true,
-    "app/dist-cli": true,
-    "app/dist-vscode": true,
-    "app/release": true,
-    "app/test-results": true,
-    "app/playwright-report": true,
+    "app/web/dist": true,
+    "app/web/dist-cli": true,
+    "app/web/dist-vscode": true,
+    "app/web/release": true,
+    "app/web/test-results": true,
+    "app/web/playwright-report": true,
     "out": true,
     "site/samples/large": true,
     "**/*.tsbuildinfo": true

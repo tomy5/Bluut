@@ -2,17 +2,31 @@
 
 作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../.claude/CLAUDE.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../docs/handbook/index.html)にまとめている。
 
-## 準備と起動
+## 開発環境と起動
 
-[GitHub Actions](../.github/workflows/ci.yml) と同じ環境で試す場合は Node.js 26 を使う。
+ブラウザ版とデスクトップ版は画面と計算エンジンを共有する。どちらの開発にも **Node.js 26 と npm** を使う。[GitHub Actions](../.github/workflows/ci.yml) も Node.js 26 でテストする。手元のバージョンは `node -v` と `npm -v` で確認できる。
 
-1. リポジトリの一番上から `cd app` で移動する。
-2. 新しい作業ディレクトリでは `npm ci` でロックファイルどおりに依存ライブラリを入れる。
-3. `npm run dev` を実行し、表示された URL を開く。
+共通の画面をブラウザで確認するには、リポジトリのルートから次のコマンドを実行し、ターミナルに表示された URL をブラウザで開く。
+
+```sh
+cd app/web
+npm ci
+npm run dev
+```
+
+`npm ci` は新しい作業ディレクトリを使うときや [package-lock.json](web/package-lock.json) が変わったときに実行する。通常の起動は `app/web/` で `npm run dev` だけでよい。
+
+### 作業別の準備
+
+| 作業 | 追加で必要なもの |
+| --- | --- |
+| E2E・ブラウザでの性能計測・画面撮影 | Playwright 用の Chromium。初回は `app/web/` で `npx playwright install chromium` を実行する |
+| デスクトップ版 | ブラウザ版をビルドし、`app/desktop/` でも `npm ci` で Electron などを入れる。Mac 版の作成には macOS と Python 3 が必要。[ビルド手順](desktop/README.md#ビルド) |
+| 紹介動画 | 撮影用の Mac に Chromium と FFmpeg を用意する。日本語版では Python 3 と VOICEVOX も使う。[言語別の撮影手順](../docs/marketing/site.md#撮り方) |
 
 ## コマンド
 
-コマンドはこのフォルダの中で打つ。
+以下のコマンドとパスは `app/web/` を基準にする。
 
 | コマンド | 内容 |
 | --- | --- |
@@ -26,12 +40,12 @@
 | `npm run bench:browser` | ブラウザでの読み込み・スクロールの計測（`tests/perf/`） |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
-| `npm run docs:screenshots` | 人向けの説明（`../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
-| `npm run docs:video` | 紹介動画と表紙を `../site/videos/` に生成する（`videos/` と `videos/build.ts`。ffmpeg と、日本語版のナレーションに VOICEVOX のアプリが要る） |
+| `npm run docs:screenshots` | 人向けの説明（`../../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
+| `npm run docs:video` | 問い合わせ編の動画と表紙を生成する。日本語版を上書きしないよう、[撮影手順](../docs/marketing/site.md#撮り方)に従って言語を指定する |
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
-| `npm run samples` | サンプルのブック（`../site/samples/bluut/`・`../site/samples/macros/`）を作り直す |
+| `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
-| `npm run stats` | コードの量の推移を数え、一番上の `../out/` の CSV に書く（git には入れない） |
+| `npm run stats` | コードの量の推移を数え、一番上の `../../out/` の CSV に書く（git には入れない） |
 | `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG を作り、アプリの SVG を紹介ページと文書にコピーする |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
@@ -42,7 +56,7 @@
 
 - 文書のリンクと見出しを確かめるには `npx vitest run tests/unit/docs/docs-links.test.ts` を使う。外部 URL の到達確認は含まない。
 - 紹介ページの日英の対応は `npx vitest run tests/unit/docs/about-parity.test.ts` で確認する。
-- E2E の初回は `npx playwright install chromium` でブラウザを入れる。ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/distribution/pwa.spec.ts` を使う。
+- ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/distribution/pwa.spec.ts` を使う。
 
 テストの範囲と全件を実行する条件は[開発ガイドライン](../.claude/CLAUDE.md#テストの範囲)に従う。
 
@@ -73,14 +87,18 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 
 ### 計測用のデータ
 
-計測に使う100万行の CSV は `../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
+計測に使う100万行の CSV は `../../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
 
 ## フォルダ構成
 
+`app/` の下に [web/](web/) と [desktop/](desktop/README.md) を置く。共通の画面と計算エンジンは Web 版でビルドし、デスクトップ版に同梱する。
+
+### web/ の構成
+
 | 場所 | 内容 |
 | --- | --- |
-| `../docs/` | [設計書](../docs/design/README.md)、ハンドブック、共有画像 |
-| `../site/` | [紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/site.md#紹介動画)、[サンプル](../site/samples/README.md) |
+| `../../docs/` | [設計書](../docs/design/README.md)、ハンドブック、共有画像 |
+| `../../site/` | [紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/site.md#紹介動画)、[サンプル](../site/samples/README.md) |
 | `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
 | `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |

@@ -28,8 +28,9 @@ Bluut は、列ごとにデータ型を指定できるスプレッドシート�
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 開発責任者と各担当の役割、並行作業の進め方、完了条件 |
 | [.claude/CLAUDE.md](.claude/CLAUDE.md) | Bluut 固有の設計方針と、実装・検証・文書管理・公開の決まり |
-| [app/](app/README.md) | ブラウザ版とデスクトップ版で共通の画面・計算エンジン・テスト |
-| [desktop/](desktop/README.md) | Electron 版の起動・ファイル操作・更新・配布 |
+| [app/](app/README.md) | 開発環境と起動手順 |
+| [app/web/](app/web/) | ブラウザ版とデスクトップ版で共通の画面・計算エンジン・テスト |
+| [app/desktop/](app/desktop/README.md) | Electron 版の起動・ファイル操作・更新・配布 |
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | [.vscode/settings.json](.vscode/settings.json) | VS Code でリポジトリのルートフォルダを開くと、ビルド結果や大きなサンプルを検索対象から外す |
 
@@ -48,19 +49,7 @@ HTML の文書は、GitHub の上ではコードとして表示される。手�
 
 ## コマンド
 
-[開発環境の準備](app/README.md#準備と起動)を済ませ、`app/` で `npm run dev` を実行すると、開発サーバーが起動する。
-
-よく使うコマンドは次のとおり。
-
-| すること | コマンド |
-| --- | --- |
-| 準備と起動 | `npm ci`・`npm run dev` |
-| 確かめる | `npm run typecheck`・`npm test`・`npm run test:watch`・`npm run test:e2e` |
-| 性能を測る | `npm run bench`・`npm run bench:browser` |
-| ビルドする | `npm run build`・`npm run preview` |
-| そのほか | `npm run docs:screenshots`・`npm run stats` |
-
-それぞれの内容と、マクロ・動画・配布などのほかのコマンドは、[app/README.md](app/README.md) にある。
+初めて起動するときは [開発環境と起動](app/README.md#開発環境と起動) を参照してください。テスト、ビルド、性能計測などの手順は [コマンド一覧](app/README.md#コマンド) にまとめています。
 
 ## ライセンス
 

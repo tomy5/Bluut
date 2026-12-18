@@ -107,7 +107,7 @@
         <h2 id="intranet">社内のサーバーに置く</h2>
         <p>Bluut は、HTML・JavaScript・フォントなどの静的なファイルだけでできています。動かすためのサーバーのプログラムやデータベースは要らず、社内の Web サーバー（IIS・nginx・Apache など）にファイルを置くだけで使えます。公開版（GitHub Pages）は、開発者が更新するたびに中身が変わります。社内で使うバージョンを決めて管理したいときは、社内のサーバーに置いてください。</p>
         <ol>
-          <li><strong>配布用の zip を用意する</strong>：ソースから <code>npm run package</code> を実行すると、<code>app/release/bluut-（バージョン）.zip</code> ができます。中身は <code>bluut/</code> のフォルダで、アプリ、ハンドブックとその画像、LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。紹介ページ・動画・サンプルは入れていません（公開の場所で見られます）。GitHub Releases には一部のバージョンのみ掲載しています。</li>
+          <li><strong>配布用の zip を用意する</strong>：<code>app/web/</code> で <code>npm run package</code> を実行すると、<code>app/web/release/bluut-（バージョン）.zip</code> ができます。中身は <code>bluut/</code> のフォルダで、アプリ、ハンドブックとその画像、LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。紹介ページ・動画・サンプルは入れていません（公開の場所で見られます）。GitHub Releases には一部のバージョンのみ掲載しています。</li>
           <li><strong>置く</strong>：<code>bluut/</code> の中身を、Web サーバーの好きな場所にそのまま置きます。置く場所のパスは自由です（例：<code>https://intra.example.co.jp/tools/bluut/</code>）。どこに置いても同じファイルで動きます。</li>
           <li><strong>HTTPS で配る</strong>：アプリとしてのインストール、ネットにつながらないときの起動（Service Worker）、手元のファイルへの上書き保存（Chrome・Edge）は、ブラウザが HTTPS のときしか使わせません。HTTP で配ると、表を開く・直す・ダウンロードで保存することはできますが、これらは使えません。</li>
           <li><strong>ファイルの種類（Content-Type）を確かめる</strong>：多くのサーバーは初めから正しく返します。返さないときは、下の表のとおりに設定します。</li>
@@ -143,7 +143,7 @@
         <h2 id="license">ライセンスと費用</h2>
         <ul>
           <li><strong>Apache License 2.0</strong>：費用はかからず、会社の仕事でも使えます。ソースコードはすべて <a href="https://github.com/tomy5/bluut">GitHub</a> で読めます。</li>
-          <li><strong>中に入っているもの</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans Mono（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」からライセンスのリンクを開くと読めます。開発だけで使うものも含めた一覧は、ソースから <code>npm run licenses</code> で出せます。</li>
+          <li><strong>中に入っているもの</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans Mono（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」からライセンスのリンクを開くと読めます。開発だけで使うものも含めた一覧は、<code>app/web/</code> で <code>npm run licenses</code> で出せます。</li>
         </ul>
 
         <hr>

@@ -22,13 +22,13 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 - 見た目は、日本語版と英語版で共通の site/about/site.css。白と淡い青を背景に、本文には濃紺、強調する見出しと主なボタンには「Bluut」と同じ青を使う。
 - 紹介ページとハンドブックの見出しは、ライトテーマのアプリ上部と同じ濃い青（`#082FD1`）で「Bluut」を表示する。
-- 紹介ページとハンドブックでは「Bluut」の左にガクアジサイを添える。見出しとタブのアイコンは app/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
+- 紹介ページとハンドブックでは「Bluut」の左にガクアジサイを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
 
 ### 公開の場所
 
-[日本語版](https://tomy5.github.io/bluut/about/)と[英語版](https://tomy5.github.io/bluut/about/en/)の公開パスは、[vite.config.ts](../../app/vite.config.ts) の `introSite` で設定する。
+[日本語版](https://tomy5.github.io/bluut/about/)と[英語版](https://tomy5.github.io/bluut/about/en/)の公開パスは、[vite.config.ts](../../app/web/vite.config.ts) の `introSite` で設定する。
 
-| リポジトリ内の配置 | ビルド先（`app/` 基準） |
+| リポジトリ内の配置 | ビルド先（`app/web/` 基準） |
 | --- | --- |
 | site/about/ | dist/about/ |
 | docs/handbook/ | dist/docs/ |
@@ -44,7 +44,7 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 ### 日本語版と英語版をそろえる
 
-[日英の比較テスト](../../app/tests/unit/docs/about-parity.test.ts)は次の差異を検出する。訳の意味や機能の制約は原文と照合する。
+[日英の比較テスト](../../app/web/tests/unit/docs/about-parity.test.ts)は次の差異を検出する。訳の意味や機能の制約は原文と照合する。
 
 - 節ごとの、見出し・段落・項目・写真・リンクなどの数と、id の並び
 - 写真と動画のファイル名。-ja・-en の違いは見ない
@@ -61,9 +61,9 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 
 | 確認すること | テストと確認範囲 |
 | --- | --- |
-| 文書から参照先にたどれるか | [文書のリンク](../../app/tests/unit/docs/docs-links.test.ts)で、ファイル、見出し、画像、npm スクリプト名を確認する。コマンドの実行、外部 URL、Git 管理外の動画は対象外 |
-| 日英の紹介ページがそろっているか | [日英の比較](../../app/tests/unit/docs/about-parity.test.ts)で構成・写真・動画・数字を比較する。訳の意味と[測定条件](../design/performance.md#性能の記録)は人が照合する |
-| 公開用ビルドから読めるか | [PWA の操作テスト](../../app/tests/e2e/distribution/pwa.spec.ts)で紹介ページとハンドブックを開き、オフライン用のアプリ画面が置き換わらないことも確認する |
+| 文書から参照先にたどれるか | [文書のリンク](../../app/web/tests/unit/docs/docs-links.test.ts)で、ファイル、見出し、画像、npm スクリプト名を確認する。コマンドの実行、外部 URL、Git 管理外の動画は対象外 |
+| 日英の紹介ページがそろっているか | [日英の比較](../../app/web/tests/unit/docs/about-parity.test.ts)で構成・写真・動画・数字を比較する。訳の意味と[測定条件](../design/performance.md#性能の記録)は人が照合する |
+| 公開用ビルドから読めるか | [PWA の操作テスト](../../app/web/tests/e2e/distribution/pwa.spec.ts)で紹介ページとハンドブックを開き、オフライン用のアプリ画面が置き換わらないことも確認する |
 
 [実行手順](../../app/README.md#変更に合わせた確認)を参照。対応する形式や関数の一覧は、別途実装と照合する。
 
@@ -84,17 +84,17 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 
 ### 撮り方
 
-フォントと文字の配置をそろえるため、同じ Mac の `app/` で作業する。ffmpeg、Python 3、Playwright を使う。撮影前に対象の画面が最新か確認する。
+フォントと文字の配置をそろえるため、同じ Mac の `app/web/` で作業する。ffmpeg、Python 3、Playwright を使う。撮影前に対象の画面が最新か確認する。
 
 #### 日本語版（売上データ編）
 
 1. [短編の台本](short-demo.md)で画面操作とナレーション兼字幕を確認し、VOICEVOX のエンジンを起動する。
 2. 収録素材を更新する場合は、[長編](intro-ja.md)の撮影用に `sh videos/build-sales.sh` を実行する。短編では million・products・sales の生映像と収録時刻を使う。
 3. `python3 videos/short-demo.py` で映像と音声を合成する。映像は 1280×720、25fps。100万行の場面は実時間で見せる。
-4. `../out/film/Bluut-ja.mp4` と同名の字幕ファイルを確認する。採用した映像を `../site/videos/intro-ja.mp4` にコピーし、売上明細を開いた場面から表紙を作る。
+4. `../../out/film/Bluut-ja.mp4` と同名の字幕ファイルを確認する。採用した映像を `../../site/videos/intro-ja.mp4` にコピーし、売上明細を開いた場面から表紙を作る。
 
 ```sh
-ffmpeg -y -ss 5 -i ../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../site/videos/intro-ja.jpg
+ffmpeg -y -ss 5 -i ../../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../../site/videos/intro-ja.jpg
 ```
 
 #### 英語版（問い合わせ編）
@@ -153,5 +153,5 @@ jpg は小さいので git に入れる。
 ### 日本語版のナレーション
 
 - `videos/short-demo.py` が台本を文ごとに分け、VOICEVOX の春日部つむぎ（ノーマル）で読み上げる。読みの調整は音声用の文字列だけに適用する。
-- `../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`videos/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
+- `../../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`videos/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
 - 動画の最後と紹介ページの動画の下に「VOICEVOX:春日部つむぎ」と表示する。
