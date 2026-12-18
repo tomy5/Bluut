@@ -37,7 +37,7 @@ npm run dev
 | `npm run test:watch` | 単体テストを、ファイルを変えるたびに流す。型チェックはしない |
 | `npm run test:e2e` | 本番ビルドに対して Playwright の E2E テスト |
 | `npm run bench` | 性能計測（`bench/*.bench.ts`） |
-| `npm run bench:browser` | ブラウザでの読み込み・スクロールの計測（`tests/perf/`） |
+| `npm run bench:browser` | ブラウザで大きな表を操作し、読み込み・検索などの時間を計測する |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
@@ -86,6 +86,8 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 実行時はポート 4173 を空けておく。毎回ビルドした内容を専用のサーバーで確認する。失敗の再現には、例えば `npx playwright test local-save.spec.ts --repeat-each=3 --trace retain-on-failure` を使う。失敗時の記録は `test-results/e2e/` に残る。
 
 ### 計測用のデータ
+
+`npm run bench -- workflows` と `npm run bench:browser` で生成したグラフは `../../out/performance.html` で確認できる。
 
 計測に使う100万行の CSV は `../../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
 

@@ -98,12 +98,14 @@ Worker の起動とデータ転送の負担を抑えるため、表示中の行�
 
 性能目標の判定には MacBook Air（M3）と Chrome を使う。機種や実行環境による差を避けるため、クラウドでの測定値は判定に使わない。
 
+`npm run bench -- workflows` と `npm run bench:browser` はリポジトリ直下の `out/performance.jsonl` に結果を追記し、`out/performance.html` に推移を描く。同じ環境、行数、指標で比較する。Node.js の RSS はプロセス全体の使用量で、最大値には先に実行した処理も含む。ブック切り替え直後の値だけではメモリの解放を判断できない。
+
 ### ブラウザで測る：`npm run bench:browser`
 
 ヘッドレスの Chromium で大きな CSV を実際に開き、スクロールし、セルを直して測る。
 
-- 測るもの：読み込み・スクロール・起動・保存と開く・CSV と Excel 形式の書き出しと読み込み
-- 使うデータ：100万行×20列・184MB の site/samples/large/売上_100万行.csv。scripts/gen-csv.ts が作る
+- 読み込み、スクロール、検索、数式、並べ替え、健康診断、保存と再読み込みなどを測る。検索は入力から最初のセルの選択と件数表示までをそれぞれ測る
+- 操作に応じて10万行または100万行の売上データを使う。CSV は scripts/gen-csv.ts が作る
 - 設定は playwright.perf.config.ts、テストは tests/perf/
 
 ### エンジンだけを測る：`npm run bench`

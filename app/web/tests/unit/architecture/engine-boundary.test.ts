@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import ts from "typescript-browser";
 import { describe, expect, it } from "vitest";
 
@@ -40,4 +40,23 @@ describe("src/engine の依存", () => {
     );
     expect(violations).toEqual([]);
   });
+});
+
+// テストでは複数の層を組み合わせて検証するため、本体だけを調べる。
+it("画面側の依存方向を app → grid → shared に保つ", () => {
+  const src = dirname(ENGINE_DIR);
+  const allowed = new Set<string>();
+  const violations: string[] = [];
+  for (const layer of ["shared", "grid", "app"]) {
+    allowed.add(layer);
+    for (const file of listSourceFiles(join(src, layer))) {
+      if (/\.test\.tsx?$/.test(file)) continue;
+      for (const spec of importSpecifiers(readFileSync(file, "utf8"))) {
+        if (!spec.startsWith(".")) continue;
+        const target = relative(src, join(dirname(file), spec)).split(sep)[0]!;
+        if (!allowed.has(target)) violations.push(`${relative(src, file)}: ${spec}`);
+      }
+    }
+  }
+  expect(violations).toEqual([]);
 });

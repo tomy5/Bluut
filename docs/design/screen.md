@@ -391,7 +391,7 @@ index.html の先頭で読み込む public/theme.js が、画面を描く前に 
 
 ### HTML の色
 
-app.css の色は、すべて変数にする。色をじかに書くのは、:root と :root[data-theme="dark"] の2か所だけ。
+app.css から機能別の CSS を読み込む。色とフォントは [tokens.css](../../app/web/src/app/styles/tokens.css) にまとめる。色をじかに書くのは、:root と :root[data-theme="dark"] の2か所だけ。
 
 - ダークでは color-scheme: dark にし、スクロールバーや入力欄なども暗くする
 - 表の背景はグレー（#323438）にし、列ヘッダーは少し明るく、周囲のパネルは少し暗くして区別する。
@@ -406,7 +406,7 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 
 ### テスト
 
-- tests/unit/architecture/colors.test.ts：使う変数がすべて決めてあること、明るい色と暗い色で変数がそろっていること、色をじかに書いていないこと、選択肢の色が Canvas と app.css で同じこと
+- tests/unit/architecture/colors.test.ts：使う変数がすべて決めてあること、明るい色と暗い色で変数がそろっていること、色をじかに書いていないこと、選択肢の色が Canvas と tokens.css で同じこと
 - tests/e2e/display/dark-mode.spec.ts：切り替え、開き直したあとも覚えていること、OS の設定に合わせること
 
 ## フォント
@@ -424,7 +424,7 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 
 - 行番号と列番号は、同じ 13px
 - BIZ UDゴシックは、英数字には使わない。細くて読みにくいため
-- 指定は app/web/src/grid/theme.ts と app/web/src/app/app.css で揃え、単体テストで確かめる
+- 指定は app/web/src/grid/theme.ts と app/web/src/app/styles/tokens.css で揃え、単体テストで確かめる
 
 ### Noto Sans Mono
 

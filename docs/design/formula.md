@@ -318,7 +318,7 @@ Workbook.getEditText が、計算列なら `=式` を返す。EditorHost.formula
 列名・関数名・文字・数・定数を色分けする。数式の欄ではいつも、セルでは計算列の数式を打つあいだだけ付ける。ふつうの値を打つときは付けない。
 
 - 分けるのは src/shared/formula/formulaHighlight.ts。書きかけの [ や " でも止まらない。式が正しいかは見ない。`商品[単価]` は、全体を列の色にする
-- 色は app.css の --formula-column・--formula-function・--formula-string・--formula-number・--formula-constant
+- 色は tokens.css の --formula-column・--formula-function・--formula-string・--formula-number・--formula-constant
 - textarea は、文字ごとに色を変えられない。色を付けた文字を上に重ね、入力欄の文字を透明にする。カーソルと選んだ範囲は、入力欄のものが見える
 - 重ねる文字は、字・余白・枠の太さ・折り返し・スクロールを、入力欄に合わせる。scrollbar-gutter: stable を付け、スクロールバーが出ても幅がずれないようにする
 - 太字は使わない。字の幅が変わり、カーソルとずれるおそれがあるため
