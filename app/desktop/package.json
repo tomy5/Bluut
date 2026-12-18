@@ -4,7 +4,7 @@
   "private": true,
   "main": "main.cjs",
   "scripts": {
-    "test": "node --test files.test.cjs updates.test.cjs help.test.cjs display.test.cjs",
+    "test": "node --test files.test.cjs files-failure.test.cjs updates.test.cjs help.test.cjs display.test.cjs",
     "package:mac": "node -p \"require('electron')\" && python3 package-mac.py",
     "package:win": "node package-win.cjs"
   },

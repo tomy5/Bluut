@@ -58,3 +58,17 @@ it("外部変更の監視では同じ版の読み込みを省き、同時刻・�
   expect(await access.read(handle, original)).toMatchObject({ identity: "replaced" });
   expect(read).toHaveBeenCalledOnce();
 });
+
+it("分割読み込みの最後が欠けたら部分データを渡さず、再試行で全体を取得する", async () => {
+  const { api, handle, access } = setup();
+  const chunk = 4 * 1024 * 1024;
+  api.stat = async () => ({ size: chunk + 1, lastModified: 10, identity: "original" });
+  const read = vi.spyOn(api, "read");
+  read.mockResolvedValueOnce(new Uint8Array(chunk)).mockResolvedValueOnce(new Uint8Array(0));
+  await expect(access.pickToOpen()).rejects.toThrow();
+  expect(api.release).toHaveBeenCalledExactlyOnceWith(handle.id);
+  read.mockResolvedValueOnce(new Uint8Array(chunk)).mockResolvedValueOnce(Uint8Array.of(42));
+  const opened = await access.pickToOpen();
+  expect(opened?.file.size).toBe(chunk + 1);
+  expect(await opened?.file.slice(-1).text()).toBe("*");
+});
