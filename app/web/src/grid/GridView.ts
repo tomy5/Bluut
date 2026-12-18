@@ -2,6 +2,7 @@ import type { CellRange, DataCheckStatusResult, TableInfo } from "../shared/prot
 import { FILTER_SPACE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
 import { parseClipboard } from "../shared/tsv";
 import { CellEditor, type AfterCommit, type CommitResult } from "./editor/CellEditor";
+import { gridKey, tabOrigin, type TabRun } from "./layout/navigation";
 import { clamp, moveTarget, type Thumb } from "./layout/geometry";
 import { linkTarget } from "../shared/links";
 import {
@@ -84,7 +85,7 @@ export class GridView {
   private suppressMenu = false;
   private frame = 0;
   /** Tab で右へ入力していったときの、始めの列（Enter で次の行のその列へ戻る） */
-  private tabRun: { originCol: number; at: Cell } | null = null;
+  private tabRun: TabRun | null = null;
   /**
    * 最後の行の Enter で足すのを頼んだあとの行数（足し終わった表が届くまで）。届く前に続けて Enter を押しても、
    * 足した行の続きに足していけるよう、選んだセルを先に新しい行へ動かしておく（0 なら頼んでいない）
@@ -634,8 +635,7 @@ export class GridView {
   /** Tab で横へ動く。続けて Tab で動いているあいだは、始めの列を覚えておく */
   private tabMove(dCol: number, addedColumn = false): void {
     const { anchor } = this.view.sel;
-    const continuing = this.tabRun !== null && this.tabRun.at.row === anchor.row && this.tabRun.at.col === anchor.col;
-    const originCol = continuing ? this.tabRun!.originCol : anchor.col;
+    const originCol = tabOrigin(this.tabRun, anchor) ?? anchor.col;
     const table = this.table;
     const count = Math.max(table?.columns.length ?? 0, this.appendedColumns);
     if (table && dCol > 0 && !addedColumn && !this.locked && anchor.col >= count - 1) {
@@ -651,11 +651,11 @@ export class GridView {
 
   /** Tab で横へ入力してきたあとの Enter なら、次の行の始めの列へ移る。移ったら true */
   private returnFromTabRun(): boolean {
-    const run = this.tabRun;
-    this.tabRun = null;
     const { anchor } = this.view.sel;
-    if (!run || run.at.row !== anchor.row || run.at.col !== anchor.col) return false;
-    this.setSelection(single(Math.min(anchor.row + 1, this.layout.rows - 1), run.originCol));
+    const origin = tabOrigin(this.tabRun, anchor);
+    this.tabRun = null;
+    if (origin === null) return false;
+    this.setSelection(single(Math.min(anchor.row + 1, this.layout.rows - 1), origin));
     this.reveal(this.view.sel.anchor);
     return true;
   }
@@ -1312,175 +1312,51 @@ export class GridView {
   private idleKey(e: KeyboardEvent): boolean {
     const table = this.table;
     if (!table) return false;
-    if (this.layout.transposed) return this.transposedKey(e);
-    const mod = e.metaKey || e.ctrlKey;
-    const key = e.key;
-    if (mod && !e.altKey) {
-      const k = key.toLowerCase();
-      if (k === "z") {
-        if (e.shiftKey) this.actions.redo();
-        else this.actions.undo();
-        return true;
-      }
-      if (k === "y" && e.ctrlKey) {
-        this.actions.redo();
-        return true;
-      }
-      if (k === "c" || k === "x") {
-        this.copySelection(k === "x");
-        return true;
-      }
-      if (k === "a") {
-        this.selectHit({ kind: "corner" }, false);
-        return true;
-      }
-    }
-    if (key === "ContextMenu" || (key === "F10" && e.shiftKey)) {
-      this.openMenuAtActive();
-      return true;
-    }
     const page = Math.max(1, Math.floor(this.layout.bodyHeight() / theme.rowHeight) - 1);
-    const far = 1e9;
-    switch (key) {
-      case "ArrowDown":
-        this.moveSelection(mod ? far : 1, 0, e.shiftKey, mod);
-        return true;
-      case "ArrowUp":
-        this.moveSelection(mod ? -far : -1, 0, e.shiftKey, mod);
-        return true;
-      case "ArrowRight":
-        this.moveSelection(0, mod ? far : 1, e.shiftKey, mod);
-        return true;
-      case "ArrowLeft":
-        this.moveSelection(0, mod ? -far : -1, e.shiftKey, mod);
-        return true;
-      case "Tab":
-        if (mod || e.altKey) return false;
-        this.tabMove(e.shiftKey ? -1 : 1);
-        return true;
-      case "Enter":
-        // 入力していないときの Enter は、編集を始めずに下へ移る（Shift+Enter は上へ。Excel と同じ。2026-12-09 に開発者が決めた）。
-        // 範囲を選んでいても、起点のセルの下へ1つのセルとして移る。
-        // Tab で横へ動いてきたあとなら、次の行の始めの列へ戻る。修飾キー付きは何もしない（編集は F2・ダブルクリック・打ち始め）
-        if (mod || e.altKey) return true;
-        // 最後の行か、その下の入力用の行では、空の行を1行足してそこへ移る
-        const rowsNow = Math.max(table.rowCount, this.appendedRows);
-        if (!e.shiftKey && !this.locked && this.view.sel.anchor.row >= rowsNow - 1) {
-          const run = this.tabRun;
-          const { anchor } = this.view.sel;
-          const col = run && run.at.row === anchor.row && run.at.col === anchor.col ? run.originCol : anchor.col;
-          this.tabRun = null;
-          this.appendedRows = rowsNow + 1;
-          this.actions.append?.(table.id, "addRows", rowsNow);
-          this.setSelection(single(rowsNow, col));
-          this.reveal(this.view.sel.anchor);
-          return true;
-        }
-        if (!e.shiftKey && this.returnFromTabRun()) return true;
-        this.tabRun = null;
-        this.moveSelection(e.shiftKey ? -1 : 1, 0, false);
-        return true;
-      case "PageDown":
-        this.moveSelection(page, 0, e.shiftKey);
-        return true;
-      case "PageUp":
-        this.moveSelection(-page, 0, e.shiftKey);
-        return true;
-      case "Home":
-        this.moveSelection(mod ? -far : 0, -far, e.shiftKey, true);
-        return true;
-      case "End":
-        this.moveSelection(mod ? far : 0, far, e.shiftKey, true);
-        return true;
-      case "Delete":
-      case "Backspace":
+    const action = gridKey(e, this.layout.transposed, page);
+    switch (action) {
+      case null: return false;
+      case "consume": return true;
+      case "undo": this.actions.undo(); break;
+      case "redo": this.actions.redo(); break;
+      case "copy":
+      case "cut": this.copySelection(action === "cut"); break;
+      case "all": this.selectHit({ kind: "corner" }, false); break;
+      case "menu": this.openMenuAtActive(); break;
+      case "tab": this.tabMove(e.shiftKey ? -1 : 1); break;
+      case "enter": this.enterMove(table, e.shiftKey); break;
+      case "blocked": this.actions.readOnlyBlocked?.(); break;
+      case "clear":
         if (this.locked) this.actions.readOnlyBlocked?.();
         else this.actions.clearCells(table.id, rangeOf(this.view.sel));
-        return true;
-      case " ":
-        if (table.columns[this.view.sel.anchor.col]?.type === "boolean" && !mod) {
-          if (this.locked) this.actions.readOnlyBlocked?.();
-          else this.toggleBoolean(this.view.sel.anchor);
-          return true;
-        }
-        return false;
+        break;
+      case "toggle":
+        if (table.columns[this.view.sel.anchor.col]?.type !== "boolean") return false;
+        if (this.locked) this.actions.readOnlyBlocked?.();
+        else this.toggleBoolean(this.view.sel.anchor);
+        break;
       default:
-        return false;
+        this.moveSelection(action.dRow, action.dCol, action.extend, action.toData);
     }
+    return true;
   }
 
-  /**
-   * 入れ替えた表示（読み取りのみ）のキー操作。矢印は見た目の向きに動く（→ で次の件＝元の次の行、↓ で元の次の列）。
-   * 値を変えるキー（Delete・Enter・F2・元に戻すなど）は理由を出して止める。処理したら true
-   */
-  private transposedKey(e: KeyboardEvent): boolean {
-    const table = this.table!;
-    const mod = e.metaKey || e.ctrlKey;
-    const key = e.key;
-    if (mod && !e.altKey) {
-      const k = key.toLowerCase();
-      if (k === "c") {
-        this.copySelection(false);
-        return true;
-      }
-      if (k === "a") {
-        this.selectHit({ kind: "corner" }, false);
-        return true;
-      }
-      if (k === "x" || k === "z" || (k === "y" && e.ctrlKey)) {
-        this.actions.readOnlyBlocked?.();
-        return true;
-      }
+  /** Enter は起点の次の行へ移る。Tab で連続入力した場合はその開始列に戻る。 */
+  private enterMove(table: TableInfo, up: boolean): void {
+    const rowsNow = Math.max(table.rowCount, this.appendedRows);
+    const { anchor } = this.view.sel;
+    if (!up && !this.locked && anchor.row >= rowsNow - 1) {
+      const col = tabOrigin(this.tabRun, anchor) ?? anchor.col;
+      this.tabRun = null;
+      this.appendedRows = rowsNow + 1;
+      this.actions.append?.(table.id, "addRows", rowsNow);
+      this.setSelection(single(rowsNow, col));
+      this.reveal(this.view.sel.anchor);
+      return;
     }
-    if (key === "ContextMenu" || (key === "F10" && e.shiftKey)) return true;
-    const page = Math.max(1, Math.floor(this.layout.bodyHeight() / theme.rowHeight) - 1);
-    const far = 1e9;
-    switch (key) {
-      case "ArrowRight":
-        this.moveSelection(mod ? far : 1, 0, e.shiftKey);
-        return true;
-      case "ArrowLeft":
-        this.moveSelection(mod ? -far : -1, 0, e.shiftKey);
-        return true;
-      case "ArrowDown":
-        this.moveSelection(0, mod ? far : 1, e.shiftKey);
-        return true;
-      case "ArrowUp":
-        this.moveSelection(0, mod ? -far : -1, e.shiftKey);
-        return true;
-      case "Tab":
-        this.moveSelection(e.shiftKey ? -1 : 1, 0, false);
-        return true;
-      case "PageDown":
-        this.moveSelection(0, page, e.shiftKey);
-        return true;
-      case "PageUp":
-        this.moveSelection(0, -page, e.shiftKey);
-        return true;
-      case "Home":
-        this.moveSelection(-far, mod ? -far : 0, e.shiftKey);
-        return true;
-      case "End":
-        this.moveSelection(far, mod ? far : 0, e.shiftKey);
-        return true;
-      case "Enter":
-        // 見た目の下（元の次の列）へ移る。Shift+Enter は上へ
-        if (!mod && !e.altKey) this.moveSelection(0, e.shiftKey ? -1 : 1, false);
-        return true;
-      case "Delete":
-      case "Backspace":
-      case "F2":
-        this.actions.readOnlyBlocked?.();
-        return true;
-      case " ":
-        if (table.columns[this.view.sel.anchor.col]?.type === "boolean" && !mod) {
-          this.actions.readOnlyBlocked?.();
-          return true;
-        }
-        return false;
-      default:
-        return false;
-    }
+    if (!up && this.returnFromTabRun()) return;
+    this.tabRun = null;
+    this.moveSelection(up ? -1 : 1, 0, false);
   }
 
   private readonly editorHost = {
