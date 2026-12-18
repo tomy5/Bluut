@@ -1,5 +1,5 @@
 import type { FormulaTask, FormulaValues } from "../../shared/protocol";
-import { requestWorker, type WorkerGroup } from "../parallel";
+import { ensureWorkers, requestWorker, terminateWorkers, type WorkerGroup } from "../parallel";
 import { createColumn, TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { compileFormula, type Compiled } from "./compile";
@@ -48,11 +48,11 @@ export async function parallelFormula(table: Table, column: TableColumn, formula
   const inputs = table.columns.filter(c => formula.refs.has(c.meta.id));
   if (inputs.some(c => !(c.data instanceof TypedColumn) || c.errors || c.meta.type === "choice")) return false;
   // スロット順に分割し、空値ビットの境界を合わせる。親も末尾の区間を計算する。
-  const count = Math.min(3, group.concurrency);
+  if (!ensureWorkers(group, workers)) return false;
+  const count = workers.length;
   const width = Math.ceil(n / (count + 1) / 8) * 8;
   let success = false;
   try {
-    while (workers.length < count) workers.push(group.createWorker());
     const pending = workers.map((worker, i) => {
       const start = width * i;
       const task: FormulaTask = {
@@ -85,6 +85,6 @@ export async function parallelFormula(table: Table, column: TableColumn, formula
     return false;
   } finally {
     // 失敗した Worker は次の列で再利用しない。
-    if (!success) for (const worker of workers.splice(0)) worker.terminate();
+    if (!success) terminateWorkers(workers);
   }
 }

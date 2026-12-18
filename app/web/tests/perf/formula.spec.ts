@@ -5,7 +5,7 @@ import { clickCell, importCsv, openApp, startFormulaColumn, waitForGridDrawn } f
 import { formulaInput } from "../e2e/formula/helpers";
 
 for (const rows of [100_000, 1_000_000]) test(`数式の確定から再計算結果の表示まで（${rows / 10000}万行）`, async ({ page }) => {
-  const children = await trackWorkers(page, "formulaWorker");
+  const workerStats = await trackWorkers(page, "formulaWorker");
   await openApp(page);
   await importCsv(page, `../../site/samples/large/売上_${rows / 10000}万行.csv`);
   await waitForGridDrawn(page);
@@ -23,5 +23,5 @@ for (const rows of [100_000, 1_000_000]) test(`数式の確定から再計算結
   }
   const median = [...times].sort((a, b) => a - b)[2]!;
   recordBrowser(page, rows, [{ name: "数式再計算（中央値）", value: median, unit: "ms" }]);
-  console.log("再計算（ms）", times, "中央値", median, "子Worker合計", children.size);
+  console.log("再計算（ms）", times, "中央値", median, "子Worker", await workerStats());
 });

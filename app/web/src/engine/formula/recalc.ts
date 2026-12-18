@@ -1,5 +1,5 @@
 import { parallelFormula } from "./parallelFormula";
-import type { WorkerGroup } from "../parallel";
+import { terminateWorkers, type WorkerGroup } from "../parallel";
 // テーブルの計算列を計算する。
 // 計算列（meta.formula のある列）は、ほかの列と同じく型付きの列に値を持ち、行ごとのエラーの理由を別に持つ。
 // 既存セルだけの変更では行内で完結する計算をその行に限定する。依存先を先に計算する
@@ -267,7 +267,7 @@ export async function recalcBookParallel(tables: readonly Table[], today: number
       recalcColumn(table, column, today, constants, tables, undefined, new Map());
     }
   } finally {
-    for (const worker of workers) worker.terminate();
+    terminateWorkers(workers);
   }
 }
 

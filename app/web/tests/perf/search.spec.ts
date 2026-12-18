@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
 
 for (const rows of [100_000, 1_000_000]) test(`数値の検索から件数の表示まで（${rows / 10000}万行×20列）`, async ({ page }) => {
-  const children = await trackWorkers(page, "searchWorker");
+  const workerStats = await trackWorkers(page, "searchWorker");
   await openApp(page);
   await importCsv(page, `../../site/samples/large/売上_${rows / 10000}万行.csv`);
   await waitForGridDrawn(page);
@@ -40,5 +40,5 @@ for (const rows of [100_000, 1_000_000]) test(`数値の検索から件数の表
     { name: "検索・最初の選択（中央値）", value: first.sort((a, b) => a - b)[2]!, unit: "ms" },
     { name: "検索・件数表示（中央値）", value: median, unit: "ms" },
   ]);
-  console.log("検索（入力待ちを含むms）", times, "中央値", median, reference, "子Worker合計", children.size);
+  console.log("検索（入力待ちを含むms）", times, "中央値", median, reference, "子Worker", await workerStats());
 });

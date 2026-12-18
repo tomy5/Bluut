@@ -1,5 +1,5 @@
 import type { SortPositions } from "../../shared/protocol";
-import { requestWorker, type WorkerGroup } from "../parallel";
+import { ensureWorkers, requestWorker, terminateWorkers, type WorkerGroup } from "../parallel";
 import { mergeRuns, sortRun } from "./sortRun";
 import type { ColumnMeta } from "../../shared/schema";
 import type { Column, TextColumn, TypedColumn } from "../store/column";
@@ -79,13 +79,7 @@ export async function sortOrderParallel(order: Uint32Array, n: number, keys: Sor
         for (let i = 0; i < n; i++) raw[i] = raw[i] === Infinity ? count : raw[i]! - min;
         positions = sortPositions({ ranks: raw, max: count }, n);
       } else {
-        if (!pool.length) {
-          try {
-            for (let i = 0; i < Math.min(3, workers.concurrency); i++) pool.push(workers.createWorker());
-          } catch {
-            return sortOrder(order, n, keys);
-          }
-        }
+        if (!ensureWorkers(workers, pool)) return sortOrder(order, n, keys);
         const merged = await parallelPositions(raw, pool, workers.signal);
         if (!merged) return sortOrder(order, n, keys);
         positions = merged;
@@ -96,7 +90,7 @@ export async function sortOrderParallel(order: Uint32Array, n: number, keys: Sor
     }
     return current === order ? order.slice(0, n) : current;
   } finally {
-    for (const worker of pool) worker.terminate();
+    terminateWorkers(pool);
   }
 }
 

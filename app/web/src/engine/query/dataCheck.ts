@@ -1,4 +1,4 @@
-import { requestWorker, type WorkerGroup } from "../parallel";
+import { ensureWorkers, requestWorker, terminateWorkers, type WorkerGroup } from "../parallel";
 // 健康診断：表の列ごとに、空のセル・文字列の両端の空白・重複する値・数式エラー・入力規則違反の件数を数える（ディスカッション #81）。
 //
 // - 見えている行だけを数える（絞り込み中なら、条件に合う行だけ）。集計行と同じ決まり。数を押して絞り込んだあとの行の数と合わせるため
@@ -244,28 +244,17 @@ export async function checkTable(
   }
   const workers = options && slots.length >= 100_000 ? Math.min(numeric.length, options.concurrency) : 0;
   let next = 0;
-  async function runWorker(config: WorkerGroup) {
-    if (stopped()) return;
-    let worker: Worker;
-    try {
-      worker = config.createWorker();
-    } catch {
-      return;
-    }
-    try {
-      while (!stopped() && next < numeric.length) {
-        const i = numeric[next++]!;
-        const column = targets[i]!;
-        const values = copyValues(column.data as TypedColumn, slots);
-        // 転送後は配列を読めないので空の件数を先に確定する。
-        const empty = slots.length - values.length;
-        const count = await requestWorker<DuplicateCount>(worker, values, [values.buffer], config.signal);
-        if (count === null || !Number.isInteger(count) || count < 0 || count > slots.length - empty || stopped()) return;
-        results[i] = resultFor(table, column, slots, empty, count);
-        control.onProgress?.(++done, total);
-      }
-    } finally {
-      worker.terminate();
+  async function runWorker(worker: Worker, config: WorkerGroup) {
+    while (!stopped() && next < numeric.length) {
+      const i = numeric[next++]!;
+      const column = targets[i]!;
+      const values = copyValues(column.data as TypedColumn, slots);
+      // 転送後は配列を読めないので空の件数を先に確定する。
+      const empty = slots.length - values.length;
+      const count = await requestWorker<DuplicateCount>(worker, values, [values.buffer], config.signal);
+      if (count === null || !Number.isInteger(count) || count < 0 || count > slots.length - empty || stopped()) return;
+      results[i] = resultFor(table, column, slots, empty, count);
+      control.onProgress?.(++done, total);
     }
   }
   async function runLocal(indices: number[]) {
@@ -284,8 +273,13 @@ export async function checkTable(
       await control.pause();
     }
   }
-  if (options && (workers >= 2 || (workers === 1 && options.signal))) {
-    await Promise.all([...Array.from({ length: workers }, () => runWorker(options)), runLocal(local)]);
+  const pool: Worker[] = [];
+  if (options && !stopped() && (workers >= 2 || (workers === 1 && options.signal)) && ensureWorkers(options, pool, workers)) {
+    try {
+      await Promise.all([...pool.map(worker => runWorker(worker, options)), runLocal(local)]);
+    } finally {
+      terminateWorkers(pool);
+    }
   }
   // 小さい表では対象列すべて、子 Worker が使えなかった場合は未完了の列だけを調べる。
   if (!stopped() && done < total) await runLocal([...targets.keys()]);

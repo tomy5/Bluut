@@ -5,7 +5,7 @@ import { clickCell, columnText, importCsv, openApp, waitForGridDrawn } from "../
 
 test("金額の並べ替えから画面更新まで（100万行×20列）", async ({ page }) => {
   await page.setViewportSize({ width: 2400, height: 900 });
-  const children = await trackWorkers(page, "sortWorker");
+  const workerStats = await trackWorkers(page, "sortWorker");
   await openApp(page);
   await importCsv(page, "../../site/samples/large/売上_100万行.csv");
   await waitForGridDrawn(page);
@@ -32,5 +32,5 @@ test("金額の並べ替えから画面更新まで（100万行×20列）", asyn
   }
   const median = [...times].sort((a, b) => a - b)[2]!;
   recordBrowser(page, 1_000_000, [{ name: "金額の昇順（中央値）", value: median, unit: "ms" }]);
-  console.log("金額の昇順（ms）", times, "中央値", median, "子Worker合計", children.size);
+  console.log("金額の昇順（ms）", times, "中央値", median, "子Worker", await workerStats());
 });

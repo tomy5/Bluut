@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { clickCell, importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
 
 test("健康診断の起動から支店列の件数表示まで（100万行×20列）", async ({ page }) => {
-  const children = await trackWorkers(page, "duplicateWorker");
+  const workerStats = await trackWorkers(page, "duplicateWorker");
   await openApp(page);
   console.log("論理CPU数", await page.evaluate(() => navigator.hardwareConcurrency));
   await importCsv(page, "../../site/samples/large/売上_100万行.csv");
@@ -36,5 +36,5 @@ test("健康診断の起動から支店列の件数表示まで（100万行×20�
   const median = [...times].sort((a, b) => a - b)[2]!;
   recordBrowser(page, 1_000_000, [{ name: "健康診断（中央値）", value: median, unit: "ms" }]);
   console.log("健康診断（ms）", times, "中央値", median);
-  console.log("起動した子Workerの合計", children.size);
+  console.log("子Worker", await workerStats());
 });

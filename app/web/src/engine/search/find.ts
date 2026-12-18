@@ -19,7 +19,7 @@ import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { editText } from "../types/values";
 import { numericText, plainMatcher } from "./searchBlock";
-import { requestWorker, type WorkerGroup } from "../parallel";
+import { ensureWorkers, requestWorker, terminateWorkers, type WorkerGroup } from "../parallel";
 import type { SearchHits, SearchTask } from "../../shared/protocol";
 import { MAX_FIND_RESULTS } from "../../shared/protocol";
 import { foldWidth, type SearchOptions } from "./matcher";
@@ -239,8 +239,7 @@ export async function findInTable(
   const stopWorkers = () => {
     cancel.abort();
     workers?.signal?.removeEventListener("abort", abort);
-    for (const worker of pool) worker.terminate();
-    pool.length = 0;
+    terminateWorkers(pool);
     pending.clear();
   };
 
@@ -330,11 +329,7 @@ export async function findInTable(
           options.query.length >= 3 && targets.length > 0 && targets.length <= 32) {
         if (workers.signal?.aborted) return null;
         workers.signal?.addEventListener("abort", abort);
-        try {
-          for (let j = 0; j < Math.min(workers.concurrency, blockCount - 1); j++) pool.push(workers.createWorker());
-        } catch {
-          stopWorkers();
-        }
+        if (!ensureWorkers(workers, pool, blockCount - 1)) stopWorkers();
         pool.forEach((worker, j) => dispatch(worker, (block + j) % blockCount));
       }
       const keys = await scanBlock(block, pending.get(block));
