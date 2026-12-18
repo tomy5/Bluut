@@ -1,12 +1,13 @@
+import { recordBrowser } from "./metrics";
 import { trackWorkers } from "./workers";
 import { test } from "@playwright/test";
 import { clickCell, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../e2e/helpers";
 import { formulaInput } from "../e2e/formula/helpers";
 
-test("数式の確定から再計算結果の表示まで（100万行）", async ({ page }) => {
+for (const rows of [100_000, 1_000_000]) test(`数式の確定から再計算結果の表示まで（${rows / 10000}万行）`, async ({ page }) => {
   const children = await trackWorkers(page, "formulaWorker");
   await openApp(page);
-  await importCsv(page, "../../site/samples/large/売上_100万行.csv");
+  await importCsv(page, `../../site/samples/large/売上_${rows / 10000}万行.csv`);
   await waitForGridDrawn(page);
   await clickCell(page, 0, 0);
   await startFormulaColumn(page);
@@ -20,5 +21,7 @@ test("数式の確定から再計算結果の表示まで（100万行）", async
       String(7436 + i), { timeout: 8000 });
     if (i > 0) times.push(Math.round(performance.now() - start));
   }
-  console.log("再計算（ms）", times, "中央値", [...times].sort((a, b) => a - b)[2], "子Worker合計", children.size);
+  const median = [...times].sort((a, b) => a - b)[2]!;
+  recordBrowser(page, rows, [{ name: "数式再計算（中央値）", value: median, unit: "ms" }]);
+  console.log("再計算（ms）", times, "中央値", median, "子Worker合計", children.size);
 });

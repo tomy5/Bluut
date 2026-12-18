@@ -1,3 +1,4 @@
+import { recordBrowser } from "./metrics";
 import { trackWorkers } from "./workers";
 import { expect, test } from "@playwright/test";
 import { clickCell, columnText, importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
@@ -29,5 +30,7 @@ test("金額の並べ替えから画面更新まで（100万行×20列）", asyn
       { col: amount, original }, { timeout: 8000 });
     await waitForGridDrawn(page);
   }
-  console.log("金額の昇順（ms）", times, "中央値", [...times].sort((a, b) => a - b)[2], "子Worker合計", children.size);
+  const median = [...times].sort((a, b) => a - b)[2]!;
+  recordBrowser(page, 1_000_000, [{ name: "金額の昇順（中央値）", value: median, unit: "ms" }]);
+  console.log("金額の昇順（ms）", times, "中央値", median, "子Worker合計", children.size);
 });

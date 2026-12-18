@@ -1,3 +1,4 @@
+import { recordBrowser } from "./metrics";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { downloadAs, ribbonButton, withoutFilePickers } from "../e2e/helpers";
@@ -160,8 +161,7 @@ function watchDrawn(page: Page, check: string | null) {
   };
 }
 
-test("100万行×20列の読み込みとスクロール、編集・書き出し・開き直し", async ({ page, browserName }, testInfo) => {
-  const sizeMb = statSync(FILE).size / 1024 / 1024;
+async function load(page: Page, file: string, rows: number) {
   // 書き出しはダウンロードで測るので、手元のファイルに保存できないブラウザと同じにする
   await withoutFilePickers(page);
   await page.goto("/?debug");
@@ -181,15 +181,31 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
     )) / 1000;
 
   // 「開く」で CSV を選ぶ（型は先頭の行から推測し、確かめる画面は出さない）。選んでから表が描けるまでを測る
-  await page.getByTestId("open-file-input").setInputFiles(FILE);
+  await page.getByTestId("open-file-input").setInputFiles(file);
 
   const loadTime = page.getByTestId("load-time");
   await expect(loadTime).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByTestId("table-size")).toHaveText("1,000,000行 × 20列");
+  await expect(page.getByTestId("table-size")).toHaveText(rows.toLocaleString("ja-JP") + "行 × 20列");
   const loadSeconds = Number(await loadTime.getAttribute("data-seconds"));
 
   const normal = await measureScroll(page, 120, 3000); // ホイールを普通に回す（毎秒約250行）
   const fast = await measureScroll(page, 2000, 3000); // 大きく速く回す（毎秒約4,300行）
+  recordBrowser(page, rows, [
+    { name: "新規ブックの起動", value: startupSeconds * 1000, unit: "ms" },
+    { name: "CSV 読み込み", value: loadSeconds * 1000, unit: "ms" },
+    { name: "通常スクロール", value: normal.fps, unit: "fps" },
+    { name: "高速スクロール", value: fast.fps, unit: "fps" },
+  ]);
+  return { startupSeconds, loadSeconds, normal, fast };
+}
+
+test("10万行×20列の読み込みとスクロール", async ({ page }) => {
+  await load(page, "../../site/samples/large/売上_10万行.csv", 100_000);
+});
+
+test("100万行×20列の読み込みとスクロール、編集・書き出し・開き直し", async ({ page, browserName }, testInfo) => {
+  const sizeMb = statSync(FILE).size / 1024 / 1024;
+  const { startupSeconds, loadSeconds, normal, fast } = await load(page, FILE, 1_000_000);
   // 一番縮小したとき（見えるセルが4倍になり、描く量が一番多い）
   await page.getByRole("slider", { name: "表示倍率" }).fill("50");
   const zoomedOut = await measureScroll(page, 2000, 3000);
@@ -287,6 +303,11 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
   await expect(page.getByText("「100万行.xlsx」を開きました")).toBeVisible({ timeout: 600_000 });
   const xlsxOpenSeconds = (Date.now() - xlsxOpenStarted) / 1000;
 
+  recordBrowser(page, 1_000_000, [
+    { name: "Bluut 保存・ダウンロード開始まで", value: fileSaveSeconds * 1000, unit: "ms" },
+    { name: "Bluut 再読み込み", value: fileOpenSeconds * 1000, unit: "ms" },
+    { name: "セル編集（平均）", value: edits.avgMs, unit: "ms" },
+  ]);
   const results = {
     measuredAt: new Date().toISOString(),
     browser: browserName,
