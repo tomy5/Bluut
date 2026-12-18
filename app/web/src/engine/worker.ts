@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
+import { msg } from "../shared/i18n";
 import { createEngine } from "./handler";
 import { WorkerRunner } from "./search/runner";
-import type { EngineMessage, EngineCommand } from "../shared/protocol";
+import type { EngineMessage, EngineCommand, EngineRequest } from "../shared/protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -30,6 +31,22 @@ const engine = createEngine({
   createRegexRunner: () => new WorkerRunner(() => new Worker(new URL("./search/regexWorker.ts", import.meta.url), { type: "module" })),
 });
 
+// 結果を複製できなくても後続の操作を止めない。編集は適用済みかもしれないので再実行しない。
+async function respond(request: EngineRequest, signal?: AbortSignal): Promise<void> {
+  try {
+    post(await engine.handle(request, post, signal));
+  } catch (error) {
+    try {
+      post({ id: request.id, kind: "error", error: msg.app.engineError(error instanceof Error ? error.message : String(error)) });
+    } catch (sendError) {
+      self.reportError(sendError);
+    }
+  }
+}
+
+// 復元できない要求は id を読めないため、画面側の error ハンドラーで待機中の要求を終了する。
+self.addEventListener("messageerror", () => self.reportError(new Error("messageerror")));
+
 // 操作は届いた順に1つずつ処理する（読み込みの途中に編集が割り込まないように）
 let queue: Promise<unknown> = Promise.resolve();
 const backgroundChecks = new Map<"dataCheckStatus" | "duplicateColumns", AbortController>();
@@ -43,7 +60,7 @@ self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
   // 検索は順番待ちの外で少しずつ進める（探しているあいだも入力・保存・スクロールを待たせない）。
   // 探している途中で表が変わったら、検索の側でやめる
   if (request.type === "find" || request.type === "cancelFind") {
-    void engine.handle(request, post).then(post);
+    void respond(request);
     return;
   }
   // 順番待ちの間に届く中止も受け取る。
@@ -58,7 +75,7 @@ self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
         request.type !== "countDuplicates" && request.type !== "duplicateCounts" && request.type !== "dataCheck") {
       for (const active of backgroundChecks.values()) active.abort();
     }
-    const result = engine.handle(request, post, controller?.signal).then(post).finally(() => {
+    const result = respond(request, controller?.signal).finally(() => {
       if (controller) cancellable.delete(request.id);
       if (check && backgroundChecks.get(check) === controller) backgroundChecks.delete(check);
     });

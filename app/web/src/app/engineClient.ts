@@ -13,13 +13,18 @@ type Pending = {
 // 計算エンジン（Web Worker）を起動し、リクエストを Promise で扱えるようにする
 export class EngineClient {
   private readonly worker: Worker;
+  private failure: Error | null = null;
+  get failed(): boolean { return this.failure !== null; }
   get hasPendingRequests(): boolean { return this.pending.size > 0; }
 
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private readonly eventListeners = new Set<(event: EngineEvent) => void>();
 
-  constructor(fitEdited: (table: TableInfo, columns: EditedWidthSamples["columns"]) => void) {
+  constructor(
+    fitEdited: (table: TableInfo, columns: EditedWidthSamples["columns"]) => void,
+    private readonly onFailure?: (error: Error) => void,
+  ) {
     this.worker = new Worker(new URL("../engine/worker.ts", import.meta.url), {
       type: "module",
     });
@@ -40,10 +45,14 @@ export class EngineClient {
           return;
         case "result":
           this.pending.delete(message.id);
-          if (message.fitSamples && "workbook" in message.result && message.result.workbook) {
-            for (const { tableIndex, columns } of message.fitSamples) fitEdited(message.result.workbook.tables[tableIndex]!, columns);
+          try {
+            if (message.fitSamples && "workbook" in message.result && message.result.workbook) {
+              for (const { tableIndex, columns } of message.fitSamples) fitEdited(message.result.workbook.tables[tableIndex]!, columns);
+            }
+            entry.resolve(message.result);
+          } catch (error) {
+            entry.reject(error instanceof Error ? error : new Error(String(error)));
           }
-          entry.resolve(message.result);
           return;
         case "error":
           this.pending.delete(message.id);
@@ -51,11 +60,17 @@ export class EngineClient {
           return;
       }
     });
-    this.worker.addEventListener("error", () => {
-      const error = new Error(msg.shell.engineFailed);
-      for (const entry of this.pending.values()) entry.reject(error);
-      this.pending.clear();
-    });
+    // 要求を特定できない障害。未保存のブックを持つ Worker は再起動せず、編集を自動再送しない。
+    this.worker.addEventListener("error", event => this.fail(new Error(event.message ? msg.app.engineError(event.message) : msg.shell.engineFailed)));
+    this.worker.addEventListener("messageerror", () => this.fail(new Error(msg.app.engineError("messageerror"))));
+  }
+
+  private fail(error: Error): void {
+    if (this.failure) return;
+    this.failure = error;
+    for (const entry of this.pending.values()) entry.reject(error);
+    this.pending.clear();
+    this.onFailure?.(error);
   }
 
   /** onPartial：結果より先に届く途中の結果（検索の最初の1件） */
@@ -65,6 +80,7 @@ export class EngineClient {
     onPartial?: (data: FindFirst) => void,
     signal?: AbortSignal,
   ): Promise<EngineResultMap[T["type"]]> {
+    if (this.failure) throw this.failure;
     const id = this.nextId++;
     const cancel = () => this.worker.postMessage({ type: "cancelRequest", id } satisfies EngineCommand);
     signal?.throwIfAborted();
@@ -90,8 +106,6 @@ export class EngineClient {
 
   terminate(): void {
     this.worker.terminate();
-    const error = new Error(msg.shell.engineTerminated);
-    for (const entry of this.pending.values()) entry.reject(error);
-    this.pending.clear();
+    this.fail(new Error(msg.shell.engineTerminated));
   }
 }

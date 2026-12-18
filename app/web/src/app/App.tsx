@@ -358,6 +358,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       void client.request({ type: "setEditedWidths", tableId: table.id, revision: table.revision, widths }).catch((e) => {
         if (active) setError(message(e));
       });
+    }, (error) => {
+      if (active) setStatus({ kind: "failed", message: error.message });
     });
     setEngine(client);
     const off = client.onEvent((event) => {
@@ -631,7 +633,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   // 保存していない変更があるまま（裏で保存している途中も）閉じようとしたら、ブラウザの確認を出す（文言は変えられない）
   useEffect(() => {
-    if (!hasUnsaved && !savingInBackground) return;
+    if (!hasUnsaved && !savingInBackground && status.kind !== "failed") return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (leaving.current) return;
       e.preventDefault();
@@ -639,7 +641,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [hasUnsaved, savingInBackground]);
+  }, [hasUnsaved, savingInBackground, status.kind]);
 
   // ⌘R / Ctrl+R / F5 で読み込み直すときは、ブラウザの確認の代わりに保存するかを聞く
   useEffect(() => {
@@ -1092,7 +1094,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   useLayoutEffect(() => {
     if (!window.bluutUpdates) return;
     window.bluutCanRestart = () =>
-      ready && !engine.hasPendingRequests && !switching.current && !busyRef.current &&
+      ready && !engine.failed && !engine.hasPendingRequests && !switching.current && !busyRef.current &&
       !files.isSaving && !headerTask && !workbookBlocked() && !macroPanel && !functionsOpen &&
       !grid.current?.isEditing && !textPanel.current?.hasDraft() &&
       !document.activeElement?.matches("input, select, textarea:not(.cell-editor), [contenteditable]") &&
