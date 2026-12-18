@@ -1,7 +1,7 @@
 {
   "name": "bluut-desktop",
   "productName": "Bluut",
-  "version": "0.7.14",
+  "version": "0.7.15",
   "private": true,
   "main": "main.cjs",
   "scripts": {
