@@ -20,7 +20,7 @@ npm run dev
 
 | 作業 | 追加で必要なもの |
 | --- | --- |
-| E2E・ブラウザでの性能計測・画面撮影 | Playwright 用の Chromium。初回は `app/web/` で `npx playwright install chromium` を実行する |
+| E2E・ブラウザでの性能計測・画面撮影・統計グラフの PNG 出力 | Playwright 用の Chromium。初回は `app/web/` で `npx playwright install chromium` を実行する |
 | デスクトップ版 | ブラウザ版をビルドし、`app/desktop/` でも `npm ci` で Electron などを入れる。Mac 版の作成には macOS と Python 3 が必要。[ビルド手順](desktop/README.md#ビルド) |
 | 紹介動画 | 撮影用の Mac に Chromium と FFmpeg を用意する。日本語版では Python 3 と VOICEVOX も使う。[言語別の撮影手順](../docs/marketing/site.md#撮り方) |
 
@@ -45,7 +45,7 @@ npm run dev
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
-| `npm run stats` | コードの量の推移を数え、一番上の `../../out/` の CSV に書く（git には入れない） |
+| `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
 | `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG を作り、アプリの SVG を紹介ページと文書にコピーする |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |

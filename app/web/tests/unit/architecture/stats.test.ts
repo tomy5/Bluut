@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../../scripts/stats";
+import { chartDays, chartGroup, classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../../scripts/stats";
 
 // コードの量の推移（npm run stats）の数え方
 describe("stats", () => {
@@ -37,6 +37,36 @@ describe("stats", () => {
     expect(classify("app/src/engine/handler.test.ts")).toBe("unit");
     expect(classify("app/tests/unit/architecture/fonts.test.ts")).toBe("unit");
     expect(classify("app/tests/e2e/helpers.ts")).toBe("e2e");
+  });
+
+  it("日別グラフでは移動前後の実装とテストを同じ基準で分類する", () => {
+    for (const root of ["", "app/", "app/web/"]) {
+      expect(chartGroup(root + "src/main.tsx")).toBe("app");
+      expect(chartGroup(root + "src/engine/handler.test.ts")).toBe("tests");
+      expect(chartGroup(root + "tests/e2e/helpers.ts")).toBe("tests");
+      expect(chartGroup(root + "bench/csv.bench.ts")).toBe("tests");
+    }
+    for (const root of ["desktop/", "app/desktop/"]) {
+      expect(chartGroup(root + "main.cjs")).toBe("app");
+      expect(chartGroup(root + "display.test.cjs")).toBe("tests");
+      expect(chartGroup(root + "package-win.cjs")).toBe("other");
+    }
+  });
+
+  it("日別グラフでは性能計測とテストデータをテストに含め、撮影用スクリプトや配布用サンプルを分ける", () => {
+    expect(chartGroup("app/web/tests/perf/search.spec.ts")).toBe("tests");
+    expect(chartGroup("app/web/tests/fixtures/sales-small.csv")).toBe("tests");
+    expect(chartGroup("app/web/tests/docs/screenshots.spec.ts")).toBe("other");
+    expect(chartGroup("app/web/videos/intro.spec.ts")).toBe("other");
+    expect(chartGroup("site/samples/macros/example.ts")).toBe("other");
+  });
+
+  it("日別グラフでは README・設計書・ハンドブック・紹介ページを文書として数え、画像や設定を分ける", () => {
+    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "site/about/site.css"]) {
+      expect(chartGroup(path)).toBe("docs");
+    }
+    expect(chartGroup("docs/images/overview.png")).toBe("other");
+    expect(chartGroup("app/web/package-lock.json")).toBe("other");
   });
 
   it("言語は拡張子で見分ける。.ts と .tsx は TypeScript、表にない拡張子は「その他」", () => {
@@ -81,6 +111,25 @@ describe("stats", () => {
       { time: "2026-12-10 23:59:59", commit: "aaa" },
       { time: "2026-12-12 14:00:00", commit: "fff" },
     ]);
+  });
+
+  it("日別グラフは各日の最終コミットを選び、年をまたぐ空白日も今日まで前日の状態を引き継ぐ", () => {
+    const history = [
+      { time: "2026-12-31 12:00:00", commit: "aaa" },
+      { time: "2026-12-31 23:59:59", commit: "bbb" },
+      { time: "2027-01-02 00:00:00", commit: "ccc" },
+    ];
+    expect(chartDays(history, "2027-01-03")).toEqual([
+      { time: "2026-12-31", commit: "bbb" },
+      { time: "2027-01-01", commit: "bbb" },
+      { time: "2027-01-02", commit: "ccc" },
+      { time: "2027-01-03", commit: "ccc" },
+    ]);
+  });
+
+  it("日別グラフは履歴がなければ空、開発初日は当日の1件だけを返す", () => {
+    expect(chartDays([], "2026-12-10")).toEqual([]);
+    expect(chartDays(commits, "2026-12-10")).toEqual([{ time: "2026-12-10", commit: "aaa" }]);
   });
 
   it("今日の0時から今の時間まで、どの時間も、その時間の終わりの時点のコミットを選ぶ。コミットのない時間は前の状態を引き継ぐ", () => {

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bluut｜開発規模の日別推移</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#eef2fa; color:#142642; font:15px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; font-variant-numeric:tabular-nums }
+main { max-width:1170px; margin:auto; padding:0; background:#fff }
+#picture { padding:32px 36px 24px }
+header,section,.row { display:flex; justify-content:space-between; align-items:center; gap:10px }
+b { color:#405abd; letter-spacing:1px }
+h1 { margin:6px 0 0; font-size:29px }
+p,footer { color:#546580; font-size:13px; line-height:1.7 }
+header p { text-align:right; margin:0 }
+section { border-top:1px solid #dce2ef; padding:16px 0 4px; align-items:flex-start; margin-top:14px }
+article { width:48.5%; min-width:0 }
+.row { padding-left:15px }
+strong { font-size:23px }
+em { font-size:13px; font-style:normal; color:#516582; margin-left:11px }
+h2 { margin:0 0 12px; font-size:17px; display:flex; align-items:center; gap:9px }
+i { width:10px; height:10px; background:currentColor; border-radius:3px }
+svg { display:block; width:100%; overflow:visible }
+text { font-family:inherit; font-size:12px; fill:#586983 }
+.chart { flex:1 }
+.caption { margin:15px 0 8px; background:#f1f5fc; border-radius:8px; padding:9px 17px; display:flex; align-items:center; gap:16px }
+input { flex:1; min-width:0; accent-color:#425abe }
+footer { padding-top:12px; border-top:1px solid #dce2ef }
+details { margin:0 36px 18px; overflow:auto }
+summary { cursor:pointer }
+table { border-collapse:collapse; width:100%; white-space:nowrap; font-size:13px }
+td,th { padding:8px; border-bottom:1px solid #dce2ef; text-align:right }
+
+@media(max-width:760px) { #picture { padding:18px 16px }
+header,section { display:block }
+header p { text-align:left; margin-top:10px }
+article { width:100%; margin-bottom:12px }
+h1 { font-size:23px }
+.caption { flex-wrap:wrap }
+input { min-width:100% }
+ }
+
+</style>
+<main>
+  <div id="picture">
+    <header>
+      <div><b id="period"></b><h1>開発規模の日別推移</h1></div>
+      <p>日本時間・各日の最終コミット<br>増減は初日末比</p>
+    </header>
+    <div class="caption">
+      <strong id="date"></strong>
+      <input aria-label="集計日" type="range" min="0" step="1">
+      <span id="commit"></span>
+    </div>
+    <div id="graphs"></div>
+    <footer>
+      縦軸はグラフごとに異なります。行数は空行を除き、コメントを含みます。<br>
+      アプリ本体には Web・デスクトップ・マクロ・VS Code 拡張、テストには性能計測とテスト用データも含みます。<br>
+      ドキュメントは Markdown、ハンドブック、紹介ページの HTML・CSS です。設定ファイル、画像、配布スクリプトなどは対象外です。
+    </footer>
+  </div>
+  <details><summary>日別の数値を見る</summary><table id="numbers"></table></details>
+</main>
+<script>
+  // 日付、コミット、分類別のファイル数と行数を stats.ts で埋め込む。
+  const rows = /*DATA*/;
+  const labels = ["アプリ本体", "テスト", "ドキュメント"];
+  const colors = ["#4059c2", "#007d76", "#a6500d"];
+  const fmt = n => n.toLocaleString("ja-JP");
+  const slider = document.querySelector("input");
+  const graphs = document.querySelector("#graphs");
+  const last = rows.length - 1;
+  const width = 440;
+  const left = 60;
+  const x = i => left + width * (last ? i / last : 0.5);
+  slider.max = String(last);
+  slider.value = slider.max;
+  document.querySelector("#period").textContent = "Bluut　/　" + rows[0][0] + " — " + rows[last][0];
+
+  function plot(column, color) {
+    const values = rows.map(row => row[column]);
+    const peak = Math.max(1, ...values);
+    const step = Math.max(1, 10 ** Math.floor(Math.log10(peak)) / 10);
+    const top = Math.ceil(peak * 1.03 / step) * step;
+    const y = n => 114 - n / top * 98;
+    const line = values.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join(" ");
+    const title = column % 2 ? "行数" : "ファイル数";
+    let svg = "";
+    for (const n of new Set([0, Math.round(top / 2), top])) {
+      svg += `<path d="M${left} ${y(n)}H500" stroke="#dbe3ef"/>
+              <text x="52" y="${y(n)+4}" text-anchor="end">${fmt(n)}</text>`;
+    }
+    svg += `<path fill="${color}" opacity=".08" d="${line}V114H${x(0)}Z"/>
+            <path stroke="${color}" stroke-width="2.6" fill="none" d="${line}"/>`;
+    const sameMonth = rows[0][0].slice(0, 7) === rows[last][0].slice(0, 7);
+    const sameYear = rows[0][0].slice(0, 4) === rows[last][0].slice(0, 4);
+    const limit = sameMonth ? 14 : sameYear ? 9 : 6;
+    const ticks = last < limit ? last : Math.min(limit - 1, Math.floor(last / 2));
+    for (let j = 0; j <= ticks; j++) {
+      const i = Math.round(last * j / (ticks || 1));
+      const date = rows[i][0];
+      const label = sameMonth ? Number(date.slice(8)) + "日" : date.slice(sameYear ? 5 : 2).replaceAll("-", "/");
+      svg += `<text x="${x(i)}" y="135" text-anchor="middle">${label}</text>`;
+    }
+    if (last < 35) {
+      values.forEach((v, i) => {
+        svg += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${color}" stroke="white"/>`;
+      });
+    }
+    const panel = document.createElement("article");
+    panel.innerHTML = `<div class="row"><span>${title}</span><div><strong></strong><em></em></div></div>
+      <svg viewBox="0 0 520 145" aria-label="${title}">${svg}
+        <g><path stroke="${color}" opacity=".45" stroke-dasharray="3 3" d="M0 10V115"/>
+        <circle r="5" fill="${color}" stroke="white" stroke-width="1.4"/></g>
+      </svg>`;
+    const svgEl = panel.querySelector("svg");
+    svgEl.onpointermove = event => {
+      const bounds = svgEl.getBoundingClientRect();
+      slider.value = Math.round(((event.clientX - bounds.left) * 520 / bounds.width - left) * last / width);
+      render();
+    };
+    const marker = panel.querySelector("g");
+    function select(i) {
+      const diff = values[i] - values[0];
+      panel.querySelector("strong").textContent = fmt(values[i]);
+      panel.querySelector("em").textContent = (diff > 0 ? "+" : "") + fmt(diff);
+      marker.setAttribute("transform", "translate(" + x(i) + " 0)");
+      marker.querySelector("circle").setAttribute("cy", y(values[i]));
+    }
+    return { panel, select };
+  }
+
+  const plots = [];
+  labels.forEach((label, i) => {
+    const section = document.createElement("section");
+    section.innerHTML = `<div class="chart"><h2 style="color:${colors[i]}"><i></i>${label}</h2>
+      <div class="row" style="padding:0;flex-wrap:wrap"></div></div>`;
+    for (const column of [2 + i * 2, 3 + i * 2]) {
+      const chart = plot(column, colors[i]);
+      section.querySelector(".row").append(chart.panel);
+      plots.push(chart);
+    }
+    graphs.append(section);
+  });
+
+  function render() {
+    const i = slider.valueAsNumber;
+    document.querySelector("#date").textContent = rows[i][0];
+    document.querySelector("#commit").textContent = rows[i][1];
+    for (const chart of plots) chart.select(i);
+  }
+  slider.oninput = render;
+  render();
+  document.querySelector("#numbers").innerHTML =
+    "<tr><th>日付</th>" + labels.map(l => `<th>${l}（件）</th><th>行数</th>`).join("") + "</tr>" +
+    rows.map(r => `<tr><td>${r[0]}</td>` + r.slice(2, 8).map(n => `<td>${fmt(n)}</td>`).join("") + "</tr>").join("");
+</script>
+</html>

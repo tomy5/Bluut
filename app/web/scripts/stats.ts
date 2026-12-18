@@ -1,4 +1,4 @@
-// コードの量の推移を数える。git の履歴から、その時点のファイル数と行数を分類ごとに数え、2つのファイル（git に入れない）に書く。
+// コードの量の推移を数える。git の履歴から、その時点のファイル数と行数を分類ごとに数え、既存の CSV と日別グラフを out/ に出力する。
 //   out/stats.csv        1日ごと（その日の最後のコミット）
 //   out/stats-today.csv  今日の1時間ごと（0時から今の時間まで。それぞれの時間の終わりの時点）。打つたびに、その日の分で上書きする
 // 作業中のファイルには触れず、git から直接読む（取り出し・ブランチの切り替えはしない）。
@@ -22,9 +22,10 @@
 // - SVG は絵なので、分類でも言語でも数えない
 
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildDate } from "./buildDate.ts";
 
 /** 分類。CSV の行もこの順 */
 export const CATEGORIES = [
@@ -71,6 +72,20 @@ export function classify(path: string): Category | null {
   }
   if (path.startsWith("docs/") || path.startsWith("site/") || path.startsWith("app/docs/")) return "docs";
   return null;
+}
+
+// グラフでは、詳細 CSV の対象外の Electron、性能テスト、開発文書も含める。
+const groups = { app: "アプリ本体", tests: "テスト", docs: "ドキュメント", other: "その他" };
+type Group = keyof typeof groups;
+
+export function chartGroup(path: string): Group {
+  // 初期の src/、旧 app/src/、現在の app/web/src/ を同じ基準で数える。
+  const file = path.replace(/^app\/(?:web\/)?/, "");
+  if (/\.md$/i.test(file) || /^(docs|site\/about)\/.*\.(html|css)$/.test(file)) return "docs";
+  if (/^(tests\/(unit|e2e|perf|fixtures)|bench)\//.test(file) || /^(src|desktop)\/.*\.(test|spec)\.[cm]?[jt]sx?$/.test(file)) return "tests";
+  if (/^src\/.*\.(?:[cm]?[jt]sx?|css)$/.test(file) || /^(index\.html|public\/(theme\.js|manifest\.webmanifest))$/.test(file)) return "app";
+  if (/^desktop\/(main|display|files|help|preload|updates)\.cjs$/.test(file)) return "app";
+  return "other";
 }
 
 /** 文字のファイルなら空行を除いた行数、文字でない（先頭 8000 バイトに 0 のバイトがある）なら null */
@@ -127,6 +142,21 @@ export function statePerHour(commits: Commit[], today: string, lastHour: number)
   return hours;
 }
 
+/** グラフは初日から今日までを等間隔に並べる。日付だけを UTC で進め、実行環境の夏時間に依存しない。 */
+export function chartDays(commits: Commit[], today: string): Commit[] {
+  const daily = lastPerDay(commits);
+  if (!daily.length) return [];
+  const end = new Date(today);
+  const rows: Commit[] = [];
+  let i = 0;
+  for (const day = new Date(daily[0]!.time.slice(0, 10)); day <= end; day.setUTCDate(day.getUTCDate() + 1)) {
+    const time = day.toISOString().slice(0, 10);
+    if (daily[i + 1]?.time.slice(0, 10) === time) i++;
+    rows.push({ time, commit: daily[i]!.commit });
+  }
+  return rows;
+}
+
 /** この PC の時刻での日付（「2026-12-12」） */
 export function localDate(now: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
@@ -180,18 +210,48 @@ async function readLineCounts(root: string, blobs: string[]): Promise<Map<string
   return counts;
 }
 
+type Snapshot = CommitCounts & { totals: Record<Group, Count> };
+
+async function writeCharts(prefix: string, days: Snapshot[]) {
+  if (!days.length) return;
+  const keys = Object.keys(groups) as Group[];
+  const header = ["日付（日本時間）", "コミット", ...keys.flatMap(k => [groups[k] + " ファイル数", groups[k] + " 行数"])];
+  const rows = days.map(({ time, commit, totals }) => [
+    time, commit, ...keys.flatMap(k => [totals[k].files, totals[k].lines]),
+  ]);
+  writeFileSync(prefix + ".csv", "\uFEFF" + [header, ...rows].map(row => row.join(",")).join("\r\n") + "\r\n");
+  const template = readFileSync(new URL("./stats.html", import.meta.url), "utf8");
+  const html = template.replace("/*DATA*/", JSON.stringify(rows));
+  writeFileSync(prefix + ".html", html);
+  console.log(`日別グラフと集計データを出力しました：${prefix}.html / .csv`);
+
+  const { chromium } = await import("@playwright/test");
+  const browser = await chromium.launch({ headless: true }).catch((cause: unknown) => {
+    throw new Error("PNG を生成できません。Playwright の Chromium を npx playwright install chromium で準備してください。", { cause });
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1140, height: 960 }, deviceScaleFactor: 2 });
+    await page.setContent(html);
+    await page.locator("svg").first().waitFor({ timeout: 5000 });
+    await page.locator("#picture").screenshot({ path: prefix + ".png" });
+    console.log(`日別グラフの画像を出力しました：${prefix}.png`);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main(): Promise<void> {
   const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: dirname(fileURLToPath(import.meta.url)), encoding: "utf8" }).trim();
   const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 1 << 30 });
   const commits = parseCommits(git("log", "--format=%cd %h", "--date=format-local:%Y-%m-%d %H:%M:%S"));
   const lineCounts = new Map<string, number | null>();
   // 同じコミットを、いくつもの時間で数えるので、数えた結果を覚えておく
-  const counted = new Map<string, Omit<CommitCounts, "time" | "commit">>();
-  const count = async ({ time, commit }: Commit): Promise<CommitCounts> => {
+  const counted = new Map<string, Omit<Snapshot, "time" | "commit">>();
+  const count = async ({ time, commit }: Commit): Promise<Snapshot> => {
     const known = counted.get(commit);
     if (known) return { time, commit, ...known };
     process.stdout.write(`\r${time} を数えています…`);
-    const files: { blob: string; category: Category; language: Language }[] = [];
+    const files: { blob: string; category: Category | null; language: Language; group: Group }[] = [];
     for (const entry of git("ls-tree", "-r", "-z", commit).split("\0")) {
       // 「<mode> <type> <sha>\t<path>」
       const tab = entry.indexOf("\t");
@@ -199,25 +259,29 @@ async function main(): Promise<void> {
       const [, type, blob] = entry.slice(0, tab).split(" ");
       const path = entry.slice(tab + 1);
       const category = classify(path);
-      if (type === "blob" && blob && category) files.push({ blob, category, language: languageOf(path) });
+      if (type === "blob" && blob) files.push({ blob, category, language: languageOf(path), group: chartGroup(path) });
     }
     const unread = [...new Set(files.map((f) => f.blob))].filter((b) => !lineCounts.has(b));
     for (const [blob, lines] of await readLineCounts(root, unread)) lineCounts.set(blob, lines);
     const categories = Object.fromEntries(CATEGORIES.map((c) => [c.id, { files: 0, lines: 0 }])) as Record<Category, Count>;
     const languages = Object.fromEntries(LANGUAGES.map((l) => [l.id, { files: 0, lines: 0 }])) as Record<Language, Count>;
+    const totals = Object.fromEntries(Object.keys(groups).map(k => [k, { files: 0, lines: 0 }])) as Snapshot["totals"];
     for (const f of files) {
       const lines = lineCounts.get(f.blob);
-      if (lines === null || lines === undefined) continue;
+      // バイナリはファイル数だけに含める。詳細 CSV の除外条件は変えない。
+      totals[f.group].files++;
+      totals[f.group].lines += lines ?? 0;
+      if (!f.category || lines == null) continue;
       for (const count of [categories[f.category], languages[f.language]]) {
         count.files++;
         count.lines += lines;
       }
     }
-    counted.set(commit, { categories, languages });
-    return { time, commit, categories, languages };
+    counted.set(commit, { categories, languages, totals });
+    return { time, commit, categories, languages, totals };
   };
-  const countAll = async (targets: Commit[]): Promise<CommitCounts[]> => {
-    const rows: CommitCounts[] = [];
+  const countAll = async (targets: Commit[]): Promise<Snapshot[]> => {
+    const rows: Snapshot[] = [];
     for (const target of targets) rows.push(await count(target));
     return rows;
   };
@@ -235,6 +299,12 @@ async function main(): Promise<void> {
     console.log(`${last.time}：` + CATEGORIES.filter((c) => last.categories[c.id].files > 0).map((c) => show(c.label, last.categories[c.id])).join("、"));
     console.log(`言語別：` + LANGUAGES.filter((l) => last.languages[l.id].files > 0).map((l) => show(l.label, last.languages[l.id])).join("、"));
   }
+  // マージ前の別ブランチの作業を、その日の本体の状態として表示しない。
+  const history = execFileSync("git", ["log", "--first-parent", "--format=%cd %h", "--date=format-local:%Y-%m-%d %H:%M:%S"], {
+    cwd: root, encoding: "utf8", env: { ...process.env, TZ: "Asia/Tokyo" },
+  });
+  const today = buildDate(now);
+  await writeCharts(root + "/out/stats-categories", await countAll(chartDays(parseCommits(history), today)));
 }
 
 if (import.meta.main) {
