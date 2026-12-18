@@ -213,3 +213,24 @@ test("保存先の選択から確定までの状態を引き継ぎ、別のウ�
   await assert.rejects(next.begin(saved.id));
   assert.equal(await readFile(path, "utf8"), "確認直後の外部変更");
 });
+
+for (const copy of [false, true]) {
+  test(`新規保存確定後の一時ファイル削除失敗は保存結果を変えない（${copy ? "コピー" : "リンク"}）`, async t => {
+    const { dir, files } = await setup(t);
+    const fs = require("node:fs/promises");
+    const path = join(dir, "data.csv");
+    const { id } = await files.grant(path, true);
+    if (copy) t.mock.method(fs, "link", async () => { throw Object.assign(new Error(), { code: "ENOTSUP" }); });
+    const unlink = t.mock.method(fs, "unlink", async () => { throw Object.assign(new Error(), { code: "EBUSY" }); });
+    await files.begin(id);
+    await files.append(id, Buffer.from("first"));
+    await files.finish(id);
+    assert.equal(unlink.mock.callCount(), 1);
+    assert.equal(await readFile(path, "utf8"), "first");
+    assert.deepEqual(await readdir(dir), ["data.csv"]);
+    await files.begin(id);
+    await files.append(id, Buffer.from("next"));
+    await files.finish(id);
+    assert.equal(await readFile(path, "utf8"), "next");
+  });
+}

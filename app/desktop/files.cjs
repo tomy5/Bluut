@@ -164,7 +164,6 @@ function createFiles() {
             if (!["ENOTSUP", "EOPNOTSUPP", "EPERM", "ENOSYS"].includes(error.code)) throw error;
             await fs.copyFile(tx.temp, entry.file, constants.COPYFILE_EXCL);
           }
-          await fs.unlink(tx.temp);
         }
         entry.checked = undefined;
         entry.tx = null;
@@ -172,6 +171,14 @@ function createFiles() {
       } catch (error) {
         await discard(entry);
         throw error;
+      }
+      // 保存先への作成は確定済み。一時ファイルの削除に失敗しても書き込みを再試行させない。
+      if (!tx.before) {
+        try {
+          await fs.unlink(tx.temp);
+        } catch {
+          await fs.rm(tx.temp, { force: true }).catch(() => console.warn("Bluut: temporary file cleanup failed"));
+        }
       }
     });
   }
