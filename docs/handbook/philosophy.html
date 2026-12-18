@@ -26,13 +26,13 @@
           <li class="toc-top"><a href="#usable-over-capable">できることより、使えること</a></li>
           <li class="toc-top"><a href="#no-excel-compat">Excel との互換</a></li>
           <li class="toc-top"><a href="#no-broken-data">データを壊す使い方を止める</a></li>
-          <li class="toc-top"><a href="#no-old-limits">古いしきたりにとらわれない</a></li>
+          <li class="toc-top"><a href="#no-old-limits">行数や文字数の上限をどう決めるか</a></li>
           <li class="toc-top"><a href="#speed-goals">速さの目標</a></li>
       </ol>
     </nav>
     <main class="doc">
         <h1><span class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</span> 設計思想</h1>
-        <p class="doc-lead">Bluut を作るうえでの、大もとの考え方です。操作のしかたは<a href="index.html">ハンドブック</a>へ。</p>
+        <p class="doc-lead">Bluut の設計で大切にしていることを紹介します。操作のしかたは<a href="index.html">ハンドブック</a>へ。</p>
 
         <div class="decision" id="usable-over-capable">
           <p class="decision-title">できることより、使えることを大切にする</p>
@@ -46,18 +46,18 @@
         </div>
         <div class="decision" id="no-broken-data">
           <p class="decision-title">データを壊す使い方は、最初からできないようにする</p>
-          <p>止めるものには、必ず同じ手間以下でできる正しいやり方を用意し、止めるときは理由と代わりの方法を示します。たとえば、セルの縦の結合の代わりに「グループ化」を作りました。</p>
-          <p>ファイルを開いた年や画面の言語で、入力した値の意味が変わらないようにします。たとえば、年のない「12/6」に開いた年を勝手に補うことはせず、画面の言葉を変えても、日付の形や並べ替えの順は変えません。</p>
+          <p>データを壊すおそれのある操作を制限するときは、その理由と、同じかそれより少ない手間で目的を達成できる方法を示します。たとえば、同じ値が続くセルを縦に結合せずにまとめて表示できるよう、「グループ化」を用意しました。</p>
+          <p>ファイルを開いた年や画面の言語で、入力した値の意味が変わらないようにします。たとえば、「12/6」のように年を省いた日付に、ファイルを開いた年を自動で補いません。表示言語を切り替えても、日付の表示形式や並べ替えの順序は変わりません。</p>
           <p class="related">くわしい説明：<a href="index.html#about-alternatives">Excel と違うところ</a></p>
         </div>
         <div class="decision" id="no-old-limits">
-          <p class="decision-title">古いしきたりにとらわれない</p>
-          <p>行数や文字数などの上限は、「互換性」ではなく「誤操作を防ぐこと」と「性能を守ること」で決めます。Excel との互換は、.xlsx への書き出しという出口でだけ扱います。</p>
+          <p class="decision-title">行数や文字数の上限をどう決めるか</p>
+          <p>行数や文字数の上限は、誤操作を防ぎ、処理速度を保てるように決めます。Excel 固有の上限は、.xlsx ファイルに書き出すときに適用します。</p>
         </div>
         <div class="decision" id="speed-goals">
           <p class="decision-title">100万行×20列でも待たせない</p>
           <p>スクロールは常に60fps、再計算は200ms以内、並べ替えは500ms以内を目標にしています。表の中の操作は、どの形式から開いたブックでもこの目標を守ります。</p>
-          <p>ファイルの読み書きで速さの目標を置くのは、Bluut 形式（.bluut）だけです。CSV・Excel 形式などの読み書きの速さは、使う人が選んだファイルの形式によるものとし、秒数を詰めるより「止まらない」「進み具合を出す」「失敗したら必ず理由を返す」ことを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。速さはそれでも測って記録します。</p>
+          <p>読み書きの目標時間を設定するのは、Bluut 形式（.bluut）だけです。CSV や Excel ファイルの読み書きでは、操作を続けられること、進捗が分かること、失敗時に原因が表示されることを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。これらの形式でも処理時間を測定し、記録しています。</p>
           <p class="related">測った結果：<a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能の記録">設計書の「性能の記録」</a></p>
         </div>
     </main>

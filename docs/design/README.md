@@ -6,7 +6,7 @@ Bluut の構成、各機能の仕様、設計上の制約とその理由をま�
 
 ## 全体像
 
-Bluut の表計算アプリはブラウザ内で動く。ブックの処理にサーバーは使わず、手元のファイルに保存する。
+Bluut は Web 版とデスクトップ版のどちらでもブックを端末内で処理し、ローカルファイルに保存する。
 
 | 構成要素 | 役割 |
 | --- | --- |
@@ -29,38 +29,38 @@ Bluut の表計算アプリはブラウザ内で動く。ブックの処理に�
 
 | 条件 | 確かめ方 | 詳細設計 |
 | --- | --- | --- |
-| 1. 保存した .bluut は、同じバージョンで開け、値・型・数式・設定が変わらない | 書いて読み戻し、元と比べる：[frogel.test.ts](../../app/src/engine/io/frogel/frogel.test.ts) | [専用ファイル形式](files.md#専用ファイル形式bluut) |
-| 2. 「保存済み」と出ているときは、画面の中身と最後に保存した中身が同じ | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存の状態を見る：[handler.test.ts](../../app/src/engine/handler.test.ts) | [保存していない変更の数え方](files.md#保存していない変更の数え方) |
-| 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../../app/src/app/files/localFile.test.ts)。読めないファイルを読ませる：[frogel.test.ts](../../app/src/engine/io/frogel/frogel.test.ts) | [書き方と失敗](files.md#書き方と失敗) |
-| 4. 値を黙って変えたり、捨てたりしない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../../app/src/engine/handler.test.ts)・[csvLoader.test.ts](../../app/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../../app/src/engine/workbook.test.ts) | [データモデル](data.md) |
-| 5. 表の値・行・列を変える操作は、新しいものから100件まで「元に戻す」で戻せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/src/engine/workbook.test.ts)・[history.test.ts](../../app/src/engine/history.test.ts) | [元に戻す](files.md#元に戻す) |
-| 6. 使う人のデータを外部に送信しない | ふだんの操作を一通り行い、通信をすべて数える：[no-external-traffic.spec.ts](../../app/tests/e2e/distribution/no-external-traffic.spec.ts) | [通信する先](distribution.md#通信する先) |
-| 7. 画面の言葉を変えても、値・計算結果・並び順・日付の形が変わらない | 同じ CSV と数式をすべての対応言語で読み込んで比べる：[handler.test.ts](../../app/src/engine/handler.test.ts) | [画面の言葉](languages.md) |
+| 1. 保存した .bluut は、同じバージョンで開け、値・型・数式・設定が変わらない | 保存後に再度開き、保存前の内容と比較する：[frogel.test.ts](../../app/src/engine/io/frogel/frogel.test.ts) | [専用ファイル形式](files.md#専用ファイル形式bluut) |
+| 2. 「保存済み」の表示中は、画面の内容と最後に保存した内容が一致する | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存状態を確認する：[handler.test.ts](../../app/src/engine/handler.test.ts) | [保存していない変更の数え方](files.md#保存していない変更の数え方) |
+| 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../../app/src/app/files/localFile.test.ts)。不正なファイルの読み込みを試す：[frogel.test.ts](../../app/src/engine/io/frogel/frogel.test.ts) | [書き込みと失敗時の処理](files.md#書き込みと失敗時の処理) |
+| 4. 利用者に知らせずに値を変更・破棄しない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../../app/src/engine/handler.test.ts)・[csvLoader.test.ts](../../app/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../../app/src/engine/workbook.test.ts) | [データモデル](data.md) |
+| 5. 表の値・行・列を変える操作は、直近100件まで「元に戻す」で取り消せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/src/engine/workbook.test.ts)・[history.test.ts](../../app/src/engine/history.test.ts) | [元に戻す](files.md#元に戻す) |
+| 6. 利用者のデータを外部に送信しない | ふだんの操作を一通り行い、外部への通信の有無を確認する：[no-external-traffic.spec.ts](../../app/tests/e2e/distribution/no-external-traffic.spec.ts) | [通信する先](distribution.md#通信する先) |
+| 7. 表示言語を変えても、値・計算結果・並び順・日付の書式が変わらない | 同じ CSV と数式をすべての対応言語で読み込んで比べる：[handler.test.ts](../../app/src/engine/handler.test.ts) | [表示言語](languages.md) |
 
-次のものは例外とする。
+各条件には次の例外がある。
 
 - **条件1**：絞り込みと、[数式に関わらない空の行・列・テーブル](files.md#空のものはファイルに入れない)は、ファイルに入れない
-- **条件2**：空のものを足す・消す・移すだけの操作は、変更に数えない。縞・列幅・列の固定・グループ化だけを変えたときは、[次の保存で .bluut に入るなら「未保存」と出すが、閉じるときの確認は出さない](files.md#見た目の設定だけの変更)。また、CSV・TSV・Excel 形式では、その形式で残せない数式や設定は、「保存済み」でもファイルに入らない。残るものは[ハンドブックの比較表](../handbook/index.html#screens-files-formats)にある
+- **条件2**：空の行・列・テーブルを追加・削除・移動しただけでは、未保存の変更とみなさない。縞・列幅・列の固定・グループ化だけを変えたときは、[次の保存で .bluut に設定を保存できる場合のみ未保存と表示し、閉じる際の確認は省略する](files.md#見た目の設定だけの変更)。また、CSV・TSV・Excel 形式では、その形式で残せない数式や設定は、「保存済み」でもファイルに入らない。残るものは[ハンドブックの比較表](../handbook/index.html#screens-files-formats)にある
 - **条件3**：Safari・Firefox の保存はダウンロードになる。ファイルが本当に保存されたかは、アプリからは分からない
 - **条件5**：マクロによる変更は、アプリの「元に戻す」では戻せない
 
 ## 目次
 
-本文は、章ごとにファイルを分けてある。1つのファイルにすると大きすぎて、GitHub が整形して表示しないため。
+GitHub で各章を読みやすいよう、設計書を章ごとに分けている。
 
-| 章 | 中身 |
+| 章 | 主な内容 |
 | --- | --- |
 | [アーキテクチャと技術スタック](architecture.md) | 画面と Worker の分担、操作ごとのデータの流れ、計算エンジンと画面の構成、採用技術、コード規模の集計 |
-| [画面の構成とフォント](screen.md) | [UIの共通ルール](screen.md#uiの共通ルール)、画面の配置、リボン、列の見出し、最初の画面、ショートカットキー、テーマ、フォント、[列の固定](screen.md#列の固定と表示幅) |
+| [画面の構成とフォント](screen.md) | [UIの共通ルール](screen.md#uiの共通ルール)、画面の配置、リボン、列ヘッダー、最初の画面、ショートカットキー、テーマ、フォント、[列の固定](screen.md#列の固定と表示幅) |
 | [表の操作](table.md) | 入力、行と列の挿入と削除、コピーと貼り付け、%、グループ化、並べ替え、検索と置換、絞り込み、重複の削除 |
-| [データモデル](data.md) | テーブルと列の持ち方、型、日付・日時・時刻、数の桁と丸め |
-| [ブックとファイル](files.md) | 保存、開く、保存していない変更の数え方、Excel と CSV の読み書き、[元に戻す](files.md#元に戻す)、[履歴の時点](files.md#履歴の時点)、.bluut の形 |
-| [数式言語の設計](formula.md) | 構文、組み込み関数とユーザー定義関数、計算列、再計算、数式の入力の手助け、集計行、定数、LOOKUP・EXISTS |
+| [データモデル](data.md) | テーブルと列のデータ構造、型、日付・日時・時刻、数値の精度と丸め |
+| [ブックとファイル](files.md) | 保存と読み込み、未保存の変更の判定、Excel と CSV の読み書き、[元に戻す](files.md#元に戻す)、[履歴の時点](files.md#履歴の時点)、.bluut のファイル形式 |
+| [数式言語の設計](formula.md) | 構文、組み込み関数とユーザー定義関数、計算列、再計算、数式の入力支援、集計行、定数、LOOKUP・EXISTS |
 | [性能設計](performance.md) | 性能目標の適用範囲、測定条件、実測値 |
-| [機能ごとの作り](features.md) | 文字数の上限、「セルの値」、縞模様、行と列の入れ替え、リンク、読み取り専用、続きを入れる |
-| [画面の言葉](languages.md) | 対応言語と切り替え方法、日本語でしか通じない作りを避ける決まり |
+| [機能別の設計](features.md) | 文字数の上限、「セルの値」、縞模様、行と列の入れ替え、リンク、読み取り専用、続きを入れる |
+| [表示言語](languages.md) | 対応言語と切り替え方法、表示言語に依存しないデータの解釈 |
 | [マクロ](macro.md) | アプリ内の実行環境、マクロ API、コマンド、VS Code の拡張 |
-| [配布とセキュリティ](distribution.md) | 通信する先、社内への設置、ライセンス、バージョン、PWA |
+| [配布とセキュリティ](distribution.md) | 通信先、社内配布、ライセンス、バージョン管理、PWA、デスクトップ版 |
 | [未実装機能の設計](future.md) | 帳票とグラフ |
 
 - 細かい節は、GitHub では章を開いて右上の一覧から、手元では docs/design/ 全体の検索で探す

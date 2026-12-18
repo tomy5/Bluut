@@ -10,7 +10,7 @@ Apple Silicon 搭載の Mac と Windows x64 で、Web 版と同じ画面と計�
 - Mac 版は商品コードなどへの意図しないピリオドの挿入を防ぐため、Bluut 内でスペースの連続入力による自動変換を無効にする
 - 本番ビルドした Web 版をアプリに同梱し、独自プロトコル `bluut://app/` で読み込む。Web サーバーや Service Worker のキャッシュには依存しない
 - メインプロセスが起動時の引数や OS のファイルダイアログからパスを受け取り、ウィンドウごとにファイルの ID を発行する。画面側は自分のウィンドウで発行されたファイル ID だけを使って読み書きを依頼する
-- CSV や Excel などの[上書き前の確認](files.md#書く前の確認)は Web 版と共通。保存先と同じフォルダに一時ファイルを作り、書き込み後に保存先が変わっていないことを確かめてから入れ替える。処理中に変更を検知したら上書きしない
+- CSV や Excel などの[上書き前の確認](files.md#保存前の確認)は Web 版と共通。保存先と同じフォルダに一時ファイルを作り、書き込み後に保存先が変わっていないことを確かめてから入れ替える。処理中に変更を検知したら上書きしない
 
 - 紹介ページは既定のブラウザで開く。ハンドブック、数式リファレンス、ライセンスも同じ方法で開き、オフラインでも読めるように同梱した HTML を使う。外部に渡すファイルは固定した一覧から選ぶ
 
@@ -30,7 +30,7 @@ Apple Silicon 搭載の Mac と Windows x64 で、Web 版と同じ画面と計�
 | --- | --- |
 | [Electron 版の更新](#electron-版の更新) | GitHub API と GitHub Releases から更新情報を取得。Windows のインストーラー版は更新ファイルも取得する |
 | ブラウザ版と PWA を配るための取得 | アプリを置いた場所と、同じオリジンだけ。index.html、assets/、fonts/、アイコン、theme.js、manifest.webmanifest、licenses.txt、sw.js |
-| 使う人が押したときだけの移動 | 紹介ページ、ハンドブック、数式リファレンス、ライセンス、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Bluut のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、画面の言葉を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
+| 利用者の操作で開くページ | 紹介ページ、ハンドブック、数式リファレンス、ライセンス、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Bluut のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、表示言語を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
 | 紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
 | ブックの中身を送る通信 | ない |
 
@@ -107,14 +107,14 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 画面幅が 960px 以下の場合は、左側から開くメニューに目次を収める。
 
-- HTML の popover を使い、上の帯の「目次」で開く。JavaScript が動かなくても開け閉めできる
-- 目次のリンクを押すと閉じる。ここだけ、nav の onclick で閉じている。JavaScript がなければ、開いたままなので「閉じる」を押す
-- 広い画面では、同じ目次を左に出したままにする。印刷では、本文の前に出す
-- スマホで見出しが上の帯に隠れないよう、scroll-padding-top を付ける
+- ヘッダーの「目次」で HTML のポップオーバーを開く。JavaScript が無効でも開閉できる。
+- 目次のリンクを選ぶと、`nav` の `onclick` で目次を閉じる。JavaScript が無効な場合は「閉じる」を押して閉じる。
+- 画面が広い場合は左側に目次を常時表示し、印刷時は本文の前に配置する。
+- スマートフォンでリンク先の見出しがヘッダーに隠れないよう、`scroll-padding-top` を指定する。
 
-### 途中のパスでの確かめ方
+### サブディレクトリへの配置の検証
 
-tests/e2e/distribution/subpath.spec.ts が、小さな静的ファイルのサーバーから、dist/ を /tools/frogel/ に配る。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、置いた場所の外を読みにいかないこと、ネットを切っても開けることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../handbook/enterprise.html#intranet)と同じにする。
+tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `dist/` を `/tools/frogel/` に配信する。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、配信先のパス以外にアクセスしないこと、オフラインでも起動できることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../handbook/enterprise.html#intranet)と同じにする。
 
 ## ライセンス
 
@@ -135,7 +135,7 @@ Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json �
 
 MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightningcss は、Vite が CSS の処理に使う。配るものにも、Bluut のコードにも入らない。
 
-`npm run licenses` が、配るアプリに入るものと、開発だけで使うものに分けて、一覧の表を出す。scripts/licenses.ts。
+`npm run licenses` を実行すると、`scripts/licenses.ts` が配布物に含める依存パッケージと開発専用の依存パッケージを分けて一覧表示する。
 
 ### ライセンスのテスト
 
@@ -148,7 +148,7 @@ tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 番号の付け方・区切り・push の手順は[開発ガイドライン](../../.claude/CLAUDE.md#バージョン)にある。バージョンごとの変更は docs/CHANGELOG.md に書く。
 
-### 部品ごとの番号は持たない
+### バージョンの管理単位
 
 エンジン・UI・数式は同じビルドとして配布する。利用者が組み合わせを選ぶ必要がなく、不具合報告でもアプリのバージョンだけで構成を特定できる。
 
@@ -177,7 +177,7 @@ GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth
 
 リボンの「ヘルプ」の一番右に置く。部品は HelpDialogs の VersionDialog。社内に置いたものが、どのバージョンのどのコミットかを見分けられるようにする。
 
-- 番号・ビルドした日・コミット・変更の履歴へのリンクを出す
+- バージョン、ビルド日、コミット、変更履歴へのリンクを表示する。
 - released でなければ「0.4.0 のあとの変更を含むビルドです」のように出す
 - 見出しと重なる「バージョン」の言葉、「（開発版）」、番号の付け方の説明は出さない
 - 言葉は言語ごとにし、日本語では「版」ではなく「バージョン」とする。例えば中国語は「版本」、英語・フランス語は「Version」
@@ -217,7 +217,7 @@ PWA は独立したウィンドウで開き、初回のキャッシュ作成後�
 
 manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen-icons.ts が Playwright の Chromium を使って各サイズの画像を書き出す。
 
-[Chrome 144 以降のアイコン更新](https://developer.chrome.com/blog/improvements-to-web-app-updates)に対応するため、ビルド時にアプリとファイルの各アイコンの URL に画像の SHA-256 の先頭12桁を付ける。画像が変わったときだけ URL が変わる。Service Worker はこの URL でも画像を取り置く。インストール済みのアプリでは、新しいアイコンの適用に利用者の確認が必要な場合がある。
+[Chrome 144 以降のアイコン更新](https://developer.chrome.com/blog/improvements-to-web-app-updates)に対応するため、ビルド時にアプリとファイルの各アイコンの URL に画像の SHA-256 の先頭12桁を付ける。画像が変わったときだけ URL が変わる。Service Worker はこの URL でも画像をキャッシュする。インストール済みのアプリでは、新しいアイコンの適用に利用者の確認が必要な場合がある。
 
 | アイコン | 元 | 使うところ |
 | --- | --- | --- |
@@ -233,18 +233,18 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/scripts/gen
 インストールしたアプリでは、.bluut のファイルをダブルクリックすると開く。manifest の file_handlers に書く。Safari・Firefox には launchQueue がないので、何もしない。
 
 - CSV・TSV・Excel も書く。OS の既定のアプリは変わらず、「このアプリで開く」の候補に出るだけ。アイコンは付けない。既定のアプリにしたときに、Excel のファイルのアイコンまで変えないため
-- launch_handler の client_mode は navigate-new。ダブルクリックのたびに新しい窓で開き、開いている窓のブックを入れ替えない
+- `launch_handler` の `client_mode` は `navigate-new`。ファイルをダブルクリックするたびに新しいウィンドウを開き、既存のウィンドウのブックは保持する。
 - ファイルは launchQueue から受け取る。FileAccess.onLaunch → BookFiles.listenLaunch。ブラウザは受け取り手が決まるまで預かるので、エンジンの準備ができてから受け取り始める
 - ファイルの場所も受け取るので、「保存」で上書きできる
 - 1回の起動で開くのは、1つ目のファイルだけ
 
 ### Service Worker
 
-app/src/pwa/sw.js を自作した。vite-plugin-pwa は使わない。ビルドのとき、vite.config.ts のプラグインが、ファイルの一覧と、一覧から作る版のハッシュを書き入れて、dist/sw.js にする。
+Service Worker は `app/src/pwa/sw.js` に実装し、`vite-plugin-pwa` は使わない。ビルド時に `vite.config.ts` のプラグインが、ファイル一覧とそのハッシュを埋め込んで `dist/sw.js` を生成する。
 
-- 入れたときに、画面・計算エンジン・アイコンをすべて取り置く。1つでも取れなければ入れない
-- index.html はネットを先に、assets/ のファイルは取り置きを先に使う。assets/ は、名前に中身の印が付き、中身が変わらないため
+- インストール時に画面、計算エンジン、アイコンをキャッシュする。1つでも取得に失敗するとインストールを中止する。
+- `index.html` はネットワークを優先する。`assets/` 配下のファイルは内容のハッシュをファイル名に含むため、キャッシュを優先する。
 - ビルドの更新時は、キャッシュ名の先頭が `bluut-〈Service Worker のスコープURL〉::` と一致する旧版だけを削除する。同じオリジンにある別の設置先や改名前のアプリのキャッシュを残すため
-- 取り置きを探すときは、Vary を見ない。画面は crossorigin 付きで読み込むので、「Vary: Origin」で見つからなくなるのを防ぐ
-- 受け持つのは、アプリの画面への移動だけ。about/・docs/・images/・videos/・samples/ は扱わない。どのページへの移動も取り置くと、オフライン用の画面が紹介ページに置き換わるため
+- キャッシュの検索時は `Vary` を無視する。`crossorigin` を指定したリクエストが `Vary: Origin` によってキャッシュに一致しなくなるのを防ぐ。
+- ページ遷移のうち、アプリ画面だけを処理対象にする。紹介ページなどがオフライン用のアプリ画面を上書きしないよう、`about/`、`docs/`、`images/`、`videos/`、`samples/` は除外する。
 - 開発中は登録しない
