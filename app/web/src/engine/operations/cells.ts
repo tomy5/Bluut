@@ -36,14 +36,29 @@ export class CellChanges {
   /** table：絞り込み中なら、直した行を覚えさせる（条件に合わなくなっても見せたままにする） */
   constructor(private readonly table: Table) {}
 
-  readonly columns: Column[] = [];
-  readonly slots: number[] = [];
+  // 1列の連続編集なら先頭の座標だけで復元できる。並べ替えなどで規則が崩れた時点で展開する。
+  private firstColumn?: Column;
+  private firstSlot = 0;
+  private columns?: Column[];
+  private slots?: number[];
   readonly before: (CellRaw | null)[] = [];
   readonly after: (CellRaw | null)[] = [];
 
   record(column: Column, slot: number, value: CellRaw | null): void {
-    this.columns.push(column);
-    this.slots.push(slot);
+    const index = this.before.length;
+    if (!index) {
+      this.firstColumn = column;
+      this.firstSlot = slot;
+    }
+    if (!this.columns && column !== this.firstColumn) {
+      this.columns = Array<Column>(index).fill(this.firstColumn!);
+    }
+    if (!this.slots && slot !== this.firstSlot + index) {
+      this.slots = [];
+      for (let i = 0; i < index; i++) this.slots.push(this.firstSlot + i);
+    }
+    this.columns?.push(column);
+    this.slots?.push(slot);
     this.before.push(column.value(slot));
     this.after.push(value);
     column.set(slot, value);
@@ -51,21 +66,23 @@ export class CellChanges {
   }
 
   undo(): void {
-    for (let i = this.slots.length - 1; i >= 0; i--) {
-      this.columns[i]!.set(this.slots[i]!, this.before[i]!);
-      this.table.touch(this.slots[i]!);
+    for (let i = this.before.length - 1; i >= 0; i--) {
+      const slot = this.slots?.[i] ?? this.firstSlot + i;
+      (this.columns?.[i] ?? this.firstColumn!).set(slot, this.before[i]!);
+      this.table.touch(slot);
     }
   }
 
   redo(): void {
-    for (let i = 0; i < this.slots.length; i++) {
-      this.columns[i]!.set(this.slots[i]!, this.after[i]!);
-      this.table.touch(this.slots[i]!);
+    for (let i = 0; i < this.before.length; i++) {
+      const slot = this.slots?.[i] ?? this.firstSlot + i;
+      (this.columns?.[i] ?? this.firstColumn!).set(slot, this.after[i]!);
+      this.table.touch(slot);
     }
   }
 
   get size(): number {
-    return this.slots.length;
+    return this.before.length;
   }
 }
 
