@@ -93,6 +93,7 @@ ${key} 대체 상자 안에 있음`,
     currencyInText: (symbol: string) => `통화 ${symbol}`,
   },
   shell: {
+    engineWaiting: "계산 엔진의 응답을 기다리고 있습니다. Bluut을 닫지 마세요.",
     engineFailed: "계산 엔진이 시작되지 않았습니다.",
     engineTerminated: "계산 엔진이 중단되었습니다.",
     themeLight: "가벼운",

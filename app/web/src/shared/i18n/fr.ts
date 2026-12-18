@@ -91,6 +91,7 @@ export default {
     currencyInText: (symbol: string) => `Monétaire ${symbol}`,
   },
   shell: {
+    engineWaiting: "En attente d’une réponse du moteur de calcul. Ne fermez pas Bluut.",
     engineFailed: "Le moteur de calcul n’a pas pu démarrer",
     engineTerminated: "Le moteur de calcul a été arrêté",
     themeLight: "clair",

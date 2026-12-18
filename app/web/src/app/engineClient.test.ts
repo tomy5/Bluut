@@ -2,12 +2,17 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { EngineMessage } from "../shared/protocol";
 import { EngineClient } from "./engineClient";
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-it.each(["error", "messageerror"])("%s で待機中の要求を終了し、後続の要求も保留・再送しない", async (kind) => {
+function mockWorker() {
   class MockWorker extends EventTarget { postMessage = vi.fn(); }
   const worker = new MockWorker();
   vi.stubGlobal("Worker", class { constructor() { return worker; } });
+  return worker;
+}
+
+it.each(["error", "messageerror"])("%s で待機中の要求を終了し、後続の要求も保留・再送しない", async (kind) => {
+  const worker = mockWorker();
   const failed = vi.fn();
   const client = new EngineClient(() => {}, failed);
   const pending = Promise.allSettled([client.request({ type: "open" }), client.request({ type: "ping" })]);
@@ -37,4 +42,52 @@ it("応答の送信失敗を元の要求に返し、次の要求を順番どお�
   expect(sent.map(({ id, kind }) => [id, kind])).toEqual([[1, "error"], [2, "result"]]);
   scope.dispatchEvent(new Event("messageerror"));
   expect(reportError).toHaveBeenCalledTimes(1);
+});
+
+it("無応答だけを知らせ、操作を再送せず進捗や結果が届くたびに回復する", async () => {
+  vi.useFakeTimers();
+  const worker = mockWorker();
+  const waiting = vi.fn();
+  const client = new EngineClient(() => {}, undefined, waiting);
+  const receive = (data: EngineMessage) => worker.dispatchEvent(new MessageEvent("message", { data }));
+  const first = client.request({ type: "ping" });
+  vi.advanceTimersByTime(29_999);
+  const second = client.request({ type: "ping" });
+  expect(waiting).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(waiting.mock.calls).toEqual([[true]]);
+  expect(client.hasPendingRequests).toBe(true);
+  expect(client.failed).toBe(false);
+  receive({ id: 1, kind: "progress", loaded: 1, total: 2 });
+  expect(waiting.mock.calls).toEqual([[true], [false]]);
+  vi.advanceTimersByTime(25_000);
+  receive({ id: 1, kind: "result", result: { protocolVersion: 1 } });
+  expect(await first).toEqual({ protocolVersion: 1 });
+  vi.advanceTimersByTime(29_999);
+  expect(waiting).toHaveBeenCalledTimes(2);
+  vi.advanceTimersByTime(60_000);
+  receive({ id: 2, kind: "result", result: { protocolVersion: 2 } });
+  expect(await second).toEqual({ protocolVersion: 2 });
+  vi.advanceTimersByTime(60_000);
+  expect(waiting.mock.calls).toEqual([[true], [false], [true], [false]]);
+  expect(worker.postMessage).toHaveBeenCalledTimes(2);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("ブレークポイントの待機を無応答と扱わず、障害時は遅延通知を解除する", async () => {
+  vi.useFakeTimers();
+  const worker = mockWorker();
+  const waiting = vi.fn();
+  const client = new EngineClient(() => {}, undefined, waiting);
+  const pending = client.request({ type: "ping" });
+  client.setDebugPaused(true);
+  vi.advanceTimersByTime(60_000);
+  expect(waiting).not.toHaveBeenCalled();
+  client.setDebugPaused(false);
+  vi.advanceTimersByTime(30_000);
+  expect(waiting).toHaveBeenCalledWith(true);
+  worker.dispatchEvent(new Event("messageerror"));
+  await expect(pending).rejects.toThrow();
+  expect(waiting.mock.calls).toEqual([[true], [false]]);
+  expect(vi.getTimerCount()).toBe(0);
 });

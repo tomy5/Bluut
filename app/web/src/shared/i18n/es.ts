@@ -93,6 +93,7 @@ ${key} en el campo de reemplazo`,
     currencyInText: (symbol: string) => `Moneda ${symbol}`,
   },
   shell: {
+    engineWaiting: "Esperando la respuesta del motor de cálculo. No cierres Bluut.",
     engineFailed: "El motor de cálculo no pudo iniciar",
     engineTerminated: "El motor de cálculo se detuvo",
     themeLight: "Luz",

@@ -89,6 +89,7 @@ const workbookBlocked = () => !!document.querySelector("[role=dialog], .app[iner
 const typingElsewhere = () => !!document.activeElement?.closest("input, select, textarea:not(.cell-editor), [contenteditable]");
 
 export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Locale[] }) {
+  const [engineWaiting, setEngineWaiting] = useState(false);
   const [engine, setEngine] = useState<EngineClient | null>(null);
   const [status, setStatus] = useState<EngineStatus>({ kind: "connecting" });
   const [workbook, setWorkbook] = useState<WorkbookInfo>(EMPTY_WORKBOOK);
@@ -266,6 +267,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       });
     }, (error) => {
       if (active) setStatus({ kind: "failed", message: error.message });
+    }, (waiting) => {
+      if (active) setEngineWaiting(waiting);
     });
     setEngine(client);
     const off = client.onEvent((event) => {
@@ -501,7 +504,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   // 保存していない変更があるまま（裏で保存している途中も）閉じようとしたら、ブラウザの確認を出す（文言は変えられない）
   useEffect(() => {
-    if (!hasUnsaved && !savingInBackground && status.kind !== "failed") return;
+    if (!hasUnsaved && !savingInBackground && !engineWaiting && status.kind !== "failed") return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (leaving.current) return;
       e.preventDefault();
@@ -509,7 +512,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [hasUnsaved, savingInBackground, status.kind]);
+  }, [hasUnsaved, savingInBackground, engineWaiting, status.kind]);
 
   // ⌘R / Ctrl+R / F5 で読み込み直すときは、ブラウザの確認の代わりに保存するかを聞く
   useEffect(() => {
@@ -975,7 +978,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       const channel = lines.length ? new MessageChannel() : undefined;
       if (channel) {
         channel.port1.onmessage = async (event: MessageEvent<MacroPause>) => {
-          channel.port1.postMessage(await pause(event.data));
+          engine.setDebugPaused(true);
+          try {
+            channel.port1.postMessage(await pause(event.data));
+          } finally {
+            engine.setDebugPaused(false);
+          }
         };
       }
       try {
@@ -1315,7 +1323,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}
         range={range}
         error={typeof error === "string" ? error : error?.save ?? null}
-        notice={notice}
+        notice={engineWaiting ? msg.shell.engineWaiting : notice}
         loadSeconds={loadSeconds}
         zoom={zoom}
         onClearFilter={() => void clearFilter()}

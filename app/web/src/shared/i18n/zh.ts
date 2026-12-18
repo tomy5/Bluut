@@ -91,6 +91,7 @@ export default {
     currencyInText: (symbol: string) => `${symbol} 货币`,
   },
   shell: {
+    engineWaiting: "正在等待计算引擎响应。请勿关闭 Bluut。",
     engineFailed: "计算引擎启动失败",
     engineTerminated: "计算引擎已停止",
     themeLight: "浅色",

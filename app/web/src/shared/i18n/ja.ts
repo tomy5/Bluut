@@ -97,6 +97,7 @@ export const ja = {
   },
   /** 画面の外枠（エンジンの起動・テーマ・クイックアクセスツールバー） */
   shell: {
+    engineWaiting: "計算エンジンの応答を待っています。閉じずにお待ちください。",
     engineFailed: "計算エンジンの起動に失敗しました",
     engineTerminated: "計算エンジンを終了しました",
     themeLight: "ライト",

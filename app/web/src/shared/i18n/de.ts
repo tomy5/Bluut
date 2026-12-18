@@ -91,6 +91,7 @@ export default {
     currencyInText: (symbol: string) => `Währung ${symbol}`,
   },
   shell: {
+    engineWaiting: "Warten auf die Antwort der Rechenengine. Bitte lassen Sie Bluut geöffnet.",
     engineFailed: "Der Berechnungsmotor konnte nicht gestartet werden.",
     engineTerminated: "Der Berechnungsmotor wurde gestoppt.",
     themeLight: "Hell",

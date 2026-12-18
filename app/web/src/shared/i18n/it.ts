@@ -93,6 +93,7 @@ ${key} nel campo di sostituzione`,
     currencyInText: (symbol: string) => `Valuta ${symbol}`,
   },
   shell: {
+    engineWaiting: "In attesa della risposta del motore di calcolo. Non chiudere Bluut.",
     engineFailed: "Il motore di calcolo non è riuscito ad avviarsi",
     engineTerminated: "Il motore di calcolo è stato fermato",
     themeLight: "chiaro",
