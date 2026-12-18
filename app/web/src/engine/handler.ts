@@ -115,19 +115,20 @@ export function createEngine(options: EngineOptions = {}) {
   /**
    * ブックを切り替え、最初のテーブルを開く。テーブルがなければ（新しいブック）空の表を1つ用意する。開いたところを「保存済み」とする
    */
-  function switchBook(next: Workbook, name: string, named: boolean, calculated = false): string | null {
+  function switchBook(next: Workbook, name: string, named: boolean, calculated = false) {
+    // 計算列は式だけを保存しているので、開いたら計算する（TODAY() も今日の日付になる）
+    if (!calculated) next.recalc();
+    const activeTableId = next.tables[0]?.id ?? next.createTable(false);
+    // 開いたときの状態を「保存したとき」とする。ここから内容が変われば「未保存」にする
+    // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
+    next.markSaved();
+    const workbook = next.info();
     lastContent = null;
     wb = next;
     cutVersion++;
     saveCache = new Map();
     bookName = name;
     bookNamed = named;
-    // 計算列は式だけを保存しているので、開いたら計算する（TODAY() も今日の日付になる）
-    if (!calculated) wb.recalc();
-    const activeTableId = wb.tables[0]?.id ?? wb.createTable(false);
-    // 開いたときの状態を「保存したとき」とする。ここから内容が変われば「未保存」にする
-    // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
-    wb.markSaved();
     status = "saved";
     wb.onChange = () => {
       revision++;
@@ -140,29 +141,28 @@ export function createEngine(options: EngineOptions = {}) {
       reportStatus();
     };
     notify({ type: "saveStatus", status: "saved" });
-    return activeTableId;
+    return { workbook, activeTableId, book: bookInfo() };
   }
 
   let opened = false;
   /** 起動したとき。いつも新しいブックを開く（ブラウザの中には保存しないので、前の内容は持たない） */
   function open(): EngineResult {
     if (!opened) {
+      const result = newBook();
       opened = true;
-      switchBook(new Workbook(defaultContext), NEW_BOOK_NAME, false);
+      return result;
     }
     return { workbook: wb.info(), activeTableId: wb.tables[0]?.id ?? null, book: bookInfo() };
   }
 
   /** 新しいブックにする（今のブックの変更を保存するかは、画面側で確かめてから呼ぶ） */
   function newBook(): EngineResult {
-    const activeTableId = switchBook(new Workbook(defaultContext), NEW_BOOK_NAME, false);
-    return { workbook: wb.info(), activeTableId, book: bookInfo() };
+    return switchBook(new Workbook(defaultContext), NEW_BOOK_NAME, false);
   }
 
   function activateImport(next: Workbook, fileName: string, calculated = false) {
     const base = fileName.replace(/\.[^.]*$/, "").trim().slice(0, MAX_BOOK_NAME);
-    const activeTableId = switchBook(next, base || NEW_BOOK_NAME, true, calculated);
-    return { workbook: next.info(), activeTableId, book: bookInfo() };
+    return switchBook(next, base || NEW_BOOK_NAME, true, calculated);
   }
 
   // ---- 履歴の時点（ディスカッション #107） ----

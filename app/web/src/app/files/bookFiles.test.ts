@@ -20,6 +20,7 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
   let hold: (() => Promise<void>) | null = null;
   /** 保存しているあいだに内容が変わったことにする */
   let changed = false;
+  let widths = false;
   const engine: BookEngine = {
     request: (async (body: EngineRequestBody, progress?: Progress, _partial?: unknown, signal?: AbortSignal) => {
       requests.push(body);
@@ -48,8 +49,10 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
           if (body.type !== "openFile" && body.file.size > 100 && !body.truncateLongText) return { ok: false, message: "長い", needTruncate: true };
           book = { name: body.fileName.replace(/\.[^.]*$/, ""), named: true };
           const opened = { ok: true, workbook: { tables: [], constants: [], undoLabel: null, redoLabel: null, blank: false }, activeTableId: "t1", book, notice: null };
+          if (widths) return { ...opened, workbook: { ...opened.workbook, tables: [{ id: "t1", columns: [{ id: "c1", width: 120 }] }] }, widthSamples: [[["a"]]] };
           return body.type === "openExcel" ? { ...opened, font: "游ゴシック" } : opened;
         }
+        case "setImportWidths": throw new Error("width");
         case "exportCsv":
           return { ok: true, file: new Blob(["x"]), fileName: `テーブル1.${body.delimiter === "\t" ? "tsv" : "csv"}` };
         default:
@@ -61,6 +64,7 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
     engine,
     requests,
     types: () => requests.map((r) => r.type),
+    withWidths: () => (widths = true),
     changeWhileSaving: (on: boolean) => (changed = on),
     holdContent() {
       let start!: () => void;
@@ -955,4 +959,17 @@ it("別名保存で選択後と確認中に同日時・同サイズの差し替�
   expect(await files.saveAs()).toBe(false);
   expect(u.confirms).toMatchObject([{ danger: true }, { danger: true }]);
   expect(f.written).toEqual([]);
+});
+
+it.each(["next.csv", "next.xlsx"])("列幅調整が失敗しても %s の表示と保存先が揃う", async name => {
+  const { e, f, u, files } = localBook();
+  files.bookOpened(opened("old.bluut", "bluut"));
+  e.withWidths();
+  if (name.endsWith(".csv")) u.ui.fitWidth = () => { throw new Error("measure"); };
+  await files.open({ file: file(name), handle: handle(name) });
+  expect(u.shown[0]?.book.name).toBe("next");
+  expect(files.getState().target?.name).toBe(name);
+  expect(e.types().includes("setImportWidths")).toBe(name.endsWith(".xlsx"));
+  expect(await files.save()).toBe(true);
+  expect(f.written).toEqual([name]);
 });

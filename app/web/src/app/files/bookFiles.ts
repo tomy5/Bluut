@@ -331,17 +331,20 @@ export class BookFiles {
       if ("widthSamples" in r) {
         // Worker がブックを切り替えた後の列幅調整は中断しない。
         this.ui.setBusy({ label, loaded: 0, total: 0 });
-        const { widthSamples } = r;
-        const tables = r.workbook.tables.map((table, i) => ({
-          tableId: table.id,
-          widths: table.columns.map((column, j) => ({
-            columnId: column.id,
-            width: this.ui.fitWidth(column, widthSamples[i]![j]!),
-          })),
-        }));
-        r.workbook = (await engine.request({ type: "setImportWidths", tables })).workbook;
+        try {
+          const { widthSamples } = r;
+          const tables = r.workbook.tables.map((table, i) => ({
+            tableId: table.id,
+            widths: table.columns.map((column, j) => ({
+              columnId: column.id,
+              width: this.ui.fitWidth(column, widthSamples[i]![j]!),
+            })),
+          }));
+          r.workbook = (await engine.request({ type: "setImportWidths", tables })).workbook;
+        } catch {
+          // 取り込み自体は確定済み。既定幅で新しい表を表示し、元の保存先を引き継がない。
+        }
       }
-      this.ui.showBook(r, reload);
       // 手元のファイルに保存できるなら、開いたファイルを保存先として覚える（選ぶ画面を使わずに開いたときは、初めの保存で場所を選ぶ）
       this.bookOpened({
         handle,
@@ -351,6 +354,7 @@ export class BookFiles {
         overwriteChecked: false,
         font: "font" in r && typeof r.font === "string" ? r.font : null,
       });
+      this.ui.showBook(r, reload);
       // 読み込みを始めてから、表が描けるまでを測る
       if (kind && r.activeTableId) this.ui.measureLoad(r.activeTableId, startedAt);
       this.ui.notice(reload ? msg.app.reloadedOutside(file.name) : (r.notice ?? msg.app.opened(file.name)));

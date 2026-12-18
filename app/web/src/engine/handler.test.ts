@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { Workbook } from "./workbook";
+import { vi, afterEach, describe, expect, it } from "vitest";
 import { createEngine, type EngineOptions } from "./handler";
 import { importCsv, previewCsv } from "./io/csv/csvLoader";
 import { meta, testTable } from "../../tests/unit/engine/table";
@@ -1402,4 +1403,20 @@ describe("表示言語によらず、値・計算結果・並び順・日付の�
     expect(ja.rows[7]![apple]).toBe("apple/2026-02-28");
     for (const { id } of LOCALES) expect([id, await valuesIn(id)]).toEqual([id, ja]);
   });
+});
+
+it("取り込み結果の生成に失敗してもブックと保存状態を切り替えない", async () => {
+  const { send, raw, emitted } = setup();
+  const original = await send({ type: "open" });
+  const failure = vi.spyOn(Workbook.prototype, "info").mockImplementationOnce(() => { throw new Error("metadata"); });
+  emitted.length = 0;
+  try {
+    await raw({ type: "openCsv", file: csv("a,b\n1,2"), fileName: "next.csv" });
+  } finally {
+    failure.mockRestore();
+  }
+  const current = await send({ type: "open" });
+  expect(current.book).toEqual(original.book);
+  expectUnchanged(original.workbook, current.workbook);
+  expect(emitted).not.toContainEqual(expect.objectContaining({ type: "saveStatus" }));
 });
