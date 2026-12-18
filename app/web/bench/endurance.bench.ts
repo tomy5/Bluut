@@ -3,14 +3,16 @@
 import { openAsBlob } from "node:fs";
 import { expect, test } from "vitest";
 import { recordPerformance, type Measurement } from "../scripts/performance";
+import { createColumn } from "../src/engine/store/column";
 import { createEngine } from "../src/engine/handler";
+import { meta, testTable } from "../tests/unit/engine/table";
 import type { EngineRequestBody } from "../src/shared/protocol";
 
 const rows = 100_000;
 const rounds = 12;
 const once = { time: 0, iterations: 1, warmup: false };
 
-function scenario() {
+function scenario(rowCount = rows) {
   const engine = createEngine();
   const values: Measurement[] = [];
   let id = 0;
@@ -34,7 +36,7 @@ function scenario() {
     console.log(name, value, "ms");
   }
   function save() {
-    recordPerformance(rows, "Node " + process.version + " · 耐久 " + (global.gc ? "GCあり" : "自然回収"), values);
+    recordPerformance(rowCount, "Node " + process.version + " · 耐久 " + (global.gc ? "GCあり" : "自然回収"), values);
   }
   return { engine, send, memory, elapsed, save };
 }
@@ -105,3 +107,131 @@ test("10万行の同一列に貼付と一括置換を繰り返し、全操作を
   }).run(once);
   save();
 });
+
+// BLUUT_STRESS=1 npm run bench -- endurance --execArgv=--expose-gc
+const stress = test.skipIf(process.env.BLUUT_STRESS !== "1");
+
+function p95(times: number[]) {
+  return [...times].sort((a, b) => a - b)[Math.ceil(times.length * 0.95) - 1]!;
+}
+
+stress("200万セルの既存範囲を3回上書きして Undo / Redo", { timeout: 120_000 }, async ({ bench }) => {
+  const { engine, memory, elapsed, save } = scenario();
+  const wb = engine.workbook;
+  const id = wb.createTable();
+  const input = (n: number) => Array<string[]>(rows).fill(Array.from({ length: 20 }, (_, col) => String(100 * n + col)));
+  wb.pasteCells(id, 0, 0, input(1));
+  const check = (n: number) => {
+    const table = wb.table(id);
+    expect(table.rowCount).toBe(rows);
+    expect(table.columns).toHaveLength(20);
+    for (const r of [0, rows / 2, rows - 1]) {
+      expect(table.columns.map(c => c.data.get(r))).toEqual(Array.from({ length: 20 }, (_, col) => 100 * n + col));
+    }
+  };
+  check(1);
+  memory("200万セル編集前");
+  await bench("20列への貼付履歴を3件保持", async () => {
+    const paste: number[] = [], undo: number[] = [], redo: number[] = [];
+    for (let n = 2; n <= 4; n++) {
+      const data = input(n);
+      const start = performance.now();
+      const result = wb.pasteCells(id, 0, 0, data);
+      paste.push(performance.now() - start);
+      expect(result.applied).toBe(rows * 20);
+      check(n);
+    }
+    memory("200万セル履歴3件保持");
+    for (let n = 3; n >= 1; n--) {
+      const start = performance.now();
+      wb.undo();
+      undo.push(performance.now() - start);
+      check(n);
+    }
+    for (let n = 2; n <= 4; n++) {
+      const start = performance.now();
+      wb.redo();
+      redo.push(performance.now() - start);
+      check(n);
+    }
+    elapsed("200万セル貼付 p95（3回）", p95(paste));
+    elapsed("200万セル Undo p95（3回）", p95(undo));
+    elapsed("200万セル Redo p95（3回）", p95(redo));
+  }).run(once);
+  save();
+});
+
+stress("100万行×20列の CSV を連続して開き直す", { timeout: 180_000 }, async ({ bench }) => {
+  const count = 1_000_000;
+  const { engine, send, memory, elapsed, save } = scenario(count);
+  const file = await openAsBlob("../../site/samples/large/売上_100万行.csv");
+  await send({ type: "open" });
+  await bench("100万行を3回読み込む", async () => {
+    const times: number[] = [];
+    for (let i = 1; i <= 3; i++) {
+      const start = performance.now();
+      const result = await send({ type: "openCsv", file, fileName: "売上" + i + ".csv" });
+      times.push(performance.now() - start);
+      expect(result).toMatchObject({ ok: true });
+      expect(engine.workbook.tables[0]!.rowCount).toBe(count);
+      memory("連続読込 " + i + "回目");
+    }
+    elapsed("連続読込 p95（3回）", p95(times));
+    await send({ type: "newBook" });
+    memory("新規ブックへの切替後");
+  }).run(once);
+  save();
+});
+
+stress("100テーブルの表示範囲を順に取得して別表の値が混じらない", async ({ bench }) => {
+  const { engine, send, elapsed, save } = scenario(100);
+  const tables = Array.from({ length: 100 }, (_, i) =>
+    testTable("t" + i, "一覧" + i, [[meta("c1", "番号", "number"), Array(100).fill(i)]]));
+  engine.workbook.loadTables(tables);
+  await bench("100テーブルの先頭100行を順に取得", async () => {
+    const times: number[] = [];
+    for (let i = 0; i < tables.length; i++) {
+      const start = performance.now();
+      const result = await send({ type: "getRows", tableId: tables[i]!.id, start: 0, count: 100 });
+      times.push(performance.now() - start);
+      expect(result).toMatchObject({ columns: [Array(100).fill(String(i))] });
+    }
+    elapsed("100テーブル切替・表示行取得 p95（100回）", p95(times));
+  }).run(once);
+  save();
+});
+
+for (const lookup of [true, false]) {
+  const label = lookup ? "4表の LOOKUP" : "100数式列";
+  stress(label + " の再計算", { timeout: 120_000 }, async ({ bench }) => {
+    const count = lookup ? rows : 10_000;
+    const { engine, elapsed, memory, save } = scenario(count);
+    const data = Array.from({ length: count }, (_, i) => i + 1);
+    const table = testTable("t", "明細", [[meta("c1", "ID", "number"), data]]);
+    const masters = Array.from({ length: lookup ? 4 : 0 }, (_, i) =>
+      testTable("m" + i, "一覧" + i, [
+        [meta("c1", "ID", "number"), data],
+        [meta("c2", "値", "number"), data.map(n => n + i)],
+      ]));
+    const width = lookup ? masters.length : 100;
+    for (let i = 0; i < width; i++) {
+      const formula = lookup ? `LOOKUP([ID], 一覧${i}[ID], 一覧${i}[値])` : "[ID] + " + i;
+      const result = createColumn("number");
+      result.ensureLength(count);
+      table.columns.push({ meta: meta("c" + (i + 2), "計算" + i, "number", { formula }), data: result });
+    }
+    engine.workbook.loadTables([table, ...masters]);
+    await bench(label + " を20回再計算", async () => {
+      const times: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        const start = performance.now();
+        engine.workbook.recalc();
+        times.push(performance.now() - start);
+        expect(table.columns.slice(1).map(c => c.data.get(count - 1))).toEqual(Array.from({ length: width }, (_, j) => count + j));
+      }
+      elapsed(label + " 再計算 p95（20回）", p95(times));
+      memory(label + " 再計算後");
+    }).run(once);
+    save();
+  });
+}
