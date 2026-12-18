@@ -31,8 +31,8 @@ test("右に列を足して型で数式を選び、数式を書くと、すべ�
   await waitForGridDrawn(page);
   expect(await cellText(page, 1, 3)).toBe("0");
   expect(await cellText(page, 2, 3)).toBe("");
-  expect(await page.evaluate(() => window.__frogel!.grid!.cellError(2, 3))).toBe("[単価] が空のため計算できません");
-  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).toBe("数式、結果は数値");
+  expect(await page.evaluate(() => window.__bluut!.grid!.cellError(2, 3))).toBe("[単価] が空のため計算できません");
+  expect(await page.evaluate(() => window.__bluut!.grid!.typeIconName(3))).toBe("数式、結果は数値");
   await expect(panel(page).getByTestId("formula-error-count")).toContainText("1行は計算できません");
   // 印のセルにマウスを乗せると理由が出る
   const p = await cellPoint(page, 2, 3, 20);
@@ -49,7 +49,7 @@ test("使っている列の値を変えると計算し直す", async ({ page }) 
   await page.keyboard.type("50");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 2, 3)).toBe("100");
-  expect(await page.evaluate(() => window.__frogel!.grid!.cellError(2, 3))).toBeNull();
+  expect(await page.evaluate(() => window.__bluut!.grid!.cellError(2, 3))).toBeNull();
 });
 
 test("正しくない数式は、理由を出して付けない", async ({ page }) => {
@@ -58,7 +58,7 @@ test("正しくない数式は、理由を出して付けない", async ({ page 
   await expect(panel(page).getByTestId("formula-error")).toContainText("「ない列」という列はありません");
   await formulaInput(page).press("ControlOrMeta+Enter");
   await expect(page.getByRole("button", { name: "計算列にする" })).toBeVisible();
-  expect(await page.evaluate(() => window.__frogel!.grid!.typeIconName(3))).not.toContain("数式");
+  expect(await page.evaluate(() => window.__bluut!.grid!.typeIconName(3))).not.toContain("数式");
 });
 
 test("計算列のセルに打とうとすると、入力を始めずに理由を出す", async ({ page }) => {
@@ -129,5 +129,5 @@ test("計算列のサンプル（site/samples/bluut/15_数式.bluut）を開く�
   // 小計（7列目）と区分（10列目）。8行目は単価が空なので計算できない
   await expect.poll(() => cellText(page, 0, 6)).toBe("¥9,600");
   expect(await cellText(page, 0, 9)).toBe("大口");
-  expect(await page.evaluate(() => window.__frogel!.grid!.cellError(7, 6))).toBe("[単価] が空のため計算できません");
+  expect(await page.evaluate(() => window.__bluut!.grid!.cellError(7, 6))).toBe("[単価] が空のため計算できません");
 });

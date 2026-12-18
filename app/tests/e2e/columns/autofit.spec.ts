@@ -5,9 +5,9 @@ import { chooseFileToOpen, clickCell, cellText, csv, downloadAs, importCsv, open
 const LONG = "とても長い説明の文です。".repeat(20);
 const DATA = `記号,説明,数\nA,${LONG},1\nB,短い,22\n`;
 
-const widthOf = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c)!.width, col);
+const widthOf = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.cellBox(0, c)!.width, col);
 
-const header = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+const header = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
 
 /** 自動調整後の幅を手動で変え、再度「幅を合わせる」ときに変化を確かめる */
 async function resize(page: Page, col: number, width: number) {
@@ -117,7 +117,7 @@ test("リボンの「幅を合わせる」：列を丸ごと選んでいなけ�
   expect(fitted).toBeLessThan(220);
   await resize(page, 0, 160);
   await resize(page, 1, 120);
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
   await (await ribbonButton(page, "幅を合わせる")).click();
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を値にあわせました");
   expect(await widthOf(page, 0)).toBeLessThan(120);
@@ -128,7 +128,7 @@ test("リボンの「幅を合わせる」：列を丸ごと選んでいれば�
   await resize(page, 0, 160);
   await resize(page, 1, 160);
   const before = await widthOf(page, 0);
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } }));
   await (await ribbonButton(page, "幅を合わせる")).click();
   await expect.poll(() => widthOf(page, 1)).toBe(600);
   expect(await widthOf(page, 0)).toBe(before);

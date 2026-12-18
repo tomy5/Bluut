@@ -4,7 +4,7 @@
 // - XLSX：型はセルの種類と値から決まる。読むときに空の行は飛ばすので（設計書の「Excel 形式を開く」）、空でない行だけの表で比べる
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, defaultWidth, type ColumnMeta, type ColumnType } from "../shared/schema";
-import { readFrogelInto, writeFrogel } from "./io/frogel/frogel";
+import { readBluutInto, writeBluut } from "./io/bluut/bluut";
 import { regionToTable } from "./io/excel/sheetGrid";
 import { writeXlsx, xmlAttr, xmlText } from "./io/excel/xlsx";
 import { readXlsx } from "./io/excel/xlsxReader";
@@ -63,9 +63,9 @@ async function viaXlsx(table: Table): Promise<Table> {
   return regionToTable(sheets[0]!, sheets[0]!.regions()[0]!, { id: "t1", ctx }).table;
 }
 
-async function viaFrogel(table: Table): Promise<Table> {
+async function viaBluut(table: Table): Promise<Table> {
   const book = new Workbook(defaultContext);
-  await readFrogelInto(book, await writeFrogel({ tables: [table], constants: [] }));
+  await readBluutInto(book, await writeBluut({ tables: [table], constants: [] }));
   return book.tables[0]!;
 }
 
@@ -99,7 +99,7 @@ function randomTable(seed: number, nulls: boolean): Table {
 describe("すべての型の表を、書き出して読み直す", () => {
   it.each(SEEDS)("種 %i", async (seed) => {
     const withBlanks = randomTable(seed, true);
-    expect(contents(await viaFrogel(withBlanks))).toEqual(contents(withBlanks));
+    expect(contents(await viaBluut(withBlanks))).toEqual(contents(withBlanks));
     expect(contents(await viaCsv(withBlanks, ","))).toEqual(contents(withBlanks));
     expect(contents(await viaCsv(withBlanks, "\t"))).toEqual(contents(withBlanks));
     const filled = randomTable(seed, false);
@@ -122,7 +122,7 @@ describe("1列だけの表の空値", () => {
     it.each(Object.entries(patterns))(`${typeName}の列：%s`, async (_, pattern) => {
       const table = tableOf([{ name: "列", type, values: [...pattern].map((c) => (c === "-" ? null : value)), options: type === "choice" ? OPTIONS : [] }]);
       for (const delimiter of [",", "\t"] as const) expect(contents(await viaCsv(table, delimiter))).toEqual(contents(table));
-      expect(contents(await viaFrogel(table))).toEqual(contents(table));
+      expect(contents(await viaBluut(table))).toEqual(contents(table));
     });
   }
 

@@ -24,7 +24,7 @@ test("リボンの使えないボタンを押すと、表を変えずに理由�
   await expect(notice(page)).toHaveText(reason);
   // 押しても表からフォーカスを奪わないので、続けて表を矢印で動ける
   await page.keyboard.press("ArrowDown");
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection.anchor.row)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection.anchor.row)).toBe(1);
 
   // ほかの知らせに変えてから、キーボードで
   const percent = await ribbonButton(page, "パーセント");

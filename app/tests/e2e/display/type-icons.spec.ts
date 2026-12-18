@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 test("見出しの型は、列名の左のアイコンで見せ、マウスを乗せると名前が出る", async ({ page }) => {
   expect(await Promise.all([0, 1, 2, 3].map((c) => iconName(page, c)))).toEqual(["テキスト", "数値", "日付", "真偽値"]);
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const icon = (await page.evaluate(() => window.__frogel!.grid!.typeIconBox(1)))!;
+  const icon = (await page.evaluate(() => window.__bluut!.grid!.typeIconBox(1)))!;
   await page.mouse.move(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
   await expect(page.getByRole("grid", { name: "表" })).toHaveAttribute("title", "型：数値\n押すと型を変えられます");
 });

@@ -25,7 +25,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   // 値は消えていない
   expect(await cellText(page, 1, 0)).toBe("東京");
   // 隠している行の上の横線は引かない（結合したセルのように見せる）。値が変わる境目と、ほかの列の線は残す
-  const merged = (col: number) => Promise.all([0, 1, 2, 3, 4].map((r) => page.evaluate(([r, c]) => window.__frogel!.grid!.isRowLineMerged(r!, c!), [r, col])));
+  const merged = (col: number) => Promise.all([0, 1, 2, 3, 4].map((r) => page.evaluate(([r, c]) => window.__bluut!.grid!.isRowLineMerged(r!, c!), [r, col])));
   expect(await merged(0)).toEqual([false, true, true, false, true]);
   expect(await merged(1)).toEqual([false, false, false, false, false]);
 
@@ -105,17 +105,17 @@ test("スクロールすると、まとまりの値は上の端に貼り付き�
   await (await ribbonButton(page, "グループ化")).click();
   await expect.poll(() => cellHidden(page, 1, 0)).toBe(true);
   await clickCell(page, 0, 1);
-  const sticky = () => page.evaluate(() => window.__frogel!.grid!.stickyRepeat(0));
+  const sticky = () => page.evaluate(() => window.__bluut!.grid!.stickyRepeat(0));
 
   // まとまりの途中：一番上にかかっている行（100行目）の値を、見出しのすぐ下に描く。その行の場所には描かない
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 28 * 100 + 10));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 28 * 100 + 10));
   await waitForGridDrawn(page);
   await expect.poll(sticky).toEqual({ row: 100, y: HEADER_HEIGHT });
   expect(await cellHidden(page, 100, 0)).toBe(true);
   expect(await cellText(page, 100, 0)).toBe("東京");
 
   // 東京の最後の行（150行目）が上へ抜けていくところ：値も一緒に押し上げられる（見出しより 10px 上）
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 28 * 149 + 10));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 28 * 149 + 10));
   await waitForGridDrawn(page);
   await expect.poll(sticky).toEqual({ row: 149, y: HEADER_HEIGHT - 10 });
   // 大阪のまとまりの最初の行は、ふつうに値を見せる

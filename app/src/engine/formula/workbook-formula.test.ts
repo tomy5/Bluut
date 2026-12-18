@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/table";
 import { editError } from "../../../tests/unit/engine/formula";
-import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../io/bluut/bluut";
 import type { Table } from "../store/table";
 import { formulaInCellMessage, Workbook } from "../workbook";
 
@@ -245,9 +245,9 @@ describe("計算列", () => {
 
   it(".bluut には式だけを書き、開くと計算する", async () => {
     wb.setFormula("t1", "c4", "[単価] * [数量]");
-    const file = await writeFrogel(wb);
+    const file = await writeBluut(wb);
     const next = new Workbook(ctx);
-    await readFrogelInto(next, file);
+    await readBluutInto(next, file);
     next.recalc();
     const table = next.table("t1");
     expect(table.columns[3]!.meta.formula).toBe("[単価] * [数量]");

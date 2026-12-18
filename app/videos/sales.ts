@@ -24,7 +24,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     if (await button("右パネルを閉じる").isVisible()) await button("右パネルを閉じる").click();
   };
   const head = async (col: number) => {
-    const rect = await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+    const rect = await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
     return { x: (rect.left + rect.right) / 2, y: rect.bottom - 14 };
   };
   const menu = async (col: number, name: string) => {
@@ -70,7 +70,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await button("適用").click();
   });
   await shot(118, async () => {
-    const remarks = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(4)!);
+    const remarks = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(4)!);
     // 備考には重複・空欄・不可視文字の3点が並ぶ。
     const x = (remarks.left + remarks.right) / 2 + 16;
     const y = remarks.top + 7;
@@ -85,7 +85,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await wait(1350);
     await page.keyboard.press("Escape");
     await expect(checks).toBeHidden();
-    const order = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+    const order = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
     await page.mouse.move((order.left + order.right) / 2, order.top + 7, { steps: 24 });
     await expect(page.getByRole("grid")).toHaveAttribute("title", "重複する値があります。");
     await wait(680);
@@ -111,7 +111,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
   await shot(138, async () => {
     const from = await head(3), to = await head(0);
     await page.mouse.move(from.x, from.y);
-    await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 2, col: 3 } }));
+    await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 2, col: 3 } }));
     await wait(680);
     await page.mouse.down();
     await page.mouse.move(to.x - 25, to.y, { steps: 28 });
@@ -137,7 +137,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
   const add = async (col: number, name: string, expression: string, result: string) => {
     await menu(col - 1, "右に列を挿入");
     await closePanel();
-    await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
+    await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 0));
     await wait(240);
     await waitForGridDrawn(page);
     const target = await head(col);
@@ -163,7 +163,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await expect.poll(async () => (await cellText(page, 1, col))?.replaceAll(",", "")).toBe(result);
     await closePanel();
     await waitForGridDrawn(page);
-    await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
+    await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 0));
     await wait(440);
   };
   await shot(155, async () => {
@@ -202,18 +202,18 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await waitForGridDrawn(page);
   });
   await shot(190, async () => {
-    const rect = await page.evaluate(() => window.__frogel!.grid!.summaryScreenRect(7)!);
+    const rect = await page.evaluate(() => window.__bluut!.grid!.summaryScreenRect(7)!);
     await page.mouse.click((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
     const sum = page.getByRole("menuitemradio", { name: "合計" }).first();
     await sum.hover();
     await wait(650);
     await sum.click();
-    const total = () => page.evaluate(() => window.__frogel!.grid!.summaryCell(7)?.text.replaceAll(",", ""));
+    const total = () => page.evaluate(() => window.__bluut!.grid!.summaryCell(7)?.text.replaceAll(",", ""));
     await expect.poll(total).toBe("2200");
     await wait(1150);
     await clickCell(page, 0, 0);
     const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-    const icon = await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(0, "filter")!);
+    const icon = await page.evaluate(() => window.__bluut!.grid!.headerButtonBox(0, "filter")!);
     await page.mouse.click(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
     await wait(550);
     await page.getByTestId("filter-popover").getByRole("checkbox", { name: /大阪/ }).click();

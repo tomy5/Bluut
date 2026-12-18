@@ -93,7 +93,7 @@ export function createRibbonItems(
     save: {
       command: cmd("save"),
       icon: SaveIcon,
-      title: FILE_SAVE ? (workbook.hasScripts ? msg.scripts.saveFormat : msg.ribbon.saveTitle) : msg.ribbon.downloadFrogelTitle,
+      title: FILE_SAVE ? (workbook.hasScripts ? msg.scripts.saveFormat : msg.ribbon.saveTitle) : msg.ribbon.downloadBluutTitle,
     },
     saveAs: {
       command: cmd("saveAs"),

@@ -8,7 +8,7 @@ describe("動かす前の写し", () => {
   let dir: string;
   let book: string;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "frogel-backup-test-"));
+    dir = mkdtempSync(join(tmpdir(), "bluut-backup-test-"));
     book = join(dir, "売上.bluut");
     writeFileSync(book, "今");
     writeFileSync(backupOf(book), "前");

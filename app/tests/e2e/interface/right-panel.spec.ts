@@ -125,7 +125,7 @@ test("全文で書きかけのまま列名に移ると、先にそのセルへ�
   await page.keyboard.press("Alt+ControlOrMeta+p");
   await textInput(page).click();
   await textInput(page).fill("書きかけ");
-  const header = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+  const header = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
   await page.mouse.dblclick((header.left + header.right) / 2, header.bottom - 14);
   await expect(page.getByRole("textbox", { name: "列名の変更" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -139,7 +139,7 @@ test("全文で書きかけのまま列名に移ると、先にそのセルへ�
 
 test("列名の編集で Esc を押すとパネルを閉じずに表へ戻る", async ({ page }) => {
   await clickHeader(page, 0);
-  const header = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  const header = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
   await page.mouse.dblclick((header.left + header.right) / 2, header.bottom - 14);
   await expect(page.getByRole("textbox", { name: "列名の変更" })).toBeFocused();
   await page.keyboard.press("Escape");

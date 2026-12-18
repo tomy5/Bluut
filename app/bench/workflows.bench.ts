@@ -8,7 +8,7 @@ import { writeCsv } from "../src/engine/io/csv/csvWriter";
 import { writeXlsx } from "../src/engine/io/excel/xlsx";
 import { readXlsx } from "../src/engine/io/excel/xlsxReader";
 import { regionToTable } from "../src/engine/io/excel/sheetGrid";
-import { packBook, writeFrogel, readFrogelInto } from "../src/engine/io/frogel/frogel";
+import { packBook, writeBluut, readBluutInto } from "../src/engine/io/bluut/bluut";
 import { defaultContext } from "../src/engine/types/values";
 import { widestTexts } from "../src/engine/query/widest";
 import { Workbook } from "../src/engine/workbook";
@@ -64,9 +64,9 @@ for (const rows of [100_000, 1_000_000]) {
       expect(count).toBe(rows);
     }
     if (!group || group === "save") {
-      const file = await measure(rows, "save", () => writeFrogel(wb));
+      const file = await measure(rows, "save", () => writeBluut(wb));
       const loaded = new Workbook(defaultContext);
-      await measure(rows, "open", () => readFrogelInto(loaded, file));
+      await measure(rows, "open", () => readBluutInto(loaded, file));
       expect(loaded.tables[0]!.readRows(rows - 1, 1)).toEqual(table.readRows(rows - 1, 1));
       await measure(rows, "snapshot", async () => {
         const book = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs);

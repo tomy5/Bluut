@@ -4,7 +4,7 @@ import { importCsv, previewCsv } from "./io/csv/csvLoader";
 import { meta, testTable } from "../../tests/unit/engine/table";
 import { writeXlsx } from "./io/excel/xlsx";
 import { readXlsx } from "./io/excel/xlsxReader";
-import { writeFrogel } from "./io/frogel/frogel";
+import { writeBluut } from "./io/bluut/bluut";
 import { writeZip } from "./io/zip";
 import { defaultContext } from "./types/values";
 import { LOCALES, msg, setLocale, type Locale } from "../shared/i18n";
@@ -573,7 +573,7 @@ describe("検索と置換", () => {
   it("ブックから読み込んだ空文字と null は ^$ でも検索・置換しない", async () => {
     const { send } = setup();
     const table = testTable("t1", "表", [[meta("c1", "文字", "text"), ["", null, "abc"]]]);
-    const file = await writeFrogel({ tables: [table] });
+    const file = await writeBluut({ tables: [table] });
     const opened = await send({ type: "openFile", file, fileName: "空文字.bluut" });
     if (!opened.ok) throw new Error(opened.message);
     const tableId = opened.activeTableId!;
@@ -592,7 +592,7 @@ describe("検索と置換", () => {
   it("数値の全角大文字の指数を単一置換と一括置換で同じように扱う", async () => {
     const { send } = setup();
     const table = testTable("t1", "表", [[meta("c1", "値", "number"), [1e16, 1e16, 1e15]]]);
-    const file = await writeFrogel({ tables: [table] });
+    const file = await writeBluut({ tables: [table] });
     const opened = await send({ type: "openFile", file, fileName: "指数.bluut" });
     if (!opened.ok) throw new Error(opened.message);
     const tableId = opened.activeTableId!;
@@ -1212,15 +1212,15 @@ describe("手元のファイルに保存する", () => {
     const xlsx = await send({ type: "fileContent", format: "xlsx" });
     if (!xlsx.ok) throw new Error(xlsx.message);
     expect(new Uint8Array(await xlsx.file.slice(0, 2).arrayBuffer())).toEqual(new Uint8Array([0x50, 0x4b]));
-    const frogel = await send({ type: "fileContent", format: "bluut" });
-    if (!frogel.ok) throw new Error(frogel.message);
+    const bluut = await send({ type: "fileContent", format: "bluut" });
+    if (!bluut.ok) throw new Error(bluut.message);
 
-    const done = await send({ type: "fileSaved", revision: frogel.revision, name: "四半期" });
+    const done = await send({ type: "fileSaved", revision: bluut.revision, name: "四半期" });
     expect(done).toMatchObject({ ok: true, saved: true, book: { name: "四半期" } });
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
 
     // 書き出したものは開き直せる
-    const reopened = await send({ type: "openFile", file: frogel.file, fileName: "四半期.bluut" });
+    const reopened = await send({ type: "openFile", file: bluut.file, fileName: "四半期.bluut" });
     if (!reopened.ok) throw new Error(reopened.message);
     expect(reopened.workbook.tables.map((t) => [t.name, t.rowCount])).toEqual([["売上", 2]]);
   });

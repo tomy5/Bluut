@@ -57,7 +57,7 @@ app/src/shared/i18n に置く。ja.ts が元で、他の言語のファイルは
 app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読み込んでから画面を描く。
 
 1. URL の ?lang=
-2. localStorage の `frogel.locale` に保存した言語
+2. localStorage の [`LOCALE_KEY`](../../app/src/app/preferences/localeChoice.ts) に保存した言語
 3. ブラウザの言語 `navigator.languages` から、優先順に対応する言語を探す。地域を表す部分は除き、例えば `de-AT` はドイツ語、`es-MX` はスペイン語を使う。中国語の繁体字圏でも簡体字を使用する
 4. 一致する言語がない場合は英語
 
@@ -90,7 +90,7 @@ app/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読�
 
 ### 計算エンジンのメッセージ
 
-Worker はエラー、通知、「元に戻す」の操作名を現在の表示言語で生成する。対応する翻訳データは `io`、`check`、`formula`、`formulaCheck`、`frogel`、`handler`、`workbook`、`history`、`engineCommon` にある。
+Worker はエラー、通知、「元に戻す」の操作名を現在の表示言語で生成する。対応する翻訳データは `io`、`check`、`formula`、`formulaCheck`、`bluut`、`handler`、`workbook`、`history`、`engineCommon` にある。
 
 - 元に戻す操作の名前は、操作したときの言語で残す
 - 文と文のつなぎも、表に置く。日本語・中国語は「。」、ほかの言語はピリオドと半角スペースを使う

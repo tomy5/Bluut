@@ -16,7 +16,7 @@ test("数式の確定から再計算結果の表示まで（100万行）", async
     await input.fill("ROUND(([単価] * [数量] + [税額]) * (1 - [割引率]), 0) + " + i);
     const start = performance.now();
     await input.press("ControlOrMeta+Enter");
-    await page.waitForFunction(expected => window.__frogel!.grid!.cellText(0, 1)?.replaceAll(",", "") === expected,
+    await page.waitForFunction(expected => window.__bluut!.grid!.cellText(0, 1)?.replaceAll(",", "") === expected,
       String(7436 + i), { timeout: 8000 });
     if (i > 0) times.push(Math.round(performance.now() - start));
   }

@@ -55,9 +55,9 @@ export async function million(page: Page, shot: (start: number, action: () => Pr
   const grid = page.getByRole("grid", { name: "表" });
   const openFilter = async (col: number) => {
     const rect = (await grid.boundingBox())!;
-    const header = (await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c), col))!;
+    const header = (await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c), col))!;
     await page.mouse.move((header.left + header.right) / 2, header.bottom - 14, { steps: 16 });
-    const box = (await page.evaluate((c) => window.__frogel!.grid!.headerButtonBox(c, "filter"), col))!;
+    const box = (await page.evaluate((c) => window.__bluut!.grid!.headerButtonBox(c, "filter"), col))!;
     await page.mouse.click(rect.x + box.x + box.width / 2, rect.y + box.y + box.height / 2);
     await expect(menu).toBeVisible();
   };
@@ -88,7 +88,7 @@ export async function million(page: Page, shot: (start: number, action: () => Pr
     await pause(1150);
     await input.pressSequentially("A1835174", { delay: 105 });
     await expect(page.getByTestId("find-count")).toHaveText("1 / 1件");
-    await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection.anchor.col)).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection.anchor.col)).toBe(1);
     await pause(2850);
     await input.press("Escape");
   });
@@ -106,7 +106,7 @@ export async function million(page: Page, shot: (start: number, action: () => Pr
     await page.getByTestId("filter-apply").click();
     await expect(size).toContainText(`${rows.toLocaleString("ja-JP")} / 1,000,000行を表示`);
     await pause(1200);
-    const rect = (await page.evaluate((col) => window.__frogel!.grid!.summaryScreenRect(col), totalColumn))!;
+    const rect = (await page.evaluate((col) => window.__bluut!.grid!.summaryScreenRect(col), totalColumn))!;
     await page.mouse.move((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2, { steps: 15 });
     await page.mouse.down();
     await page.mouse.up();
@@ -115,6 +115,6 @@ export async function million(page: Page, shot: (start: number, action: () => Pr
     await pause(1150);
     await item.click();
     await page.mouse.move(rect.left + 5, rect.top + 10, { steps: 18 });
-    await expect.poll(() => page.evaluate((col) => window.__frogel!.grid!.summaryCell(col)?.text.replaceAll(",", ""), totalColumn)).toBe(String(sum));
+    await expect.poll(() => page.evaluate((col) => window.__bluut!.grid!.summaryCell(col)?.text.replaceAll(",", ""), totalColumn)).toBe(String(sum));
   });
 }

@@ -7,7 +7,7 @@ import { grid, panel, formulaInput, editor, openSales, cellPoint } from "./helpe
 /** セル（row が -1 なら見出し）を押す */
 async function press(page: Page, row: number, col: number) {
   if (row < 0) {
-    const r = (await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c), col))!;
+    const r = (await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c), col))!;
     await page.mouse.click(r.left + 12, (r.top + r.bottom) / 2);
     return;
   }
@@ -61,7 +61,7 @@ test("列の設定の数式の欄：値を置けない位置で押すと、欄�
 });
 
 test("セルで「=」から打つ数式：表の列を押すと列名が入り、Enter で計算列になる", async ({ page }) => {
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type("=");
   await press(page, 1, 1);

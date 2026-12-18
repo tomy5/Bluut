@@ -16,7 +16,7 @@ async function open(page: Page, sample: string) {
 async function waitForMarks(page: Page, branchCol: number) {
   const grid = page.getByRole("grid");
   await expect.poll(async () => {
-    const rect = await page.evaluate(col => window.__frogel!.grid!.headerScreenRect(col)!, branchCol);
+    const rect = await page.evaluate(col => window.__bluut!.grid!.headerScreenRect(col)!, branchCol);
     await page.mouse.move((rect.left + rect.right) / 2, rect.top + 7);
     return grid.getAttribute("title");
   }).toBe("重複する値があります。");
@@ -26,7 +26,7 @@ async function waitForMarks(page: Page, branchCol: number) {
 /** 表（グリッド）の左上の範囲だけを撮る */
 async function shootGrid(page: Page, path: string, rows: number, columns: number) {
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const last = (await page.evaluate(({ rows, columns }) => window.__frogel!.grid!.cellBox(rows - 1, columns - 1), { rows, columns }))!;
+  const last = (await page.evaluate(({ rows, columns }) => window.__bluut!.grid!.cellBox(rows - 1, columns - 1), { rows, columns }))!;
   const width = last.x + last.width;
   const height = last.y + last.height;
   await page.screenshot({ path, clip: { x: box.x, y: box.y, width, height } });
@@ -50,8 +50,8 @@ test("グループ化", async ({ page }) => {
   await (await ribbonButton(page, "グループ化")).click();
   await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "true");
   await clickCell(page, 0, 5);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection.anchor)).toEqual({ row: 0, col: 5 });
-  await expect.poll(() => page.evaluate(() => [window.__frogel!.grid!.isRepeatHidden(1, 0), window.__frogel!.grid!.isRepeatHidden(1, 1)])).toEqual([true, true]);
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection.anchor)).toEqual({ row: 0, col: 5 });
+  await expect.poll(() => page.evaluate(() => [window.__bluut!.grid!.isRepeatHidden(1, 0), window.__bluut!.grid!.isRepeatHidden(1, 1)])).toEqual([true, true]);
   await waitForMarks(page, 0);
   await shootGrid(page, `${OUT}/hide-repeats-on.png`, 12, 3);
 });
@@ -75,7 +75,7 @@ test("暗い画面", async ({ page }) => {
 test("右サイドパネルのセルの値", async ({ page }) => {
   await open(page, "02_引用符と改行.csv");
   // 改行を含む2行目の住所を選び、セルの値を広げる
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 1, col: 1 }, focus: { row: 1, col: 1 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 1, col: 1 }, focus: { row: 1, col: 1 } }));
   await page.getByTestId("panel-expand").click();
   await expect(page.getByTestId("text-panel-input")).toHaveValue(/梅田ビル/);
   await page.mouse.move(0, 0);

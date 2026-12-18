@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { build } from "vite";
-import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
 import { Workbook } from "../../../src/engine/workbook";
 import { macroBook } from "../../../src/macro/api";
-import { DEBUG_PORT } from "../../../src/macro/frogelTypes";
+import { DEBUG_PORT } from "../../../src/macro/bluutTypes";
 import { MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
 
-// マクロのコマンド（src/cli/frogel.ts）を、まとめた dist-cli/bluut.js で通しで動かす。
+// マクロのコマンド（src/cli/bluut.ts）を、まとめた dist-cli/bluut.js で通しで動かす。
 // 一時フォルダにブックとマクロを作り、型の確かめ・権限を絞った実行・書き戻しを確かめる
 const APP = join(import.meta.dirname, "../../..");
 const CLI = join(APP, "dist-cli", "bluut.js");
@@ -38,11 +38,11 @@ beforeAll(async () => {
     { name: "顧客", type: "text" },
     { name: "金額", type: "currency" },
   ]);
-  initialBook = new Uint8Array(await (await writeFrogel(wb)).arrayBuffer());
+  initialBook = new Uint8Array(await (await writeBluut(wb)).arrayBuffer());
 }, 60_000);
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "frogel-cli-test-"));
+  dir = mkdtempSync(join(tmpdir(), "bluut-cli-test-"));
   writeFileSync(join(dir, "売上.bluut"), initialBook);
 });
 
@@ -116,7 +116,7 @@ async function debuggerTarget(output: () => string): Promise<string> {
 
 async function open(): Promise<Workbook> {
   const wb = new Workbook(ctx);
-  await readFrogelInto(wb, new Blob([readFileSync(join(dir, "売上.bluut"))]));
+  await readBluutInto(wb, new Blob([readFileSync(join(dir, "売上.bluut"))]));
   wb.recalc();
   return wb;
 }
@@ -257,11 +257,11 @@ type Process = { env: Record<string, string | undefined> };
 export default function (book: Book): void {
   void book;
   const { env } = (globalThis as unknown as { process: Process }).process;
-  console.log("秘密=" + String(env["FROGEL_TEST_SECRET"]) + " PATH=" + String(env["PATH"]) + " TZ=" + String(env["TZ"]));
+  console.log("秘密=" + String(env["BLUUT_TEST_SECRET"]) + " PATH=" + String(env["PATH"]) + " TZ=" + String(env["TZ"]));
 }
 `,
     );
-    const { code, out } = cliWith({ FROGEL_TEST_SECRET: "himitsu", TZ: "Asia/Tokyo" }, "run", "macros/環境.ts", "売上.bluut");
+    const { code, out } = cliWith({ BLUUT_TEST_SECRET: "himitsu", TZ: "Asia/Tokyo" }, "run", "macros/環境.ts", "売上.bluut");
     expect(code, out).toBe(0);
     expect(out).toContain("秘密=undefined PATH=undefined TZ=Asia/Tokyo");
     expect(out).not.toContain("himitsu");
@@ -277,7 +277,7 @@ export default function (book: Book): void {
   it("ブックの表や列が変わったら、型定義を作り直すよう知らせる", async () => {
     const wb = await open();
     wb.addTableWithColumns("新しい表", [{ name: "a", type: "text" }]);
-    writeFileSync(join(dir, "売上.bluut"), new Uint8Array(await (await writeFrogel(wb)).arrayBuffer()));
+    writeFileSync(join(dir, "売上.bluut"), new Uint8Array(await (await writeBluut(wb)).arrayBuffer()));
     const { out } = cli("run", "macros/例.ts", "売上.bluut");
     expect(out).toContain("型定義が、今のブックや API と合っていないので");
     expect(cli("types", "macros", "売上.bluut").code).toBe(0);
@@ -311,7 +311,7 @@ export default function (book: Book): void {
     expect(sales.column("金額").values()).toEqual([1, 2, 3, null]);
     // 写しは動かす前のまま
     const before = new Workbook(ctx);
-    await readFrogelInto(before, new Blob([readFileSync(backup())]));
+    await readBluutInto(before, new Blob([readFileSync(backup())]));
     expect(macroBook(before).table("売上").column("金額").values()).toEqual([100, 200, 300]);
     expect(existsSync(join(dir, "売上.bluut.macro-step"))).toBe(false);
   }, 30_000);
@@ -468,7 +468,7 @@ describe("サンプルのマクロ", () => {
   };
   const opened = async () => {
     const wb = new Workbook(ctx);
-    await readFrogelInto(wb, new Blob([readFileSync(book())]));
+    await readBluutInto(wb, new Blob([readFileSync(book())]));
     wb.recalc();
     return macroBook(wb);
   };

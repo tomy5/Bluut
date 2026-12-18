@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { reopen } from "../../tests/unit/engine/frogel";
+import { reopen } from "../../tests/unit/engine/bluut";
 import { meta, testTable } from "../../tests/unit/engine/table";
-import { writeFrogel } from "./io/frogel/frogel";
+import { writeBluut } from "./io/bluut/bluut";
 import { makeConstant } from "./store/constant";
 import type { Table } from "./store/table";
 import { HISTORY_LIMIT } from "./history";
@@ -669,7 +669,7 @@ describe("ブックごとのテーブルと定数の上限", () => {
       testTable(`t${i + 1}`, `表${i + 1}`, [[meta("c1", "値", "number"), [i + 1]]]),
     );
     const constants = Array.from({ length: 101 }, (_, i) => makeConstant(`k${i + 1}`, `係数${i + 1}`, "number"));
-    const book = await reopen(await writeFrogel({ tables, constants }));
+    const book = await reopen(await writeBluut({ tables, constants }));
     expect(() => book.createTable()).toThrow(EditError);
     expect(() => book.addConstant()).toThrow(EditError);
     book.setCell("t101", 0, "c1", "42");
@@ -680,7 +680,7 @@ describe("ブックごとのテーブルと定数の上限", () => {
     expect(book.constants).toHaveLength(100);
     book.undo();
     book.undo();
-    const back = await reopen(await writeFrogel(book));
+    const back = await reopen(await writeBluut(book));
     expect(back.tables).toHaveLength(101);
     expect(back.constants).toHaveLength(101);
     expect(back.table("t101").readRows(0, 1)).toEqual([["42"]]);

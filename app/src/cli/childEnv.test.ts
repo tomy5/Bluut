@@ -25,7 +25,7 @@ describe("子のプロセスに渡す環境変数", () => {
       LC_ALL: "C",
       TZ: "Asia/Tokyo",
       TMPDIR: "/tmp",
-      FROGEL_REAL_BASE: "/real/work",
+      BLUUT_REAL_BASE: "/real/work",
     });
   });
 
@@ -33,7 +33,7 @@ describe("子のプロセスに渡す環境変数", () => {
     expect(childEnv({ SystemRoot: "C:\\Windows", Temp: "C:\\Temp", Path: "C:\\bin" }, "C:\\w")).toEqual({
       SystemRoot: "C:\\Windows",
       Temp: "C:\\Temp",
-      FROGEL_REAL_BASE: "C:\\w",
+      BLUUT_REAL_BASE: "C:\\w",
     });
   });
 });

@@ -1,4 +1,4 @@
-import { writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { writeBluut } from "../../../src/engine/io/bluut/bluut";
 import { makeConstant } from "../../../src/engine/store/constant";
 import { expect, test, type Page } from "../fixtures";
 import { COLUMN_NUMBER_Y, cellText, csv, importCsv, newBookTab, openApp, openSaved, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
@@ -120,7 +120,7 @@ test("名前を変えると使っている数式も書き換わる。使って�
 
   // 列の設定を開くと、数式が新しい名前に書き換わっている
   const header = (await grid(page).boundingBox())!;
-  const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
+  const cell = (await page.evaluate(() => window.__bluut!.grid!.cellBox(0, 1)))!;
   await page.mouse.click(header.x + cell.x + cell.width / 2, header.y + COLUMN_NUMBER_Y);
   await expect(formulaInput(page)).toHaveValue("[単価] + {配送料}");
   await formulaInput(page).fill("[単価] + 1");
@@ -162,7 +162,7 @@ test("定数はブックといっしょに保存され、開き直すと戻る",
 
 test("既存の定数のメモは値を変更して保存し直しても一覧の説明に残る", async ({ page }) => {
   const constant = makeConstant("k1", "税率", "number", undefined, "2026年の消費税");
-  const file = await writeFrogel({ tables: [], constants: [constant] });
+  const file = await writeBluut({ tables: [], constants: [constant] });
   await openSaved(page, { name: "税率.bluut", mimeType: "application/zip", buffer: Buffer.from(await file.arrayBuffer()) });
   await page.locator(".constant-item").click();
   await expect(field(page, "memo")).toHaveCount(0);

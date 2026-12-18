@@ -7,7 +7,7 @@ test("値がない列ではグループ化・デコード・幅調整を使え�
   await waitForGridDrawn(page);
 
   const checkMenu = async (col: number, disabled: boolean) => {
-    const rect = await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+    const rect = await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
     await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
     const menu = page.getByRole("menu", { name: "列のメニュー" });
     for (const name of ["グループ化", "デコード", "幅を値にあわせる"]) {

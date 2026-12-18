@@ -17,7 +17,7 @@ async function openTable(page: Page, name: string) {
 /** 列ヘッダーを押して、列の設定を開く */
 async function openColumn(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
-  const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
+  const cell = (await page.evaluate((c) => window.__bluut!.grid!.cellBox(0, c), col))!;
   await page.mouse.click(box.x + cell.x + cell.width / 2, box.y + COLUMN_NUMBER_Y);
   await expect(panel(page)).toBeVisible();
 }
@@ -48,7 +48,7 @@ test("ほかのテーブルから値を引き、引いた先を変えると計�
   // 在庫の商品名を変えると、受注も変わる
   await openTable(page, "在庫");
   const box = (await grid(page).boundingBox())!;
-  const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
+  const cell = (await page.evaluate(() => window.__bluut!.grid!.cellBox(0, 1)))!;
   await page.mouse.click(box.x + cell.x + 20, box.y + cell.y + cell.height / 2);
   await page.keyboard.type("コピー用紙 A4 再生紙");
   await page.keyboard.press("Enter");

@@ -31,7 +31,7 @@ export type OpenedFormat = FileFormat | "xls";
 
 export const FORMAT_LABELS: Record<FileFormat, string> = {
   get bluut() {
-    return msg.files.frogel;
+    return msg.files.bluut;
   },
   get xlsx() {
     return msg.files.xlsx;
@@ -62,7 +62,7 @@ export function formatOfName(name: string): OpenedFormat | null {
 }
 
 const SAVE_TYPES: Record<FileFormat, PickerType> = {
-  bluut: { get description() { return msg.files.frogel; }, accept: { "application/octet-stream": [".bluut"] } },
+  bluut: { get description() { return msg.files.bluut; }, accept: { "application/octet-stream": [".bluut"] } },
   xlsx: { get description() { return msg.files.xlsx; }, accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } },
   csv: { get description() { return msg.files.csv; }, accept: { "text/csv": [".csv"] } },
   tsv: { get description() { return msg.files.tsv; }, accept: { "text/tab-separated-values": [".tsv"] } },

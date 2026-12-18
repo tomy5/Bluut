@@ -75,7 +75,7 @@ const EMPTY_WORKBOOK: WorkbookInfo = { tables: [], constants: [], undoLabel: nul
 declare global {
   interface Window {
     /** ?debug を付けて開いたときだけ置く。性能の計測とテストに使う */
-    __frogel?: { grid: GridView | null; lastFrame?: FrameInfo; frames?: number };
+    __bluut?: { grid: GridView | null; lastFrame?: FrameInfo; frames?: number };
   }
 }
 
@@ -1054,9 +1054,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   // ---- 計測 ----
 
   const onFrame = useCallback((info: FrameInfo, table: TableInfo | null) => {
-    if (debug && window.__frogel) {
-      window.__frogel.lastFrame = info;
-      window.__frogel.frames = (window.__frogel.frames ?? 0) + 1;
+    if (debug && window.__bluut) {
+      window.__bluut.lastFrame = info;
+      window.__bluut.frames = (window.__bluut.frames ?? 0) + 1;
     }
     const t = timing.current;
     if (!t || !table || table.id !== t.tableId || info.missingCells > 0) return;
@@ -1073,7 +1073,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   const onReady = useCallback((g: GridView | null) => {
     grid.current = g;
-    if (debug) window.__frogel = { grid: g };
+    if (debug) window.__bluut = { grid: g };
   }, []);
   /** 検索の欄が使う表（いつも同じ関数にして、検索欄の effect を余計に動かさない） */
   const getGrid = useCallback(() => grid.current, []);

@@ -13,7 +13,7 @@ import { defaultContext } from "../../types/values";
 import type { BookConstant } from "../../store/constant";
 import { formulasOf, referencedConstants } from "../../formula/parse";
 import { Workbook } from "../../workbook";
-import { FileFormatError, readFrogelInto, writeFrogel } from "../frogel/frogel";
+import { FileFormatError, readBluutInto, writeBluut } from "../bluut/bluut";
 import { msg } from "../../../shared/i18n";
 
 const ATTRIBUTE = "data-frogel";
@@ -76,7 +76,7 @@ export async function tableToClipboard(
   if (single && line[0] === "") text.push("");
   // 計算列で使っている定数も一緒に持っていく（貼り付け先のブックになければ足す）
   const used = new Set(table.columns.flatMap((c) => formulasOf(c.meta).flatMap((f) => referencedConstants(f.source))));
-  const file = await writeFrogel(
+  const file = await writeBluut(
     { tables: [table], constants: constants.filter((c) => used.has(c.meta.name)) },
     { onProgress: (done, total) => onProgress?.(total + done, 2 * total) },
   );
@@ -101,7 +101,7 @@ export async function tableFromClipboardHtml(html: string, onProgress?: (loaded:
     throw new FileFormatError(msg.io.clipboardBroken);
   }
   const holder = new Workbook(defaultContext);
-  await readFrogelInto(holder, new Blob([bytes]), onProgress);
+  await readBluutInto(holder, new Blob([bytes]), onProgress);
   const table = holder.tables[0];
   if (!table || holder.tables.length !== 1) throw new FileFormatError(msg.io.clipboardInvalid);
   return { table, constants: holder.constants };

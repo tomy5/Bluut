@@ -1,4 +1,4 @@
-import { writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { writeBluut } from "../../../src/engine/io/bluut/bluut";
 import { makeConstant } from "../../../src/engine/store/constant";
 import { meta, testTable } from "../../unit/engine/table";
 import { expect, test, type Page } from "../fixtures";
@@ -27,7 +27,7 @@ const W = [120, 120, 120, 120];
 const rowNumberWidth = 48;
 const rowEnd = (rows: number) => ({ x: rowNumberWidth / 2, y: HEADER_HEIGHT + ROW_HEIGHT * (rows + 0.5) });
 async function columnEnd(page: Page, count: number) {
-  const cell = await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c)!, count);
+  const cell = await page.evaluate((c) => window.__bluut!.grid!.cellBox(0, c)!, count);
   return { x: cell.x + cell.width / 2, y: HEADER_HEIGHT - ROW_HEIGHT / 2 };
 }
 
@@ -86,7 +86,7 @@ test("未確定の列は自動のアイコンから型を選べる", async ({ pa
   await expect(auto).toBeChecked();
   await expect(auto.locator("svg path")).toBeVisible();
   await menu.getByRole("radio", { name: "数値" }).click();
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.typeIconName(0))).toBe("数値");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.typeIconName(0))).toBe("数値");
 });
 
 test("最初に入れた値で列の型が決まり、一番下の空の行に続けて入力できる", async ({ page }) => {
@@ -246,7 +246,7 @@ test("250万セルを超える貼り付け・切り取り・コピーは件数�
   // 取り消した切り取りでクリップボードが変わらず、続くコピーで全セルを取得できる。
   await page.evaluate(() => navigator.clipboard.writeText("切り取り前"));
   const selectRange = () => page.evaluate(() => {
-    const grid = window.__frogel!.grid!;
+    const grid = window.__bluut!.grid!;
     grid.focus();
     grid.select({ anchor: { row: 0, col: 0 }, focus: { row: 125_000, col: 19 } });
   });
@@ -341,7 +341,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   // 列ヘッダーの上で：左に列を挿入して、その列を削除
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   const openSecondColumn = async () => {
-    const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+    const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
     await rightClick(page, (rect.left + rect.right) / 2, rect.bottom - 14);
   };
   await openSecondColumn();
@@ -418,7 +418,7 @@ test("上限に達した項目だけ追加を止め、テーブルの複製も�
     testTable(`t${i + 1}`, `表${i + 1}`, [[meta("c1", "値", "number"), [i + 1]]]),
   );
   const constants = Array.from({ length: 99 }, (_, i) => makeConstant(`k${i + 1}`, `係数${i + 1}`, "number"));
-  const file = await writeFrogel({ tables, constants });
+  const file = await writeBluut({ tables, constants });
   await openSaved(page, { name: "上限.bluut", mimeType: "application/zip", buffer: Buffer.from(await file.arrayBuffer()) });
   const addTable = page.getByRole("button", { name: "新しいテーブル" });
   const addConstant = page.getByRole("button", { name: "新しい定数" });

@@ -248,7 +248,7 @@ site/samples/csv/16_リンクとメールアドレス.csv で試せる。アド�
 - .bluut には、オンのときだけ readOnly を書く。Excel・CSV・TSV には書かない
 - テーブルのコピーと、貼ったテーブルは、読み取り専用にしない
 
-確かめるのは workbook.test.ts・frogel.test.ts・tests/e2e/tables/read-only.spec.ts。
+確かめるのは workbook.test.ts・bluut.test.ts・tests/e2e/tables/read-only.spec.ts。
 
 ## 最後の行まで続きを入れる
 

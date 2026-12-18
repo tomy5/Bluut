@@ -11,7 +11,7 @@ import array from "typescript-browser/lib/lib.es2016.array.include.d.ts?raw";
 import strings from "typescript-browser/lib/lib.es2021.string.d.ts?raw";
 import type { Workbook } from "../engine/workbook";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
-import { bookDts, frogelDts } from "./frogelTypes";
+import { bookDts, bluutDts } from "./bluutTypes";
 import { MacroError } from "./values";
 
 const library = [es5, core, collection, symbol, iterable, array, strings].join("\n");
@@ -36,7 +36,7 @@ export function compileMacro(source: string, wb?: Workbook, lines?: number[]): s
   const files = new Map([["macro.ts", script]]);
   const add = (name: string, text: string) => files.set(name, ts.createSourceFile(name, text, target, true));
   add("lib.d.ts", library);
-  add("bluut.d.ts", frogelDts() + '\ntype Book = import("bluut").Book;\n');
+  add("bluut.d.ts", bluutDts() + '\ntype Book = import("bluut").Book;\n');
   // 保存済みのブックに書かれた旧名の型 import も、同じ API で検査する。
   add("legacy.d.ts", 'declare module "frogel" { export * from "bluut"; }');
   if (wb) add("book.d.ts", bookDts(wb));

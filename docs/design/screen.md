@@ -65,7 +65,7 @@
 
 ### パネルの状態の保存
 
-左サイドパネルの開閉状態だけを `frogel.sidebarCollapsed` として localStorage に保存する。右サイドパネルは起動時と再読み込み時に必ず閉じる。これらの設定はブックに含めず、未保存の変更や「元に戻す」の対象にしない。
+左サイドパネルの開閉状態だけを [`SIDEBAR_COLLAPSED_KEY`](../../app/src/app/ribbon/quickAccess.ts) として localStorage に保存する。右サイドパネルは起動時と再読み込み時に必ず閉じる。これらの設定はブックに含めず、未保存の変更や「元に戻す」の対象にしない。
 
 ### 進捗表示と中止
 
@@ -377,7 +377,7 @@ Mac の ⌘ は Windows の Ctrl、⌥ は Alt にあたる。「ヘルプ」の
 ### 選び方
 
 - ライトとダークを1回の操作で切り替える。初回だけ OS の `prefers-color-scheme` を参照し、以後は OS の設定変更に追従しない
-- テーマは localStorage の `frogel.colorScheme` に `light` または `dark` として保存する。ブックを共有しても相手の表示設定に影響しない
+- テーマは localStorage の [`COLOR_SCHEME_KEY`](../../app/src/app/preferences/colorScheme.ts) に `light` または `dark` として保存する。ブックを共有しても相手の表示設定に影響しない
 
 ### スイッチ
 
@@ -445,7 +445,7 @@ OS ごとのフォントの違いによる表示の差を抑えるため、Noto 
 - 初めは、保存・元に戻す・やり直す。Excel と同じ
 - 初期状態では「保存」「元に戻す」「やり直す」を表示する。
 - 登録と復元のどちらにも ribbonItems.ts のボタン定義を使う。テーマのスイッチとダウンロードのメニューは、作りが違うので入れない
-- ボタンの並びはブラウザの localStorage に `frogel.quickAccess` として保存する。復元時に `src/app/ribbon/quickAccess.ts` が無効な値、未定義の操作、重複、13個目以降の項目を除外する。
+- ボタンの並びはブラウザの localStorage に [`QUICK_ACCESS_KEY`](../../app/src/app/ribbon/quickAccess.ts) として保存する。復元時に `src/app/ribbon/quickAccess.ts` が無効な値、未定義の操作、重複、13個目以降の項目を除外する。
 
 ### ボタンの追加・削除・並べ替え
 
@@ -458,7 +458,7 @@ OS ごとのフォントの違いによる表示の差を抑えるため、Noto 
 
 タブの行の右端の ∧∨、⌘F1、「操作を探す」で切り替える。Mac の Excel の ⌥⌘R は「右に列を追加」に使っているので、Windows の Excel に合わせた。タブのダブルクリックでは切り替えない。続けて押したときに、思わず隠れるため。
 
-- リボンの開閉状態は localStorage の `frogel.ribbonCollapsed` に保存する。
+- リボンの開閉状態は localStorage の [`RIBBON_COLLAPSED_KEY`](../../app/src/app/ribbon/quickAccess.ts) に保存する。
 - 隠しているときにタブを押すと、そのタブのボタンを表の上に重ねて出す。ダウンロードの形式をキーで選ぶときも「ファイル」タブを一時的に出す。クラスは .ribbon.overlay で、表は動かない
 - ボタン、リボンの外側、同じタブのいずれかをクリックするか、Esc を押すと再び隠れる。メニューを開く `aria-haspopup` 付きのボタンは除く。
 - 隠しているあいだは、タブに選んだ印を付けない

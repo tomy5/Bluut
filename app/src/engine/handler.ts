@@ -35,7 +35,7 @@ import { XmlError } from "./io/excel/xml";
 import { importNotices, type ImportNoticePart } from "./io/importNotices";
 import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "./io/csv/csvLoader";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
-import { FILE_EXTENSION, FileFormatError, packBook, readFrogelInto, writeFrogel, writeSnapshotFile } from "./io/frogel/frogel";
+import { FILE_EXTENSION, FileFormatError, packBook, readBluutInto, writeBluut, writeSnapshotFile } from "./io/bluut/bluut";
 import { ZipError, type PackedBlob } from "./io/zip";
 import type { BookConstant } from "./store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "./io/clipboard/tableClipboard";
@@ -385,7 +385,7 @@ export function createEngine(options: EngineOptions = {}) {
   async function openFile(file: Blob, fileName: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EngineResult> {
     const next = new Workbook(defaultContext);
     try {
-      await readFrogelInto(next, file, onProgress);
+      await readBluutInto(next, file, onProgress);
     } catch (e) {
       if (!(e instanceof FileFormatError)) throw e;
       return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
@@ -438,7 +438,7 @@ export function createEngine(options: EngineOptions = {}) {
       const tables = wb.tablesWithoutBlanks(true);
       const constants = wb.constantsWithoutBlanks();
       if (!wb.scripts && tables.length === 0 && constants.length === 0) return { ok: false, message: nothingToSave() };
-      const file = await writeFrogel({ tables, scripts: wb.scripts, constants }, { onProgress });
+      const file = await writeBluut({ tables, scripts: wb.scripts, constants }, { onProgress });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -451,7 +451,7 @@ export function createEngine(options: EngineOptions = {}) {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
       // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの内容は変えない）
-      const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache });
+      const file = await writeBluut({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof ZipError)) throw e;
@@ -490,7 +490,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { file, renamed } = await writeXlsx(tables, { onProgress });
         return { ok: true, file, fileName, revision: at, renamed };
       }
-      return { ok: true, file: await writeFrogel({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache }), fileName, revision: at, renamed: [] };
+      return { ok: true, file: await writeBluut({ tables, scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache }), fileName, revision: at, renamed: [] };
     } catch (e) {
       if (!(e instanceof FileFormatError || e instanceof XlsxError || e instanceof ZipError)) throw e;
       return { ok: false, message: e.message };

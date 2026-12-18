@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { msg } from "../../../shared/i18n";
 import { defaultContext } from "../../types/values";
 import { EditError, Workbook } from "../../workbook";
-import { FileFormatError, type FileTable, type PackedBook, packBook, readFrogelInto, writeFrogel, writeFrogelSync, writeSnapshotFile } from "./frogel";
+import { FileFormatError, type FileTable, type PackedBook, packBook, readBluutInto, writeBluut, writeBluutSync, writeSnapshotFile } from "./bluut";
 import { type PackedBlob, ZipReader, writeZip } from "../zip";
-import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/frogel";
+import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluut";
 
 const AT = "2026-12-13T09:30:15.000Z";
 
@@ -26,7 +26,7 @@ async function keep(wb: Workbook, memo = ""): Promise<number> {
 
 /** 保存するときと同じものを書く */
 const save = (wb: Workbook) =>
-  writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, scripts: wb.scripts, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs });
+  writeBluut({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants, scripts: wb.scripts, snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs });
 
 const manifestOf = async (file: Blob) => JSON.parse(new TextDecoder().decode(await (await ZipReader.open(file)).read("manifest.json")));
 
@@ -102,10 +102,10 @@ describe("履歴の時点", () => {
     for (const version of [2, 3]) {
       const old = { format: "frogel", version, byteOrder: "little", tables: [], snapshots: [{ id: "s1", name: "締め前", createdAt: AT, appVersion: "0.5.1", tables: [] }] };
       const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
-      await expect(readFrogelInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.frogel.olderVersion);
+      await expect(readBluutInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.bluut.olderVersion);
     }
     const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 8 })) }]);
-    await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
+    await expect(readBluutInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
   });
 
   it("3. 2つの時点を記録して保存し、開き直しても一覧と各時点のデータが残る", async () => {
@@ -168,7 +168,7 @@ describe("履歴の時点", () => {
     const { wb, tableId, columnId } = book(["旧住所", "東京"]);
     await keep(wb, "引っ越し前");
     wb.setCell(tableId, 0, columnId, "新住所", false);
-    const copy = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants });
+    const copy = await writeBluut({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants });
     const all = await allText(copy);
     expect(all).not.toContain("旧住所");
     expect(all).not.toContain("引っ越し前");
@@ -201,11 +201,11 @@ describe("履歴の時点", () => {
     expect(wb.blobs.size).toBeLessThan(10);
   });
 
-  it("8. マクロが待たずに書き戻しても（writeFrogelSync）、時点が残る", async () => {
+  it("8. マクロが待たずに書き戻しても（writeBluutSync）、時点が残る", async () => {
     const { wb, tableId, columnId } = book(["100"]);
     const number = await keep(wb, "マクロの前");
     wb.setCell(tableId, 0, columnId, "200", false);
-    const bytes = writeFrogelSync(wb, { hash: contentNames() });
+    const bytes = writeBluutSync(wb, { hash: contentNames() });
     const back = await reopen(new Blob([bytes]));
     expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "マクロの前"]]);
     expect(rowsOf(back, tableId)).toEqual([["200"]]);
@@ -296,7 +296,7 @@ describe("履歴の時点", () => {
       m.snapshots![0]!.tables[0]!.columns[0]!.files!.null = "f".repeat(64);
     });
     const current = book(["今のブック"]);
-    await expect(readFrogelInto(current.wb, invalid)).rejects.toThrow(FileFormatError);
+    await expect(readBluutInto(current.wb, invalid)).rejects.toThrow(FileFormatError);
     expect(rowsOf(current.wb, tableId)).toEqual([["今のブック"]]);
     expect(current.wb.snapshots).toEqual([]);
   });

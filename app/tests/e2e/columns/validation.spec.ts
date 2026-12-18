@@ -2,7 +2,7 @@ import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 async function openRule(page: Page) {
-  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
   await page.getByRole("menuitem", { name: "入力規則…" }).click();
   const dialog = page.getByRole("dialog", { name: "入力規則" });
@@ -71,7 +71,7 @@ test("設定前に件数が更新され、設定後に違反したセルだけ�
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     return [0, 1].map((row) => {
-      const cell = window.__frogel!.grid!.cellBox(row, 1)!;
+      const cell = window.__bluut!.grid!.cellBox(row, 1)!;
       const x = Math.floor((cell.x + 4) * canvas.width / rect.width);
       const y = Math.floor((cell.y + 4) * canvas.height / rect.height);
       const rgb = canvas.getContext("2d")!.getImageData(x, y, 1, 1).data;

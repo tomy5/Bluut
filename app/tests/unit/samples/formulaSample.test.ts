@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CHOICE_COLOR_ORDER, DEFAULT_FORMAT, type ChoiceOption, type ColumnMeta } from "../../../src/shared/schema";
-import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
 import { createColumn } from "../../../src/engine/store/column";
 import { Table } from "../../../src/engine/store/table";
 import { defaultContext } from "../../../src/engine/types/values";
@@ -47,13 +47,13 @@ const summary = (wb: Workbook) =>
 
 describe(`計算列のサンプル（${FORMULA_SAMPLE_FILE}）`, () => {
   it.runIf(process.env.WRITE_SAMPLES)("作り直して書き出す", async () => {
-    const blob = await writeFrogel(build(), { now: new Date(2026, 11, 9, 9, 0, 0) });
+    const blob = await writeBluut(build(), { now: new Date(2026, 11, 9, 9, 0, 0) });
     await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
   });
 
   it("現行バージョンで開けて、作成時のデータが保たれる", async () => {
     const opened = new Workbook(defaultContext);
-    await readFrogelInto(opened, new Blob([await readFile(path)]));
+    await readBluutInto(opened, new Blob([await readFile(path)]));
     opened.recalc(); // 開いたあとに計算する（handler と同じ）
     const built = build();
     expect(summary(opened)).toEqual(summary(built));

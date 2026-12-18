@@ -223,8 +223,8 @@ export const ja = {
   },
   /** ダウンロードのメニュー（app/menus/DownloadMenu.tsx） */
   download: {
-    frogelTitle: "Bluut 形式",
-    frogelDetail: (book: string | null) => `${book === null ? "ブック" : `ブック「${book}」`}全体を、型と書式ごと保存します。あとで「開く」から開き直せます`,
+    bluutTitle: "Bluut 形式",
+    bluutDetail: (book: string | null) => `${book === null ? "ブック" : `ブック「${book}」`}全体を、型と書式ごと保存します。あとで「開く」から開き直せます`,
     xlsxTitle: "Excel 形式",
     xlsxDetail: (book: string | null) => `${book === null ? "ブック" : `ブック「${book}」`}全体を、1つのテーブルを1つのシートにして保存します。Excel ではテーブルとして開きます`,
     csvTitle: "CSV 形式",
@@ -252,7 +252,7 @@ export const ja = {
   },
   /** 手元のファイル（app/files/localFile.ts） */
   files: {
-    frogel: "Bluut 形式",
+    bluut: "Bluut 形式",
     xlsx: "Excel 形式",
     csv: "カンマ区切りの CSV",
     tsv: "タブ区切りの TSV",
@@ -461,20 +461,20 @@ export const ja = {
   commands: {
     groups: { book: "ブック", edit: "編集", row: "行", column: "列", sort: "並べ替え", filter: "絞り込み", find: "検索", table: "テーブル", help: "ヘルプ", view: "表示" },
     open: "開く",
-    openKeywords: "ブックを開く ファイルから開く csv tsv excel xlsx xls エクセル bluut frogel 読み込み インポート",
+    openKeywords: "ブックを開く ファイルから開く csv tsv excel xlsx xls エクセル bluut 読み込み インポート",
     newBook: "新規",
     newBookKeywords: "新規作成 新しいブック",
     save: "保存",
     saveKeywords: "ファイルに保存 上書き保存",
     saveAs: "名前を付けて保存",
-    saveAsKeywords: "別名で保存 コピー 複製 ファイルに保存 形式 書き出し エクスポート excel xlsx csv tsv bluut frogel",
+    saveAsKeywords: "別名で保存 コピー 複製 ファイルに保存 形式 書き出し エクスポート excel xlsx csv tsv bluut",
     download: "形式を選んでダウンロード",
     downloadKeywords: "ファイルに保存 書き出し エクスポート",
-    downloadFrogel: "ダウンロード：Bluut 形式",
+    downloadBluut: "ダウンロード：Bluut 形式",
     downloadXlsx: "ダウンロード：Excel 形式",
     downloadCsv: "ダウンロード：CSV 形式",
     downloadTsv: "ダウンロード：TSV 形式",
-    downloadFrogelKeywords: "ファイルに保存 書き出し .bluut",
+    downloadBluutKeywords: "ファイルに保存 書き出し .bluut",
     downloadXlsxKeywords: "ファイルに保存 書き出し エクセル .xlsx",
     downloadCsvKeywords: "ファイルに保存 書き出し カンマ .csv",
     downloadTsvKeywords: "ファイルに保存 書き出し タブ .tsv",
@@ -864,7 +864,7 @@ export const ja = {
       help: "ヘルプ",
     },
     saveTitle: "今のファイルに上書きする。上書きできないときは保存先を選ぶ",
-    downloadFrogelTitle: "Bluut 形式のファイルをダウンロード",
+    downloadBluutTitle: "Bluut 形式のファイルをダウンロード",
     saveAsTitle: "場所・名前・形式を選んで保存",
     downloadTitle: "形式を選んでダウンロード",
     downloadNote: "CSV・TSV は開いているテーブルだけ",
@@ -1051,8 +1051,8 @@ export const ja = {
     tooManyParens: "閉じかっこ ) が多すぎます",
     noOperatorBefore: (token: string) => `${token}の前に、+ や & などの演算子がありません`,
   },
-  /** Bluut 形式（.bluut）のファイルの誤り（engine/io/frogel/frogel.ts） */
-  frogel: {
+  /** Bluut 形式（.bluut）のファイルの誤り（engine/io/bluut/bluut.ts） */
+  bluut: {
     field_decimals: "小数の桁数",
     field_thousands: "桁区切りの設定",
     field_percent: " % の表示の設定",
@@ -1093,7 +1093,7 @@ export const ja = {
     noColumns: (table: string) => `テーブル「${table}」に列がありません`,
     duplicateColumnId: (table: string) => `テーブル「${table}」に同じ ID の列があります`,
     duplicateColumnName: (table: string) => `テーブル「${table}」に同じ名前の列があります`,
-    notFrogel: "Bluut のファイルではありません",
+    notBluut: "Bluut のファイルではありません",
     noVersion: "ファイルの形式のバージョンが書かれていません",
     newerVersion: "新しいバージョンの Bluut で保存されたファイルです。Bluut を新しくしてから開いてください",
     badVersion: (version: string) => `この形式のバージョン ${version} は読めません`,
@@ -1119,7 +1119,7 @@ export const ja = {
     notChoices: (where: string) => `${where}に選択肢にない値があります`,
     countMismatch: (where: string) => `${where}の値の数が行数と合いません`,
     notInDictionary: (where: string) => `${where}の値の番号が辞書にありません`,
-    unreadableAsFrogel: (detail: string) => `Bluut のファイルとして読めません。原因：${detail}`,
+    unreadableAsBluut: (detail: string) => `Bluut のファイルとして読めません。原因：${detail}`,
     unreadable: "ファイルを読めませんでした",
     noManifest: "manifest.json がないため、Bluut のファイルではありません",
     manifestNotJson: "manifest.json が JSON として読めません",
@@ -1973,7 +1973,7 @@ export const ja = {
       },
     ],
   },
-  /** マクロ（macro/・cli/frogel.ts）。ターミナルに出す言葉と、マクロの誤り */
+  /** マクロ（macro/・cli/bluut.ts）。ターミナルに出す言葉と、マクロの誤り */
   macro: {
     usage: [
       "使い方。app/ の中で打ちます：",
@@ -1986,7 +1986,7 @@ export const ja = {
     ].join("\n"),
     unknownCommand: (command: string) => `「${command}」というコマンドはありません。`,
     notFound: (path: string) => `${path} が見つかりません。パスを確かめてください。`,
-    onlyFrogel: (path: string) => `${path} は Bluut 形式ではありません。マクロで書き換えられるのは .bluut だけです。CSV・Excel に書き戻すと型などが消えるためです。アプリで開いて Bluut 形式で保存してから使ってください。`,
+    onlyBluut: (path: string) => `${path} は Bluut 形式ではありません。マクロで書き換えられるのは .bluut だけです。CSV・Excel に書き戻すと型などが消えるためです。アプリで開いて Bluut 形式で保存してから使ってください。`,
     cantOpenBook: (path: string, reason: string) => `${path} を開けません。${reason}`,
     onlyTs: (path: string) => `${path} は動かせません。JavaScript では書けません。型を確かめてから動かすため、TypeScript の .ts で書いてください。`,
     oldNode: (version: string, need: number) => `Node ${version} では動かせません。マクロを通信のできない環境で動かすには Node ${need} 以上が要ります。Node を新しくしてください。`,

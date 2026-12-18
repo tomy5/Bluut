@@ -86,6 +86,12 @@ const COMMAND_DOCS = [
 ];
 const APP = scriptsOf("app/package.json");
 
+it("現行の製品ドキュメントと参照先に旧製品名を残さない", () => {
+  const leftovers = COMMAND_DOCS.flatMap((file) => read(file).split("\n")
+    .flatMap((line, i) => /frogel/i.test(line) ? [`${file}:${i + 1}`] : []));
+  expect(leftovers).toEqual([]);
+});
+
 describe("文書に書いたコマンドがある", () => {
   // どの文書も、app/ の中で打つコマンドを書く
   it.each(COMMAND_DOCS)("%s のコマンドは、app/ の中で打てる", (file) => {

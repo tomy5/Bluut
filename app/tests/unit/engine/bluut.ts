@@ -1,7 +1,7 @@
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { type ZipReader, writeZip } from "../../../src/engine/io/zip";
-import { type FileManifest, readFrogelInto } from "../../../src/engine/io/frogel/frogel";
+import { type FileManifest, readBluutInto } from "../../../src/engine/io/bluut/bluut";
 
 export const text = (s: string) => new TextEncoder().encode(s);
 
@@ -18,7 +18,7 @@ export function contentNames(): (data: Uint8Array) => string {
 
 export async function reopen(file: Blob): Promise<Workbook> {
   const back = new Workbook(defaultContext);
-  await readFrogelInto(back, file);
+  await readBluutInto(back, file);
   return back;
 }
 

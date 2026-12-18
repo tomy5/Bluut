@@ -10,7 +10,7 @@ describe("stats", () => {
     expect(classify("app/src/app/App.tsx")).toBe("app");
     expect(classify("app/src/grid/theme.ts")).toBe("grid");
     expect(classify("app/src/shared/i18n/ja.ts")).toBe("shared");
-    expect(classify("app/src/cli/frogel.ts")).toBe("cli");
+    expect(classify("app/src/cli/bluut.ts")).toBe("cli");
     expect(classify("app/src/vscode/extension.ts")).toBe("vscode");
     expect(classify("app/src/macro/x.ts")).toBe("macro");
     expect(classify("app/src/macro/x.test.ts")).toBe("unit");

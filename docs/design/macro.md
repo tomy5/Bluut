@@ -23,7 +23,7 @@ function summary(name: string, rows: number): string {
 ブック内のマクロでは `Book` 型をそのまま使える。`main` が実行の入口で、`import` と `export` は不要。同じマクロ内に補助関数を定義して `main` から呼び出せる。上の例では `summary` でテーブル名と行数を1行の文字列にまとめる。従来の `import type { Book } from "bluut";` と `export default function` を使ったマクロも実行できる。
 
 - 1ブックに32件まで。[マクロ名とソース](../../app/src/engine/scripts.ts)の上限はそれぞれ64、64,000 UTF-16 コード単位。名前はブック内で重複できない
-- [型検査](../../app/src/macro/checkMacro.ts)はコードの変更時と実行時に、現在のブックの型定義を使って行う。入口は同期関数で、読み込めるのは `bluut` の型だけ。保存済みのブックでは旧名の `frogel` も同じ型として扱う
+- [型検査](../../app/src/macro/checkMacro.ts)はコードの変更時と実行時に、現在のブックの型定義を使って行う。入口は同期関数で、読み込めるのは `bluut` の型だけ。保存済みのブックでは旧モジュール名も同じ型として扱う
 - [実行環境](../../app/src/macro/runtime.ts)は Worker 内の QuickJS（WebAssembly 版）。[マクロ API](#api) とログ出力を提供し、DOM・外部通信・ファイルへのアクセスは提供しない。実行時間は3秒、QuickJS のメモリは64 MiB まで
 - [ブックのコピー](../../app/src/engine/workbook.ts)に対して操作する。エラー、制限超過、中止のいずれかでコピーを破棄する。成功して変更を反映したときだけ、それまでの「元に戻す」「やり直す」の記録を消す。[履歴の時点](files.md#履歴の時点)は残る。ファイルへの保存は利用者が行う
 
@@ -61,7 +61,7 @@ VS Code 拡張またはターミナルから TypeScript ファイルを実行し
 - マクロの言語は TypeScript に限定し、実行前にブックの型定義と照合する。存在しない列の参照や、数値列への文字列の代入を検出するため
 - マクロの通信とファイルアクセスを制限する。通信制限に必要な Node.js 25 以上を要求する。デバッグ時の制限は [debug](#debug) を参照
 - 書き戻し先は .bluut に限定する。CSV・Excel では列の型などが失われるため
-- マクロ実行はアプリの「元に戻す」の対象外。ブックを読み直すと[操作の取り消し記録](files.md#元に戻す)は失われる。ファイルに保存済みの[履歴の時点](files.md#履歴の時点)は、[操作ごとの書き戻し](../../app/src/cli/frogel.ts)でも引き継ぐ
+- マクロ実行はアプリの「元に戻す」の対象外。ブックを読み直すと[操作の取り消し記録](files.md#元に戻す)は失われる。ファイルに保存済みの[履歴の時点](files.md#履歴の時点)は、[操作ごとの書き戻し](../../app/src/cli/bluut.ts)でも引き継ぐ
 
 ### API
 
@@ -91,7 +91,7 @@ src/macro/values.ts で変える。
 
 ### 型定義
 
-src/macro/frogelTypes.ts が作る。
+src/macro/bluutTypes.ts が作る。
 
 | ファイル | 内容 |
 | --- | --- |
@@ -104,7 +104,7 @@ src/macro/frogelTypes.ts が作る。
 
 ### コマンド
 
-src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code の拡張は setup も使う。
+src/cli/bluut.ts。`npm run macro -- init|types|run|debug` で使う。VS Code の拡張は setup も使う。
 
 - Vite で dist-cli/bluut.js にまとめてから動かす。設定は vite.cli.config.ts。エンジンは拡張子なしで import しているので、Node でそのままは動かせないため
 - 相対パスはコマンドを実行したディレクトリ（`INIT_CWD`）を基準に解決する
@@ -126,7 +126,7 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 
 `run … --slow <ミリ秒>` と `debug` は、ブックを変える操作を1回し終えるたびに、子がブックへ直接書き戻す。macroBook の onChange。1手と数えるのは setValues・addRows・deleteRows・sort・replaceRows・addTable の6つ。アプリは開いている .bluut の変更に気づいて読み直すので、画面が1手ずつ変わる。
 
-- ブレークポイントで止まっているあいだは、Promise が進まない。書き出しは待たずに、writeFrogelSync と writeZipSync で行う。1手ごとは、速さを優先して圧縮しない
+- ブレークポイントで止まっているあいだは、Promise が進まない。書き出しは待たずに、writeBluutSync と writeZipSync で行う。1手ごとは、速さを優先して圧縮しない
 - 「<ブック>.macro-step」に書いてから、rename で置き換える。アプリが書きかけを読まないようにするため。子に許す書き込みは、その2つのファイルと一時フォルダだけ
 - --slow は Atomics.wait で待つ
 - 最後まで動いたら、親が圧縮したブックで置き換える
@@ -143,7 +143,7 @@ src/cli/frogel.ts。`npm run macro -- init|types|run|debug` で使う。VS Code 
 - Node は .ts の型を空白に置き換えて動かす。ソースマップなしで、ブレークポイントの行が合う
 - 通信を制限した子プロセスには VS Code の自動接続が使えない。NODE_OPTIONS は渡さず、指定ポートへのアタッチ構成を使う
 
-`init` は .vscode/launch.json も書く。作るのは frogelTypes.ts の launchJson で、あれば書き換えない。F5 で debug を動かす「Bluut：マクロをデバッグ」と、`--slow 800` の構成を入れる。コマンドのある app/ とブックの場所は、init のときの実パスを書く。
+`init` は .vscode/launch.json も書く。作るのは bluutTypes.ts の launchJson で、あれば書き換えない。F5 で debug を動かす「Bluut：マクロをデバッグ」と、`--slow 800` の構成を入れる。コマンドのある app/ とブックの場所は、init のときの実パスを書く。
 
 ## VS Code の拡張
 
@@ -212,7 +212,7 @@ VS Code の言語から選び、コマンドにも BLUUT_LANG で渡す。文言
 
 | テスト | 確かめること |
 | --- | --- |
-| src/macro/api.test.ts・frogelTypes.test.ts | 読み書き・型の止め方・行・テーブル・型定義 |
+| src/macro/api.test.ts・bluutTypes.test.ts | 読み書き・型の止め方・行・テーブル・型定義 |
 | tests/unit/macro/macro-cli.test.ts | まとめたコマンドを通しで動かす。書き戻し・誤り・通信と書き込みが止まること・setup・BLUUT_TSC・途中で止めたときの片付け・サンプルのマクロの結果 |
 | tests/unit/samples/macroSample.test.ts | site/samples/macros/ のブックと型定義 |
 | src/cli/backup.test.ts | 写しで戻す・写しを消す |

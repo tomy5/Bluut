@@ -4,7 +4,7 @@ import { writeXlsx } from "../../../src/engine/io/excel/xlsx";
 import { readXlsx } from "../../../src/engine/io/excel/xlsxReader";
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
-import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
 import { macroBook } from "../../../src/macro/api";
 import { activeTable, cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
@@ -42,7 +42,7 @@ async function typeFirstCell(page: Page, value: string) {
 async function savedBook(page: Page, name: string) {
   const book = new Workbook(defaultContext);
   const file = (await fs(page)).files[name]!;
-  await readFrogelInto(book, new Blob([new Uint8Array(file.bytes)]));
+  await readBluutInto(book, new Blob([new Uint8Array(file.bytes)]));
   return book;
 }
 
@@ -518,7 +518,7 @@ async function twoTableBook(amount: number): Promise<number[]> {
   const customers = book.addTable("顧客", [{ name: "名前", type: "text" }]);
   customers.addRows(1);
   customers.column("名前").setValues(["山田"]);
-  return [...new Uint8Array(await (await writeFrogel(wb)).arrayBuffer())];
+  return [...new Uint8Array(await (await writeBluut(wb)).arrayBuffer())];
 }
 
 test("開いている .bluut がほかで書き換えられたら、開いていた表のまま読み直す。保存していない変更があれば読み直さずに知らせる", async ({ page }) => {

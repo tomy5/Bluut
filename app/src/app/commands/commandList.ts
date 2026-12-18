@@ -145,7 +145,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
         setDownloadOpen(true);
       },
     },
-    { id: "downloadFrogel", group: G.book, label: C.downloadFrogel, keywords: C.downloadFrogelKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveNow() },
+    { id: "downloadBluut", group: G.book, label: C.downloadBluut, keywords: C.downloadBluutKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveNow() },
     { id: "downloadXlsx", group: G.book, label: C.downloadXlsx, keywords: C.downloadXlsxKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveToFile("xlsx") },
     { id: "downloadCsv", group: G.book, label: C.downloadCsv, keywords: C.downloadCsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("csv") },
     { id: "downloadTsv", group: G.book, label: C.downloadTsv, keywords: C.downloadTsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("tsv") },

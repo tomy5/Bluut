@@ -13,7 +13,7 @@ function scaledCenter(cell: { x: number; y: number; width: number; height: numbe
 }
 
 test("右下のボタンとつまみで拡大・縮小し、倍率を押すと100%に戻る", async ({ page }) => {
-  const normal = await page.evaluate(() => window.__frogel!.grid!.cellBox(1, 1)!);
+  const normal = await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)!);
   const value = page.getByTestId("zoom-value");
   await expect(value).toHaveText("100%");
   await page.getByRole("button", { name: "拡大" }).click();
@@ -47,7 +47,7 @@ test("右下のボタンとつまみで拡大・縮小し、倍率を押すと10
 });
 
 test("Ctrl+ホイールで拡大・縮小する", async ({ page }) => {
-  const normal = await page.evaluate(() => window.__frogel!.grid!.cellBox(3, 2)!);
+  const normal = await page.evaluate(() => window.__bluut!.grid!.cellBox(3, 2)!);
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   await page.mouse.move(box.x + 300, box.y + 100);
   await page.keyboard.down("Control");

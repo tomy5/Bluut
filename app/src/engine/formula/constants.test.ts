@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/table";
 import { editError } from "../../../tests/unit/engine/formula";
-import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../io/bluut/bluut";
 import { tableFromClipboardHtml, tableToClipboard } from "../io/clipboard/tableClipboard";
 import type { Table } from "../store/table";
 import { Workbook } from "../workbook";
@@ -188,7 +188,7 @@ describe("定数", () => {
     wb.updateConstant(id, { memo: "2026年の税率" });
     wb.setFormula("t1", "c2", "[金額] * {税率}");
     const next = new Workbook(ctx);
-    await readFrogelInto(next, await writeFrogel(wb));
+    await readBluutInto(next, await writeBluut(wb));
     next.recalc();
     expect(next.info().constants).toEqual(wb.info().constants);
     expect(next.table("t1").readRows(0, 3)[1]).toEqual(["¥100", "¥200", ""]);

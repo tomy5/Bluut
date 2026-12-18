@@ -7,7 +7,7 @@ function backgrounds(page: Page) {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     const pixel = (row: number, col: number) => {
-      const cell = window.__frogel!.grid!.cellBox(row, col)!;
+      const cell = window.__bluut!.grid!.cellBox(row, col)!;
       const x = Math.floor((cell.x + 4) * canvas.width / rect.width);
       const y = Math.floor((cell.y + 4) * canvas.height / rect.height);
       return canvas.getContext("2d")!.getImageData(x, y, 1, 1).data.join(",");
@@ -21,8 +21,8 @@ function bandEdges(page: Page) {
   return page.getByRole("grid").evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
-    const cell = window.__frogel!.grid!.cellBox(1, 1)!;
-    const first = window.__frogel!.grid!.cellBox(0, 0)!;
+    const cell = window.__bluut!.grid!.cellBox(1, 1)!;
+    const first = window.__bluut!.grid!.cellBox(0, 0)!;
     const pixel = (x: number, y: number) => canvas.getContext("2d")!.getImageData(
       Math.floor(x * canvas.width / rect.width), Math.floor(y * canvas.height / rect.height), 1, 1,
     ).data.join(",");
@@ -89,7 +89,7 @@ test("固定列をまたいで行が強調され、先頭列の左端にも罫�
   await clickCell(page, 1, 0);
   const leftEdge = () => page.getByRole("grid").evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
-    const cell = window.__frogel!.grid!.cellBox(0, 0)!;
+    const cell = window.__bluut!.grid!.cellBox(0, 0)!;
     const ctx = canvas.getContext("2d")!;
     const scale = canvas.width / canvas.getBoundingClientRect().width;
     const pixel = (offset: number) => ctx.getImageData((cell.x + offset) * scale, (cell.y + 4) * scale, 1, 1).data.join(",");

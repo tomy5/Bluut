@@ -60,13 +60,13 @@ test("右端の空の列では並べ替えられず、理由を出す。並べ�
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
 });
 
-const sortState = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.sortState(c), col);
+const sortState = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.sortState(c), col);
 
 async function openHeaderMenu(page: Page, col: number) {
   const grid = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;
+  const cell = (await page.evaluate((c) => window.__bluut!.grid!.cellBox(0, c), col))!;
   await page.mouse.move(grid.x + cell.x + cell.width / 2, grid.y + COLUMN_NAME_Y);
-  const button = (await page.evaluate((c) => window.__frogel!.grid!.headerButtonBox(c, "filter"), col))!;
+  const button = (await page.evaluate((c) => window.__bluut!.grid!.headerButtonBox(c, "filter"), col))!;
   await page.mouse.click(grid.x + button.x + button.width / 2, grid.y + button.y + button.height / 2);
   const menu = page.getByTestId("filter-popover");
   await expect(menu).toBeVisible();
@@ -88,7 +88,7 @@ test("商品を選んでいても、金額の絞り込みメニューから金�
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   await page.mouse.move((await cellCenter(page, 0, 1)).x, box.y + COLUMN_NAME_Y);
   await expect.poll(() => sortState(page, 1)).toBe("idle");
-  const button = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;
+  const button = (await page.evaluate(() => window.__bluut!.grid!.headerButtonBox(1, "filter")))!;
   await page.mouse.move(box.x + button.x + button.width / 2, box.y + button.y + button.height / 2);
   await expect(page.locator("canvas").first()).toHaveAttribute("title", "「金額」で並べ替え・絞り込み");
   await sortAmount(page, "昇順");
@@ -96,7 +96,7 @@ test("商品を選んでいても、金額の絞り込みメニューから金�
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["りんご", "みかん", "品10", "品2", "ぶどう"]);
   await expect.poll(() => sortState(page, 1)).toBe("asc");
   // どの列で並べ替えたかが分かるよう、その列全体を選ぶ
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({ axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 } });
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection)).toEqual({ axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 } });
   // 列の設定は開かない
   await expect(page.getByRole("complementary", { name: "列の設定" })).toHaveCount(0);
 
@@ -151,7 +151,7 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
   await expect(page.getByTestId("notice")).toHaveText("「金額」の昇順→「商品」の昇順で並べ替えました");
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["みかん", "りんご", "品10", "品2", "ぶどう"]);
   // 見出しの並べ替えの印に 1・2 の順番を添える
-  expect(await page.evaluate(() => [window.__frogel!.grid!.sortPosition(1), window.__frogel!.grid!.sortPosition(0)])).toEqual([1, 2]);
+  expect(await page.evaluate(() => [window.__bluut!.grid!.sortPosition(1), window.__bluut!.grid!.sortPosition(0)])).toEqual([1, 2]);
   expect(await sortState(page, 0)).toBe("asc");
 
   // 開き直すと今の指定が入っている。商品を上に動かすと、商品の順が先になる
@@ -181,8 +181,8 @@ test("複数の列で並べ替える窓：上の列から順に並べ、同じ�
 
 test("列名の右端から絞り込み、同じメニューで降順に並べ替えても条件を保つ", async ({ page }) => {
   await clickCell(page, 0, 1);
-  const filter = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;
-  const cell = (await page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)))!;
+  const filter = (await page.evaluate(() => window.__bluut!.grid!.headerButtonBox(1, "filter")))!;
+  const cell = (await page.evaluate(() => window.__bluut!.grid!.cellBox(0, 1)))!;
   expect(filter.y + filter.height / 2).toBe(COLUMN_NAME_Y);
   expect(filter.x + filter.width).toBeCloseTo(cell.x + cell.width - 4, 0);
 
@@ -197,7 +197,7 @@ test("列名の右端から絞り込み、同じメニューで降順に並べ�
   await expect.poll(() => columnText(page, 1, 2)).toEqual(["500", "300"]);
   await expect(page.getByTestId("table-size")).toContainText("2 / 5行を表示");
   expect(await sortState(page, 1)).toBe("desc");
-  expect(await page.evaluate(() => window.__frogel!.grid!.filterButtonState(1))).toBe("on");
+  expect(await page.evaluate(() => window.__bluut!.grid!.filterButtonState(1))).toBe("on");
   await openHeaderMenu(page, 1);
   await expect(page.getByTestId("filter-min")).toHaveValue("300");
   await page.getByTestId("filter-remove").click();

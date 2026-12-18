@@ -73,7 +73,7 @@ test("空行も件数に含め、一番上の空行だけを残す。元に戻�
 
 test("重複がある列でも右クリックには重複削除を出さず、リボンで削除すると印が消える", async ({ page }) => {
   const grid = page.getByRole("grid");
-  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
   const hoverMark = async () => {
     await page.mouse.move((rect.left + rect.right) / 2, rect.top + CHECK_HEIGHT / 2);
     return grid.getAttribute("title");

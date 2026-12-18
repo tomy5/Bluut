@@ -55,8 +55,8 @@ export function DownloadMenu({
   const options: Option[] = [
     {
       format: "bluut",
-      title: msg.download.frogelTitle,
-      detail: msg.download.frogelDetail(bookName),
+      title: msg.download.bluutTitle,
+      detail: msg.download.bluutDetail(bookName),
       disabled: false,
     },
     {

@@ -136,7 +136,7 @@ function isExcelFile(file: File): boolean {
 }
 
 /** 専用ファイル（.bluut） */
-function isFrogelFile(file: File): boolean {
+function isBluutFile(file: File): boolean {
   return /\.bluut$/i.test(file.name);
 }
 
@@ -255,7 +255,7 @@ export class BookFiles {
     }
     const excel = isExcelFile(file);
     const csv = !excel && isCsvFile(file);
-    if (!csv && !excel && !isFrogelFile(file)) {
+    if (!csv && !excel && !isBluutFile(file)) {
       this.ui.error(/\.xlsb$/i.test(file.name) ? msg.app.cannotOpenXlsb(file.name) : msg.app.cannotOpen(file.name));
       return;
     }

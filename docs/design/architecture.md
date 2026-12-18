@@ -158,7 +158,7 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 | 数式を扱う | 入力支援や説明など画面とエンジンで共有する処理は [shared/formula](../../app/src/shared/formula)、式の解析と計算は [engine/formula](../../app/src/engine/formula) |
 | 開く・保存する手順を変える | ファイル選択、確認、書き込みは [app/files](../../app/src/app/files)。中身の解析と生成は [engine/io](../../app/src/engine/io) |
 
-ファイル形式ごとの処理は [frogel](../../app/src/engine/io/frogel)、[csv](../../app/src/engine/io/csv)、[excel](../../app/src/engine/io/excel) に分ける。テーブルのコピーと貼り付けで使う変換は [clipboard](../../app/src/engine/io/clipboard) に置く。複数の形式が使う ZIP 処理、数値の解析、読み込み時の通知、Excel からも使う `csvSinks.ts` は `engine/io/` 直下に置く。
+ファイル形式ごとの処理は [bluut](../../app/src/engine/io/bluut)、[csv](../../app/src/engine/io/csv)、[excel](../../app/src/engine/io/excel) に分ける。テーブルのコピーと貼り付けで使う変換は [clipboard](../../app/src/engine/io/clipboard) に置く。複数の形式が使う ZIP 処理、数値の解析、読み込み時の通知、Excel からも使う `csvSinks.ts` は `engine/io/` 直下に置く。
 
 ### サンプルデータ
 

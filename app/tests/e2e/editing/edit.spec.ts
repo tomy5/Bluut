@@ -231,7 +231,7 @@ test("行の追加と削除。何行選んでいても、足すのは1行だけ"
 
 test("見出しの境目をドラッグして列幅を変える", async ({ page }) => {
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const secondLeft = () => page.evaluate(() => window.__frogel!.grid!.cellBox(0, 1)!.x);
+  const secondLeft = () => page.evaluate(() => window.__bluut!.grid!.cellBox(0, 1)!.x);
   const before = await secondLeft();
   const edge = box.x + before;
   await page.mouse.move(edge, box.y + 20);
@@ -247,7 +247,7 @@ test("見出しの境目をドラッグして列幅を変える", async ({ page 
 test("真偽値はチェックボックスで表示し、クリックやスペースで切り替える", async ({ page }) => {
   await importCsv(page, csv("タスク.csv", "作業,済\n見積,TRUE\n発注,FALSE\n納品,FALSE\n請求,TRUE\n"));
   await expect.poll(() => cellText(page, 1, 1)).toBe("FALSE");
-  const cell = await page.evaluate(() => window.__frogel!.grid!.cellBox(1, 1)!);
+  const cell = await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)!);
   await page.getByRole("grid", { name: "表" }).click({ position: { x: cell.x + 10 + 7, y: cell.y + cell.height / 2 } });
   await expect.poll(() => cellText(page, 1, 1)).toBe("TRUE");
   await page.keyboard.press("Space");

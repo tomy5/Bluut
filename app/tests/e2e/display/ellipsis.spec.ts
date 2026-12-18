@@ -6,7 +6,7 @@ const LONG = "とても長い件名です。".repeat(20);
 const DATA = `件名,数量\n${LONG},3\n短い件名,5\n`;
 
 const shown = (page: Page, row: number, col: number) =>
-  page.evaluate(([r, c]) => window.__frogel!.grid!.cellShownText(r!, c!), [row, col]);
+  page.evaluate(([r, c]) => window.__bluut!.grid!.cellShownText(r!, c!), [row, col]);
 
 test("入りきらない文字は「…」で省略して見せる。値はそのまま", async ({ page }) => {
   await openApp(page);

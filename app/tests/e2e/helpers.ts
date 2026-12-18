@@ -92,34 +92,34 @@ export function csv(name: string, text: string): SavedFile {
 
 /** 表の見えている範囲が、値の届いていないセルなしで描かれるまで待つ */
 export async function waitForGridDrawn(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => window.__frogel?.lastFrame?.missingCells)).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.__bluut?.lastFrame?.missingCells)).toBe(0);
 }
 
 export function cellText(page: Page, row: number, col: number): Promise<string | undefined> {
-  return page.evaluate(([r, c]) => window.__frogel!.grid!.cellText(r!, c!), [row, col]);
+  return page.evaluate(([r, c]) => window.__bluut!.grid!.cellText(r!, c!), [row, col]);
 }
 
 /** 1回の描画状態から列を読み取る。並べ替えや絞り込みの前後の値を混ぜない。 */
 export function columnText(page: Page, col: number, rows: number) {
   return page.evaluate(({ col, rows }) => {
-    const grid = window.__frogel!.grid!;
+    const grid = window.__bluut!.grid!;
     return Array.from({ length: rows }, (_, row) => grid.cellText(row, col));
   }, { col, rows });
 }
 
 /** 「グループ化」で、そのセルの値を描いていないか */
 export function cellHidden(page: Page, row: number, col: number): Promise<boolean> {
-  return page.evaluate(([r, c]) => window.__frogel!.grid!.isRepeatHidden(r!, c!), [row, col]);
+  return page.evaluate(([r, c]) => window.__bluut!.grid!.isRepeatHidden(r!, c!), [row, col]);
 }
 
 export function selection(page: Page) {
-  return page.evaluate(() => window.__frogel!.grid!.selection);
+  return page.evaluate(() => window.__bluut!.grid!.selection);
 }
 
 /** 自動調整・ズーム・スクロール後のセルの中心を使う。 */
 export async function cellCenter(page: Page, row: number, col: number, _widths?: number[]): Promise<{ x: number; y: number }> {
   const box = await page.getByRole("grid", { name: "表" }).boundingBox();
-  const cell = await page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]);
+  const cell = await page.evaluate(([r, c]) => window.__bluut!.grid!.cellBox(r!, c!), [row, col]);
   if (!box || !cell) throw new Error(`セルが表示されていません。行 ${row + 1}、列 ${col + 1}`);
   return { x: box.x + cell.x + cell.width / 2, y: box.y + cell.y + cell.height / 2 };
 }
@@ -204,12 +204,12 @@ export async function ribbonButton(page: Page, name: string) {
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });
 }
 
-export const iconName = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.typeIconName(c), col);
+export const iconName = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.typeIconName(c), col);
 
 /** 見出しの型のアイコンを押す */
 export async function clickTypeIcon(page: Page, col: number) {
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  const icon = (await page.evaluate((c) => window.__frogel!.grid!.typeIconBox(c), col))!;
+  const icon = (await page.evaluate((c) => window.__bluut!.grid!.typeIconBox(c), col))!;
   await page.mouse.click(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
   const menu = page.getByTestId("type-menu");
   await expect(menu).toBeVisible();
@@ -234,14 +234,14 @@ export async function addColumnAndOpenSettings(page: Page) {
   const { anchor, focus } = await selection(page);
   const next = Math.max(anchor.col, focus.col) + 1;
   // 数式の確定後も入力欄にフォーカスが残るため、見出しのメニューから挿入する。
-  const header = await page.evaluate((col) => window.__frogel!.grid!.headerScreenRect(col)!, next - 1);
+  const header = await page.evaluate((col) => window.__bluut!.grid!.headerScreenRect(col)!, next - 1);
   await page.mouse.click((header.left + header.right) / 2, header.bottom - 14, { button: "right" });
   await page.getByRole("menuitem", { name: "右に列を挿入" }).click();
   await expect.poll(async () => (await selection(page)).anchor.col).toBe(next);
   const panel = page.getByTestId("text-panel");
   if (!(await panel.isVisible())) {
     // 定数の設定が開いているときも、追加した列ヘッダーから列の設定に切り替える。
-    const added = await page.evaluate((col) => window.__frogel!.grid!.headerScreenRect(col)!, next);
+    const added = await page.evaluate((col) => window.__bluut!.grid!.headerScreenRect(col)!, next);
     await page.mouse.click((added.left + added.right) / 2, added.bottom - 14);
   }
   await expect(panel).toBeVisible();

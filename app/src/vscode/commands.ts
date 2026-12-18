@@ -46,7 +46,7 @@ export class Session {
     this.stopped = true;
     const child = this.child;
     if (child) {
-      // コマンドは、合図を受けるとマクロの子のプロセスも止めて片付ける（cli/frogel.ts）。
+      // コマンドは、合図を受けるとマクロの子のプロセスも止めて片付ける（cli/bluut.ts）。
       // Windows には合図がないので、子ごと止める
       if (process.platform === "win32" && child.pid !== undefined) spawn(taskkillPath(process.env["SystemRoot"]), ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" }).on("error", () => child.kill());
       else child.kill();

@@ -141,7 +141,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
               {/* 直接保存できないときは、名前を付けて保存のキーも形式選択を開く */}
               {SHORTCUT_ORDER.filter((id) => id !== (directSave ? "download" : "saveAs")).map((id) => (
                 <tr key={id}>
-                  <td>{!directSave && id === "save" ? msg.ribbon.downloadFrogelTitle : labels[id]}</td>
+                  <td>{!directSave && id === "save" ? msg.ribbon.downloadBluutTitle : labels[id]}</td>
                   <td>
                     <kbd>{formatShortcut(SHORTCUTS[id])}</kbd>
                     {id === "download" && <><br /><kbd>{formatShortcut(SHORTCUTS.saveAs)}</kbd></>}

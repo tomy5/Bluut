@@ -93,7 +93,7 @@ test("Ctrl+Shift+＋ は選んだ行の上に1行だけ挿入し、元の行は�
 });
 
 test("Ctrl+Shift+＋ は選んだ列の左に1列だけ挿入し、元の列は右に移る", async ({ page }) => {
-  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(2)!);
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(2)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
   await page.keyboard.press("Control+Shift+Equal");
   await expect(rowsOf(page)).toHaveText("5行 × 5列");
@@ -266,5 +266,5 @@ test("入力中にショートカットキーを押すと、入力を確定し�
   await expect(activeTable(page)).toHaveText("テーブル1");
   await page.keyboard.press("ControlOrMeta+Alt+ArrowUp");
   await expect(activeTable(page)).toHaveText("sales-small");
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 1))).toBe("確定する値");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellText(0, 1))).toBe("確定する値");
 });

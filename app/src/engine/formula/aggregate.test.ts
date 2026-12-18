@@ -3,7 +3,7 @@ import { meta, testTable } from "../../../tests/unit/engine/table";
 import { editError } from "../../../tests/unit/engine/formula";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
-import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../io/bluut/bluut";
 import { matchRows, predicateForAll } from "../query/filter";
 import { defaultContext } from "../types/values";
 import { Workbook } from "../workbook";
@@ -224,7 +224,7 @@ describe("集計行の集計の式", () => {
     wb.setSummaryFormula("t1", "c2", 'SUM([売上], [支店] = "東京")');
     wb.setFormula("t1", "c6", "[売上] / SUM([売上])");
     const back = new Workbook(ctx);
-    await readFrogelInto(back, await writeFrogel(wb));
+    await readBluutInto(back, await writeBluut(wb));
     back.recalc();
     expect(back.table("t1").columns[1]!.meta.summaryFormula).toBe('SUM([売上], [支店] = "東京")');
     expect(back.info().tables[0]!.summary["c2"]).toEqual({ text: "¥300" });

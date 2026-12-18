@@ -33,7 +33,7 @@ test("Macの日本語配列でControl+Shift+;が文字の＋にならない場�
   await clickCell(page, 1, 1);
   for (const [key, size] of [[";", "6行 × 4列"], [":", "7行 × 4列"], [";", "7行 × 5列"], [":", "7行 × 6列"]] as const) {
     if (size === "7行 × 5列") {
-      const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(2)!);
+      const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(2)!);
       await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
     }
     await page.evaluate((value) => {

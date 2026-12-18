@@ -1,6 +1,6 @@
 // マクロを書くフォルダに置くファイル：API の型（bluut.d.ts）、ブックの表と列の型（book.d.ts）、
 // VS Code 用の tsconfig.json・package.json と、はじめの例のマクロ。
-// 型の確かめ（cli/frogel.ts）でも、ここで作る型を使う（フォルダの中の写しは VS Code に見せるためのもの）
+// 型の確かめ（cli/bluut.ts）でも、ここで作る型を使う（フォルダの中の写しは VS Code に見せるためのもの）
 
 import type { ColumnMeta } from "../shared/schema";
 import { msg } from "../shared/i18n";
@@ -27,7 +27,7 @@ const doc = (text: string, indent = "  ") => `${indent}/** ${text.replaceAll("*/
  * ColumnFor は [V] extends […] の形にする（V extends … だと、選択肢の列の型 "東京" | "大阪" が1つずつに分かれ、
  * setValues に選択肢の名前の配列を渡せなくなるため。2026-12-12 にサンプルのマクロで見つけた）
  */
-export function frogelDts(): string {
+export function bluutDts(): string {
   const d = msg.macroTypes;
   return (
     `${API_MARK} ${MACRO_API_VERSION}\n` +

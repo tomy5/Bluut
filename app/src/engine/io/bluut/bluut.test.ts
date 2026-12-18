@@ -4,9 +4,9 @@ import { makeConstant } from "../../store/constant";
 import { Table } from "../../store/table";
 import { defaultContext } from "../../types/values";
 import { Workbook } from "../../workbook";
-import { FileFormatError, readFrogelInto, writeFrogel, writeFrogelSync } from "./frogel";
+import { FileFormatError, readBluutInto, writeBluut, writeBluutSync } from "./bluut";
 import { ZipReader, writeZip } from "../zip";
-import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/frogel";
+import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluut";
 
 /** 比べるときは、情報を作った順の番号（revision）を除く */
 const withoutRevision = (tables: TableInfo[]) => tables.map(({ revision: _revision, ...rest }) => rest);
@@ -30,7 +30,7 @@ function sample(): { wb: Workbook; tableId: string } {
 }
 
 async function roundTrip(wb: Workbook): Promise<Workbook> {
-  return reopen(await writeFrogel(wb));
+  return reopen(await writeBluut(wb));
 }
 
 describe("専用ファイル（.bluut）", () => {
@@ -38,13 +38,13 @@ describe("専用ファイル（.bluut）", () => {
     const { wb, tableId } = sample();
     const cache = new Map<string, import("../zip").PackedBlob>();
     const now = new Date(2026, 0, 1);
-    await writeFrogel(wb, { cache, now });
+    await writeBluut(wb, { cache, now });
     const before = new Map(cache);
     wb.setCell(tableId, 0, wb.table(tableId).columns[0]!.meta.id, "京都");
-    const file = await writeFrogel(wb, { cache, now });
+    const file = await writeBluut(wb, { cache, now });
     expect([...before].some(([key, part]) => cache.get(key) === part)).toBe(true);
     expect([...before.keys()].some((key) => !cache.has(key))).toBe(true);
-    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(await (await writeFrogel(wb, { now })).arrayBuffer()));
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(await (await writeBluut(wb, { now })).arrayBuffer()));
     expect(rowsOf(await reopen(file), tableId)).toEqual(rowsOf(wb, tableId));
   });
 
@@ -52,18 +52,18 @@ describe("専用ファイル（.bluut）", () => {
     const { wb, tableId } = sample();
     const cache = new Map<string, import("../zip").PackedBlob>();
     const now = new Date(2026, 0, 1);
-    await writeFrogel(wb, { cache, now });
+    await writeBluut(wb, { cache, now });
     const table = wb.table(tableId);
     table.setOrder(Uint32Array.of(3, 1, 2, 0));
-    const sorted = await writeFrogel(wb, { cache, now });
+    const sorted = await writeBluut(wb, { cache, now });
     expect(rowsOf(await reopen(sorted), tableId)).toEqual(rowsOf(wb, tableId));
 
     cache.delete(cache.keys().next().value!);
     const progress: number[] = [];
-    const retry = await writeFrogel(wb, { cache, now, onProgress: (done) => progress.push(done) });
+    const retry = await writeBluut(wb, { cache, now, onProgress: (done) => progress.push(done) });
     expect(await retry.arrayBuffer()).toEqual(await sorted.arrayBuffer());
     const complete: number[][] = [];
-    const reused = await writeFrogel(wb, { cache, now, onProgress: (done, total) => complete.push([done, total]) });
+    const reused = await writeBluut(wb, { cache, now, onProgress: (done, total) => complete.push([done, total]) });
     expect(complete.at(-1)).toEqual([progress.at(-1), progress.at(-1)]);
     expect(await reused.arrayBuffer()).toEqual(await sorted.arrayBuffer());
   });
@@ -77,7 +77,7 @@ describe("専用ファイル（.bluut）", () => {
       copy.columns = original.columns;
       copy.nextColumnId = original.nextColumnId;
       copy.loadOrder(original.order.subarray(0, original.rowCount), original.slotCount, [skip]);
-      const file = await writeFrogel({ tables: [copy] }, { cache });
+      const file = await writeBluut({ tables: [copy] }, { cache });
       expect(rowsOf(await reopen(file), tableId)).toEqual(rowsOf(wb, tableId).map((column) => column.filter((_, r) => r !== skip)));
     }
   });
@@ -107,7 +107,7 @@ describe("専用ファイル（.bluut）", () => {
   });
 
   it("壊れた規則や列の型に合わない規則を無視して開かない", async () => {
-    const zip = await ZipReader.open(await writeFrogel(sample().wb));
+    const zip = await ZipReader.open(await writeBluut(sample().wb));
     for (const validation of [null, { kind: "regex", value: "[" }, { kind: "number", min: 1 }, { kind: "length", min: 3, max: 1 }]) {
       const file = await rewriteManifest(zip, (m) => Object.assign(m.tables[0]!.columns[0]!, { validation }));
       await expect(reopen(file)).rejects.toThrow(FileFormatError);
@@ -116,7 +116,7 @@ describe("専用ファイル（.bluut）", () => {
 
   it("形式4〜6を読み込めるが、旧形式に入力規則を追加したファイルは拒む", async () => {
     const { wb, tableId } = sample();
-    const zip = await ZipReader.open(await writeFrogel(wb));
+    const zip = await ZipReader.open(await writeBluut(wb));
     for (const version of [4, 5, 6]) {
       const file = await rewriteManifest(zip, (m) => {
         m.version = version;
@@ -137,7 +137,7 @@ describe("専用ファイル（.bluut）", () => {
     constant.meta.format.timePattern = "HH:mm:ss.SSS";
     constant.data.set(0, 86_399_999);
     wb.constants = [constant];
-    const file = await writeFrogel(wb);
+    const file = await writeBluut(wb);
     const back = await reopen(file);
     expect(back.constants[0]!.meta.format.timePattern).toBe("HH:mm:ss.SSS");
     expect(back.constants[0]!.data.get(0)).toBe(86_399_999);
@@ -158,7 +158,7 @@ describe("専用ファイル（.bluut）", () => {
     const [ruled] = wb.addColumns(id, 1, 2);
     const validation = { kind: "regex", value: "A[0-9]{2}" } as const;
     wb.updateColumn(id, ruled!, { validation });
-    const back = await reopen(await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }));
+    const back = await reopen(await writeBluut({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }));
     expect(back.table(id).columns).toHaveLength(2);
     expect(back.table(id).columns[1]!.meta.validation).toEqual(validation);
   });
@@ -171,7 +171,7 @@ describe("専用ファイル（.bluut）", () => {
     const blankName = wb.table(id).columns[2]!.meta.name;
     wb.setFormula(id, formula!, `[${blankName}]&"a"`);
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, await writeFrogel({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }));
+    await readBluutInto(back, await writeBluut({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }));
     back.recalc();
     expect(back.table(id).columnIndex(blank!)).toBe(2);
     expect(rowsOf(back, id)).toEqual(rowsOf(wb, id));
@@ -209,10 +209,10 @@ describe("専用ファイル（.bluut）", () => {
     expect([back.constants.length, back.tables.length]).toEqual([1001, 1001]);
   });
 
-  it("待たずに書き出したもの（writeFrogelSync。圧縮しない）も、読み戻すと同じになる", async () => {
+  it("待たずに書き出したもの（writeBluutSync。圧縮しない）も、読み戻すと同じになる", async () => {
     const { wb, tableId } = sample();
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, new Blob([writeFrogelSync(wb, { hash: contentNames() })]));
+    await readBluutInto(back, new Blob([writeBluutSync(wb, { hash: contentNames() })]));
     expect(withoutRevision(back.info().tables)).toEqual(withoutRevision(wb.info().tables));
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
   });
@@ -243,7 +243,7 @@ describe("専用ファイル（.bluut）", () => {
     const back = await roundTrip(wb);
     expect(back.table(tableId).columns.map((c) => !!c.meta.hideRepeats)).toEqual([true, false, false, false, false]);
 
-    const zip = await ZipReader.open(await writeFrogel(wb));
+    const zip = await ZipReader.open(await writeBluut(wb));
     const invalid = await rewriteManifest(zip, (m) => Object.assign(m.tables[0]!.columns[0]!, { hideRepeats: "yes" }));
     await expect(reopen(invalid)).rejects.toThrow("の設定が正しくありません");
   });
@@ -253,7 +253,7 @@ describe("専用ファイル（.bluut）", () => {
     wb.setStripes(tableId, { rows: true });
     const back = await roundTrip(wb);
     expect([back.table(tableId).rowStripes, back.table(tableId).columnStripes]).toEqual([true, false]);
-    const zip = await ZipReader.open(await writeFrogel(wb));
+    const zip = await ZipReader.open(await writeBluut(wb));
     const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
     expect(manifest.tables[0].rowStripes).toBe(true);
     expect("columnStripes" in manifest.tables[0]).toBe(false);
@@ -270,7 +270,7 @@ describe("専用ファイル（.bluut）", () => {
     expect(back.table(tableId).columns[0]!.meta.type).toBe("datetime");
     expect(rowsOf(back, tableId)).toEqual([["2026-12-05 09:05:07", "1960-01-01 00:00:00"]]);
 
-    const file = await writeFrogel(wb);
+    const file = await writeBluut(wb);
     const zip = await ZipReader.open(file);
     const invalid = await rewriteManifest(zip, (m) => Object.assign(m.tables[0]!.columns[0]!.format, { datetimePattern: "HH" }));
     await expect(reopen(invalid)).rejects.toThrow("日時の形式が正しくありません");
@@ -278,7 +278,7 @@ describe("専用ファイル（.bluut）", () => {
 
   it("旧バージョンの「年月日」の形の列は、ハイフン区切りにして開く（値はそのまま）", async () => {
     const { wb, tableId } = sample();
-    const zip = await ZipReader.open(await writeFrogel(wb));
+    const zip = await ZipReader.open(await writeBluut(wb));
     const legacy = await rewriteManifest(zip, (m) => {
       const column = m.tables[0]!.columns[2]!;
       expect(column.type).toBe("date");
@@ -294,13 +294,13 @@ describe("専用ファイル（.bluut）", () => {
     wb.deleteRows(tableId, 0, 1);
     wb.addRows(tableId, 0, 1);
     wb.setCell(tableId, 0, "c1", "名古屋", false);
-    const zip = await ZipReader.open(await writeFrogel(wb));
+    const zip = await ZipReader.open(await writeBluut(wb));
     const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
     const dict = JSON.parse(new TextDecoder().decode(await zip.read(`blobs/${manifest.tables[0].columns[0].files.dict}`))) as string[];
     expect(dict).toEqual(["名古屋", "大阪", "東京"]);
     expect(manifest).toMatchObject({ format: "frogel", version: 7, byteOrder: "little", tables: [{ id: tableId, rowCount: 4 }] });
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, await writeFrogel(wb));
+    await readBluutInto(back, await writeBluut(wb));
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
   });
 
@@ -309,7 +309,7 @@ describe("専用ファイル（.bluut）", () => {
     const tableId = wb.createTable();
     const values = Array.from({ length: 10_000 }, (_, i) => [`電話${i}`]);
     wb.pasteCells(tableId, 0, 0, values);
-    const zip = await ZipReader.open(await writeFrogel(wb));
+    const zip = await ZipReader.open(await writeBluut(wb));
     const manifest = JSON.parse(new TextDecoder().decode(await zip.read("manifest.json")));
     expect(manifest.tables[0].columns[0].encoding).toBe("strings");
     expect(zip.has(`blobs/${manifest.tables[0].columns[0].files.strings}`)).toBe(true);
@@ -332,7 +332,7 @@ describe("専用ファイル（.bluut）", () => {
     const table = (columns: unknown[], rowCount = 1) => ({ format: "frogel", version: 4, byteOrder: "little", tables: [{ id: "t1", name: "表", rowCount, frozenColumns: 0, nextColumnId: 2, columns }] });
     const numberColumn = { id: "c1", name: "金額", type: "number", format: {}, options: [], width: 120, encoding: "f64", files: { null: NULL_HASH, bin: BIN_HASH } };
 
-    expect(await readFrogelInto(new Workbook(defaultContext), new Blob(["a,b\n1,2\n"])).catch((e: Error) => e.message)).toContain(
+    expect(await readBluutInto(new Workbook(defaultContext), new Blob(["a,b\n1,2\n"])).catch((e: Error) => e.message)).toContain(
       "Bluut のファイルとして読めません",
     );
     expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Bluut のファイルではありません");
@@ -356,7 +356,7 @@ describe("専用ファイル（.bluut）", () => {
   });
 
   it("形式5のユーザー定義関数の構文が壊れていても、編集中の値と元に戻す履歴を保つ", async () => {
-    const zip = await ZipReader.open(await writeFrogel(sample().wb));
+    const zip = await ZipReader.open(await writeBluut(sample().wb));
     const invalid = await rewriteManifest(zip, (m) => {
       m.version = 5;
       m.scripts = { functions: "function BROKEN(", macros: [] };
@@ -365,7 +365,7 @@ describe("専用ファイル（.bluut）", () => {
     wb.setCell(tableId, 0, "c1", "変更中", false);
     const before = rowsOf(wb, tableId);
     const progress: number[] = [];
-    await expect(readFrogelInto(wb, invalid, (done) => progress.push(done))).rejects.toThrow(FileFormatError);
+    await expect(readBluutInto(wb, invalid, (done) => progress.push(done))).rejects.toThrow(FileFormatError);
     expect(progress.at(-1)).toBe(5);
     expect(rowsOf(wb, tableId)).toEqual(before);
     wb.undo();
@@ -375,7 +375,7 @@ describe("専用ファイル（.bluut）", () => {
   it("読み込みに失敗したら、ワークブックの内容はそのまま", async () => {
     const { wb } = sample();
     const before = wb.info();
-    await expect(readFrogelInto(wb, new Blob(["x"]))).rejects.toThrow(FileFormatError);
+    await expect(readBluutInto(wb, new Blob(["x"]))).rejects.toThrow(FileFormatError);
     const after = wb.info();
     expect({ ...after, tables: withoutRevision(after.tables) }).toEqual({ ...before, tables: withoutRevision(before.tables) });
   });

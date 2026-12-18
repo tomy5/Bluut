@@ -15,7 +15,7 @@ import { buildDate } from "./scripts/buildDate.ts";
 function serviceWorker(): Plugin {
   const manifestName = "manifest.webmanifest";
   return {
-    name: "frogel-service-worker",
+    name: "bluut-service-worker",
     apply: "build",
     generateBundle(_options, bundle) {
       const built = Object.keys(bundle).filter((file) => !file.endsWith(".map") && file !== "index.html");
@@ -58,7 +58,7 @@ const INTRO_SAMPLES: readonly [string, string][] = [
 function introSite(): Plugin {
   let outDir = "dist";
   return {
-    name: "frogel-intro-site",
+    name: "bluut-intro-site",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
@@ -105,7 +105,7 @@ export const CONTENT_SECURITY_POLICY = [
 
 function contentSecurityPolicy(): Plugin {
   return {
-    name: "frogel-csp",
+    name: "bluut-csp",
     apply: "build",
     // 文字コードの宣言のすぐ後（それより後のスクリプト・スタイルにかかる）
     transformIndexHtml: (html) => {
@@ -150,7 +150,7 @@ function licensesText(): string {
 
 function licenses(): Plugin {
   return {
-    name: "frogel-licenses",
+    name: "bluut-licenses",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "licenses.txt", source: licensesText() });
     },

@@ -1,6 +1,6 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { packBook, readFrogelInto, writeFrogel } from "../src/engine/io/frogel/frogel";
+import { packBook, readBluutInto, writeBluut } from "../src/engine/io/bluut/bluut";
 import { writeXlsx } from "../src/engine/io/excel/xlsx";
 import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { writeCsv } from "../src/engine/io/csv/csvWriter";
@@ -18,11 +18,11 @@ test.skipIf(!existsSync(FILE))("専用ファイル（100万行×20列）", async
   const { table } = await importCsv(blob, preview.columns, { id: "t1", name: "sales", ctx });
   const wb = new Workbook(defaultContext);
   wb.addTable(table);
-  const file = await writeFrogel(wb);
+  const file = await writeBluut(wb);
   process.stdout.write(`\n.bluut の大きさ：${(file.size / 1024 / 1024).toFixed(1)}MB（CSV は ${(blob.size / 1024 / 1024).toFixed(1)}MB）\n`);
 
   await bench("ファイルに保存（ZIP を作る）", async () => {
-    await writeFrogel(wb);
+    await writeBluut(wb);
   }).run({ ...once, iterations: 3, warmupIterations: 1 });
 
   const cache = new Map<string, import("../src/engine/io/zip").PackedBlob>();
@@ -30,12 +30,12 @@ test.skipIf(!existsSync(FILE))("専用ファイル（100万行×20列）", async
   let amountValue = 10000;
   await bench("金額を1セル編集して再保存", async () => {
     wb.setCell("t1", 0, amount.meta.id, String(++amountValue));
-    await writeFrogel(wb, { cache });
+    await writeBluut(wb, { cache });
     wb.undo();
   }).run({ ...once, iterations: 3, warmupIterations: 1 });
 
   await bench("ファイルから開く", async () => {
-    await readFrogelInto(new Workbook(defaultContext), file);
+    await readBluutInto(new Workbook(defaultContext), file);
   }).run({ ...once, iterations: 3, warmupIterations: 1 });
 
   const csv = await writeCsv(table);
@@ -54,7 +54,7 @@ test.skipIf(!existsSync(FILE))("履歴を10件残した専用ファイル（100�
   const { table } = await importCsv(blob, preview.columns, { id: "t1", name: "sales", ctx });
   const wb = new Workbook(defaultContext);
   wb.addTable(table);
-  const plain = await writeFrogel(wb);
+  const plain = await writeBluut(wb);
   const keep = async (i: number) => {
     const book = await packBook({ tables: wb.tablesWithoutBlanks(true), constants: wb.constants }, wb.blobs);
     wb.addSnapshot(`時点${i}`, book, "bench");
@@ -69,15 +69,15 @@ test.skipIf(!existsSync(FILE))("履歴を10件残した専用ファイル（100�
     await keep(i);
     if (i === 9) process.stdout.write(`10件目を残す時間：${((performance.now() - t0) / 1000).toFixed(2)}秒\n`);
   }
-  const file = await writeFrogel(wb);
+  const file = await writeBluut(wb);
   process.stdout.write(`.bluut の大きさ：履歴なし ${(plain.size / 1024 / 1024).toFixed(1)}MB、履歴10件 ${(file.size / 1024 / 1024).toFixed(1)}MB（履歴がメモリに持つ中身 ${(wb.info().snapshotBytes / 1024 / 1024).toFixed(1)}MB）\n`);
 
   await bench("履歴10件：ファイルに保存", async () => {
-    await writeFrogel(wb);
+    await writeBluut(wb);
   }).run({ ...once, iterations: 3, warmupIterations: 1 });
 
   await bench("履歴10件：ファイルから開く", async () => {
-    await readFrogelInto(new Workbook(defaultContext), file);
+    await readBluutInto(new Workbook(defaultContext), file);
   }).run({ ...once, iterations: 3, warmupIterations: 1 });
 });
 

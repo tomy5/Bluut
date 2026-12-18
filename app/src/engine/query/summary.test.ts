@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, summaryKindsFor, type ColumnMeta, type ColumnType, type SummaryKind } from "../../shared/schema";
-import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../io/bluut/bluut";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import { defaultContext } from "../types/values";
@@ -186,7 +186,7 @@ describe("集計行", () => {
     const { wb, t } = book();
     summarize(wb, t, "単価", "average");
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, await writeFrogel(wb));
+    await readBluutInto(back, await writeBluut(wb));
     expect(back.tables[0]!.columns[1]!.meta.summary).toBe("average");
     expect(back.tableInfo(back.tables[0]!.id).summary).toEqual({ [id(t, "単価")]: { text: "¥167" } });
   });

@@ -29,13 +29,13 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { detectLocale, isLocale, msg, setLocale, type Locale } from "../shared/i18n";
 import { Workbook } from "../engine/workbook";
-import { FileFormatError, FILE_EXTENSION, readFrogelInto, writeFrogel, writeFrogelSync } from "../engine/io/frogel/frogel";
+import { FileFormatError, FILE_EXTENSION, readBluutInto, writeBluut, writeBluutSync } from "../engine/io/bluut/bluut";
 import { backupOf } from "./backup";
 import { childEnv } from "./childEnv";
 import { defaultContext } from "../engine/types/values";
 import { emptyStats, macroBook, type MacroStats } from "../macro/api";
 import { MacroError } from "../macro/values";
-import { apiVersionOf, bookDts, COMPILER_OPTIONS, DEBUG_PORT, frogelDts, launchJson, MACRO_API_VERSION, packageJson, sampleMacro, tsconfigJson } from "../macro/frogelTypes";
+import { apiVersionOf, bookDts, COMPILER_OPTIONS, DEBUG_PORT, bluutDts, launchJson, MACRO_API_VERSION, packageJson, sampleMacro, tsconfigJson } from "../macro/bluutTypes";
 
 /** 通信を止められる Node の版（権限の仕組みで通信を止められるのは 25 から） */
 const MIN_NODE_MAJOR = 25;
@@ -50,7 +50,7 @@ class CliError extends Error {}
 const base = process.env["INIT_CWD"] ?? process.cwd();
 const here = (path: string) => resolve(base, path);
 /** 見せるパス：打った場所の中なら、そこからの相対パス（本当の場所に直したパスも、打った場所の本当の場所から数える） */
-const realBase = process.env["FROGEL_REAL_BASE"] ?? realOrSame(base);
+const realBase = process.env["BLUUT_REAL_BASE"] ?? realOrSame(base);
 const shown = (path: string) => {
   for (const from of [base, realBase]) {
     const rel = relative(from, path);
@@ -59,7 +59,7 @@ const shown = (path: string) => {
   return path;
 };
 
-/** リンクをたどった本当の場所（読めなければそのまま。子のプロセスは打った場所を読めないので、親が求めて FROGEL_REAL_BASE で渡す） */
+/** リンクをたどった本当の場所（読めなければそのまま。子のプロセスは打った場所を読めないので、親が求めて BLUUT_REAL_BASE で渡す） */
 function realOrSame(path: string): string {
   try {
     return realpathSync(path);
@@ -83,10 +83,10 @@ const TSC_LOCALES: Record<Locale, string> = { ja: "ja", en: "en", zh: "zh-cn", f
 
 async function openBook(path: string): Promise<Workbook> {
   if (!existsSync(path)) throw new CliError(msg.macro.notFound(shown(path)));
-  if (extname(path).toLowerCase() !== FILE_EXTENSION) throw new CliError(msg.macro.onlyFrogel(shown(path)));
+  if (extname(path).toLowerCase() !== FILE_EXTENSION) throw new CliError(msg.macro.onlyBluut(shown(path)));
   const wb = new Workbook(defaultContext);
   try {
-    await readFrogelInto(wb, await openAsBlob(path));
+    await readBluutInto(wb, await openAsBlob(path));
   } catch (e) {
     if (e instanceof FileFormatError) throw new CliError(msg.macro.cantOpenBook(shown(path), e.message));
     throw e;
@@ -113,7 +113,7 @@ function writeFolder(folder: string, wb: Workbook, kind: "init" | "types" | "set
     writeFileSync(path, content);
     written.push(name);
   };
-  put("bluut.d.ts", frogelDts(), true);
+  put("bluut.d.ts", bluutDts(), true);
   put("book.d.ts", bookDts(wb), true);
   if (kind !== "types") {
     put("tsconfig.json", tsconfigJson(), false);
@@ -162,7 +162,7 @@ function refuseCheckOff(folder: string): void {
 
 /** 手元の tsc（app/node_modules の typescript）で型を確かめる。誤りがあれば並べて止める */
 async function typeCheck(macro: string, wb: Workbook, work: string): Promise<void> {
-  writeFileSync(join(work, "bluut.d.ts"), frogelDts());
+  writeFileSync(join(work, "bluut.d.ts"), bluutDts());
   writeFileSync(join(work, "book.d.ts"), bookDts(wb));
   // マクロの形（export default function (book: Book): void）も確かめる
   writeFileSync(
@@ -402,7 +402,7 @@ function describeError(e: unknown): string {
  */
 async function exec(macro: string, book: string, work: string, slow: number | null): Promise<void> {
   const wb = new Workbook(defaultContext);
-  await readFrogelInto(wb, await openAsBlob(book));
+  await readBluutInto(wb, await openAsBlob(book));
   wb.recalc();
   const stats = emptyStats();
   const folder = dirname(macro);
@@ -413,7 +413,7 @@ async function exec(macro: string, book: string, work: string, slow: number | nu
       : () => {
           const next = `${book}.macro-step`;
           // 履歴の時点も、そのまま写す（ディスカッション #107）。データのファイル名は SHA-256
-          writeFileSync(next, writeFrogelSync(wb, { hash: sha256Sync }));
+          writeFileSync(next, writeBluutSync(wb, { hash: sha256Sync }));
           renameSync(next, book);
           if (pause) Atomics.wait(pause, 0, 0, slow);
         };
@@ -429,7 +429,7 @@ async function exec(macro: string, book: string, work: string, slow: number | nu
     return;
   }
   if (changed(stats)) {
-    const blob = await writeFrogel(wb);
+    const blob = await writeBluut(wb);
     writeFileSync(join(work, "out.bluut"), new Uint8Array(await blob.arrayBuffer()));
   }
   writeFileSync(join(work, "result.json"), JSON.stringify(stats));

@@ -55,7 +55,7 @@ describe("サンプルの CSV", () => {
   });
 
   it("大きいサンプル（10万行・100万行。git に入れずスクリプトで作る）にも BOM がある", () => {
-    const temp = mkdtempSync(join(tmpdir(), "frogel-"));
+    const temp = mkdtempSync(join(tmpdir(), "bluut-"));
     try {
       const out = join(temp, "small.csv");
       execFileSync(process.execPath, [fileURLToPath(new URL("../../../scripts/gen-csv.ts", import.meta.url)), "3", out]);

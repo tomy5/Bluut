@@ -160,7 +160,7 @@ test("紹介動画", async ({ page }, info) => {
   await expect(page.getByTestId("book-name")).toHaveText(d.name);
   await waitForGridDrawn(page);
   const box = (await grid.boundingBox())!;
-  const cellBox = (row: number, col: number) => page.evaluate(([r, c]) => window.__frogel!.grid!.cellBox(r!, c!), [row, col]);
+  const cellBox = (row: number, col: number) => page.evaluate(([r, c]) => window.__bluut!.grid!.cellBox(r!, c!), [row, col]);
   await page.mouse.move(640, 600);
   await pause(400);
   // ここから使う
@@ -248,7 +248,7 @@ test("紹介動画", async ({ page }, info) => {
   await chapter("types");
   await show("typeIcons");
   for (const col of [0, 1, 3]) {
-    const icon = (await page.evaluate((c) => window.__frogel!.grid!.typeIconBox(c), col))!;
+    const icon = (await page.evaluate((c) => window.__bluut!.grid!.typeIconBox(c), col))!;
     await moveTo(page, box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
     await pause(500);
   }
@@ -290,7 +290,7 @@ test("紹介動画", async ({ page }, info) => {
   await chooseColumnAction(3, t.app.insertColumnRight);
   await pause(300);
   // 列ヘッダーで新しい列に名前を付け、型のメニューから数式を選ぶ。
-  const added = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(4)!);
+  const added = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(4)!);
   const x = (added.left + added.right) / 2;
   const y = added.bottom - 14;
   await moveTo(page, x, y);
@@ -300,7 +300,7 @@ test("紹介動画", async ({ page }, info) => {
   await page.keyboard.type(n.cost, { delay: 120 });
   await page.keyboard.press("Enter");
   await expect(nameBox).toBeHidden();
-  const typeIcon = (await page.evaluate(() => window.__frogel!.grid!.typeIconBox(4)))!;
+  const typeIcon = (await page.evaluate(() => window.__bluut!.grid!.typeIconBox(4)))!;
   await moveTo(page, box.x + typeIcon.x + typeIcon.width / 2, box.y + typeIcon.y + typeIcon.height / 2);
   await click(page);
   await clickLocator(page.getByTestId("type-menu").getByRole("radio", { name: t.types.formula, exact: true }));
@@ -310,7 +310,7 @@ test("紹介動画", async ({ page }, info) => {
   await formula.pressSequentially(`[${n.minutes}] / 60 * 3000`, { delay: 110 });
   await pause(700);
   await formula.press("ControlOrMeta+Enter");
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 4))).toBe("750");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellText(0, 4))).toBe("750");
   await show("formulaDone");
   await pause(3600);
   await hide();
@@ -352,7 +352,7 @@ test("紹介動画", async ({ page }, info) => {
   await constantField("value").selectText();
   await constantField("value").pressSequentially("3600", { delay: 140 });
   await constantField("value").press("Enter");
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 4))).toBe("900");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellText(0, 4))).toBe("900");
   await pause(3000);
   // パネルを閉じても編集対象は残るため、先に定数の設定から戻る。
   await clickLocator(page.getByRole("button", { name: t.constant.back, exact: true }));
@@ -366,21 +366,21 @@ test("紹介動画", async ({ page }, info) => {
   await show("summaryHow", false, true);
   const summaryMenu = page.getByRole("menu", { name: t.app.summaryMenu });
   for (const [col, kind] of [[4, t.schema.summary.sum], [3, t.schema.summary.average]] as const) {
-    const rect = (await page.evaluate((c) => window.__frogel!.grid!.summaryScreenRect(c), col))!;
+    const rect = (await page.evaluate((c) => window.__bluut!.grid!.summaryScreenRect(c), col))!;
     await moveTo(page, (rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
     await pause(300);
     await click(page);
     await expect(summaryMenu).toBeVisible();
     await pause(800);
     await clickLocator(summaryMenu.getByRole("menuitemradio", { name: kind }).first());
-    await expect.poll(() => page.evaluate((c) => window.__frogel!.grid!.summaryCell(c), col)).not.toBeNull();
+    await expect.poll(() => page.evaluate((c) => window.__bluut!.grid!.summaryCell(c), col)).not.toBeNull();
     await pause(1000);
   }
   await show("summaryFilter", false, true);
   // 担当の列のセルを選ぶと、見出しに絞り込みのボタンが出る
   await clickCell(0, 1);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter"))).not.toBeNull();
-  const funnel = (await page.evaluate(() => window.__frogel!.grid!.headerButtonBox(1, "filter")))!;
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.headerButtonBox(1, "filter"))).not.toBeNull();
+  const funnel = (await page.evaluate(() => window.__bluut!.grid!.headerButtonBox(1, "filter")))!;
   await moveTo(page, box.x + funnel.x + funnel.width / 2, box.y + funnel.y + funnel.height / 2, 15);
   await pause(300);
   await click(page);
@@ -393,7 +393,7 @@ test("紹介動画", async ({ page }, info) => {
   }
   await clickLocator(page.getByTestId("filter-apply"));
   await expect(popover).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.summaryCell(4)?.text.replaceAll(",", ""))).toBe("3900");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.summaryCell(4)?.text.replaceAll(",", ""))).toBe("3900");
   await show("summaryResult", false, true);
   await pause(3600);
   await clickLocator(page.getByTestId("filter-clear-all"));
@@ -406,7 +406,7 @@ test("紹介動画", async ({ page }, info) => {
   await show("repeatsHow");
   for (const col of [1, 0]) {
     // 左端の列ヘッダーが隠れないよう、表を左端に戻しておく
-    await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
+    await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 0));
     await waitForGridDrawn(page);
     await chooseColumnAction(col, t.commands.hideRepeats);
     await pause(1400);
@@ -446,7 +446,7 @@ test("紹介動画", async ({ page }, info) => {
   const panelInput = page.getByTestId("text-panel-input");
   await expect(panelInput).toBeVisible();
   await expect(page.getByTestId("text-panel-toggle")).toHaveAttribute("aria-expanded", "false");
-  const body = await page.evaluate(() => window.__frogel!.grid!.cellText(5, 6));
+  const body = await page.evaluate(() => window.__bluut!.grid!.cellText(5, 6));
   if (!body) throw new Error("撮影対象の問い合わせ本文がありません");
   await expect(panelInput).toHaveValue(body);
   await pause(4600);
@@ -457,7 +457,7 @@ test("紹介動画", async ({ page }, info) => {
   await page.keyboard.type(lang === "ja" ? "→ 12/5 に再設定の案内を送った。" : "→ Sent reset steps on 12/5.", { delay: 90 });
   await pause(800);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(5, 6))).toContain("12/5");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellText(5, 6))).toContain("12/5");
   await pause(2400);
   await hide();
   await clickLocator(page.getByTestId("panel-collapse"));
@@ -470,7 +470,7 @@ test("紹介動画", async ({ page }, info) => {
   await show("decodeBefore");
   // 本文を編集した後は URL 列の左側が隠れるため、列全体を表示してから範囲を選ぶ。
   await page.evaluate(() => {
-    const grid = window.__frogel!.grid!;
+    const grid = window.__bluut!.grid!;
     const url = grid.cellBox(0, 5)!;
     grid.scrollTo(grid.scrollPosition.x + url.x - 120, 0);
   });
@@ -489,7 +489,7 @@ test("紹介動画", async ({ page }, info) => {
   await expect(item).toBeVisible();
   await pause(600);
   await clickLocator(item);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 5))).not.toContain("%");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellText(0, 5))).not.toContain("%");
   await show("decodeAfter");
   await pause(4200);
   await hide();
@@ -498,20 +498,20 @@ test("紹介動画", async ({ page }, info) => {
   // ⑧ 列の移動：種類の列を選び、見出しをつかんで左端へ
   await chapter("move");
   await show("moveHow");
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 0));
   await waitForGridDrawn(page);
   const kindHead = (await cellBox(0, 2))!;
   const grab = { x: box.x + kindHead.x + 36, y: box.y + 36 };
   await moveTo(page, grab.x, grab.y);
   await pause(300);
-  await page.evaluate((last) => window.__frogel!.grid!.select({ anchor: { row: 0, col: 2 }, focus: { row: last, col: 2 } }), lastRow);
+  await page.evaluate((last) => window.__bluut!.grid!.select({ anchor: { row: 0, col: 2 }, focus: { row: last, col: 2 } }), lastRow);
   await pause(1000);
   const dateHead = (await cellBox(0, 0))!;
   await page.mouse.down();
   await moveTo(page, box.x + dateHead.x + 20, grab.y, 40);
   await pause(400);
   await page.mouse.up();
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.cellText(0, 0))).toBe(d.kind);
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellText(0, 0))).toBe(d.kind);
   await pause(3200);
   await hide();
   await pause(300);
@@ -522,15 +522,15 @@ test("紹介動画", async ({ page }, info) => {
   await clickLocator(page.getByRole("tab", { name: t.ribbon.tabs.view }));
   const transpose = page.getByRole("banner").getByRole("button", { name: t.ribbon.transpose, exact: true }).first();
   await clickLocator(transpose);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.isTransposed)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.isTransposed)).toBe(true);
   // 左端（1件目）から見せる
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 0));
   await waitForGridDrawn(page);
   await pause(3000);
   await show("transposeNote");
   await pause(2200);
   await clickLocator(transpose);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.isTransposed)).toBe(false);
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.isTransposed)).toBe(false);
   await pause(2000);
 
   await hide();

@@ -2,10 +2,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { readFrogelInto, writeFrogel } from "../../../src/engine/io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
-import { bookDts, frogelDts, packageJson, tsconfigJson } from "../../../src/macro/frogelTypes";
+import { bookDts, bluutDts, packageJson, tsconfigJson } from "../../../src/macro/bluutTypes";
 import { buildMacroSampleBook, MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
 
 // マクロのサンプル（site/samples/macros/）の例のブックと型定義が、現行バージョンで開けて、今の API と合っているかを確かめる。
@@ -16,7 +16,7 @@ const dir = fileURLToPath(new URL(`../../../../site/samples/${MACRO_SAMPLE_DIR}/
 
 /** 例のブックから作るファイル（ブック・型定義・設定） */
 const generated = (wb: Workbook): Record<string, string> => ({
-  "bluut.d.ts": frogelDts(),
+  "bluut.d.ts": bluutDts(),
   "book.d.ts": bookDts(wb),
   "tsconfig.json": tsconfigJson(),
   "package.json": packageJson(),
@@ -27,14 +27,14 @@ const tableRows = (wb: Workbook) => wb.tables.map((t) => ({ name: t.name, column
 describe("マクロのサンプル", () => {
   it.runIf(process.env.WRITE_SAMPLES)("作り直して書き出す", async () => {
     const wb = buildMacroSampleBook();
-    const blob = await writeFrogel(wb, { now: new Date(2026, 11, 12, 9, 0, 0) });
+    const blob = await writeBluut(wb, { now: new Date(2026, 11, 12, 9, 0, 0) });
     await writeFile(join(dir, MACRO_SAMPLE_BOOK), new Uint8Array(await blob.arrayBuffer()));
     for (const [name, content] of Object.entries(generated(wb))) await writeFile(join(dir, name), content);
   });
 
   it("例のブックは現行バージョンで開けて、作成時のデータが保たれる", async () => {
     const opened = new Workbook(defaultContext);
-    await readFrogelInto(opened, new Blob([await readFile(join(dir, MACRO_SAMPLE_BOOK))]));
+    await readBluutInto(opened, new Blob([await readFile(join(dir, MACRO_SAMPLE_BOOK))]));
     opened.recalc();
     expect(tableRows(opened)).toEqual(tableRows(buildMacroSampleBook()));
   });

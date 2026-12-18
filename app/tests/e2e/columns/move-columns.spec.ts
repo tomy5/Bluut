@@ -8,7 +8,7 @@ const firstRow = (page: Page) => Promise.all([0, 1, 2].map((c) => cellText(page,
 
 /** 見出しの、列 col の x の割合 at（0 は左端、1 は右端）の画面上の位置 */
 async function headerPoint(page: Page, col: number, at = 0.5): Promise<{ x: number; y: number }> {
-  const rect = await page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+  const rect = await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
   return { x: rect.left + (rect.right - rect.left) * at, y: rect.bottom - 14 };
 }
 

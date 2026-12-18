@@ -33,7 +33,7 @@ test("一覧の右クリックで読み取り専用にすると、入力・Delet
   await expect(notice(page)).toHaveText(MESSAGE);
   await expect(page.getByTestId("cell-editor")).toHaveClass(/\bidle\b/);
   await page.keyboard.press("Delete");
-  await page.evaluate(() => window.__frogel!.grid!.pasteText("9"));
+  await page.evaluate(() => window.__bluut!.grid!.pasteText("9"));
   await page.keyboard.press("ControlOrMeta+Alt+KeyO");
   await expect(notice(page)).toContainText("読み取り専用なので変更できません");
   expect(await columnText(page, 1, 3)).toEqual(["1200", "300", "800"]);

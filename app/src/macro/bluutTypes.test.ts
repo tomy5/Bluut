@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Workbook } from "../engine/workbook";
-import { API_MARK, apiVersionOf, bookDts, frogelDts, MACRO_API_VERSION } from "./frogelTypes";
+import { API_MARK, apiVersionOf, bookDts, bluutDts, MACRO_API_VERSION } from "./bluutTypes";
 
 const ctx = () => ({ currentYear: 2026 });
 
@@ -39,13 +39,13 @@ describe("型定義", () => {
   });
 
   it("1行目に API の番号を書き、読み取れる", () => {
-    expect(apiVersionOf(frogelDts())).toBe(MACRO_API_VERSION);
+    expect(apiVersionOf(bluutDts())).toBe(MACRO_API_VERSION);
     expect(apiVersionOf("// 何か\n")).toBeNull();
     expect(apiVersionOf(`${API_MARK} x\n`)).toBeNull();
   });
 
   it("説明の文の中の */ で、説明が途中で閉じない", () => {
-    const dts = frogelDts();
+    const dts = bluutDts();
     for (const line of dts.split("\n").filter((l) => l.trimStart().startsWith("/**"))) {
       expect(line.indexOf("*/")).toBe(line.length - 2);
     }

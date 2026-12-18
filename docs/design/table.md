@@ -154,7 +154,7 @@ src/engine/io/clipboard/tableClipboard.ts で、同じテーブルを次の2形�
 | 形式 | 内容 |
 | --- | --- |
 | text/plain | タブ区切りのテキスト。1行目は列名、値は編集用の文字。タブ・改行・引用符を含む値は引用符で囲む |
-| text/html | HTML の表。`<table data-frogel="…">` に、テーブル1つ分の .bluut を base64 で埋める |
+| text/html | HTML の表。[table 要素のデータ属性](../../app/src/engine/io/clipboard/tableClipboard.ts)に、テーブル1つ分の .bluut を base64 で埋める |
 
 - Excel に貼ると、HTML の表として読まれる。Bluut に貼ると、埋めた .bluut から、型・書式・選択肢・値・並びをそのまま戻す。読むときの確かめは .bluut と同じ
 - アプリ専用の形式の web custom formats は、Chrome でしか渡せないので使わない。HTML なら Safari・Firefox でも渡せる

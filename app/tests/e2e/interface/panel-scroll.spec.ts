@@ -8,9 +8,9 @@ const ROW = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `あ${i}` : `${i
 const DATA = `${HEAD}\n${ROW}\n${ROW}\n`;
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
-const scrollX = (page: Page) => page.evaluate(() => window.__frogel!.grid!.scrollPosition.x);
+const scrollX = (page: Page) => page.evaluate(() => window.__bluut!.grid!.scrollPosition.x);
 const select = (page: Page, col: number) =>
-  page.evaluate((c) => window.__frogel!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
+  page.evaluate((c) => window.__bluut!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
 
 /** 右サイドパネルを開く・閉じる（テキストの列に移っても自動では開かない。ディスカッション #109） */
 const openPanel = (page: Page) => page.getByTestId("panel-expand").click();
@@ -34,17 +34,17 @@ test("右端までスクロールしてから右サイドパネルを閉じて�
   await expect.poll(() => scrollX(page)).toBeGreaterThan(0);
   await frames(page);
   // 右端までスクロールしてから、パネルを閉じる
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(1e9, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(1e9, 0));
   const before = await scrollX(page);
   await collapsePanel(page);
   await expect(panel(page)).toBeHidden();
   await frames(page);
   expect(await scrollX(page)).toBe(before);
   // 右へはそれ以上進まない。左へ戻すと詰まり、そのあとはふつうの右の端まで
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(1e9, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(1e9, 0));
   expect(await scrollX(page)).toBe(before);
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(1e9, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(0, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(1e9, 0));
   expect(await scrollX(page)).toBeLessThan(before);
 });
 
@@ -57,7 +57,7 @@ test("パネルを開いて選んだセルが右に隠れたら、見えると�
   const before = await scrollX(page);
   const shown = (c: number) =>
     page.evaluate((col) => {
-      const r = window.__frogel!.grid!.headerScreenRect(col);
+      const r = window.__bluut!.grid!.headerScreenRect(col);
       const canvas = document.querySelector<HTMLCanvasElement>("canvas[role=grid]")!.getBoundingClientRect();
       return r !== null && r.right <= canvas.right;
     }, c);

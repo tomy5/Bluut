@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
-import { readFrogelInto, writeFrogel } from "../io/frogel/frogel";
+import { readBluutInto, writeBluut } from "../io/bluut/bluut";
 import { numberKindOfCode, numberKindOfFormat, CELL_PERCENT, CELL_NUMBER } from "../io/excel/sheetGrid";
 import { numberFormatCode } from "../io/excel/xlsx";
 import { importCsv, previewCsv } from "../io/csv/csvLoader";
@@ -107,14 +107,14 @@ describe("% の列", () => {
     const meta = table().columns[0]!.meta;
     wb.updateColumn(tableId, meta.id, { format: { ...meta.format, bar: true } });
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, await writeFrogel(wb));
+    await readBluutInto(back, await writeBluut(wb));
     expect(back.tables[0]!.columns[0]!.meta.format).toMatchObject({ percent: true, bar: true });
   });
 
   it(".bluut に保存して開くと % のまま", async () => {
     const { wb } = percentTable("12.5%");
     const back = new Workbook(defaultContext);
-    await readFrogelInto(back, await writeFrogel(wb));
+    await readBluutInto(back, await writeBluut(wb));
     expect(back.tables[0]!.columns[0]!.meta.format.percent).toBe(true);
     expect(back.tables[0]!.columns[0]!.meta.format.bar).toBeUndefined();
     expect(back.tables[0]!.readRows(0, 1)).toEqual([["12.5%"]]);

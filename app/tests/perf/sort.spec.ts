@@ -10,13 +10,13 @@ test("金額の並べ替えから画面更新まで（100万行×20列）", asyn
   await waitForGridDrawn(page);
   const amount = 9;
   await clickCell(page, 0, amount);
-  const original = await page.evaluate(col => window.__frogel!.grid!.cellText(0, col), amount);
+  const original = await page.evaluate(col => window.__bluut!.grid!.cellText(0, col), amount);
   const times: number[] = [];
   for (let i = 0; i < 6; i++) {
     const start = performance.now();
     await page.keyboard.press("ControlOrMeta+Alt+KeyO");
     await page.waitForFunction(({ col, original }) => {
-      const grid = window.__frogel!.grid!;
+      const grid = window.__bluut!.grid!;
       const value = grid.cellText(0, col);
       return grid.sortState(col) === "asc" && !!value && value !== original;
     }, { col: amount, original }, { timeout: 8000 });
@@ -25,7 +25,7 @@ test("金額の並べ替えから画面更新まで（100万行×20列）", asyn
     const first = (await columnText(page, amount, 10)).map((s) => Number(s?.replaceAll(",", "")));
     expect(first).toEqual([...first].sort((a, b) => a - b));
     await page.keyboard.press("ControlOrMeta+z");
-    await page.waitForFunction(({ col, original }) => window.__frogel!.grid!.cellText(0, col) === original,
+    await page.waitForFunction(({ col, original }) => window.__bluut!.grid!.cellText(0, col) === original,
       { col: amount, original }, { timeout: 8000 });
     await waitForGridDrawn(page);
   }

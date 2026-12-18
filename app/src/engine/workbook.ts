@@ -8,7 +8,7 @@ import { scriptMessages } from "../shared/i18n/bookScripts";
 
 import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formula/formulaMessages";
 import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, ConstantInfo, ConstantType, NowText, PasteResult, SnapshotInfo, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
-import type { FileSnapshot, PackedBook } from "./io/frogel/frogel";
+import type { FileSnapshot, PackedBook } from "./io/bluut/bluut";
 import { MAX_ZIP_ENTRIES, type PackedBlob } from "./io/zip";
 import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
 import {

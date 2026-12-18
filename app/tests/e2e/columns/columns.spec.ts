@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
 import { ROW_HEIGHT, SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
 
-const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__frogel!.grid!.headerScreenRect(c)!, col);
+const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
 
 async function clickHeader(page: Page, col: number, action: "click" | "double" | "right" = "click") {
   const rect = await headerRect(page, col);
@@ -346,11 +346,11 @@ test("リボンの「列を固定」で選んでいる列までを固定し、�
 
   // 画面に入りきらないときは、いま固定できている列の数も知らせる
   await page.setViewportSize({ width: 720, height: 620 });
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   await button.click();
   await expect(notice).toHaveText(/^左から4列を固定しました。画面に入りきらないので、いま固定しているのは[123]列です$/);
   // 右端の空の列では押せない
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 4 }, focus: { row: 0, col: 4 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 4 }, focus: { row: 0, col: 4 } }));
   await expect(button).toBeDisabled();
 });
 
@@ -363,11 +363,11 @@ test("固定した列の下に半分隠れた列でも、絞り込みの欄と�
   await expect(page.getByTestId("notice")).toHaveText("左から2列を固定しました");
   await clickCell(page, 0, 2);
 
-  const rectOf = (kind: "headerScreenRect" | "summaryScreenRect", col: number) => page.evaluate(([k, c]) => window.__frogel!.grid![k](c), [kind, col] as const);
+  const rectOf = (kind: "headerScreenRect" | "summaryScreenRect", col: number) => page.evaluate(([k, c]) => window.__bluut!.grid![k](c), [kind, col] as const);
   const frozenRight = (await rectOf("headerScreenRect", 1))!.right;
   // 3列目の左半分を、固定した列の下に隠す
   const hideHalf = async () => {
-    await page.evaluate(() => window.__frogel!.grid!.scrollTo(60, 0));
+    await page.evaluate(() => window.__bluut!.grid!.scrollTo(60, 0));
     await expect.poll(async () => (await rectOf("summaryScreenRect", 2))!.left).toBeLessThan(frozenRight - 30);
   };
 
@@ -392,7 +392,7 @@ test("固定した列が画面に入りきらないときは、入りきる列�
   await clickCell(page, 0, 3);
   await addColumnAndOpenSettings(page);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 5列");
-  await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
   const panel = page.getByRole("complementary", { name: "列の設定" });
   // 右端の空欄とスクロールバーの分を確保すると、2列まで固定できる広さにする
   await expect(panel).toBeVisible();
@@ -405,14 +405,14 @@ test("固定した列が画面に入りきらないときは、入りきる列�
 
   // 固定していない列を選ぶと見えるところまでスクロールし、打っている文字がそのセルの場所に見える
   await page.evaluate(() => {
-    const grid = window.__frogel!.grid!;
+    const grid = window.__bluut!.grid!;
     grid.focus();
     grid.select({ anchor: { row: 1, col: 4 }, focus: { row: 1, col: 4 } });
   });
   await page.keyboard.type("555");
   const editorInCell = () =>
     page.evaluate(() => {
-      const grid = window.__frogel!.grid!;
+      const grid = window.__bluut!.grid!;
       const canvas = grid.canvas.getBoundingClientRect();
       const editor = document.querySelector(".cell-editor:not(.idle)")?.getBoundingClientRect();
       const fixed = grid.cellBox(1, 1);
@@ -426,7 +426,7 @@ test("固定した列が画面に入りきらないときは、入りきる列�
   // 広くなれば、設定した数まで固定する
   await page.setViewportSize({ width: 1500, height: 620 });
   await expect.poll(async () => (await headerRect(page, 3)).left).toBeGreaterThanOrEqual(third.right - 1);
-  await page.evaluate(() => window.__frogel!.grid!.scrollTo(1e9, 0));
+  await page.evaluate(() => window.__bluut!.grid!.scrollTo(1e9, 0));
   expect((await headerRect(page, 3)).left).toBeGreaterThanOrEqual(third.right - 1);
 });
 
@@ -614,7 +614,7 @@ test("選択肢のラベルは上下の罫線から同じだけ離れる", async
     const canvas = element as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
     const scale = canvas.width / canvas.getBoundingClientRect().width;
-    const cell = window.__frogel!.grid!.cellBox(1, 1)!;
+    const cell = window.__bluut!.grid!.cellBox(1, 1)!;
     // 各走査線で左余白と札の中央部分を比較し、縞模様や配色に依存せず上下端を探す。
     const rows: number[] = [];
     for (let y = 1; y < cell.height; y++) {

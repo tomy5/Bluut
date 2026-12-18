@@ -25,7 +25,7 @@ function headerDots(page: Page, count: number) {
     const scale = canvas.width / canvas.getBoundingClientRect().width;
     const ctx = canvas.getContext("2d")!;
     return Array.from({ length: count }, (_, col) => {
-      const cell = window.__frogel!.grid!.cellBox(0, col)!;
+      const cell = window.__bluut!.grid!.cellBox(0, col)!;
       const pixels = ctx.getImageData(cell.x * scale, 0, cell.width * scale, height * scale).data;
       let red = 0, orange = 0, yellow = 0;
       for (let i = 0; i < pixels.length; i += 4) {
@@ -51,7 +51,7 @@ async function hoverIssue(page: Page, col: number, issue: keyof typeof issueTitl
   const grid = page.getByRole("grid");
   await expect.poll(async () => {
     // 数式を確定すると列幅が変わることがあるので、現在の位置を使う。
-    const rect = await page.evaluate(c => window.__frogel!.grid!.headerScreenRect(c)!, col);
+    const rect = await page.evaluate(c => window.__bluut!.grid!.headerScreenRect(c)!, col);
     await page.mouse.move((rect.left + rect.right) / 2 + offset, rect.top + CHECK_HEIGHT / 2);
     return grid.getAttribute("title");
   }).toBe(issueTitles[issue]);
@@ -70,7 +70,7 @@ test("列番号の上の専用行で、複数の点を列の中央に並べて�
   await hoverIssue(page, 2, "blank", 8);
   await expect.poll(() => headerDots(page, 3)).toEqual(["yellow", null, null]);
   await hoverIssue(page, 0, "invisible", 8);
-  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
   await page.getByRole("menuitem", { name: "入力規則…" }).click();
   const rule = page.getByRole("dialog", { name: "入力規則" });
@@ -90,7 +90,7 @@ test("明暗どちらでも重複は青、空欄はグレーで区別できる",
     await expect.poll(() => page.getByRole("grid").evaluate((element, height) => {
       const canvas = element as HTMLCanvasElement;
       const scale = canvas.width / canvas.getBoundingClientRect().width;
-      const cell = window.__frogel!.grid!.cellBox(0, 2)!;
+      const cell = window.__bluut!.grid!.cellBox(0, 2)!;
       return [-8, 8].map(offset => {
         const x = cell.x + cell.width / 2 + offset;
         const [r, g, b] = canvas.getContext("2d")!.getImageData(x * scale, height / 2 * scale, 1, 1).data;
@@ -104,11 +104,11 @@ test("明暗どちらでも重複は青、空欄はグレーで区別できる",
 
 test("点の真下の列番号を押すと、診断を開かず列全体を選ぶ", async ({ page }) => {
   await hoverIssue(page, 1, "duplicate");
-  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
   await expect(menu(page)).toBeHidden();
   await expect(page.getByRole("grid")).not.toHaveAttribute("title", issueTitles.duplicate);
-  await expect.poll(() => page.evaluate(() => window.__frogel!.grid!.selection)).toEqual({
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection)).toEqual({
     axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 },
   });
 });
@@ -212,7 +212,7 @@ function cellPaint(page: Page, row: number, col: number) {
   return page.getByRole("grid").evaluate((element, { row, col }) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
-    const cell = window.__frogel!.grid!.cellBox(row, col)!;
+    const cell = window.__bluut!.grid!.cellBox(row, col)!;
     const scale = canvas.width / rect.width;
     const ctx = canvas.getContext("2d")!;
     const pixels = ctx.getImageData(
@@ -280,7 +280,7 @@ test("数式エラーの件数を押すと計算列だけ赤い背景と赤字�
 });
 
 test("入力規則違反の件数を押すと対象列だけ赤い背景と赤字になる", async ({ page }) => {
-  const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(0)!);
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
   await page.getByRole("menuitem", { name: "入力規則…" }).click();
   const rule = page.getByRole("dialog", { name: "入力規則" });
@@ -385,7 +385,7 @@ test("「操作を探す」からも開ける", async ({ page }) => {
 });
 
 test("長い空白を削除すると列が縮み、元に戻すと幅も戻る", async ({ page }) => {
-  const width = () => page.evaluate(() => window.__frogel!.grid!.cellBox(0, 0)!.width);
+  const width = () => page.evaluate(() => window.__bluut!.grid!.cellBox(0, 0)!.width);
   const initial = await width();
   await clickCell(page, 2, 0);
   await page.keyboard.type("B" + " ".repeat(40));

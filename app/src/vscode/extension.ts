@@ -21,7 +21,7 @@ import { basename, dirname, extname, join } from "node:path";
 import * as vscode from "vscode";
 import { detectLocale, msg, setLocale, type Locale } from "../shared/i18n";
 import { dropBackup, hasBackup, restoreBackup } from "../cli/backup";
-import { DEBUG_PORT } from "../macro/frogelTypes";
+import { DEBUG_PORT } from "../macro/bluutTypes";
 import { bookChoices, MIN_NODE_MAJOR, nodeMajor, rememberBook, type BookChoice } from "./bookPicker";
 import { Session } from "./commands";
 import { isRunnable, resolveNode } from "./nodePath";
