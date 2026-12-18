@@ -31,58 +31,77 @@ export class Skipped {
   }
 }
 
-/** 書き換えたセルの記録（元に戻す用）。行オブジェクトを作らないよう、配列を並べて持つ */
+/** 列ごとに連続する行をまとめる。矩形の貼り付けでも各セルに列と行番号を持たせない。 */
 export class CellChanges {
-  /** table：絞り込み中なら、直した行を覚えさせる（条件に合わなくなっても見せたままにする） */
+  private first?: ColumnChanges;
+  private others?: Map<Column, ColumnChanges>;
+  size = 0;
+
   constructor(private readonly table: Table) {}
 
-  // 1列の連続編集なら先頭の座標だけで復元できる。並べ替えなどで規則が崩れた時点で展開する。
-  private firstColumn?: Column;
+  record(column: Column, slot: number, value: CellRaw | null): void {
+    let part = this.first ??= new ColumnChanges(column);
+    if (part.column !== column) {
+      const others = this.others ??= new Map();
+      const known = others.get(column);
+      part = known ?? new ColumnChanges(column);
+      if (!known) others.set(column, part);
+    }
+    part.record(slot, value);
+    this.table.touch(slot);
+    this.size++;
+  }
+
+  get firstWasBlank(): boolean {
+    return this.first?.before[0] === null;
+  }
+
+  undo(): void {
+    this.first?.undo(this.table);
+    this.others?.forEach(part => part.undo(this.table));
+  }
+
+  redo(): void {
+    this.first?.redo(this.table);
+    this.others?.forEach(part => part.redo(this.table));
+  }
+}
+
+class ColumnChanges {
+  constructor(readonly column: Column) {}
+
   private firstSlot = 0;
-  private columns?: Column[];
   private slots?: number[];
   readonly before: (CellRaw | null)[] = [];
   readonly after: (CellRaw | null)[] = [];
 
-  record(column: Column, slot: number, value: CellRaw | null): void {
+  record(slot: number, value: CellRaw | null): void {
     const index = this.before.length;
-    if (!index) {
-      this.firstColumn = column;
-      this.firstSlot = slot;
-    }
-    if (!this.columns && column !== this.firstColumn) {
-      this.columns = Array<Column>(index).fill(this.firstColumn!);
-    }
+    if (!index) this.firstSlot = slot;
     if (!this.slots && slot !== this.firstSlot + index) {
       this.slots = [];
       for (let i = 0; i < index; i++) this.slots.push(this.firstSlot + i);
     }
-    this.columns?.push(column);
     this.slots?.push(slot);
-    this.before.push(column.value(slot));
+    this.before.push(this.column.value(slot));
     this.after.push(value);
-    column.set(slot, value);
-    this.table.touch(slot);
+    this.column.set(slot, value);
   }
 
-  undo(): void {
+  undo(table: Table): void {
     for (let i = this.before.length - 1; i >= 0; i--) {
       const slot = this.slots?.[i] ?? this.firstSlot + i;
-      (this.columns?.[i] ?? this.firstColumn!).set(slot, this.before[i]!);
-      this.table.touch(slot);
+      this.column.set(slot, this.before[i]!);
+      table.touch(slot);
     }
   }
 
-  redo(): void {
+  redo(table: Table): void {
     for (let i = 0; i < this.before.length; i++) {
       const slot = this.slots?.[i] ?? this.firstSlot + i;
-      (this.columns?.[i] ?? this.firstColumn!).set(slot, this.after[i]!);
-      this.table.touch(slot);
+      this.column.set(slot, this.after[i]!);
+      table.touch(slot);
     }
-  }
-
-  get size(): number {
-    return this.before.length;
   }
 }
 

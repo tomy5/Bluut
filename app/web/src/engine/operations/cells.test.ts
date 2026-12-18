@@ -14,6 +14,22 @@ describe("CellChanges", () => {
     return { changes, values, qty: table.columns[0]!.data, name: table.columns[1]!.data };
   }
 
+  it("矩形の一部だけを飛ばして同じセルも再編集したとき、列ごとに元の順で復元する", () => {
+    const { changes, values, qty, name } = setup();
+    for (let i = 0; i < 6; i++) {
+      changes.record(qty, i, i);
+      if (i !== 2) changes.record(name, i, String(i));
+    }
+    changes.record(name, 0, "end");
+    expect(changes.size).toBe(12);
+    const edited = [[0, 1, 2, 3, 4, 5], ["end", "1", "C", "3", "4", "5"]];
+    expect(values()).toEqual(edited);
+    changes.undo();
+    expect(values()).toEqual(original);
+    changes.redo();
+    expect(values()).toEqual(edited);
+  });
+
   it("列の途中から連続して値を変更し、空欄を含めて戻し、やり直せる", () => {
     const { changes, values, qty } = setup();
     changes.record(qty, 1, null);

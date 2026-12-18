@@ -739,7 +739,7 @@ export class Workbook {
       const command: Command = { label: msg.history.editCells, ...combine(steps) };
       // 行・列の追加、型や選択肢の変更を伴う場合は、取り消し時も全行を計算する。
       if (steps.length === 1) {
-        command.cellEdit = { slot, columnId: column.meta.id, blankChanged: (changes.before[0] === null) !== (parsed.value === null) };
+        command.cellEdit = { slot, columnId: column.meta.id, blankChanged: changes.firstWasBlank !== (parsed.value === null) };
       }
       this.commit(command, table);
       return { col, typeNotice: typeNotice(decided ? [decided.decided] : []) };
