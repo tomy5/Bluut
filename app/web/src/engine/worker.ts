@@ -2,6 +2,7 @@
 import { msg } from "../shared/i18n";
 import { createEngine } from "./handler";
 import { WorkerRunner } from "./search/runner";
+import { requestLane } from "../shared/protocol";
 import type { EngineMessage, EngineCommand, EngineRequest } from "../shared/protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -59,12 +60,13 @@ self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
   }
   // 検索は順番待ちの外で少しずつ進める（探しているあいだも入力・保存・スクロールを待たせない）。
   // 探している途中で表が変わったら、検索の側でやめる
-  if (request.type === "find" || request.type === "cancelFind") {
+  const lane = requestLane(request.type);
+  if (lane === "parallel") {
     void respond(request);
     return;
   }
   // 順番待ちの間に届く中止も受け取る。
-  const check = request.type === "dataCheckStatus" || request.type === "duplicateColumns" ? request.type : undefined;
+  const check = lane === "serial" ? undefined : lane;
   const controller = request.cancellable || check ? new AbortController() : undefined;
   if (controller) cancellable.set(request.id, controller);
   queue = queue.then(() => {

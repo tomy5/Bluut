@@ -6,7 +6,7 @@ import { transposeTsv } from "../shared/tsv";
 import { PanelToggle } from "./components/PanelToggle";
 import { DownloadIcon } from "./components/icons";
 import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
-import type { BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
+import type { EngineRequestBody, BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { FrameInfo, GridActions } from "../grid/gridTypes";
 import { single, type Selection } from "../grid/layout/selection";
@@ -89,8 +89,23 @@ const debug = new URLSearchParams(location.search).has("debug");
 const workbookBlocked = () => !!document.querySelector("[role=dialog], .app[inert]");
 const typingElsewhere = () => !!document.activeElement?.closest("input, select, textarea:not(.cell-editor), [contenteditable]");
 
+function waitingNotice(type: EngineRequestBody["type"]): string {
+  const labels: Partial<Record<EngineRequestBody["type"], string>> = {
+    open: msg.commands.open, openCsv: msg.commands.open, openExcel: msg.commands.open, openFile: msg.commands.open,
+    saveFile: msg.commands.save, fileContent: msg.commands.save, exportCsv: msg.commands.save, exportXlsx: msg.commands.save,
+    copyCells: msg.commands.copy, pasteCells: msg.commands.paste, sortRows: msg.commands.groups.sort,
+    find: msg.commands.find, replaceCell: msg.commands.replace, replaceAll: msg.history.replaceAll,
+    dataCheck: msg.commands.dataCheck, dataCheckStatus: msg.commands.dataCheck,
+    removeDuplicates: msg.commands.removeDuplicates, runMacro: msg.history.macro,
+    setFilter: msg.commands.groups.filter, reapplyFilter: msg.commands.groups.filter,
+    setCell: msg.history.editCells, setFormula: msg.history.changeFormula, changeType: msg.history.changeType,
+  };
+  const label = labels[type];
+  return label ? msg.app.labeled(label, msg.shell.engineWaiting) : msg.shell.engineWaiting;
+}
+
 export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Locale[] }) {
-  const [engineWaiting, setEngineWaiting] = useState(false);
+  const [engineWaiting, setEngineWaiting] = useState<EngineRequestBody["type"] | null>(null);
   const [engine, setEngine] = useState<EngineClient | null>(null);
   const [status, setStatus] = useState<EngineStatus>({ kind: "connecting" });
   const [workbook, setWorkbook] = useState<WorkbookInfo>(EMPTY_WORKBOOK);
@@ -502,7 +517,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   useLeaveGuard({
     hasUnsaved,
-    protect: hasUnsaved || savingInBackground || engineWaiting || status.kind === "failed",
+    protect: hasUnsaved || savingInBackground || engineWaiting !== null || status.kind === "failed",
     editingScripts: functionsOpen || !!macroPanel,
     asking: !!unsavedAsk,
     confirmDiscard: files.confirmDiscard,
@@ -1306,7 +1321,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}
         range={range}
         error={typeof error === "string" ? error : error?.save ?? null}
-        notice={engineWaiting ? msg.shell.engineWaiting : notice}
+        notice={engineWaiting ? waitingNotice(engineWaiting) : notice}
         loadSeconds={loadSeconds}
         zoom={zoom}
         onClearFilter={() => void clearFilter()}

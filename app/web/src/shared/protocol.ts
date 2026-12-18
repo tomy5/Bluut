@@ -517,6 +517,13 @@ export type EngineRequestBody =
   | { type: "undo" }
   | { type: "redo" };
 
+/** Worker の実行順と画面側の応答監視で共用する。診断は先行操作を待つが後続を待たせない。 */
+export function requestLane(type: EngineRequestBody["type"]) {
+  if (type === "find" || type === "cancelFind") return "parallel";
+  if (type === "dataCheckStatus" || type === "duplicateColumns") return type;
+  return "serial";
+}
+
 export type EngineRequest = EngineRequestBody & { id: number };
 
 /** 取り消しは同じ id の操作だけに届け、実行待ちの列に並べない。 */
