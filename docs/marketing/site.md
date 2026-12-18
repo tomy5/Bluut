@@ -22,7 +22,7 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 - 見た目は、日本語版と英語版で共通の site/about/site.css。白と淡い青を背景に、本文には濃紺、強調する見出しと主なボタンには「Bluut」と同じ青を使う。
 - 紹介ページとハンドブックの見出しは、ライトテーマのアプリ上部と同じ濃い青（`#082FD1`）で「Bluut」を表示する。
-- 紹介ページとハンドブックでは「Bluut」の左にガクアジサイを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
+- 紹介ページとハンドブックでは「Bluut」の左にアプリのアイコンを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
 
 ### 公開の場所
 
