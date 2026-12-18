@@ -1,5 +1,5 @@
 import { EditError, combine, type Step } from "./operations/steps";
-import { CellChanges, Skipped, decideTypeStep, typeNotice, withNewChoice, type Decided } from "./operations/cells";
+import { CellChanges, Skipped, decideTypeStep, typeNotice, withNewChoice } from "./operations/cells";
 import { insertColumnsStep, insertRowsStep, range, removeColumnsStep, removeRowsStep } from "./operations/structure";
 import { copyTableData, tablesWithoutBlanks, type Blanks } from "./operations/tables";
 import { constantInfo, constantUsers, updateConstantStep } from "./operations/constants";
@@ -37,10 +37,8 @@ import {
   type CurrencyCode,
   type SummaryKind,
 } from "../shared/schema";
-import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
+import { copyRange, pasteRange } from "./operations/clipboard";
 import { allSummaries, type SummaryContext } from "./query/summary";
-import { clipboardColumn } from "./io/clipboard/columnText";
-import { quoteTsv } from "../shared/tsv";
 import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
 import { makeConstant, type BookConstant } from "./store/constant";
@@ -757,68 +755,9 @@ export class Workbook {
    */
   pasteCells(tableId: string, row: number, col: number, values: string[][], label: string = msg.history.paste, confirmed = false): PasteSummary {
     const table = this.editable(tableId);
-    // 短い行の不足分も空欄として書き込むため、実際に処理する矩形で判定する。
-    const width = values.reduce((w, r) => Math.max(w, r.length), 0);
-    if (!confirmed && width * values.length > CLIPBOARD_CONFIRM_CELLS) {
-      throw new EditError(msg.workbook.pasteTooMany(CLIPBOARD_CONFIRM_CELLS.toLocaleString("ja-JP")));
-    }
-    // 絞り込み中は、見えている行にだけ貼る（隠れた行を書き換えない）
-    const shownRows = table.viewCount();
-    if (row < 0 || row > shownRows || col < 0 || col > table.columns.length) {
-      throw new EditError(msg.workbook.pasteOutside);
-    }
-    const ctx = this.context();
-    const columnsAdded = Math.max(0, col + width - table.columns.length);
-    const rowsAdded = Math.max(0, row + values.length - shownRows);
-    const steps: Step[] = [];
-    if (columnsAdded > 0) steps.push(insertColumnsStep(table, table.columns.length, columnsAdded).step);
-    if (rowsAdded > 0) steps.push(insertRowsStep(table, table.rowCount, rowsAdded));
-    const decided: Decided[] = [];
-    for (let j = 0; j < width; j++) {
-      const column = table.columns[col + j]!;
-      if (!column.meta.autoType) continue;
-      const d = decideTypeStep(table, column, values.map((line) => line[j] ?? ""), this.context);
-      if (!d) continue;
-      if (d.step) steps.push(d.step);
-      decided.push(d.decided);
-    }
-    const changes = new CellChanges(table);
-    const skipped = new Skipped();
-    // 同じ日付・選択肢などが繰り返される表でも解析回数を抑える。長文は保持しない。
-    const cache = table.columns.slice(col, col + width).map(({ meta }) =>
-      values.length >= 1024 && meta.type !== "text" ? new Map<string, ReturnType<typeof parseInput>>() : null);
-    let applied = 0;
-    const previous = new Array<ReturnType<typeof parseInput>>(width);
-    for (let i = 0; i < values.length; i++) {
-      const slot = table.viewSlot(row + i);
-      const line = values[i]!;
-      for (let j = 0; j < width; j++) {
-        const { meta, data } = table.columns[col + j]!;
-        if (meta.formula !== undefined) {
-          skipped.add({ message: formulaCellMessage(meta.name) }, table, row + i, meta.name);
-          continue;
-        }
-        const input = line[j] ?? "";
-        let parsed = i > 0 && input === (values[i - 1]![j] ?? "") ? previous[j] : cache[j]?.get(input);
-        if (!parsed) {
-          parsed = parseInput(meta, input, ctx);
-          const seen = cache[j];
-          if (seen && seen.size < 512 && input.length <= 64) seen.set(input, parsed);
-        }
-        previous[j] = parsed;
-        if (!parsed.ok) {
-          skipped.add(parsed, table, row + i, meta.name);
-          continue;
-        }
-        // 追加行は insertRowsStep が同じスロットを外して戻すため、セル別の履歴は不要。
-        if (row + i >= shownRows) data.set(slot, parsed.value);
-        else changes.record(data, slot, parsed.value);
-        applied++;
-      }
-    }
-    if (changes.size) steps.push(changes);
-    if (steps.length) this.commit({ label, ...combine(steps) }, table);
-    return { applied, ...skipped.summary(), rowsAdded, columnsAdded, typeNotice: typeNotice(decided) };
+    const { step, summary } = pasteRange(table, row, col, values, confirmed, this.context);
+    if (step) this.commit({ label, ...step }, table);
+    return summary;
   }
 
   /**
@@ -1048,23 +987,7 @@ export class Workbook {
   copyCells(tableId: string, cellRange: CellRange, confirmed = false): string {
     const table = this.table(tableId);
     const r = this.clampRange(table, cellRange);
-    const cells = Math.max(0, r.rowEnd - r.rowStart) * Math.max(0, r.colEnd - r.colStart);
-    if (!confirmed && cells > CLIPBOARD_CONFIRM_CELLS) {
-      throw new EditError(msg.workbook.copyTooMany(CLIPBOARD_CONFIRM_CELLS.toLocaleString("ja-JP")));
-    }
-    const readers = table.columns.slice(r.colStart, r.colEnd).map((column) => clipboardColumn(table, column, false));
-    const rows: string[] = [];
-    const single = readers.length === 1;
-    const line: string[] = [];
-    for (let row = r.rowStart; row < r.rowEnd; row++) {
-      const slot = table.viewSlot(row);
-      for (let c = 0; c < readers.length; c++) {
-        line[c] = quoteTsv(readers[c]!(slot), single && r.rowEnd - r.rowStart > 1);
-      }
-      rows.push(line.join("\t"));
-    }
-    if (single && line[0] === "") rows.push("");
-    return rows.join("\n");
+    return copyRange(table, r, confirmed);
   }
 
   // ---- 行 ----

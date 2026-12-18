@@ -1,3 +1,4 @@
+import { useLeaveGuard } from "./files/useLeaveGuard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import type { TableHint } from "../shared/formula/formulaComplete";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
@@ -493,49 +494,18 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const hasUnsavedRef = useRef(hasUnsaved);
   hasUnsavedRef.current = hasUnsaved;
   /** 「保存しない」を選んで画面を読み込み直すときは、ブラウザの確認を出さない */
-  const leaving = useRef(false);
-
-  const confirmDiscard = files.confirmDiscard;
-
   const answerUnsaved = (choice: UnsavedChoice) => {
     unsavedAsk?.resolve(choice);
     setUnsavedAsk(null);
   };
 
-  // 保存していない変更があるまま（裏で保存している途中も）閉じようとしたら、ブラウザの確認を出す（文言は変えられない）
-  useEffect(() => {
-    if (!hasUnsaved && !savingInBackground && !engineWaiting && status.kind !== "failed") return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (leaving.current) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [hasUnsaved, savingInBackground, engineWaiting, status.kind]);
-
-  // ⌘R / Ctrl+R / F5 で読み込み直すときは、ブラウザの確認の代わりに保存するかを聞く
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const reload = e.key === "F5" || ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "r");
-      if (!reload) return;
-      if (functionsOpen || macroPanel) {
-        e.preventDefault();
-        return;
-      }
-      if (!hasUnsavedRef.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (unsavedAsk) return;
-      void confirmDiscard().then((ok) => {
-        if (!ok) return;
-        leaving.current = true;
-        location.reload();
-      });
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [confirmDiscard, unsavedAsk, functionsOpen, macroPanel]);
+  useLeaveGuard({
+    hasUnsaved,
+    protect: hasUnsaved || savingInBackground || engineWaiting || status.kind === "failed",
+    editingScripts: functionsOpen || !!macroPanel,
+    asking: !!unsavedAsk,
+    confirmDiscard: files.confirmDiscard,
+  });
 
   // ---- ブック ----
 
