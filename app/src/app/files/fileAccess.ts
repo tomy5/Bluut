@@ -34,11 +34,11 @@ export interface LocalFileAccess extends CommonFileAccess {
   readonly canWriteInPlace: true;
   /** 保存先を選ぶ（preferred の形式を最初に出す）。やめたら null */
   pickToSave(suggestedName: string, preferred: FileFormat): Promise<FileHandle | null>;
-  /** ファイルに書く（中身をまるごと置き換える）。書いたあとの最終更新の時刻を返す。書けなければ FileWriteError */
+  /** ファイルに書く（内容をすべて置き換える）。書いたあとの最終更新の時刻を返す。書けなければ FileWriteError */
   write(handle: FileHandle, data: Blob): Promise<number | null>;
   /** ファイルの最終更新の時刻。読めなければ null */
   lastModified(handle: FileHandle): Promise<number | null>;
-  /** ファイルの今の中身（外で変わったファイルの読み直し）。読めなければ（消された・許可がない）null */
+  /** ファイルの現在の内容（外で変わったファイルの読み直し）。読めなければ（消された・許可がない）null */
   read(handle: FileHandle, previous?: number): Promise<File | null>;
 }
 

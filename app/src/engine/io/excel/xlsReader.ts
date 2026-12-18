@@ -1,6 +1,6 @@
 // 古い Excel 形式（.xls。Excel 97〜2003 の BIFF8）を読み、シートごとの SheetGrid にする。
 // .xls は「複合ファイル」（Compound File Binary。小さなファイルシステムのような入れ物）の中の
-// Workbook という流れに、BIFF8 のレコード（種類・長さ・中身）が並んだもの。どちらも自作で読む。
+// Workbook という流れに、BIFF8 のレコード（種類・長さ・データ）が並んだもの。どちらも自作で読む。
 // Excel 95 以前（BIFF5 以前。流れの名前が Book）とパスワード付きのファイルは、理由を出して止める。
 // 読むのは値だけ（数式は計算された値。色・罫線・グラフ・マクロ・入力規則は読まない）。
 
@@ -98,7 +98,7 @@ export class CompoundFile {
     return offset;
   }
 
-  /** start から FAT の鎖をたどって、つないだ中身（size があればその長さまで） */
+  /** start から FAT の鎖をたどって、つないだデータ（size があればその長さまで） */
   private chain(start: number, size: number | null): Uint8Array {
     const sectors: number[] = [];
     for (let sector = start; sector < END_OF_CHAIN; sector = this.fat[sector] ?? END_OF_CHAIN) {
@@ -123,7 +123,7 @@ export class CompoundFile {
     return this.find(name) !== undefined;
   }
 
-  /** 流れ（stream）の中身。なければ null */
+  /** 流れ（stream）のデータ。なければ null */
   read(name: string): Uint8Array | null {
     const entry = this.find(name);
     if (!entry) return null;
@@ -167,7 +167,7 @@ const MERGEDCELLS = 0x00e5;
 
 const passwordMessage = (): string => msg.io.password;
 
-/** パスワードの付いた .xlsx（中身は暗号化され、複合ファイルに入っている）か */
+/** パスワードの付いた .xlsx（データは暗号化され、複合ファイルに入っている）か */
 export function isEncryptedPackage(file: CompoundFile): boolean {
   return file.has("EncryptedPackage") || file.has("EncryptionInfo");
 }
@@ -196,7 +196,7 @@ export function readWorkbookStream(stream: Uint8Array, onProgress?: SheetProgres
     if (p + 4 + length > stream.length) throw broken();
     return { type, length, data: p + 4, next: p + 4 + length };
   };
-  /** p のレコードと、それに続く CONTINUE の中身 */
+  /** p のレコードと、それに続く CONTINUE のデータ */
   const withContinues = (p: number): { parts: Uint8Array[]; next: number } => {
     const first = recordAt(p);
     const parts = [stream.subarray(first.data, first.next)];
@@ -410,7 +410,7 @@ function readSst(reader: BiffReader): string[] {
 }
 
 /**
- * レコードと CONTINUE の中身を、続けて読む。文字の途中で CONTINUE に分かれたときは、
+ * レコードと CONTINUE のデータを、続けて読む。文字の途中で CONTINUE に分かれたときは、
  * 次の CONTINUE の先頭に「1バイト文字か2バイト文字か」の印が入っているので、それを読んで続ける
  */
 export class BiffReader {

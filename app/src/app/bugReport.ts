@@ -1,5 +1,5 @@
 // 「不具合を報告」：GitHub の Issue の入力画面を、環境の情報と書く欄を入れた形で開くためのアドレスを作る。
-// Issue はだれでも読めるので、ブックの名前・表の中身は受け取らない作りにしてある
+// Issue はだれでも読めるので、ブック名・表のデータは受け取らない作りにしてある
 
 import { LOCALES, msg, type Locale } from "../shared/i18n";
 
@@ -13,7 +13,7 @@ export type BugReportInfo = {
   locale: Locale;
 };
 
-/** Issue の入力画面のアドレス。文章は今の画面の言葉で入れる */
+/** Issue の入力画面のアドレス。文章は現在の表示言語で入れる */
 export function bugReportUrl({ build, userAgent, locale }: BugReportInfo): string {
   const b = msg.bugReport;
   const body = [

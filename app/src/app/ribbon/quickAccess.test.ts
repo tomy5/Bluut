@@ -81,7 +81,7 @@ const broken = {
   setItem: () => { throw new Error("書けない"); },
 };
 
-describe("リボンと左パネルの表示状態", () => {
+describe("リボンと左サイドパネルの表示状態", () => {
   it.each([
     ["リボン", RIBBON_COLLAPSED_KEY, loadRibbonCollapsed, saveRibbonCollapsed, false],
     ["左パネル", SIDEBAR_COLLAPSED_KEY, loadSidebarCollapsed, saveSidebarCollapsed, false],
@@ -97,7 +97,7 @@ describe("リボンと左パネルの表示状態", () => {
     expect(() => save(!initial, broken)).not.toThrow();
   });
 
-  it("左パネルとリボンの開閉を個別に記憶する", () => {
+  it("左サイドパネルとリボンの開閉を個別に記憶する", () => {
     const s = memory();
     saveSidebarCollapsed(true, s);
     expect(loadRibbonCollapsed(s)).toBe(false);

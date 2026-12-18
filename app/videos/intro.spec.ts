@@ -289,7 +289,7 @@ test("紹介動画", async ({ page }, info) => {
   await clickCell(0, 3);
   await chooseColumnAction(3, t.app.insertColumnRight);
   await pause(300);
-  // 挿入した列の見出しで名前を変え、型のメニューから数式を選ぶ。
+  // 列ヘッダーで新しい列に名前を付け、型のメニューから数式を選ぶ。
   const added = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(4)!);
   const x = (added.left + added.right) / 2;
   const y = added.bottom - 14;
@@ -331,7 +331,7 @@ test("紹介動画", async ({ page }, info) => {
   await expect(page.locator(".constant-item", { hasText: n.rate })).toContainText("3000");
   await pause(1200);
   await show("constantUse");
-  // 費用の列の見出しを押して列の設定を開き、数式を書き直す
+  // 「費用」の列ヘッダーを押して列の設定を開き、数式を書き直す
   const costHead = (await cellBox(0, 4))!;
   await moveTo(page, box.x + costHead.x + 40, box.y + 36);
   await click(page);
@@ -405,7 +405,7 @@ test("紹介動画", async ({ page }, info) => {
   await chapter("repeats");
   await show("repeatsHow");
   for (const col of [1, 0]) {
-    // 左端の列の見出しが隠れないよう、表を左端に戻しておく
+    // 左端の列ヘッダーが隠れないよう、表を左端に戻しておく
     await page.evaluate(() => window.__frogel!.grid!.scrollTo(0, 0));
     await waitForGridDrawn(page);
     await chooseColumnAction(col, t.commands.hideRepeats);

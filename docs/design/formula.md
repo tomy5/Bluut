@@ -267,7 +267,7 @@ Workbook.getEditText が、計算列なら `=式` を返す。EditorHost.formula
 - 行・列の追加、型や選択肢の変更を伴う入力、定数の変更、貼り付け、ファイルを開いたときはブック全体を計算する
 - 速さは bench/formula.bench.ts で測る。1セルの編集と取り消しの合計時間と、全行の再計算時間を分けて測る
 
-## 数式の入力の手助け
+## 数式の入力支援
 
 ### 数式の欄のキー
 
@@ -348,7 +348,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 「ヘルプ」タブ・「操作を探す」・数式欄のリンクから「関数一覧」を開く。アプリ内には関数の一覧と、ハンドブックの[数式リファレンス](../handbook/formulas.html)へのリンクを置く。数式の基本ルール、計算記号、例はハンドブックで説明する。
 
-- 中身は app/src/shared/i18n の guide に、言語ごとに持つ。src/shared/formula/formulaGuide.ts から、今の言語の表を引く
+- 説明文は app/src/shared/i18n の guide に表示言語ごとに定義する。src/shared/formula/formulaGuide.ts から、今の言語の表を引く
 - 数式の誤りに添える書き方と、入力の候補も、同じものを使う
 - guide.test.ts で、すべての対応言語について、利用可能な関数が漏れなく載り、各例の結果が記載どおりになることを確かめる
 
@@ -356,8 +356,8 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 site/samples/bluut/15_数式.bluut は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
-- 中身は app/scripts/formulaSample.ts に書き、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
-- tests/unit/samples/formulaSample.test.ts が、今のバージョンで開けて、作るときの中身と同じことを確かめる。差異があれば原因を調べ、サンプルの更新が必要な場合に再生成する
+- サンプルの内容は app/scripts/formulaSample.ts に定義し、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
+- tests/unit/samples/formulaSample.test.ts が、現行バージョンで開けることと、内容が生成時と一致することを確認する。差異があれば原因を調べ、サンプルの更新が必要な場合に再生成する
 
 | テスト | 確かめること |
 | --- | --- |
@@ -391,7 +391,7 @@ schema.ts の summaryKindsFor・summaryLabel で決める。初めは「なし�
 
 集計メニューは計算の完了を待たずに表示する。各項目の右側は計算中に「…」を表示し、summaryPreview の応答後に結果を表示する。値がなければ「—」とする。summary.ts の allSummaries が、対象列を1回走査して各集計値を求める。
 
-### 持ち方
+### 集計設定の保存
 
 - 列ごとの集計は ColumnMeta.summary に持ち、updateColumn の changes.summary で変える。null で外す
 - 型を変えて選べなくなった集計は、残したまま出さない。型を戻せば、また出る
@@ -453,7 +453,7 @@ GridView は、表の行の部分 bodyHeight を1行分減らし、その下、�
 ### 空とエラー
 
 - 空の値と、空のために計算できなかった値は飛ばす。後者は EmptyError で見分ける。条件が空なら、合わない行にする。SQL の NULL と同じ
-- 0 で割るなど、それ以外の計算できない行があれば、集計の結果もエラーにする。黙って除くと、合計が違って見えるため。「SUM の中で計算できない行があります（2行目：0 で割ることはできません）」と出す
+- 0 で割るなど、それ以外の計算できない行があれば、集計の結果もエラーにする。エラーのある行を除外すると、利用者が気づかないまま誤った合計を使うおそれがあるため。「SUM の中で計算できない行があります（2行目：0 で割ることはできません）」と出す
 
 ### 集計行の式
 
@@ -490,7 +490,7 @@ ColumnMeta.summaryFormula に持つ。一覧から選ぶ summary とは、どち
 - 型は列と同じ順にテキスト・数値・通貨・日付・日時・時刻・真偽値を表示する。選択肢は選べない
 - 数式に数字を直接書いたときに、「定数にしますか？」と勧めることはしない
 
-### 持ち方
+### 定数のデータ構造
 
 engine/store/constant.ts の BookConstant で、`{ meta: ColumnMeta, data: Column, memo }`。値は、長さ1の列の0番目に持つ。型・書式・入力の読み方・表示は、列のものをそのまま使う。
 

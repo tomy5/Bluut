@@ -30,7 +30,7 @@ Bluut は Web 版とデスクトップ版のどちらでもブックを端末内
 | 条件 | 確かめ方 | 詳細設計 |
 | --- | --- | --- |
 | 1. 保存した .bluut は、同じバージョンで開け、値・型・数式・設定が変わらない | 保存後に再度開き、保存前の内容と比較する：[frogel.test.ts](../../app/src/engine/io/frogel/frogel.test.ts) | [専用ファイル形式](files.md#専用ファイル形式bluut) |
-| 2. 「保存済み」の表示中は、画面の内容と最後に保存した内容が一致する | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存状態を確認する：[handler.test.ts](../../app/src/engine/handler.test.ts) | [保存していない変更の数え方](files.md#保存していない変更の数え方) |
+| 2. 「保存済み」の表示中は、画面の内容と最後に保存した内容が一致する | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存状態を確認する：[handler.test.ts](../../app/src/engine/handler.test.ts) | [未保存状態の判定](files.md#未保存状態の判定) |
 | 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../../app/src/app/files/localFile.test.ts)。不正なファイルの読み込みを試す：[frogel.test.ts](../../app/src/engine/io/frogel/frogel.test.ts) | [書き込みと失敗時の処理](files.md#書き込みと失敗時の処理) |
 | 4. 利用者に知らせずに値を変更・破棄しない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../../app/src/engine/handler.test.ts)・[csvLoader.test.ts](../../app/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../../app/src/engine/workbook.test.ts) | [データモデル](data.md) |
 | 5. 表の値・行・列を変える操作は、直近100件まで「元に戻す」で取り消せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/src/engine/workbook.test.ts)・[history.test.ts](../../app/src/engine/history.test.ts) | [元に戻す](files.md#元に戻す) |

@@ -18,7 +18,7 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
   let revision = 0;
   /** fileContent を待たせる（保存中にもう一度頼まれたときを試す） */
   let hold: (() => Promise<void>) | null = null;
-  /** 保存しているあいだに中身が変わったことにする */
+  /** 保存しているあいだに内容が変わったことにする */
   let changed = false;
   const engine: BookEngine = {
     request: (async (body: EngineRequestBody, progress?: Progress, _partial?: unknown, signal?: AbortSignal) => {
@@ -293,7 +293,7 @@ describe("BookFiles：Safari・Firefox の保存（ダウンロード）", () =>
 
     const none = fakeUi(e.engine, { activeTableId: null });
     await new BookFiles(f.access, none.ui).download("tsv");
-    expect(none.errors).toEqual(["TSV にするテーブルがありません。左の一覧の「＋」で足してください"]);
+    expect(none.errors).toEqual(["TSV にするテーブルがありません。左サイドパネルの「＋」で追加してください"]);
   });
 });
 
@@ -775,7 +775,7 @@ describe("BookFiles：開く", () => {
 });
 
 describe("BookFiles：外で書き換えられた .bluut の読み直し", () => {
-  /** 外で書き換えたあとのファイル（中身は偽物のエンジンが開けるように1バイト以上） */
+  /** 外で書き換えたあとのファイル（内容は偽物のエンジンが開けるように1バイト以上） */
   const changed = (name: string, lastModified: number) => new File(["x"], name, { lastModified });
 
   it("最終更新の時刻が変わっていたら、表示を残して読み直し、知らせる。保存先の時刻も覚え直す", async () => {

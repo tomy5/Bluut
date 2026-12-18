@@ -67,6 +67,6 @@ test("数式の中の空白・タブ・全角の空白には印を重ねる（�
   );
   // 「] *」「*→[」「] &」「& "」の空白とタブ、「大　口」の全角の空白、「口 "」の空白
   expect(marks).toEqual(['space="·"', 'tab="→"', 'space="·"', 'space="·"', 'wide=""', 'space="·"']);
-  // 重ねた文字は欄の中身と同じ
+  // 重ねた文字は欄の内容と同じ
   expect(await page.locator("aside .formula-highlight").textContent()).toBe('[単価] *\t[数量] & "大　口 "');
 });

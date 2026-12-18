@@ -107,7 +107,7 @@ describe("Workbook.pasteTable", () => {
     wb.undo();
     expect(wb.undo()).toBe("テーブルの貼り付け");
     expect(wb.tables.map((t) => t.id)).toEqual([tableId, other]);
-    // 貼るのは中身を変える操作。場所がなければ最後に置く
+    // 貼るのはデータを変える操作。場所がなければ最後に置く
     wb.markSaved();
     const last = wb.pasteTable((await tableFromClipboardHtml((await tableToClipboard(wb.table(tableId))).html))!.table, null).tableId;
     expect(wb.tables.at(-1)!.id).toBe(last);

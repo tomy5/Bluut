@@ -71,13 +71,13 @@ export interface GridActions {
   copyCells(tableId: string, range: CellRange, cut: boolean, transposed?: boolean): void;
   pasteCells(tableId: string, row: number, col: number, values: string[][], onPaste: () => void): void;
   resizeColumn(tableId: string, columnId: string, width: number): void;
-  /** 列の右端がダブルクリックされた（columnIds の列の幅を、中身に合わせる） */
+  /** 列の右端がダブルクリックされた（columnIds の列の幅を列名と値に合わせる） */
   fitColumns?(columnIds: string[]): void;
   undo(): void;
   redo(): void;
   selectionChanged?(selection: Selection): void;
   headerClicked?(col: number): void;
-  /** 列の見出しのダブルクリック（列名をその場で変える） */
+  /** 列ヘッダーのダブルクリック（列名をその場で変える） */
   headerDoubleClicked?(col: number): void;
   /** 列名の右にある並べ替え・絞り込みのボタン */
   filterClicked?(col: number): void;
@@ -114,7 +114,7 @@ export type Drag =
   | { kind: "columns" }
   | { kind: "resize"; col: number; startX: number; startWidth: number }
   /**
-   * 選んだ列の見出しをつかんで移す。動かすまで（active が false のあいだ）は、見出しを押しただけと同じに扱う。
+   * 選んだ列ヘッダーをつかんで移す。動かすまで（active が false のあいだ）は、見出しを押しただけと同じに扱う。
    * gap は落とす先の列の境目（0 は左端、n は右端。移す列も含めて数える）
    */
   | { kind: "move"; start: number; count: number; col: number; downX: number; grabOffset: number; x: number; gap: number; active: boolean };

@@ -24,7 +24,7 @@ function shape(value: unknown, path = ""): string[] {
 
 afterEach(() => setLocale("ja"));
 
-describe("画面の言葉", () => {
+describe("表示言語", () => {
   it("どの言語でもヘルプと履歴の製品名は Bluut と表示する", async () => {
     for (const id of languages) {
       await setLocale(id);

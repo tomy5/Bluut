@@ -75,7 +75,7 @@ function introSite(): Plugin {
       // 動画（mp4）は git に入れず、GitHub の Releases の media に置く。公開版のビルド（pages.yml）が先に取ってくる。手元になければ写さない
       cpSync("../site/videos", join(outDir, "videos"), { recursive: true });
       // 紹介ページからダウンロードして試せるサンプル（同じ場所から配ると、押しただけでダウンロードになる）。
-      // 10万行のサンプル（18MB）は git に入れず、なければここで作る（乱数の種を固定しているので毎回同じ中身。2026-12-11）
+      // 10万行のサンプル（18MB）は git に入れず、なければここで作る（乱数の種を固定しているので毎回同じデータ。2026-12-11）
       execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../site/samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
       for (const [from, to] of INTRO_SAMPLES) cpSync(join("../site/samples", from), join(outDir, "samples", to));
     },

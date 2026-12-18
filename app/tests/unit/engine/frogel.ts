@@ -5,7 +5,7 @@ import { type FileManifest, readFrogelInto } from "../../../src/engine/io/frogel
 
 export const text = (s: string) => new TextEncoder().encode(s);
 
-/** 待たずに書くときのハッシュの代わり：同じ中身には同じ名前を付ける（Node の crypto は、エンジンのテストでは使えないため） */
+/** 待たずに書くときのハッシュの代わり：同じ内容には同じ名前を付ける（Node の crypto は、エンジンのテストでは使えないため） */
 export function contentNames(): (data: Uint8Array) => string {
   const names = new Map<string, string>();
   return (data) => {

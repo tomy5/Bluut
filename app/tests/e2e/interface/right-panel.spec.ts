@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { COLUMN_NAME_Y, cellText, cellCenter, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
-// 右パネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
+// 右サイドパネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、自動で開かない。
 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
@@ -15,7 +15,7 @@ const textInput = (page: Page) => page.getByTestId("text-panel-input");
 const columnPanel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
 const textPanel = (page: Page) => page.getByTestId("text-panel");
 
-/** 列の見出し（ヘッダーの高さ 48px の中ほど）を押す */
+/** 列ヘッダーの列名をクリックする */
 async function clickHeader(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
   const { x } = await cellCenter(page, 0, col);
@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("初めは閉じている。列の見出しを押すと右パネルに列の設定、その下にセルの値が表示される", async ({ page }) => {
+test("初めは閉じている。列ヘッダーを押すと右サイドパネルに列の設定、その下にセルの値が表示される", async ({ page }) => {
   await expect(strip(page)).toBeVisible();
   await expect(strip(page).getByRole("button", { name: "右パネルを開く" })).toHaveAttribute("aria-expanded", "false");
   await expect(rightPanel(page)).toHaveCount(0);
@@ -70,7 +70,7 @@ test("セル移動で表示形式の設定とセルの値が同時に変わり�
   await expect(textInput(page)).toBeFocused();
   await expect(page.getByTestId("text-panel-toggle")).toHaveAttribute("aria-expanded", "true");
 
-  // 右パネルを閉じた状態でも、ショートカットで開いて編集できる
+  // 右サイドパネルを閉じた状態でも、ショートカットで開いて編集できる
   await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(strip(page)).toBeVisible();
   await page.keyboard.press("Alt+ControlOrMeta+p");
@@ -94,7 +94,7 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
   await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
   await expect(columnPanel(page)).toBeVisible();
 
-  // 以前の版で「開く」が記録されていても、起動時は閉じる。
+  // 旧バージョンで「開く」が記録されていても、起動時は閉じる。
   await page.evaluate(() => localStorage.setItem("frogel.panelCollapsed", "false"));
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
@@ -150,7 +150,7 @@ test("列名の編集で Esc を押すとパネルを閉じずに表へ戻る", 
   await expect.poll(async () => (await selection(page)).anchor.row).toBe(before + 1);
 });
 
-test("読み取り専用のテーブルでも、右パネルで選択中のテキストを読める", async ({ page }) => {
+test("読み取り専用のテーブルでも、右サイドパネルで選択中のテキストを読める", async ({ page }) => {
   await page.getByRole("navigation", { name: "テーブル" }).getByRole("button", { name: /メモ/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "読み取り専用にする" }).click();
   await expect(page.getByTestId("read-only")).toBeVisible();

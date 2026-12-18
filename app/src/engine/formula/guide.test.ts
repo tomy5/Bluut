@@ -15,7 +15,7 @@ import { Table } from "../store/table";
 import { Workbook } from "../workbook";
 import { FUNCTION_NAMES } from "./compile";
 
-// ヘルプの「関数一覧」（src/shared/formula/formulaGuide.ts。中身は言語ごとの文言の表）が、エンジンと食い違っていないかを、全言語で確かめる
+// ヘルプの「関数一覧」（src/shared/formula/formulaGuide.ts。内容は言語ごとの文言の表）が、エンジンと食い違っていないかを、全言語で確かめる
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

@@ -56,7 +56,7 @@ describe("History", () => {
     expect(h.undoLabel).toBeNull();
   });
 
-  it("中身を変えた操作の印：中身を変えない操作は数えず、戻してやり直すと同じ印に戻る", () => {
+  it("データを変更しない操作では識別子は変わらず、元に戻してやり直すと同じ識別子になる", () => {
     const h = new History();
     const { add } = counter();
     expect(h.contentMark()).toBe(0);
@@ -80,7 +80,7 @@ describe("History", () => {
     expect(h.contentMark()).not.toBe(saved);
   });
 
-  it("上限を超えて捨てた操作も、中身を変えたものなら印に残る。中身を変えない操作を捨てても印は変わらない", () => {
+  it("履歴の上限を超えて破棄した操作も、データを変更した場合だけ識別子に反映される", () => {
     const h = new History();
     const { add } = counter();
     const neutral = () => ({ ...add(0), neutral: true });

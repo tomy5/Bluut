@@ -411,7 +411,7 @@ function decideSpecs(
         spec = { type: "currency", format: { ...DEFAULT_FORMAT, currency: CURRENCY_OF[currencies[0]!]! } };
       } else {
         spec = { type: "number" };
-        // 通貨と通貨のない数が混ざっていたら、数として読み、通貨を外したことを知らせる（黙って落とさない）
+        // 通貨と通貨のない数が混ざっていたら、数として読み、通貨を外したことを知らせる
         if (currencies.length > 0) droppedCurrency.push(names[c - region.colStart]!);
       }
     } else if (all(CELL_DATE)) spec = { type: "date" };

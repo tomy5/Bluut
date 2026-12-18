@@ -31,7 +31,7 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
     ts.forEachChild(node, visit);
   }
   visit(entry.body!);
-  // 停止できない行を黙って通り過ぎると、意図せず最後まで書き換えてしまう。
+  // 停止できない行を警告なしに通過すると、意図せず最後まで書き換えてしまう。
   if (wanted.size) throw new MacroError(runtimeMessages().breakpoint + " " + [...wanted].join(", "));
   let result = file.text;
   for (const { at, text } of edits.reverse()) result = result.slice(0, at) + text + result.slice(at);

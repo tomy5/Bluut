@@ -129,7 +129,7 @@ function msOfDay(h: number, m: number, sec: number, ms = 0): number | null {
   return ((h * 60 + m) * 60 + sec) * 1000 + ms;
 }
 
-/** 秒の小数（「.5」の「5」）をミリ秒にする。ミリ秒より細かい桁があれば null（黙って切り捨てないため） */
+/** 秒の小数（「.5」の「5」）をミリ秒にする。ミリ秒より細かい桁があれば null（意図しない切り捨てを防ぐため） */
 function fractionMs(digits: string | undefined): number | null {
   if (digits === undefined) return 0;
   if (digits.length > MAX_SECOND_FRACTION_DIGITS) return null;
@@ -204,7 +204,7 @@ export function parseDatetimeAscii(text: string, start: number, end: number): nu
 
 /**
  * 日時として読む。日付だけなら 0:00。年がなければ ctx.currentYear とみなす（null なら読まない）。値は 1970-01-01 00:00 からのミリ秒。
- * 秒の小数はミリ秒（3桁）まで。それより細かい値は読まない（黙って切り捨てないため）。
+ * 秒の小数はミリ秒（3桁）まで。それより細かい値は読まない（意図しない切り捨てを防ぐため）。
  * 「Z」や「+09:00」のようにタイムゾーンが付いた値は、このパソコンの時刻に直す
  */
 export function parseDatetime(input: string, ctx: ParseContext): number | null {

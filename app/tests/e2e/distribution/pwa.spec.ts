@@ -125,7 +125,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   };
   await checkMedia("ja");
   // アプリとサンプルへのリンクは公開した場所の URL（ファイルのまま開いても、手元のパスに飛ばない）。
-  // 同じ中身がこのビルドの中にもあることを確かめる
+  // 同じ内容がこのビルドの中にもあることを確かめる
   const PUBLIC = "https://tomy5.github.io/bluut/";
   await expect(page.getByRole("link", { name: "アプリを開く" }).first()).toHaveAttribute("href", PUBLIC);
   // 2種類のリンクが同じデータを指し、従来の公開 URL で元ファイルを取得できることを確認する。

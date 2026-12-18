@@ -165,7 +165,7 @@ describe("スクロール", () => {
     expect(l.scrollX).toBe(x - 200);
   });
 
-  it("つまみを端から端まで動かすと、スクロールも端から端まで動く。中身が収まるときは null", () => {
+  it("つまみを端から端まで動かすと、スクロールも端から端まで動く。表が収まるときは null", () => {
     const l = layoutOf();
     expect(l.scrollFromThumb("y", 0)).toBe(0);
     expect(l.scrollFromThumb("y", 1e9)).toBe(1001 * ROW - l.bodyHeight());
@@ -287,7 +287,7 @@ describe("押した場所", () => {
     expect(grid.hitTest(right - 2, 48, always)).toEqual({ kind: "resize", col: 0 });
   });
 
-  it("入れ替えた表示では、上の帯が元の行、左の欄が元の列の見出しになる", () => {
+  it("行と列を入れ替えると、表の上部に元の行番号、左端に元の列ヘッダーを表示する", () => {
     const t = layoutOf({ rows: 2, transposed: true, width: 800 });
     expect(t.hitTest(10, 10, never)).toEqual({ kind: "corner" });
     expect(t.hitTest(130 + TRANSPOSED_CELL_WIDTH + 5, 10, never)).toEqual({ kind: "rowHeader", row: 1 });

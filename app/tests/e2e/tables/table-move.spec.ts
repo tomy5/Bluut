@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   await expect.poll(() => names(page)).toHaveLength(3);
 });
 
-test("左の一覧でテーブルをドラッグして並べ替える。元に戻すで戻る", async ({ page }) => {
+test("左サイドパネルでテーブルをドラッグして並べ替える。元に戻すで戻る", async ({ page }) => {
   const [a, b, c] = await names(page);
   // 一番下を一番上へ
   await drag(page, c!, a!, "top");

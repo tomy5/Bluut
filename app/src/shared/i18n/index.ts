@@ -1,4 +1,4 @@
-// 画面の言葉の切り替え。
+// 表示言語の切り替え。
 //
 // - 文言は言語ごとのファイルに、同じ形のオブジェクトで書く。ja.ts が元で、
 //   ほかの言語は `satisfies Messages` で、キーの書き忘れ・余分を型チェックで見つける
@@ -44,7 +44,7 @@ const loaders: Record<Exclude<Locale, "ja">, () => Promise<{ default: Messages }
   es: () => import("./es"),
 };
 
-/** 今の言語の文言。`msg.ribbon.tabs.actions` のように使う（言語を変えると中身が入れ替わる） */
+/** 現在の表示言語の文言。`msg.ribbon.tabs.actions` のように使う */
 export let msg: Messages = ja;
 /** 今の言語 */
 export let locale: Locale = "ja";

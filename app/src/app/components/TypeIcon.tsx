@@ -172,7 +172,7 @@ export function TypeChoices({
   );
 }
 
-/** 列の見出しの型のアイコンを押したときに出す、型を選ぶメニュー */
+/** 列ヘッダーのデータ型アイコンを押したときに出す、型を選ぶメニュー */
 export function TypeMenu({
   column,
   undecided,

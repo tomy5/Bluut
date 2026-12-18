@@ -1,4 +1,4 @@
-// 列の幅を中身（列名とすべての行の値）に合わせる
+// 列幅を列名とすべての行の値に合わせる
 
 import type { ColumnWidth } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";

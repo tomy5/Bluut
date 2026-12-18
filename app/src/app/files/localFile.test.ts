@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FileWriteError, writeToFile } from "./localFile";
 
-/** 書き込みを、一時の中身に書いて close() で入れ替える、ブラウザと同じ形のまねで作る */
+/** 一時ファイルへの書き込みと close() による置き換えを模擬する */
 function fakeHandle(original: string, fail: "write" | "close" | null) {
   const file = { content: original, aborted: false };
   const handle = {
@@ -30,7 +30,7 @@ function fakeHandle(original: string, fail: "write" | "close" | null) {
 }
 
 describe("writeToFile", () => {
-  it("書けたら中身を入れ替える", async () => {
+  it("書けたら内容を入れ替える", async () => {
     const { file, handle } = fakeHandle("前の中身", null);
     expect(await writeToFile(handle, new Blob(["新しい中身"]))).toBe(1);
     expect(file.content).toBe("新しい中身");
@@ -40,7 +40,7 @@ describe("writeToFile", () => {
   it.each([
     ["write", "ディスクの空きが足りない"],
     ["close", "closed"],
-  ] as const)("%s の失敗時は abort して元の中身と理由を保つ", async (fail, reason) => {
+  ] as const)("%s の失敗時は abort して元の内容と理由を保つ", async (fail, reason) => {
     const { file, handle } = fakeHandle("前の中身", fail);
     const writing = writeToFile(handle, new Blob(["新しい中身"]));
     await expect(writing).rejects.toBeInstanceOf(FileWriteError);
@@ -49,7 +49,7 @@ describe("writeToFile", () => {
     expect(file).toEqual({ content: "前の中身", aborted: true });
   });
 
-  it("書き込み許可を得られなければ、元の中身を保って知らせる", async () => {
+  it("書き込み許可を得られなければ、元の内容を保って知らせる", async () => {
     const { file, handle } = fakeHandle("前の中身", null);
     const denied = Object.assign(handle, {
       queryPermission: async () => "prompt",

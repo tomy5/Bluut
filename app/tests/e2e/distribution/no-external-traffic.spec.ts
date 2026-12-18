@@ -48,7 +48,7 @@ test("CSV を開く・直す・探す・保存する・書き出す・開き直�
 
   expect(await page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations)).toEqual([]);
 
-  // 画面の言葉を切り替える（ほかの言語の文言を読み込む）
+  // 表示言語を切り替える（ほかの言語の文言を読み込む）
   await page.goto("/?lang=en");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.getByRole("tab", { name: "Actions" })).toBeVisible();

@@ -241,7 +241,7 @@ function FormulaField({
     const item = suggest?.at.items[index];
     if (!ta || !suggest || !item) return;
     const next = applySuggestion(text, suggest.at, item);
-    // 欄の中身をすぐ書き換えてからカーソルを置く（あとの描画を待つと、そのあいだに打った文字の途中にカーソルが戻ってしまう）
+    // 入力欄の値をすぐ書き換えてからカーソルを置く（あとの描画を待つと、そのあいだに打った文字の途中にカーソルが戻ってしまう）
     flushSync(() => setText(next.text));
     ta.setSelectionRange(next.caret, next.caret);
     refreshSuggestions(next.text, next.caret);

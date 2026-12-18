@@ -1,4 +1,4 @@
-// 名前の入力欄（列の見出しの上に重ねて出すものと、左のテーブルの一覧に出すもの）
+// 名前の入力欄（列ヘッダーの上に重ねて出すものと、左サイドパネルのテーブル一覧に出すもの）
 
 import { useEffect, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
@@ -9,7 +9,7 @@ type NameRect = { left: number; top: number; width: number; height: number; zoom
 export const NEW_COLUMN = "\u0000new-column";
 
 /**
- * 列の見出しの上に重ねて出す、列名の入力欄。Enter で決め、Esc でやめる。ほかを押すと（フォーカスが外れると）決める。
+ * 列ヘッダーの上に重ねて出す、列名の入力欄。Enter で決め、Esc でやめる。ほかを押すと（フォーカスが外れると）決める。
  * 表をスクロールしても列名の上にあるよう、描くたびに位置を取り直す。列が見えなくなったら決めて閉じる
  */
 export function ColumnNameEditor({

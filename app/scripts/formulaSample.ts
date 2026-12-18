@@ -1,4 +1,4 @@
-// 計算列（数式）を試すサンプル（site/samples/bluut/15_数式.bluut）の中身
+// 計算列（数式）を試すサンプル（site/samples/bluut/15_数式.bluut）の内容
 //
 // .bluut は形式が変わると開けなくなるので、手で作らずここから作る。
 //   作り直す：npm run samples

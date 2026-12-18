@@ -14,7 +14,7 @@ async function openTable(page: Page, name: string) {
   await waitForGridDrawn(page);
 }
 
-/** 列の見出しを押して、列の設定を開く */
+/** 列ヘッダーを押して、列の設定を開く */
 async function openColumn(page: Page, col: number) {
   const box = (await grid(page).boundingBox())!;
   const cell = (await page.evaluate((c) => window.__frogel!.grid!.cellBox(0, c), col))!;

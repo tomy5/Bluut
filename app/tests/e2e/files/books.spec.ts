@@ -37,7 +37,7 @@ test("保存したあとに縞だけを変えると「未保存」と出すが�
 
 const unsavedDialog = (page: Page) => page.getByRole("dialog", { name: "保存していない変更があります" });
 
-test("開くといつも名前のない新しいブック。上の帯に名前を出さず、保存する前に名前を聞いて、その名前でダウンロードする", async ({ page }) => {
+test("開くといつも名前のない新しいブック。ヘッダーに名前を出さず、保存する前に名前を聞いて、その名前でダウンロードする", async ({ page }) => {
   await expect(page.getByTestId("book-name")).toHaveCount(0);
   await expect(page.getByTestId("save-status")).toBeEmpty();
   await expect(page).toHaveTitle("Bluut");
@@ -62,7 +62,7 @@ test("開くといつも名前のない新しいブック。上の帯に名前�
   expect(saved.name).toBe("12月の見積.bluut");
   await expect(page.getByTestId("save-status")).toHaveText("保存済み");
   await expect(page.getByTestId("notice")).toHaveText("「12月の見積.bluut」をダウンロードしました。ブラウザのダウンロードの一覧で、保存できたかを確かめてください");
-  // 付けた名前を上の帯とタブに出す。ただの表示（押しても変えられない）。次の保存では聞かない
+  // 付けた名前をヘッダーとタブに出す。ただの表示（押しても変えられない）。次の保存では聞かない
   const bookName = page.getByTestId("book-name");
   await expect(bookName).toHaveText("12月の見積");
   await expect(bookName).toHaveAttribute("title", /^12月の見積\n/);

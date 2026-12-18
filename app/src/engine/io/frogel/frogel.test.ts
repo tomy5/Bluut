@@ -11,7 +11,7 @@ import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../..
 /** 比べるときは、情報を作った順の番号（revision）を除く */
 const withoutRevision = (tables: TableInfo[]) => tables.map(({ revision: _revision, ...rest }) => rest);
 
-/** テスト用のファイルで、列の中身を指す名前（形だけ SHA-256 に合わせる） */
+/** テスト用のファイルで、列のデータを指す名前（形だけ SHA-256 に合わせる） */
 const NULL_HASH = "a".repeat(64);
 const BIN_HASH = "b".repeat(64);
 
@@ -276,7 +276,7 @@ describe("専用ファイル（.bluut）", () => {
     await expect(reopen(invalid)).rejects.toThrow("日時の形式が正しくありません");
   });
 
-  it("前の版の「年月日」の形の列は、ハイフン区切りにして開く（値はそのまま）", async () => {
+  it("旧バージョンの「年月日」の形の列は、ハイフン区切りにして開く（値はそのまま）", async () => {
     const { wb, tableId } = sample();
     const zip = await ZipReader.open(await writeFrogel(wb));
     const legacy = await rewriteManifest(zip, (m) => {
@@ -372,7 +372,7 @@ describe("専用ファイル（.bluut）", () => {
     expect(rowsOf(wb, tableId)[0]![0]).toBe("東京");
   });
 
-  it("読み込みに失敗したら、ワークブックの中身はそのまま", async () => {
+  it("読み込みに失敗したら、ワークブックの内容はそのまま", async () => {
     const { wb } = sample();
     const before = wb.info();
     await expect(readFrogelInto(wb, new Blob(["x"]))).rejects.toThrow(FileFormatError);

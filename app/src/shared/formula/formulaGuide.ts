@@ -1,6 +1,6 @@
-// ヘルプの「関数一覧」に載せる中身。画面側（HelpDialogs）と、入力の候補（formulaComplete）と、
+// ヘルプの「関数一覧」に載せる内容。画面側（HelpDialogs）と、入力の候補（formulaComplete）と、
 // 数式の誤りに出す関数の書き方（engine/formula/compile.ts）が使う。
-// 中身は言語ごとの文言の表（shared/i18n の guide）にあり、読むたびに今の言語の表から引く。
+// 内容は言語ごとの文言の表（shared/i18n の guide）にあり、読むたびに今の言語の表から引く。
 // 使える関数がすべて載っていること、例の結果が本当にそうなることは、全言語で src/engine/formula/guide.test.ts で確かめる
 // （関数を足したら、各言語の表にも足す。足し忘れるとテストが落ちる）。
 

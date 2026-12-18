@@ -1,4 +1,4 @@
-// 左の一覧（テーブルと、名前付きの定数）
+// 左サイドパネル（テーブルと、名前付きの定数）
 
 import type { RefObject } from "react";
 import { msg } from "../../shared/i18n";

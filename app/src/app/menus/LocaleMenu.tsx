@@ -3,7 +3,7 @@ import { msg, type Locale } from "../../shared/i18n";
 import { ChevronDownIcon, GlobeIcon } from "../components/icons";
 
 /**
- * 上の帯の右端の言語の一覧。押すとメニューを出し、選ぶと onChoose を呼ぶ。
+ * ヘッダーの右端の言語の一覧。押すとメニューを出し、選ぶと onChoose を呼ぶ。
  * ブラウザ標準の選択欄（select）は、どれも選ばずに閉じたことをページが知れない（外側のクリックは閉じるのに使われて届かない）ので、
  * 自前のメニューにしてある。選んだとき・外側を押したとき・Esc で閉じたときは、どれも onDone で表にフォーカスを戻す。
  * ボタンの上で ↓・Enter・Space を押すと今の言語の項目へ移り、↑↓ で選ぶ。Tab で離れたときは閉じるだけ
@@ -29,7 +29,7 @@ export function LocaleMenu({
   useLayoutEffect(() => {
     if (!open || !button.current) return;
     const box = button.current.getBoundingClientRect();
-    // 上の帯の右端にあるので、メニューの右端をボタンの右端にそろえる
+    // ヘッダーの右端にあるので、メニューの右端をボタンの右端にそろえる
     setPosition({ right: document.documentElement.clientWidth - box.right, top: box.bottom + 2 });
     // 開いたら今の言語の項目へ移る
     const items = itemList();

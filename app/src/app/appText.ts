@@ -12,7 +12,7 @@ export const nf = new Intl.NumberFormat("ja-JP");
 
 export const saveLabel = (status: SaveStatus): string => (status === "saved" ? msg.app.saved : msg.app.unsaved);
 
-/** 誤りの中身を、画面に出す1つの文にする */
+/** エラーの内容を画面表示用の1文にまとめる */
 export function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }

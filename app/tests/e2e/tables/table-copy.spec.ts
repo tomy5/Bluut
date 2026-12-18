@@ -18,7 +18,7 @@ async function readClipboard(page: Page): Promise<{ text: string; html: string }
   });
 }
 
-test("左の一覧で ⌘C を押すとテーブルをまるごとコピーし、⌘V で型ごと別のテーブルとして貼る。別のブックにも貼れる", async ({ page }) => {
+test("左サイドパネルで ⌘C を押すとテーブルをまるごとコピーし、⌘V で型ごと別のテーブルとして貼る。別のブックにも貼れる", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await tableItems(page).filter({ hasText: "sales-small" }).click();
   await page.keyboard.press("ControlOrMeta+c");

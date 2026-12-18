@@ -75,7 +75,7 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 
 計測に使う100万行の CSV は `../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
 
-## 中身
+## フォルダ構成
 
 | 場所 | 内容 |
 | --- | --- |

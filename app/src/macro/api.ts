@@ -1,7 +1,7 @@
 // マクロに渡す Book・Table・Column（型は frogelTypes.ts の bluut.d.ts）。
 // ターミナルから動かすときも、これからアプリの中で動かすときも、Workbook（engine/workbook.ts）の上のこの形を使う。
 // 列をまとめて読み書きする形にする（行ごとに呼ぶと、100万行では呼び出しが多すぎるため）。
-// 中身（Workbook・テーブルの id）は閉じ込めて、マクロからは見えないようにする
+// 内部データ（Workbook・テーブルの id）は閉じ込めて、マクロからは見えないようにする
 
 import { COLUMN_TYPES, type ColumnType, type CurrencyCode } from "../shared/schema";
 import { msg } from "../shared/i18n";

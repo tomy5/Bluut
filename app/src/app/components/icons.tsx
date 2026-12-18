@@ -138,7 +138,7 @@ export const PromoteHeadersIcon = (p: Props) => (
   </Icon>
 );
 
-/** 履歴に残す：しおり。今の中身に印を付けて残す */
+/** 履歴に残す：しおり。現在の内容に印を付けて残す */
 export const SnapshotIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M6 3h12v18l-6-4-6 4z" />

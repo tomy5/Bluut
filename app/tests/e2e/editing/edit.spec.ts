@@ -65,7 +65,7 @@ test("有効数字15桁を超える数は、0 に化けたり丸まったりし�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 3)).toBe("999999999999999");
 
-  // 有効数字15桁まで。黙って丸めず、理由を出す
+  // 有効数字15桁まで。丸めずに入力を拒否し、理由を表示する
   await clickCell(page, 1, 3);
   await page.keyboard.type("1234567890.123456");
   await page.keyboard.press("Enter");

@@ -1,5 +1,5 @@
 // 表の中の部品の絵：セルの値（文字・チェック・選択肢の札・% のバー）、計算できない印、見出しのボタンと型のアイコン。
-// どれも、描く先（ctx）と場所と中身を受け取って描くだけで、状態は持たない（いつ・どこに描くかは GridView が決める）
+// どれも、描く先（ctx）と場所とデータを受け取って描くだけで、状態は持たない（いつ・どこに描くかは GridView が決める）
 
 import { linkTarget } from "../../shared/links";
 import { isRightAligned, type ChoiceColor, type ColumnMeta } from "../../shared/schema";

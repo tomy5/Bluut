@@ -108,7 +108,7 @@ describe("履歴の時点", () => {
     await expect(readFrogelInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
   });
 
-  it("3. 2つの時点を残して保存し開き直すと、一覧と中身が残る。時点は残したときの中身で固まる", async () => {
+  it("3. 2つの時点を記録して保存し、開き直しても一覧と各時点のデータが残る", async () => {
     const { wb, tableId, columnId } = book(["100"]);
     const first = await keep(wb, "締め前");
     wb.setCell(tableId, 0, columnId, "200", false);
@@ -125,26 +125,26 @@ describe("履歴の時点", () => {
     const taken = await reopen(await writeSnapshotFile(back.snapshotOf(first), back.blobs));
     expect(rowsOf(taken, tableId)).toEqual([["100"]]);
     expect(taken.snapshots).toEqual([]);
-    // 開き直したブックをもう一度保存しても、時点の中身はそのまま写る
+    // 開き直したブックをもう一度保存しても、時点のデータは変わらない
     const again = await reopen(await save(back));
     expect(rowsOf(await reopen(await writeSnapshotFile(again.snapshotOf(first), again.blobs)), tableId)).toEqual([["100"]]);
   });
 
-  it("4. 変わっていない列の中身は、ZIP の中に1つだけ置く", async () => {
+  it("4. 変わっていない列のデータは、ZIP の中に1つだけ置く", async () => {
     const { wb, tableId } = book(["東京", "大阪"]);
     wb.pasteCells(tableId, 0, 1, [["1"], ["2"]]);
     const plain = await blobNames(await save(wb));
     await keep(wb);
     await keep(wb);
     expect(await blobNames(await save(wb))).toEqual(plain);
-    // 1列だけ変えると、増えるのはその列の中身だけ
+    // 1列だけ変えると、増えるのはその列のデータだけ
     wb.setCell(tableId, 0, wb.table(tableId).columns[1]!.meta.id, "9", false);
     const changed = await blobNames(await save(wb));
     expect(changed.length - plain.length).toBeGreaterThan(0);
     expect(changed.length - plain.length).toBeLessThanOrEqual(2);
   });
 
-  it("5. 途中の時点を消して保存すると、消した時点にしかない中身だけがなくなる", async () => {
+  it("5. 途中の時点を削除して保存すると、その時点だけが参照するデータが消える", async () => {
     const { wb, tableId, columnId } = book(["残す値"]);
     const first = await keep(wb);
     wb.setCell(tableId, 0, columnId, "消す値", false);
@@ -182,7 +182,7 @@ describe("履歴の時点", () => {
     await keep(wb, "残せる時点");
     const before = wb.snapshots.slice();
     const undoLabel = wb.history.undoLabel;
-    // 中身の名前が 65,536 個ある時点（列 16,384 本 × 4 種類）を、小さな偽の中身で作る
+    // 小さなテストデータで 65,536 個のエントリ（列 16,384 本 × 4 種類）を持つ時点を作る
     const tiny: PackedBlob = { crc: 0, size: 0, method: 0, body: new Uint8Array(0) };
     const blobs = new Map<string, PackedBlob>();
     const columns = Array.from({ length: 16_384 }, (_, i) => {
@@ -233,7 +233,7 @@ describe("履歴の時点", () => {
     expect(wb.snapshots).toEqual([]);
     expect(wb.undo()).toBe(msg.history.deleteSnapshot);
     expect([wb.snapshotOf(number).number, wb.snapshotOf(number).memo]).toEqual([1, "新しいメモ"]);
-    // 消してから元に戻した時点も、保存すれば中身ごと残る
+    // 消してから元に戻した時点も、保存すれば内容ごと残る
     const back = await reopen(await save(wb));
     expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "新しいメモ"]]);
   });
@@ -288,7 +288,7 @@ describe("履歴の時点", () => {
     await expect(reopen(await rewriteManifest(zip, (m) => (m.snapshots![0]!.number = 0)))).rejects.toThrow(FileFormatError);
   });
 
-  it("時点の中身が足りないファイルは、理由を返して開かず、今のブックはそのまま", async () => {
+  it("時点のデータが不足するファイルは、理由を返して開かず、今のブックはそのまま", async () => {
     const { wb, tableId } = book(["1"]);
     await keep(wb, "時点");
     const zip = await ZipReader.open(await save(wb));

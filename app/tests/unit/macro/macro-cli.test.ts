@@ -336,7 +336,7 @@ export default function (book: Book): void {
     expect(macroBook(await open()).table("売上").column("金額").values()).toEqual([1, 2, 3, null]);
   }, 30_000);
 
-  it("前の写しが残っていれば、黙って上書きせずに止める（ブックも変えない）", () => {
+  it("前回のバックアップがあれば実行を中止し、バックアップとブックの両方を保持する", () => {
     writeFileSync(backup(), "前の写し");
     write("止まる.ts", stopsAfterTwoSteps);
     const before = statSync(join(dir, "売上.bluut")).mtimeMs;

@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { newerVersion, releaseFor, prepareRestart } = require("./updates.cjs");
 
-test("版番号は3つの数値を左から比較し、同一版や旧版を更新対象にしない", () => {
+test("バージョンの3つの数値を左から比較し、同じバージョンや古いバージョンは更新対象にしない", () => {
   for (const [next, current] of [["10.0.0", "9.9.9"], ["0.10.0", "0.9.11"], ["0.7.12", "0.7.9"]]) {
     assert.equal(newerVersion(next, current), true);
     assert.equal(newerVersion(current, next), false);
@@ -10,7 +10,7 @@ test("版番号は3つの数値を左から比較し、同一版や旧版を更�
   }
 });
 
-test("候補と現行版のどちらも数字3部の版番号を要求する", () => {
+test("更新候補と現在のバージョンはどちらも3つの数値で構成する", () => {
   for (const bad of [null, 2, "", "2.0", "2.0.0.1", "v2.0.0", "2.0.0-beta", "2.0.0 ", "2.-1.0", "2..0"]) {
     assert.equal(newerVersion(bad, "1.0.0"), false, String(bad));
     assert.equal(newerVersion("3.0.0", bad), false, String(bad));

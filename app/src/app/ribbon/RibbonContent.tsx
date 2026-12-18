@@ -1,4 +1,4 @@
-// リボンのタブごとの中身（どのまとまりに、どのボタンを並べるか）。ボタンの定義は ribbonItems.ts
+// リボンのタブごとの構成（どのまとまりに、どのボタンを並べるか）。ボタンの定義は ribbonItems.ts
 
 import type { ReactNode } from "react";
 import { msg } from "../../shared/i18n";

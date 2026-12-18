@@ -26,7 +26,7 @@ export function byteSize(bytes: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
 
-/** メモを添えて、今の中身を履歴に残す。メモは空でもよい。add は、うまくいけば null、断られたら理由を返す */
+/** メモを添えて、現在の内容を履歴に残す。メモは空でもよい。add は、うまくいけば null、断られたら理由を返す */
 export function AddSnapshotDialog({ add, onClose }: { add: (memo: string, signal: AbortSignal, progress: (done: number, total: number) => void) => Promise<string | null>; onClose: () => void }) {
   const [memo, setMemo] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +118,7 @@ export function SnapshotsDialog({
   onClose,
 }: {
   snapshots: readonly SnapshotInfo[];
-  /** 履歴がファイルに足す大きさ（圧縮した中身の合計） */
+  /** 履歴がファイルに足す大きさ（圧縮データの合計） */
   bytes: number;
   ops: SnapshotOps;
   onClose: () => void;

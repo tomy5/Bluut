@@ -4,7 +4,7 @@ import { activeTable, cellText, columnText, clickCell, csv, importCsv, openApp, 
 // テーブルを読み取り専用にすると、値・行・列を変える操作を止める（意図しない変更や削除を防ぐ）。いつでも解除できる
 const DATA = "支店,金額\n東京,1200\n大阪,300\n東京,800\n";
 const W = [120, 120];
-const MESSAGE = "「売上」は読み取り専用なので変更できません。左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください";
+const MESSAGE = "「売上」は読み取り専用なので変更できません。左サイドパネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください";
 
 const notice = (page: Page) => page.getByTestId("notice");
 const list = (page: Page) => page.getByRole("navigation", { name: "テーブル" });
@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-/** 左の一覧でテーブルを右クリックし、「読み取り専用にする」か「読み取り専用を解除」を押す（リボンにはボタンを置かない） */
+/** 左サイドパネルでテーブルを右クリックし、「読み取り専用にする」か「読み取り専用を解除」を押す（リボンにはボタンを置かない） */
 async function toggleReadOnly(page: Page) {
   await list(page).getByRole("button", { name: /売上/ }).click({ button: "right" });
   await page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name: /^読み取り専用(にする|を解除)$/ }).click();
@@ -74,7 +74,7 @@ test("読み取り専用にする前の変更は、元に戻すことも止め�
   expect(await cellText(page, 0, 1)).toBe("5");
 });
 
-test("左の一覧の右クリックで切り替えられる。読み取り専用のテーブルは、確かめてから削除できる", async ({ page }) => {
+test("左サイドパネルの右クリックで切り替えられる。読み取り専用のテーブルは、確かめてから削除できる", async ({ page }) => {
   const item = list(page).getByRole("button", { name: /売上/ });
   await item.click({ button: "right" });
   await page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name: "読み取り専用にする" }).click();

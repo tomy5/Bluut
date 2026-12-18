@@ -395,7 +395,7 @@ export class GridView {
     return isFiltered(this.view, col) ? "on" : "off";
   }
 
-  /** 列の見出しの、画面（ビューポート）上の位置。絞り込みの欄を出す場所に使う。見えていなければ null */
+  /** 列ヘッダーの、ビューポート上の位置。絞り込みの欄を出す場所に使う。見えていなければ null */
   headerScreenRect(col: number): { left: number; top: number; right: number; bottom: number } | null {
     const w = this.layout.widths[col];
     if (!this.table || w === undefined || this.layout.transposed) return null;
@@ -905,7 +905,7 @@ export class GridView {
       if (hit.col >= 0 && event.button === 0) this.actions.summaryClicked?.(hit.col);
       return;
     }
-    // 選んである列の見出しをつかんだら、列を移すドラッグを始める
+    // 選択済みの列ヘッダーをドラッグして列を移動する
     if (hit.kind === "header" && !event.shiftKey && !this.locked && this.movableSelection(hit.col)) {
       const range = rangeOf(this.view.sel);
       this.view.drag = {
@@ -1282,7 +1282,7 @@ export class GridView {
   };
 
   /**
-   * 列の右端のダブルクリック：列の幅を中身に合わせる。列を丸ごと選んでいて、その中の列の右端なら、選んだ列をそれぞれ合わせる。
+   * 列の右端のダブルクリック：列の幅を列名と値に合わせる。列を丸ごと選んでいて、その中の列の右端なら、選んだ列をそれぞれ合わせる。
    * すべての行の値を見るのは Worker なので、App に頼む（actions/fitColumns.ts）
    */
   private autoFitColumns(col: number): void {

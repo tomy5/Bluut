@@ -9,7 +9,7 @@ import { macroBook } from "../../../src/macro/api";
 import { activeTable, cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
-/** ファイル（中身は文字かバイト）を置き、「開く」で選ぶ */
+/** ファイル（内容は文字かバイト）を置き、「開く」で選ぶ */
 async function openLocalFile(page: Page, name: string, content: string | Buffer) {
   const data = typeof content === "string" ? Buffer.from(content, "utf8") : content;
   await page.evaluate(
@@ -323,7 +323,7 @@ test("ほかのフォントの Excel のファイルに上書きするときは�
   await expect(status(page)).toHaveAttribute("data-status", "saved");
 });
 
-test("保存は裏で行い、保存中も入力できる。表の真ん中には何も出さず上の帯に「保存中…」と出し、保存中にもう一度押すと終わってから1回だけ続けて保存する", async ({ page }) => {
+test("保存は裏で行い、保存中も入力できる。表の真ん中には何も出さずヘッダーに「保存中…」と出し、保存中にもう一度押すと終わってから1回だけ続けて保存する", async ({ page }) => {
   await typeFirstCell(page, "1");
   const busy = page.getByText(/に保存しています…/);
   // 新しいブックの初めの保存（保存先を選ぶ）も同じ：すぐ終われば真ん中の表示は出さない
@@ -337,7 +337,7 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   await expect(busy).toHaveCount(0);
   await expect(status(page)).toHaveAttribute("data-status", "saved");
 
-  // すぐ終わる保存：表を覆う表示は出さず、上の帯だけ「保存中…」
+  // すぐ終わる保存：表を覆う表示は出さず、ヘッダーだけ「保存中…」
   await typeFirstCell(page, "2");
   await setFs(page, { holdWrite: true });
   await page.keyboard.press("ControlOrMeta+s");
@@ -359,7 +359,7 @@ test("保存は裏で行い、保存中も入力できる。表の真ん中に�
   expect(before.rowCount).toBe(1);
   expect(before.readRows(0, 1)).toEqual([["2"]]);
 
-  // 時間のかかる保存：0.5秒を過ぎても表の真ん中には出さず、上の帯の「保存中…」のまま。保存中に何回押しても、終わってから1回だけ続けて保存する
+  // 時間のかかる保存：0.5秒を過ぎても表の真ん中には出さず、ヘッダーの「保存中…」のまま。保存中に何回押しても、終わってから1回だけ続けて保存する
   await setFs(page, { holdWrite: true, writes: 0 });
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveText(/^保存中…/);

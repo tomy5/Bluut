@@ -25,7 +25,7 @@ test("見出しを押すと列の設定が開き、列名とデータ型の編�
   await expect(panel.getByRole("textbox", { name: "列名" })).toHaveCount(0);
   await expect(panel.getByRole("combobox", { name: "データ型" })).toHaveCount(0);
   await expect(panel.getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
-  // 「×」はなくした。右パネルのボタンで閉じる（ディスカッション #109）
+  // 「×」はなくした。右サイドパネルのボタンで閉じる（ディスカッション #109）
   await page.getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(panel).toBeHidden();
 });
@@ -51,7 +51,7 @@ test("数値の列でも、列名を変える入力欄は左揃え", async ({ pa
   await page.keyboard.press("Escape");
 });
 
-test("列の見出しをダブルクリックすると、その場で列名を変えられる。Esc でやめ、同じ名前なら理由を出す", async ({ page }) => {
+test("列ヘッダーをダブルクリックすると、その場で列名を変えられる。Esc でやめ、同じ名前なら理由を出す", async ({ page }) => {
   const header = await headerRect(page, 1);
   const input = page.getByRole("textbox", { name: "列名の変更" });
 

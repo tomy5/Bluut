@@ -1,12 +1,12 @@
 // Bluut の Service Worker：一度開いたら、ネットにつながっていなくても開けるようにする（PWA）。
 //
 // ビルドのとき（vite.config.ts の serviceWorker プラグイン）に、下の PRECACHE と CACHE の印を
-// そのビルドのファイルの一覧と版に置き換えて dist/sw.js にする。ビルドが変われば sw.js の中身も変わるので、
-// ブラウザが新しい版に入れ替え、古い取り置きは消える。
+// そのビルドのファイルの一覧と版に置き換えて dist/sw.js にする。ビルドが変われば sw.js の内容も変わるので、
+// ブラウザが新しいバージョンに入れ替え、古い取り置きは消える。
 //
 // - 入れたときに、画面・計算エンジン・アイコンなどアプリのファイルをすべて取り置く
 // - 画面（index.html）はネットを先に使い、つながらないときだけ取り置きを使う（更新がすぐ届くように）
-// - assets/ のファイルは名前に中身の印（ハッシュ）が付いていて中身が変わらないので、取り置きを先に使う
+// - assets/ のファイルは名前にハッシュが付いていて内容が変わらないので、取り置きを先に使う
 // - ブックのデータは IndexedDB にあり、ここでは扱わない
 
 const PRECACHE = __PRECACHE__;
@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    // アプリの画面のときだけ。紹介ページなどを開いたときに、その中身をアプリの画面として取り置かないように
+    // アプリの画面のときだけ。紹介ページなどを開いたときに、その内容をアプリの画面として取り置かないように
     if (url.pathname !== appPath && url.pathname !== `${appPath}index.html`) return;
     event.respondWith(
       fetch(request)

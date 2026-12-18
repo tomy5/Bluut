@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures";
 import { waitForGridDrawn } from "../helpers";
 
-// 画面の言葉の切り替え（src/shared/i18n）。E2E のブラウザの言語は日本語（playwright.config.ts）
+// 表示言語の切り替え（src/shared/i18n）。E2E のブラウザの言語は日本語（playwright.config.ts）
 
 const languageNames = ["日本語", "English", "简体中文", "Français", "Deutsch", "Italiano", "한국어", "Español"];
 
@@ -55,7 +55,7 @@ for (const [lang, html, actions, left, right, view] of [
   });
 }
 
-test("ブラウザの言語（日本語）で開き、上の帯の右端に8つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
+test("ブラウザの言語（日本語）で開き、ヘッダーの右端に8つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
   await page.goto("/?debug");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
@@ -73,7 +73,7 @@ test("言語のメニューを開いて何も選ばずに閉じても（外側�
 
   await button.click();
   await expect(menu).toBeVisible();
-  // 上の帯の何もない所（「操作を探す」のすぐ左）を押す
+  // ヘッダーの何もない所（「操作を探す」のすぐ左）を押す
   const palette = (await page.getByRole("banner").getByRole("button", { name: /操作を探す/ }).boundingBox())!;
   await page.mouse.click(palette.x - 24, palette.y + palette.height / 2);
   await expect(menu).toBeHidden();
@@ -127,13 +127,13 @@ test.describe("ブラウザの言語がオーストリアのドイツ語なら",
   });
 });
 
-test("?lang=fr で開くとフランス語。上の帯の右端の言語の一覧で日本語に戻すと、覚えて次も日本語で開く", async ({ page }) => {
+test("?lang=fr で開くとフランス語。ヘッダーの右端の言語の一覧で日本語に戻すと、覚えて次も日本語で開く", async ({ page }) => {
   await page.goto("/?debug&lang=fr");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await waitForGridDrawn(page);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("tab", { name: "Actions" })).toBeVisible();
-  // リボンのタブを開かなくても、上の帯にいつも見えている
+  // リボンのタブを開かなくても、ヘッダーにいつも見えている
   const button = page.getByRole("banner").getByRole("button", { name: "Langue : Français" });
   await expect(button).toBeVisible();
   await button.click();

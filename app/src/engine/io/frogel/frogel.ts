@@ -1,16 +1,16 @@
 // 専用ファイル（.bluut）の書き出しと読み込み。
 //
-// 中身は ZIP。行は表示順に並べ直して書く（消した行の跡は残さない）。
+// ファイル形式は ZIP。行は表示順に並べ直して書く（消した行の跡は残さない）。
 //   manifest.json      形式のバージョンと、テーブル・列の定義（人が読めるテキスト）と、履歴の時点の一覧
-//   blobs/<SHA-256>    列の中身。名前は中身の SHA-256（16進）。中身が同じなら、今の状態と時点で1つを使い回す
-// 列の中身の種類（列の定義の files に、種類ごとのファイル名を書く）
+//   blobs/<SHA-256>    列データ。名前はデータの SHA-256（16進）。データが同じなら、今の状態と時点で1つを使い回す
+// 列データの種類（列の定義の files に、種類ごとのファイル名を書く）
 //   bin      値。型付き配列をそのまま（リトルエンディアン）。テキストの辞書列は辞書の番号（Uint32）
 //   null     空値のビット配列（1 = 空値。行 r は r/8 バイト目の r%8 ビット目）
 //   dict     テキストの辞書列の値の一覧（JSON の文字列の配列）
 //   strings  テキストの値をそのまま持つ列の値（JSON の文字列の配列）
 // ブックの定数は値が1つずつなので、manifest.json の constants に値ごと書く（ないブックでは書かない）。
 // 履歴の時点（ディスカッション #107）は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
-// 時点の中身は、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
+// 時点のデータは、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
 import type { BookScripts } from "../../../shared/protocol";
 import { ruleError } from "../../validation";
@@ -56,10 +56,10 @@ export const MANIFEST_NAME = "manifest.json";
 /** 列の値の持ち方。計算列（formula）は値を書かず、開いたときに計算する */
 export type ColumnEncoding = Exclude<Storage, "text"> | "dict" | "strings" | "formula";
 
-/** 列の中身の種類 */
+/** 列データの種類 */
 export type BlobKind = "null" | "bin" | "dict" | "strings";
 
-/** files：中身の種類ごとの、中身のファイル名（SHA-256 の16進）。計算列は値を書かないので持たない */
+/** files：列データの種類ごとのファイル名（SHA-256 の16進）。計算列は値を書かないので持たない */
 export type FileColumn = ColumnMeta & { encoding: ColumnEncoding; files?: Partial<Record<BlobKind, string>> };
 
 export type FileTable = {
@@ -82,7 +82,7 @@ export type FileTable = {
 export type FileConstant = { id: string; name: string; type: ConstantType; format: ColumnFormat; memo?: string; value: number | string | null };
 
 /**
- * 履歴の時点（ディスカッション #107）。名前を確定したときのテーブル・列・定数の定義で、列の中身はファイル名（SHA-256）で指す。
+ * 履歴の時点（ディスカッション #107）。名前を確定したときのテーブル・列・定数の定義で、列データはファイル名（SHA-256）で指す。
  * 時点の一覧は入れない。createdAt は残した日時（ISO 8601）、appVersion は残した Bluut のバージョン
  */
 /** 履歴の時点。number は 1 からの通し番号（消しても使い回さない）。memo は空なら書かない */
@@ -108,7 +108,7 @@ export class FileFormatError extends Error {}
 const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
-/** 列の中身のファイルの ZIP の中の場所 */
+/** ZIP 内の列データのパス */
 export const blobPath = (hash: string) => `blobs/${hash}`;
 const HASH_PATTERN = /^[0-9a-f]{64}$/;
 
@@ -123,7 +123,7 @@ function nullBitmap(table: Table, data: Column): Uint8Array {
 
 type Part = { kind: BlobKind; data: Uint8Array };
 
-/** 1列を、表示順に並べた値として、中身の種類ごとのバイト列にする */
+/** 1列を、表示順に並べた値として、データの種類ごとのバイト列にする */
 function encodeColumn(table: Table, data: Column, out: Part[]): ColumnEncoding {
   const n = table.rowCount;
   out.push({ kind: "null", data: nullBitmap(table, data) });
@@ -164,7 +164,7 @@ function encodeColumn(table: Table, data: Column, out: Part[]): ColumnEncoding {
   return "dict";
 }
 
-/** .bluut に書くもの。snapshots と、時点が使う中身 blobs は Workbook が持つ（なければ履歴なし） */
+/** .bluut に書くもの。snapshots と、時点が参照するデータ blobs は Workbook が持つ（なければ履歴なし） */
 export type FrogelSource = Pick<Workbook, "tables"> & {
   scripts?: BookScripts | undefined;
   constants?: readonly BookConstant[];
@@ -174,7 +174,7 @@ export type FrogelSource = Pick<Workbook, "tables"> & {
   blobs?: ReadonlyMap<string, PackedBlob>;
 };
 
-/** 中身の SHA-256（16進） */
+/** データの SHA-256（16進） */
 export async function sha256(data: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data as Uint8Array<ArrayBuffer>));
   return hex(digest);
@@ -196,7 +196,7 @@ type SavedColumn = {
 };
 const savedColumns = new WeakMap<Table, WeakMap<Column, SavedColumn>>();
 
-/** テーブルと定数の定義を作り、列の中身を種類ごとのバイト列にする（files は、中身の名前が決まってから入れる） */
+/** テーブルと定数の定義を作り、列データを種類ごとのバイト列にする（files は、データのファイル名が決まってから入れる） */
 function describeBook(
   source: Pick<FrogelSource, "tables" | "constants">,
   reuse?: (hash: string) => PackedBlob | undefined,
@@ -260,11 +260,11 @@ function describeBook(
   return { tables, constants, parts, blobs, reusedBytes, updates };
 }
 
-/** 書いたブック：定義と、使う中身（名前 → 圧縮した中身） */
+/** 書いたブック：定義と、使うデータ（名前 → 圧縮データ） */
 export type PackedBook = { scripts?: BookScripts; tables: FileTable[]; constants: FileConstant[]; blobs: Map<string, PackedBlob> };
 
 /**
- * 今のブックの列を、名前の付いた圧縮した中身にする。known にある中身（時点が使う中身）は、圧縮し直さずに使い回す。
+ * 現在のブックの列をファイル名付きの圧縮データに変換する。known にあるデータ（時点が参照するデータ）は、圧縮し直さずに使い回す。
  * onProgress には、処理したバイト数と全体のバイト数を渡す
  */
 export async function packBook(
@@ -327,7 +327,7 @@ function packBookSync(
   return { tables, constants, blobs, ...(source.scripts && { scripts: source.scripts }) };
 }
 
-/** 時点が使う中身の名前 */
+/** 時点が参照するデータの名前 */
 export function snapshotBlobNames(snapshots: readonly Pick<FileSnapshot, "tables">[]): Set<string> {
   const names = new Set<string>();
   for (const s of snapshots) for (const t of s.tables) for (const c of t.columns) for (const h of Object.values(c.files ?? {})) names.add(h);
@@ -338,13 +338,13 @@ function validTime(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value < MS_PER_DAY;
 }
 
-/** 定義と中身を ZIP の項目にする（manifest を先頭に、中身が続く）。時点の中身も入れる */
+/** 定義とデータを ZIP の項目にする（manifest を先頭に、データが続く）。時点のデータも入れる */
 function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>, nextNumber = 1) {
   const blobs = new Map(book.blobs);
   for (const name of snapshotBlobNames(snapshots)) {
     if (blobs.has(name)) continue;
     const blob = snapshotBlobs.get(name);
-    // 時点の中身は、残したときか開いたときからメモリにある。なければ作りの誤り
+    // 時点のデータは、残したときか開いたときからメモリにある。なければ作りの誤り
     if (!blob) throw new FileFormatError(msg.frogel.snapshotDataMissing);
     blobs.set(name, blob);
   }
@@ -363,7 +363,7 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
   return [{ name: MANIFEST_NAME, data: encoder.encode(JSON.stringify(manifest, null, 2)) }, ...[...blobs].map(([name, packed]) => ({ name: blobPath(name), packed }))];
 }
 
-/** ワークブックを .bluut の中身（ZIP）にする。履歴の時点も入れる */
+/** ワークブックを .bluut 形式（ZIP）に変換する。履歴の時点も入れる */
 export async function writeFrogel(source: FrogelSource, options: { now?: Date; onProgress?: ZipProgress; cache?: Map<string, PackedBlob> } = {}): Promise<Blob> {
   const known = source.blobs ?? new Map<string, PackedBlob>();
   const book = await packBook(source, known, options.onProgress, options.cache);
@@ -382,7 +382,7 @@ export async function writeFrogel(source: FrogelSource, options: { now?: Date; o
 }
 
 /**
- * ワークブックを .bluut の中身にする（待たずにその場で。マクロを1手ずつ書き戻すとき）。履歴の時点もそのまま写す。
+ * ワークブックを .bluut 形式に変換する（待たずにその場で。マクロを1手ずつ書き戻すとき）。履歴の時点もそのまま写す。
  * hash は SHA-256 の16進を返す関数。deflate を渡さなければ圧縮せずに入れる（今の読み込みでそのまま開ける）
  */
 export function writeFrogelSync(
@@ -394,7 +394,7 @@ export function writeFrogelSync(
   return writeZipSync(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
 }
 
-/** 履歴の1つの時点だけを、履歴を含まない .bluut にする（「別のブックとして保存」）。中身は圧縮し直さずに入れる */
+/** 履歴の1つの時点だけを、履歴を含まない .bluut にする（「別のブックとして保存」）。データは圧縮し直さずに入れる */
 export async function writeSnapshotFile(snapshot: FileSnapshot, blobs: ReadonlyMap<string, PackedBlob>, options: { now?: Date } = {}): Promise<Blob> {
   const book: PackedBook = { ...(snapshot.scripts && { scripts: snapshot.scripts }), tables: snapshot.tables, constants: snapshot.constants ?? [], blobs: new Map() };
   for (const name of snapshotBlobNames([snapshot])) {
@@ -529,7 +529,7 @@ function checkColumn(raw: unknown, tableName: string, index: number): FileColumn
   return meta;
 }
 
-/** 列の中身の種類ごとのファイル名。持ち方に要る種類がそろい、名前が SHA-256 の16進であること */
+/** 列データの種類ごとのファイル名。格納形式に必要な種類がそろい、名前が SHA-256 の16進であること */
 function checkFiles(raw: unknown, encoding: ColumnEncoding, where: string): Partial<Record<BlobKind, string>> {
   const kinds: BlobKind[] = encoding === "dict" ? ["null", "dict", "bin"] : encoding === "strings" ? ["null", "strings"] : ["null", "bin"];
   if (!isObject(raw)) throw new FileFormatError(msg.frogel.invalid(where, msg.frogel.field_files));
@@ -775,7 +775,7 @@ async function readColumn(zip: ZipReader, t: FileTable, meta: FileColumn, nullMa
   return data;
 }
 
-/** .bluut を読み、ワークブックの中身をそれで置き換える */
+/** .bluut を読み、ワークブックのデータをそれで置き換える */
 /** onProgress には、読み終えた列の数と列の数を渡す */
 export async function readFrogelInto(wb: Workbook, file: Blob, onProgress?: ZipProgress): Promise<void> {
   if (!LITTLE_ENDIAN) throw new FileFormatError(msg.frogel.cantOpenEndian);
@@ -832,7 +832,7 @@ export async function readFrogelInto(wb: Workbook, file: Blob, onProgress?: ZipP
       table.resetOrder(t.rowCount);
       tables.push(table);
     }
-    // 履歴の時点：中身は表に読み込まず、圧縮したままメモリに持つ（上書き保存すると、元のファイルからは読めなくなるため）。
+    // 履歴の時点：データは表に読み込まず、圧縮したままメモリに持つ（上書き保存すると、元のファイルからは読めなくなるため）。
     // ワークブックを書き換える前に読み切る（途中で失敗しても、今のブックはそのまま）
     const snapshots = manifest.snapshots ?? [];
     const blobs = new Map<string, PackedBlob>();

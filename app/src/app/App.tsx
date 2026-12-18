@@ -134,22 +134,22 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     if (textDraft) setTextDraft(null);
     if (textPanelFocus) setTextPanelFocus(0);
   }, [textDraft, textPanelFocus]);
-  /** 左の一覧でテーブルをドラッグしているとき：どのテーブルを、どのすき間（gap 番目のテーブルの上）へ。gap が null なら動かさない */
+  /** 左サイドパネルでテーブルをドラッグしているとき：どのテーブルを、どのすき間（gap 番目のテーブルの上）へ。gap が null なら動かさない */
   const [tableDrop, setTableDrop] = useState<{ tableId: string; gap: number | null } | null>(null);
   const suppressTableClick = useRef(false);
-  /** 左の一覧で複数選んだテーブル（Shift・⌘＋クリック、Shift+↑↓）。null なら開いているテーブルだけ。anchor は Shift で広げる起点 */
+  /** 左サイドパネルで複数選んだテーブル（Shift・⌘＋クリック、Shift+↑↓）。null なら開いているテーブルだけ。anchor は Shift で広げる起点 */
   const [pickedTables, setPickedTables] = useState<PickedTables | null>(null);
   /** 右パネルの幅。タブで共通にし、左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
   const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(PANEL_DEFAULT_WIDTH));
-  /** 列の見出しを押して列ごと選んだところか（そのときは選んだセルが変わっても、開いた列の設定を全文のパネルに入れ替えない） */
+  /** 列ヘッダーから列全体を選択した直後か */
   const headerPicked = useRef(false);
   const saveStatusRef = useRef<SaveStatus>("saved");
   const [save, setSave] = useState<SaveStatus>("saved");
   /** 開いているのが、起動したときの新しいブックのままか（ファイルを開いたら false） */
   const [startBook, setStartBook] = useState(true);
   /**
-   * 保存・ダウンロードの進み具合。表の真ん中には出さず、上の帯（ブック名の右）に「保存中… 45%」のように出す
-   * （2026-12-09 に開発者が決めた）。そのあいだも入力は止めない（保存する中身は頼んだ時点のもの。エンジンは頼まれた順に1つずつ処理する）
+   * 保存・ダウンロードの進み具合。表の真ん中には出さず、ヘッダー（ブック名の右）に「保存中… 45%」のように出す
+   * （2026-12-09 に開発者が決めた）。保存中も入力できる（保存内容は依頼時点のもの。エンジンは頼まれた順に1つずつ処理する）
    */
   const [headerTask, setHeaderTask] = useState<Busy | null>(null);
   const headerTaskIdRef = useRef(0);
@@ -204,9 +204,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [summaryMenu, setSummaryMenu] = useState<{ columnId: string; x: number; y: number } | null>(null);
   /** 集計の一覧に並べる、それぞれを選んだら出る値（一覧はすぐ出し、値は計算でき次第入れる） */
   const [summaryPreview, setSummaryPreview] = useState<SummaryPreview | null>(null);
-  /** 左の一覧で右クリックしたテーブルのメニュー */
+  /** 左サイドパネルで右クリックしたテーブルのメニュー */
   const [tableMenu, setTableMenu] = useState<{ tableId: string; x: number; y: number } | null>(null);
-  /** 左の一覧で名前を変えているテーブル */
+  /** 左サイドパネルで名前を変えているテーブル */
   const [renamingId, setRenamingId] = useState<string | null>(null);
   /** 見出しの上で名前を変えている列 */
   const [renamingColumn, setRenamingColumn] = useState<string | null>(null);
@@ -293,7 +293,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [findBar, setFindBar] = useState<{ replace: boolean } | null>(null);
   /** 開いている絞り込みの欄（どの列か、どこに出すか） */
   const [filterOpen, setFilterOpen] = useState<ColumnPopover | null>(null);
-  /** 開いている型のメニュー（列の見出しの型のアイコンを押したとき） */
+  /** 開いている型のメニュー（列ヘッダーのデータ型アイコンを押したとき） */
   const [typeMenu, setTypeMenu] = useState<ColumnPopover | null>(null);
   const findRef = useRef<FindBarHandle>(null);
   /** 列の設定を開いたときに、パネルへフォーカスを移す（キーボードで開いたとき）。数が変わるたびに移す */
@@ -465,7 +465,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   }, [activeTable]);
   /**
    * 保存・読み込みの入口（app/src/app/files/bookFiles.ts）。手順はそちらが持ち、ここは画面とのやり取りの関数を渡すだけ。
-   * 保存は裏で行い、保存中も入力を続けられる。上の帯には「保存中…」と出し、表の真ん中には何も出さない（2026-12-09 に開発者が決めた）
+   * 保存は裏で行い、保存中も入力を続けられる。ヘッダーには「保存中…」と出し、表の真ん中には何も出さない（2026-12-09 に開発者が決めた）
    */
   const [files] = useState(
     () =>
@@ -570,7 +570,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     grid.current?.redraw();
   }, [colorScheme]);
   /** テーマのスイッチ：ライトとダークを切り替える */
-  // ---- 画面の言葉 ----
+  // ---- 表示言語 ----
 
   /** 今の言語（変えると画面を描き直す。文言そのものは src/shared/i18n の msg が持つ） */
   const [uiLocale, setUiLocale] = useState<Locale>(locale);
@@ -611,7 +611,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     return () => window.removeEventListener("keydown", onKey, true);
   }, [saveNow]);
 
-  // 閉じる前の確認は、中身の変更だけで出す。見た目の設定だけの変更（viewUnsaved）では出さない
+  // 閉じる前の確認は、内容の変更だけで出す。見た目の設定だけの変更（viewUnsaved）では出さない
   const hasUnsaved = save === "unsaved";
   // 見た目の設定は、次の保存で .bluut に入るときだけ「未保存」と見せる。
   // Chrome・Edge では開いた・保存したファイルが .bluut のとき、Safari・Firefox では保存がいつも .bluut のダウンロードなので、保存したことがあるとき
@@ -938,7 +938,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   // ---- 表の操作（ツールバー・列の設定） ----
 
-  // 全文のパネル
+  // 右サイドパネルの「セルの値」
   const loadCellText = useCallback(
     async (tableId: string, row: number, columnId: string) =>
       engine ? (await engine.request({ type: "getEditText", tableId, row, columnId })).text : "",

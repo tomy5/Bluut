@@ -8,7 +8,7 @@ import { Workbook } from "../../../src/engine/workbook";
 import { bookDts, frogelDts, packageJson, tsconfigJson } from "../../../src/macro/frogelTypes";
 import { buildMacroSampleBook, MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
 
-// マクロのサンプル（site/samples/macros/）の例のブックと型定義が、今の版で開けて、今の API と合っているかを確かめる。
+// マクロのサンプル（site/samples/macros/）の例のブックと型定義が、現行バージョンで開けて、今の API と合っているかを確かめる。
 // WRITE_SAMPLES=1 のとき（npm run samples）は、scripts/macroSample.ts から作り直して書き出す。
 // マクロが思ったとおりに動くかは tests/unit/macro/macro-cli.test.ts で確かめる
 
@@ -32,7 +32,7 @@ describe("マクロのサンプル", () => {
     for (const [name, content] of Object.entries(generated(wb))) await writeFile(join(dir, name), content);
   });
 
-  it("例のブックは今の版で開けて、作るときの中身と同じになる", async () => {
+  it("例のブックは現行バージョンで開けて、作成時のデータが保たれる", async () => {
     const opened = new Workbook(defaultContext);
     await readFrogelInto(opened, new Blob([await readFile(join(dir, MACRO_SAMPLE_BOOK))]));
     opened.recalc();

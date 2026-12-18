@@ -15,7 +15,7 @@ describe("動かす前の写し", () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("元に戻すと、ブックは動かす前の中身になり、写しはなくなる", () => {
+  it("元に戻すと、ブックは動かす前の内容になり、写しはなくなる", () => {
     expect(hasBackup(book)).toBe(true);
     restoreBackup(book);
     expect(readFileSync(book, "utf-8")).toBe("前");

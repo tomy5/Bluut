@@ -4,7 +4,7 @@ import { expect, test, type Page } from "../fixtures";
 import { COLUMN_NUMBER_Y, cellText, csv, importCsv, newBookTab, openApp, openSaved, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { grid, panel, formulaInput } from "./helpers";
 
-// 定数：左の一覧の下に並べ、押すと右に「定数の設定」を開く。数式では {名前} で使う。
+// 定数：左サイドパネルの下に並べ、押すと右に「定数の設定」を開く。数式では {名前} で使う。
 // 名前を変えると使っている数式も書き換わり、値を変えると計算し直す。使っている定数は削除できない
 const DATA = "商品,単価\nりんご,100\nみかん,200\n";
 

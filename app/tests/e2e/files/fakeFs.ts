@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { waitForGridDrawn } from "../helpers";
 
 // 手元のファイルへの保存（Chrome・Edge）。ファイルを選ぶ画面は、メモリの中の偽物のファイルに置き換える。
-// window.__fs.files：名前 → 中身と最終更新の時刻。__fs.nextSave / nextOpen：次に選ぶファイルの名前（null はキャンセル）。
+// window.__fs.files：名前 → 内容と最終更新の時刻。__fs.nextSave / nextOpen：次に選ぶファイルの名前（null はキャンセル）。
 // __fs.savePickers：保存先を選ぶ画面に渡した設定
 
 export type FakeFs = {
@@ -82,7 +82,7 @@ export const setFs = (page: Page, patch: Partial<FakeFs>) =>
   page.evaluate((p) => Object.assign((window as FakeWindow).__fs, p), patch);
 export const fileText = async (page: Page, name: string) => Buffer.from((await fs(page)).files[name]!.bytes).toString("utf8");
 
-/** ほかのアプリ（マクロなど）で書き換えたことにする（中身を置き換え、最終更新の時刻を進める） */
+/** ほかのアプリ（マクロなど）で書き換えたことにする（内容を置き換え、最終更新の時刻を進める） */
 export const changeOutside = (page: Page, name: string, bytes: number[]) =>
   page.evaluate(
     ({ name, bytes }) => {

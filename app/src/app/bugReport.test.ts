@@ -8,7 +8,7 @@ const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140 & 
 afterEach(() => setLocale("ja"));
 
 describe("不具合の報告のアドレス", () => {
-  it.each(READY_LOCALES)("Issue の入力画面に、書く欄と環境を、画面の言葉で入れる（%s）", async (locale) => {
+  it.each(READY_LOCALES)("Issue の入力画面に表示言語に応じた記入欄と環境情報を設定する（%s）", async (locale) => {
     await setLocale(locale);
     const url = new URL(bugReportUrl({ build, userAgent, locale }));
     expect(url.origin + url.pathname).toBe("https://github.com/tomy5/bluut/issues/new");

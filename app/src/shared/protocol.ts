@@ -216,7 +216,7 @@ export type WorkbookInfo = {
   constants: ConstantInfo[];
   /** 履歴の時点（古い順） */
   snapshots: SnapshotInfo[];
-  /** 履歴が使う中身の大きさ（圧縮したバイト数。今の状態と同じ中身は数えない）。ファイルに足される大きさの目安 */
+  /** 履歴が参照するデータの大きさ（圧縮したバイト数。今の状態と同じ内容は数えない）。ファイルに足される大きさの目安 */
   snapshotBytes: number;
   undoLabel: string | null;
   redoLabel: string | null;
@@ -329,7 +329,7 @@ export type CellRange = { rowStart: number; rowEnd: number; colStart: number; co
 // ---- ブック ----
 
 /** 開いているブック。名前は開いたファイル・保存したファイルの名前（拡張子を除く）。新しいブックは「Book」 */
-/** named：名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。新しいブックは false で、上の帯に名前を出さない */
+/** named：名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。新しいブックは false で、ヘッダーに名前を出さない */
 export type BookInfo = { name: string; named: boolean };
 
 /** 手元のファイルに保存できる形式 */
@@ -376,7 +376,7 @@ export type ReplaceResult =
 
 export type EngineRequestBody =
   | { type: "ping" }
-  /** 画面の言葉を変える（エラーなどの文言。src/shared/i18n） */
+  /** 表示言語を変える（エラーなどの文言。src/shared/i18n） */
   | { type: "setLocale"; locale: Locale }
   | { type: "open" }
   /** CSV を新しいブックとして開く（型は値から推測する） */
@@ -419,7 +419,7 @@ export type EngineRequestBody =
   | { type: "moveColumns"; tableId: string; start: number; count: number; to: number }
   | { type: "previewValidation"; tableId: string; columnId: string; validation: InputRule }
   | { type: "updateColumn"; tableId: string; columnId: string; changes: ColumnChanges }
-  /** 列の中で、見た目の幅が広そうな値（幅を中身に合わせるときに、画面側で測る） */
+  /** 列の中で、見た目の幅が広そうな値（幅を列名と値に合わせるときに、画面側で測る） */
   | { type: "widestTexts"; tableId: string; columnId: string }
   /** 列の幅をまとめて変える（なくなった列は飛ばす） */
   | { type: "setImportWidths"; tables: { tableId: string; widths: ColumnWidth[] }[] }
@@ -454,27 +454,27 @@ export type EngineRequestBody =
   /** テーブルをまるごとクリップボードの形（タブ区切りのテキストと HTML）にする */
   | { type: "copyTable"; tableId: string }
   /**
-   * クリップボードの中身をテーブルとして、afterTableId のすぐ下に貼る。
+   * クリップボードの内容をテーブルとして、afterTableId のすぐ下に貼る。
    * html に Bluut のテーブルが入っていればそれを、なければ text を表（1行目は列名、型は値から決める）として読む
    */
   | { type: "pasteTable"; afterTableId: string | null; html: string; text: string; truncateLongText?: boolean }
   | { type: "newBook" }
-  /** 今のブックを専用ファイル（.bluut）の中身にする */
+  /** 今のブックをBluut 形式（.bluut）に変換する */
   | { type: "saveFile" }
   /** 今の状態を、メモを添えて履歴に残す（ディスカッション #107・#116）。appVersion は残した Bluut のバージョン */
   | { type: "addSnapshot"; memo: string; appVersion: string }
   | { type: "setSnapshotMemo"; snapshotNumber: number; memo: string }
   | { type: "deleteSnapshot"; snapshotNumber: number }
-  /** 履歴の1つの時点だけを、履歴を含まない .bluut の中身にする（別のブックとして保存） */
+  /** 履歴の1つの時点だけを、履歴を含まない .bluut に変換する（別のブックとして保存） */
   | { type: "snapshotFile"; snapshotNumber: number }
-  /** 今の状態だけを、履歴を含まない .bluut の中身にする（履歴を含めずにコピーを保存） */
+  /** 今の状態だけを、履歴を含まない .bluut に変換する（履歴を含めずにコピーを保存） */
   | { type: "copyWithoutHistory" }
   /**
-   * 手元のファイルに保存するための中身を作る（形式は保存先のファイルの拡張子）。CSV・TSV はテーブルが1つのときだけ。
+   * 手元のファイルに保存するためのデータを作る（形式は保存先のファイルの拡張子）。CSV・TSV はテーブルが1つのときだけ。
    * 画面側がファイルに書けたら、返した revision を付けて fileSaved を送る
    */
   | { type: "fileContent"; format: FileFormat }
-  /** 手元のファイルに保存できた。revision のときの中身を「保存したとき」とし、ブックの名前を name にする（以後はファイルのブック） */
+  /** 手元のファイルに保存できた。revision のときの内容を「保存したとき」とし、ブックの名前を name にする（以後はファイルのブック） */
   | { type: "fileSaved"; revision: number; name: string; keepBlanks?: boolean }
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける */
   | { type: "setBookName"; name: string }
@@ -618,7 +618,7 @@ export type EngineResultMap = {
   /** renamed：Excel 形式のときの、Excel の決まりに合わせて変えた名前 */
   /** fileName：ダウンロードするときのファイル名（ブックの名前から作る） */
   fileContent: { ok: true; file: Blob; fileName: string; revision: number; renamed: RenamedName[] } | { ok: false; message: string };
-  /** saved：今の中身が、ファイルに書いた中身と同じか（書いているあいだの変更が残っていれば false） */
+  /** saved：現在の内容が、ファイルに書いた内容と同じか（書いているあいだの変更が残っていれば false） */
   fileSaved: { ok: true; book: BookInfo; saved: boolean; workbook?: WorkbookInfo };
   setBookName: { book: BookInfo };
   exportCsv: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };

@@ -22,7 +22,7 @@ describe("TypedColumn", () => {
     expect(col.value(4998)).toBeNull();
   });
 
-  it("書き換えた値を読み戻せ、書くたびに版番号が増える", () => {
+  it("書き換えた値を読み戻せ、書き込みごとに列のバージョンが増える", () => {
     const col = new TypedColumn("f64");
     col.ensureLength(70_000);
     const version = col.version;

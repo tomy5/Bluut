@@ -93,7 +93,7 @@ src/macro/values.ts で変える。
 
 src/macro/frogelTypes.ts が作る。
 
-| ファイル | 中身 |
+| ファイル | 内容 |
 | --- | --- |
 | bluut.d.ts | API の型。`declare module "bluut"` |
 | book.d.ts | ブックから作る、表と列の型。`interface Tables` に書き足す。選択肢は各候補名のユニオン型、計算列は読み取り専用の `Computed<T>` |

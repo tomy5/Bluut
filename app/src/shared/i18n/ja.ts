@@ -109,14 +109,14 @@ export const ja = {
   /** 履歴の時点（app/dialogs/SnapshotDialogs.tsx。ディスカッション #107） */
   snapshotDialog: {
     addTitle: "履歴に残す",
-    addMessage: "今のブックの中身を、このブックの中に残します。残した時点には、1からの番号が付きます。保存すると、ファイルに入ります。",
+    addMessage: "現在のブックの状態を履歴に残します。履歴には1から順に番号が付きます。ブックを保存すると、履歴もファイルに保存されます。",
     memoLabel: "メモ",
     memoHint: "メモは書かなくても残せます。あとから変えられます。",
     add: "残す",
     cancel: "キャンセル",
     listTitle: "履歴",
-    empty: "まだ履歴はありません。「履歴に残す」で、今の中身を残せます。",
-    listHint: "時点の中身を見るには、別のブックとして保存してから開きます。",
+    empty: "まだ履歴はありません。「履歴に残す」で現在の状態を記録できます。",
+    listHint: "過去の状態を確認するには、履歴を別のブックとして保存してから開きます。",
     numberColumn: "番号",
     dateColumn: "残した日時",
     memoColumn: "メモ",
@@ -137,7 +137,7 @@ export const ja = {
   },
   bookNameDialog: {
     title: "ブックの名前を付ける",
-    message: "ダウンロードするファイルの名前になります。付けた名前は、画面の上の帯にも出ます。",
+    message: "ブック名はヘッダーに表示され、ダウンロード時のファイル名にも使われます。",
     label: "ブックの名前",
     empty: "名前を入力してください",
     cancel: "キャンセル",
@@ -623,7 +623,7 @@ export const ja = {
     chooseSummaryKeywords: "集計 合計 平均 件数 最大 最小 SUM AVERAGE COUNT",
     reasons: {
       loading: "読み込み中は使えません",
-      noTable: "テーブルがありません。左の一覧の「＋」で足してください",
+      noTable: "テーブルがありません。左サイドパネルの「＋」で追加してください",
       noColumnValues: "対象の列に値がありません",
       noRowValues: "対象の行に値がありません",
       nothingToUndo: "元に戻す操作はありません",
@@ -699,7 +699,7 @@ export const ja = {
     invalidEditSave: "入力中のセルの値が型に合わないため、保存していません。値を直すか、Esc で入力を取り消してから保存してください",
     invalidEditDownload: "入力中のセルの値が型に合わないため、ダウンロードしていません。値を直すか、Esc で入力を取り消してからダウンロードしてください",
     invalidEditOpen: "入力中のセルの値が型に合いません。値を直すか、Esc で入力を取り消してから開いてください",
-    noTableFor: (format: string) => `${format} にするテーブルがありません。左の一覧の「＋」で足してください`,
+    noTableFor: (format: string) => `${format} にするテーブルがありません。左サイドパネルの「＋」で追加してください`,
     cannotOpenXlsb: (file: string) => `「${file}」は開けません。バイナリ形式の .xlsb は読めないので、Excel で .xlsx 形式で保存し直してから開いてください`,
     cannotOpen: (file: string) => `「${file}」は開けません。.bluut・.xlsx・.xls・.csv・.tsv のどれかのファイルを選んでください`,
     opening: (file: string) => `「${file}」を開いています…`,
@@ -735,11 +735,11 @@ export const ja = {
     nothingToDecode: "デコードできる URL はありません。対象は、日本語などが %E6%9D%B1 のような形になった http・https のアドレスです",
     clipboardReadFailed: (key: string) => `クリップボードを読めませんでした。${key} で貼り付けてください`,
     hidRepeatsAll: "すべての列をグループ化しました",
-    fitWarnTitle: "列の幅を中身に合わせますか？",
+    fitWarnTitle: "列の幅を値にあわせますか？",
     fitWarn: (rows: string, columns: number) => `この表は${rows}行あります。${columns}列のすべての行の値を調べるので、時間がかかることがあります。`,
     fitRun: "幅を合わせる",
     fitting: "列の幅を調べています…",
-    fitted: (columns: number) => `${columns}列の幅を中身に合わせました`,
+    fitted: (columns: number) => `${columns}列の幅を値にあわせました`,
     froze: (count: number) => `左から${count}列を固定しました`,
     frozePartly: (count: number, shown: number) => `左から${count}列を固定しました。画面に入りきらないので、いま固定しているのは${shown}列です`,
     unfroze: "列の固定を解除しました",
@@ -753,7 +753,7 @@ export const ja = {
     filteredByCell: (column: string) => `「${column}」が選んだセルと同じ行だけにしました`,
     refiltered: "今の条件で絞り込み直しました",
     copyingTable: (table: string) => `「${table}」をコピーしています…`,
-    copiedTable: (table: string, rows: string, key: string) => `「${table}」の${rows}行をコピーしました。左の一覧で ${key} を押すとテーブルとして貼り付けます`,
+    copiedTable: (table: string, rows: string, key: string) => `「${table}」の${rows}行をコピーしました。左サイドパネルで ${key} を押すとテーブルとして貼り付けます`,
     copyFailed: (reason: string) => `コピーできませんでした：${reason}`,
     copyTableTitle: "テーブルのコピー",
     copyTableWarn: (table: string, rows: string) => `「${table}」は${rows}行あります。行が多いと、コピーに時間がかかったり、ブラウザが重くなったりすることがあります。ほかのアプリに渡すときは、「ダウンロード」の CSV もお使いください。`,
@@ -797,7 +797,7 @@ export const ja = {
     replaced: (count: string) => `${count}セルを置換しました`,
     replacedOne: "1セルを置換しました",
     nothingReplaced: "置換したセルはありません",
-    emptyBook: "左の一覧の「＋」でテーブルを足してください。CSV・TSV・Excel や Bluut のファイルは「開く」から開くか、ここにドロップすると開けます",
+    emptyBook: "左サイドパネルの「＋」でテーブルを追加してください。CSV・TSV・Excel・Bluut ファイルは「開く」で選択するか、ここにドロップしてください",
     loadingStatus: "読み込みの状況",
     loadingProgress: "読み込みの進み具合",
     filteredSize: (shown: string, total: string, columns: string) => `${shown} / ${total}行を表示 × ${columns}列`,
@@ -910,7 +910,7 @@ export const ja = {
   },
   /** エンジンと画面の両方で使う文言（shared/ の readOnly・protocol・textLimit・formulaMessages・sort・formulaComplete） */
   engineCommon: {
-    readOnlyUnlock: "左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください",
+    readOnlyUnlock: "左サイドパネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください",
     readOnly: (table: string, unlock: string) => `「${table}」は読み取り専用なので変更できません。${unlock}`,
     readOnlyCommand: (table: string, command: string, unlock: string) => `「${table}」は読み取り専用なので、「${command}」を元に戻せません。${unlock}`,
     readOnlyCommandRedo: (table: string, command: string, unlock: string) => `「${table}」は読み取り専用なので、「${command}」をやり直せません。${unlock}`,
@@ -1080,7 +1080,7 @@ export const ja = {
     nameEmptyOrDuplicate: (where: string) => `${where}の名前が空か、重なっています`,
     choiceNameEmptyOrDuplicate: (where: string) => `${where}の選択肢の名前が空か、重なっています`,
     columnNameEmpty: (where: string) => `${where}の列名が空です`,
-    encodingMismatch: (where: string) => `${where}の値の持ち方が型と合いません`,
+    encodingMismatch: (where: string) => `${where}のデータの格納形式がデータ型と一致しません`,
     valueMismatch: (where: string) => `${where}の値が型と合いません`,
     columnAt: (table: string, index: number) => `テーブル「${table}」の${index}列目`,
     columnNamed: (table: string, column: string) => `テーブル「${table}」の列「${column}」`,
@@ -1139,7 +1139,7 @@ export const ja = {
     opened: (file: string, tables: string) => `「${file}」を開きました。テーブル：${tables}`,
     quotedTable: (name: string) => `「${name}」`,
     tableSeparator: "・",
-    tableNotFound: "テーブルが見つかりません。左の一覧からテーブルを選び直してください",
+    tableNotFound: "テーブルが見つかりません。左サイドパネルからテーブルを選び直してください",
     cantPaste: (detail: string) => `貼り付けられませんでした。${detail}`,
     nothingToPaste: "クリップボードに貼り付けられる表がありません",
     oneTableOnly: (label: string, count: number) => `${label} のファイルに入るのはテーブル1つだけですが、今は${count}つあります。「名前を付けて保存」で Bluut 形式か Excel 形式を選んで保存してください`,
@@ -1328,7 +1328,7 @@ export const ja = {
     tableLimit: (max: number) => `1ブックに追加できるテーブルは最大${max}個です`,
     constantLimit: (max: number) => `1ブックに追加できる定数は最大${max}個です`,
     tooManyColumns: (max: string) => `列は${max}列までです`,
-    cantDeleteAllColumns: "すべての列は削除できません。テーブルごと消すときは、左の一覧でテーブルを右クリックして「テーブルを削除」を選んでください",
+    cantDeleteAllColumns: "すべての列は削除できません。テーブルごと消すときは、左サイドパネルでテーブルを右クリックして「テーブルを削除」を選んでください",
     usedInFormula: (column: string, user: string) => `「${column}」は「${user}」の数式で使っているので削除できません。先に「${user}」の数式を直してください`,
     usedInSummary: (column: string, user: string) => `「${column}」は「${user}」の集計行の式で使っているので削除できません。先に「${user}」の集計の式を直してください`,
     enterColumnName: "列名を入力してください",
@@ -1362,13 +1362,13 @@ export const ja = {
   },
   /** 「不具合を報告」で、GitHub の入力画面に初めから入れておく文 */
   bugReport: {
-    publicNote: "この報告は、だれでも読めます。表の中身・ファイルの名前・個人情報は書かないでください。セキュリティの問題は、ここに書かず https://github.com/tomy5/bluut/security/policy の方法で知らせてください。",
+    publicNote: "この報告は、だれでも読めます。表のデータ・ファイル名・個人情報は書かないでください。セキュリティの問題は、ここに書かず https://github.com/tomy5/bluut/security/policy の方法で知らせてください。",
     what: "何が起きましたか",
     steps: "どう操作すると起きますか",
     expected: "どうなると思っていましたか",
     environment: "環境",
     browser: "ブラウザと OS",
-    language: "画面の言葉",
+    language: "表示言語",
   },
   /** ヘルプの窓（Bluut について・ショートカットキー・関数一覧）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/src/app/components/RichText.tsx） */
   help: {
@@ -1495,7 +1495,7 @@ export const ja = {
     formulaHeadUsage: "書き方",
     formulaHeadDescription: "説明",
   },
-  /** 関数一覧の中身（shared/formula/formulaGuide.ts から引く）。例は sample の行で計算した結果で、全言語で guide.test.ts で確かめる */
+  /** 関数一覧の説明（shared/formula/formulaGuide.ts から引く）。例は sample の行で計算した結果で、全言語で guide.test.ts で確かめる */
   guide: {
     sample: [
       {
@@ -2004,7 +2004,7 @@ export const ja = {
     notSaved: (book: string) => `${book} は変えていません。`,
     noTsc: (path: string) => `型を確かめる TypeScript が見つかりません：${path}。VS Code の拡張から動かすときは VS Code に入っている TypeScript を、app/ の中から動かすときは npm install で入れたものを使います。`,
     badSlow: (value: string) => `--slow のあとには、待つ時間をミリ秒で、0〜60000 の整数で書いてください。${value} は使えません。`,
-    backupExists: (backup: string) => `${backup} がすでにあります。前に1手ずつ動かしたときの、動かす前の写しです。要らなければ消し、元に戻したければ元のブックの名前に変えてから、もう一度動かしてください。黙って上書きしないよう、止めています。`,
+    backupExists: (backup: string) => `バックアップ ${backup} がすでにあります。上書きを防ぐため、マクロの実行を中止しました。復元する場合はバックアップを元のブック名に変更し、不要な場合は削除してから、もう一度実行してください。`,
     liveStart: (backup: string) => `1手ずつブックに書き戻します。動かす前の写しを ${backup} に残しました。最後まで動いたら消します。`,
     liveDone: (backup: string) => `最後まで動いたので、写し ${backup} を消しました。`,
     livePartial: (book: string, backup: string) => `${book} は、止まった所まで変わっています。元に戻すには、${backup} を ${book} の名前に変えてください。`,

@@ -150,7 +150,7 @@ export function toCsv(commits: CommitCounts[]): string {
   return "\uFEFF" + rows.map((cells) => cells.join(",")).join("\r\n") + "\r\n";
 }
 
-/** git cat-file --batch で中身を読み、ファイルごとの行数（文字でなければ null）を返す */
+/** git cat-file --batch でファイルの内容を読み、ファイルごとの行数（文字でなければ null）を返す */
 async function readLineCounts(root: string, blobs: string[]): Promise<Map<string, number | null>> {
   const counts = new Map<string, number | null>();
   if (blobs.length === 0) return counts;
@@ -164,7 +164,7 @@ async function readLineCounts(root: string, blobs: string[]): Promise<Map<string
   child.stdin.end(blobs.join("\n") + "\n");
   await done;
   const out = Buffer.concat(chunks);
-  // 1件ごとに「<sha> blob <バイト数>\n<中身>\n」
+  // 1件ごとに「<sha> blob <バイト数>\n<ファイル内容>\n」
   let at = 0;
   for (const blob of blobs) {
     const headerEnd = out.indexOf(0x0a, at);

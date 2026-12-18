@@ -56,7 +56,7 @@ export class GridLayout {
   scrollY = 0;
   /**
    * 行と列を入れ替えた表示か。横に元の行（1件ずつ同じ幅）、縦に元の列（行の高さ）が並ぶ。
-   * 上の帯に行番号、左の欄に型のアイコンと列名を出す。固定した列・空の行と列はない
+   * 表の上端に行番号、左の欄に型のアイコンと列名を出す。固定した列・空の行と列はない
    */
   transposed = false;
   /** 横にスクロールする列だけの位置（先頭を 0 にしたもの） */
@@ -430,8 +430,8 @@ export class GridLayout {
   }
 
   /**
-   * 入れ替えた表示で、位置から何があるかを調べる。上の帯（行番号）は元の行の見出し（rowHeader）、
-   * 左の欄（列名）は元の列の見出し（header）として返すので、選び方は元の表示と同じになる
+   * 入れ替えた表示で、位置から何があるかを調べる。表の上端（行番号）は元の行ヘッダー（rowHeader）、
+   * 左の欄（列名）は元の列ヘッダー（header）として返すので、選び方は元の表示と同じになる
    */
   private transposedHitTest(table: TableInfo, x: number, y: number): Hit {
     const top = this.topHeight();

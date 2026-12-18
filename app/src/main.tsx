@@ -15,7 +15,7 @@ void document.fonts?.load('13px "Noto Sans Mono"').catch(() => {});
 const root = document.getElementById("root");
 if (!root) throw new Error("#root が見つかりません");
 
-// 画面の言葉を決めてから描く（日本語以外は文言を読み込んでから。読み込めなければ日本語のまま）
+// 表示言語を決めてから描く（日本語以外は文言を読み込んでから。読み込めなければ日本語のまま）
 const localeChoice = loadLocaleChoice();
 void setLocale(localeChoice.locale)
   .catch(() => {})

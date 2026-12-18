@@ -94,7 +94,7 @@ const header = Array.from({ length: groups }, (_, g) => BASE_HEADER.map((h) => (
   .slice(0, columns);
 
 function row(i: number): string {
-  // 20列のときは前と同じ乱数の使い方にする（計測に使う100万行の CSV を、前と同じ中身に保つため）
+  // 20列のときは前と同じ乱数の使い方にする（計測に使う100万行の CSV を、以前と同じデータに保つため）
   if (columns === BASE_HEADER.length) return group(i).join(",");
   const cells: (string | number)[] = [];
   for (let g = 0; g < groups; g++) cells.push(...group(i));

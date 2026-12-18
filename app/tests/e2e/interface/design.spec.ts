@@ -50,7 +50,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(next).not.toHaveCSS("background-color", hover);
   });
 
-  test(`上の帯と下の帯のボタンを装飾枠で囲まない（${colorScheme}）`, async ({ page }) => {
+  test(`ヘッダーとフッターのボタンを装飾枠で囲まない（${colorScheme}）`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openApp(page);
     await expectNoFrame(page.getByRole("banner").getByRole("button", { name: /^操作を探す/ }));

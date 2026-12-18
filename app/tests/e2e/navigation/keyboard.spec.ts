@@ -53,7 +53,7 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
   await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
 });
 
-test("左パネルの追加ボタンにキーだけが出て、定数のキーで設定画面が開く", async ({ page }) => {
+test("左サイドパネルの追加ボタンにキーだけが出て、定数のキーで設定画面が開く", async ({ page }) => {
   const isMac = await page.evaluate(() => /Mac/.test(navigator.platform));
   const key = isMac ? "⇧⌥⌘K" : "Ctrl+Alt+Shift+K";
   await expect(page.getByRole("button", { name: "新しいテーブル" })).toHaveAttribute("title", isMac ? "⌥⌘T" : "Ctrl+Alt+T");

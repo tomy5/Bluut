@@ -73,7 +73,7 @@ describe("writeZip / ZipReader", () => {
   it("ZIP でないものや、中身が壊れたものは理由つきで断る", async () => {
     await expect(ZipReader.open(new Blob(["名前,金額\n東京,1\n"]))).rejects.toThrow(ZipError);
     const zip = new Uint8Array(await (await writeZip([{ name: "a", data: new Uint8Array(5000).fill(1) }])).arrayBuffer());
-    // 圧縮した中身の途中を書き換える
+    // 圧縮した内容の途中を書き換える
     zip[40] = zip[40]! ^ 0xff;
     const reader = await ZipReader.open(new Blob([zip]));
     await expect(reader.read("a")).rejects.toThrow("項目が壊れています：a");
@@ -111,7 +111,7 @@ describe("項目の数の上限（Issue #108）", () => {
         },
       ];
       await expect(writeZip(entries)).rejects.toThrow(new ZipError(tooMany));
-      // 少しずつ作る項目の中身を、作り始めていない
+      // 少しずつ作る項目の内容を、作り始めていない
       expect(pulled).toBe(false);
       expect(() => writeZipSync(many(count))).toThrow(tooMany);
     }
@@ -143,7 +143,7 @@ describe("writeZipSync（待たずに作る）", () => {
     expect((await reader.read("empty")).length).toBe(0);
   });
 
-  it("deflate を渡すと縮む項目を圧縮し、読み戻せる。中身は writeZip と同じものになる", async () => {
+  it("deflate を渡すと縮む項目を圧縮し、読み戻せる。内容は writeZip と同じものになる", async () => {
     const now = new Date(2026, 11, 12, 9, 30, 0);
     // 待たずに圧縮するもの（Node の zlib など）の代わりに、先にブラウザ標準の deflate で作っておいたものを返す
     const deflated = new Map<Uint8Array, Uint8Array>();

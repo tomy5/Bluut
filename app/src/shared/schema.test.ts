@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, isKnownDatePattern, isKnownDatetimePattern, upgradeFormat, type ColumnFormat } from "./schema";
 
-describe("upgradeFormat（前の版の日付の形を読み替える）", () => {
+describe("upgradeFormat（旧バージョンの日付の形を読み替える）", () => {
   const old = (datePattern: string, datetimePattern: string) => ({ ...DEFAULT_FORMAT, datePattern, datetimePattern }) as unknown as ColumnFormat;
 
   it("年月日の形は、ISO の形（ハイフン区切り）にする", () => {
@@ -18,7 +18,7 @@ describe("upgradeFormat（前の版の日付の形を読み替える）", () => 
     expect(upgradeFormat(f)).toBe(f);
   });
 
-  it("ファイルを開くときは、前の版の形も読める形とみなす。知らない形は読めない", () => {
+  it("ファイルを開くときは、旧バージョンの形も読める形とみなす。知らない形は読めない", () => {
     expect(isKnownDatePattern("yyyy年M月d日")).toBe(true);
     expect(isKnownDatePattern("yyyy-MM-dd")).toBe(true);
     expect(isKnownDatePattern("yyyy/MM/dd")).toBe(true);

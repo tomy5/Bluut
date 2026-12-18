@@ -21,7 +21,7 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen, s
 
   const nothingToFilter = msg.commands.reasons.filterSelectColumn;
 
-  /** 列の絞り込みの欄を、その列の見出しの下に出す */
+  /** 列の絞り込みの欄を、対象の列ヘッダーの下に出す */
   const openFilter = (col = activeCol) => {
     const meta = activeTable?.columns[col];
     if (!meta || busy !== null) {

@@ -375,7 +375,7 @@ describe("日時", () => {
     expect(parse("datetime", "あした")).toEqual({ ok: false, message: "日時として読めません：「あした」。例：2026/12/5 14:30" });
   });
 
-  it("ミリ秒より細かい時刻は、黙って切り捨てずに読まない（理由を分けて伝える）", () => {
+  it("ミリ秒より細かい時刻は、切り捨てずに入力を拒否し、理由を伝える", () => {
     for (const input of ["2026-12-05 09:05:07.1234", "2026-12-05T09:05:07.123456Z", "2026/12/5 9:05:07.0000"]) {
       expect(parseDatetime(input, ctx), input).toBeNull();
       expect(parseDatetimeAscii(input, 0, input.length), input).not.toBe(at(2026, 12, 5, 9, 5, 7, 123));

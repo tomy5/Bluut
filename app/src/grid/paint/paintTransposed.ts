@@ -9,7 +9,7 @@ import { theme } from "../theme";
 
 /**
  * 行と列を入れ替えた表示を描く。横に元の行（1件ずつ TRANSPOSED_CELL_WIDTH の同じ幅）、縦に元の列が並ぶ。
- * 上の帯に行番号（絞り込み中は絞り込む前の番号）、左の欄に型のアイコンと列名。
+ * 表の上端に行番号（絞り込み中は絞り込む前の番号）、左の欄に型のアイコンと列名。
  * 「グループ化」は使わず、すべての値を出す（横に並ぶと「上と同じ」の意味がなくなるため）。値が届いていないセルの数を返す
  */
 export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<PaintState>): number {
@@ -157,7 +157,7 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
   }
   ctx.restore();
 
-  // 上の帯：行番号
+  // 表の上端：行番号
   ctx.fillStyle = c.headerBackground;
   ctx.fillRect(0, 0, width, top);
   ctx.save();

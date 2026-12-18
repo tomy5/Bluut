@@ -39,11 +39,11 @@ describe("visibleColumns", () => {
 });
 
 describe("scrollbarThumb / scrollFromThumb", () => {
-  it("中身が表示領域に収まるときは、つまみを出さない", () => {
+  it("表が表示領域に収まるときは、つまみを出さない", () => {
     expect(scrollbarThumb(500, 600, 0, 600, 24)).toBeNull();
   });
 
-  it("中身が大きくても、つまみの最小の長さを保つ", () => {
+  it("表が大きくても、つまみの最小の長さを保つ", () => {
     const thumb = scrollbarThumb(28_000_000, 700, 0, 700, 24)!;
     expect(thumb.length).toBe(24);
     expect(thumb.start).toBe(0);

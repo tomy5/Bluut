@@ -209,7 +209,7 @@ export class CsvImportSink implements CsvSink {
       switch (kind) {
         case KIND_CURRENCY: {
           const parsed = parseCurrency(raw, true);
-          // 列の通貨と違う記号の値（円の列の「€20」など）は、型に合わない値にする。数だけを取ると、黙って別の通貨になるため。
+          // 列の通貨と違う記号の値（円の列の「€20」など）は、型に合わない値にする。数値だけを取り込むと、通貨の違いを見落とすため。
           // 型に合わない値のある列は、呼ぶ側がテキストの列として読み直して知らせる（「¥」と「円」はどちらも円）
           const symbolCurrency = parsed?.symbol ? SYMBOL_TO_CURRENCY[parsed.symbol] : undefined;
           value = parsed === null || (symbolCurrency !== undefined && symbolCurrency !== this.metas[col]!.format.currency) ? null : parsed.value;

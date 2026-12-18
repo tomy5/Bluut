@@ -73,7 +73,7 @@ export async function dropFile(page: Page, file: FileInput): Promise<void> {
   await page.locator("main.main").dispatchEvent("drop", { dataTransfer });
 }
 
-/** 開いているテーブルの名前（左の一覧で選ばれている行） */
+/** 開いているテーブルの名前（左サイドパネルで選ばれている行） */
 export function activeTable(page: Page) {
   return page.getByRole("navigation", { name: "テーブル" }).locator('[aria-current="page"] .table-name');
 }
@@ -240,7 +240,7 @@ export async function addColumnAndOpenSettings(page: Page) {
   await expect.poll(async () => (await selection(page)).anchor.col).toBe(next);
   const panel = page.getByTestId("text-panel");
   if (!(await panel.isVisible())) {
-    // 定数の設定が開いているときも、追加した列の見出しから列の設定に切り替える。
+    // 定数の設定が開いているときも、追加した列ヘッダーから列の設定に切り替える。
     const added = await page.evaluate((col) => window.__frogel!.grid!.headerScreenRect(col)!, next);
     await page.mouse.click((added.left + added.right) / 2, added.bottom - 14);
   }

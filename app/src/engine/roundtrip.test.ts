@@ -146,7 +146,7 @@ describe("Excel の _xHHHH_ に見える文字", () => {
   const decodeText = (s: string) => decodeExcelEscapes(decodeXml(s));
   const decodeAttr = (s: string) => decodeExcelEscapes(attr(` name="${s}"`, "name")!);
 
-  it.each(TEXTS)("%j は、要素の中身でも属性の値でも元に戻る", (s) => {
+  it.each(TEXTS)("%j は、要素のテキストでも属性の値でも元に戻る", (s) => {
     expect(decodeText(xmlText(s))).toBe(s);
     expect(decodeAttr(xmlAttr(s))).toBe(s);
   });

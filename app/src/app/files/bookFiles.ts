@@ -1,6 +1,6 @@
 // ブックの保存・読み込みの手順（1か所の入口）。React には依存せず、画面とのやり取りは BookFilesUi の関数で行う。
 // ブラウザごとの違い（手元のファイルに書けるか・ダウンロードか）は FileAccess（fileAccess.ts）が持つ。
-// 保存の流れ：上書きの確かめ → ほかで書き換えられていないかの確かめ → 裏で保存（上の帯に「保存中… 45%」）。
+// 保存の流れ：上書きの確かめ → ほかで書き換えられていないかの確かめ → 裏で保存（ヘッダーに「保存中… 45%」）。
 // 保存中にもう一度頼まれたら、終わってから1回だけ続けて保存する。
 // 開いている .bluut は見張り、外（マクロなど）で書き換えられたら読み直す（保存していない変更があれば知らせるだけ）。
 
@@ -64,7 +64,7 @@ export type BookFilesUi = {
   confirm(ask: ConfirmAsk): Promise<boolean>;
   /** 名前のないブックをダウンロードする前に名前を聞く。やめたら null */
   askBookName(): Promise<string | null>;
-  /** 上の帯に進み具合を出す */
+  /** ヘッダーに進み具合を出す */
   headerProgress(label: string, cancel?: () => void): { progress: Progress; done(): void };
   notice(text: string): void;
   error(text: string): void;
@@ -125,7 +125,7 @@ function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === "AbortError";
 }
 
-/** CSV・TSV（区切りは計算エンジンがファイル名と中身から決める） */
+/** CSV・TSV（区切りは計算エンジンがファイル名と内容から決める） */
 function isCsvFile(file: File): boolean {
   return /\.(csv|tsv|txt)$/i.test(file.name) || file.type === "text/csv" || file.type === "text/tab-separated-values";
 }
@@ -295,7 +295,7 @@ export class BookFiles {
       let r = kind
         ? await engine.request({ type: kind, ...request }, onProgress, undefined, controller?.signal)
         : { notice: null, ...(await engine.request({ type: "openFile", ...request }, onProgress, undefined, controller?.signal)) };
-      // 10万字を超えるセルがあれば、切り詰めて開くか聞いてから開き直す（黙って削らない）
+      // 10万字を超えるセルがあれば、切り詰めて開くか聞いてから開き直す
       if (kind && !r.ok && "needTruncate" in r && r.needTruncate) {
         if (controller?.signal.aborted) return;
         this.ui.setBusy(null);
@@ -393,7 +393,7 @@ export class BookFiles {
     };
   }
 
-  /** FileSystemObserver（Chrome の新しい版）で、開いているファイルの変更を受け取る。ないブラウザでは何もしない */
+  /** FileSystemObserver（Chrome の新しいバージョン）で、開いているファイルの変更を受け取る。ないブラウザでは何もしない */
   private observe(onChange: () => void): () => void {
     type Observer = { observe(handle: FileSystemHandle): Promise<void>; disconnect(): void };
     const Ctor = (globalThis as unknown as { FileSystemObserver?: new (callback: () => void) => Observer }).FileSystemObserver;
@@ -533,7 +533,7 @@ export class BookFiles {
     }
     // ブック全体のファイルは、ブックの名前がファイルの名前になる（CSV・TSV はテーブルの名前）
     if (!table && !(await this.ensureBookName())) return;
-    // 表の真ん中には出さず、上の帯に「書き出し中… 45%」と出す（ブックのダウンロードは「保存中…」）
+    // 表の真ん中には出さず、ヘッダーに「書き出し中… 45%」と出す（ブックのダウンロードは「保存中…」）
     const controller = new AbortController();
     const label = table || format === "xlsx" ? msg.app.exportingProgress : msg.app.savingProgress;
     const busyView = this.ui.headerProgress(label, () => controller.abort());
@@ -567,13 +567,13 @@ export class BookFiles {
   saveSnapshotAs = (snapshotNumber: number): Promise<boolean> =>
     this.saveExtraFile("snapshot", msg.snapshotDialog.fileName(this.ui.book().name, snapshotNumber), (engine) => engine.request({ type: "snapshotFile", snapshotNumber }));
 
-  /** 今の中身だけを、履歴を含めずに別のファイルに保存する。今のブックの保存先と保存済みの印は変えない */
+  /** 現在の内容だけを、履歴を含めずに別のファイルに保存する。今のブックの保存先と保存済みの印は変えない */
   saveCopyWithoutHistory = (): Promise<boolean> =>
     this.saveExtraFile("current", this.ui.book().name, (engine, onProgress) => engine.request({ type: "copyWithoutHistory" }, onProgress));
 
   /**
    * 今のブックとは別の .bluut を作って保存する。手元のファイルに保存できるブラウザでは、先に保存先を選ぶ
-   * （中身を作ってからだと、ブラウザが「押した直後」と見なさず、保存先を選ぶ窓を出せないことがあるため）。できなければダウンロードする
+   * （保存データを生成してからだと、ブラウザが「押した直後」と見なさず、保存先の選択ダイアログを出せないことがあるため）。できなければダウンロードする
    */
   private async saveExtraFile(
     source: "current" | "snapshot",
@@ -645,7 +645,7 @@ export class BookFiles {
   }
 
   /**
-   * ブックに名前が付いていなければ、ダウンロードの前に名前を聞いて付ける（ファイルの名前になり、上の帯にも出す）。
+   * ブックに名前が付いていなければ、ダウンロードの前に名前を聞いて付ける（ファイルの名前になり、ヘッダーにも出す）。
    * 名前を付けずにやめたら false
    */
   private async ensureBookName(): Promise<boolean> {
@@ -767,7 +767,7 @@ export class BookFiles {
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
     this.update({ saving: true });
     try {
-      // 保存する中身は、ここで頼んだ時点のもの（このあとの入力は次の保存に入る）
+      // 保存内容は、ここで頼んだ時点のもの（このあとの入力は次の保存に入る）
       const r = await engine.request({ type: "fileContent", format }, busyView.progress);
       if (!r.ok) {
         this.ui.saveError(r.message);

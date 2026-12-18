@@ -56,7 +56,7 @@ export function summaryActions(
     if (col < 0) return;
     setPanelOpen(true);
     if (col !== activeCol) {
-      // テキストの列を選んでも、開いた列の設定を全文のパネルに入れ替えない（見出しを押したときと同じ）
+      // 列ヘッダーを押したときと同様に、列全体の選択として扱う
       headerPicked.current = true;
       requestAnimationFrame(() => (headerPicked.current = false));
       const row = selection.anchor.row;
@@ -65,7 +65,7 @@ export function summaryActions(
     setSummaryFormulaRequest((r) => ({ columnId, n: (r?.n ?? 0) + 1 }));
   };
 
-  /** 集計を選ぶメニューの中身 */
+  /** 集計を選ぶメニューの項目 */
   const summaryMenuItems = (columnId: string): MenuItem[] => {
     const meta = activeTable?.columns.find((c) => c.id === columnId);
     if (!meta) return [];

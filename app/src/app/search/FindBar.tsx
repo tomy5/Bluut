@@ -164,7 +164,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
       clearTimeout(timer);
       clearTimeout(busyTimer);
     };
-    // 表の中身が変わったら（revision）探し直す
+    // 表の内容が変わったら（revision）探し直す
   }, [engine, tableId, table.revision, query, regex, matchMode, grid, goTo]);
 
   // 見つけたセルを表に塗る。閉じたら消し、探している途中の検索もやめる

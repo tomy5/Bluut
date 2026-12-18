@@ -72,7 +72,7 @@ test("暗い画面", async ({ page }) => {
   await page.screenshot({ path: `${OUT}/dark.png` });
 });
 
-test("右パネルのセルの値", async ({ page }) => {
+test("右サイドパネルのセルの値", async ({ page }) => {
   await open(page, "02_引用符と改行.csv");
   // 改行を含む2行目の住所を選び、セルの値を広げる
   await page.evaluate(() => window.__frogel!.grid!.select({ anchor: { row: 1, col: 1 }, focus: { row: 1, col: 1 } }));

@@ -9,7 +9,7 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-/** スクロール位置の上限（中身が表示領域より小さければ 0） */
+/** スクロール位置の上限（コンテンツが表示領域より小さければ 0） */
 export function maxScroll(contentSize: number, viewportSize: number): number {
   return Math.max(0, contentSize - viewportSize);
 }
@@ -43,7 +43,7 @@ export function visibleColumns(offsets: Float64Array, scrollX: number, viewportW
 export type Thumb = { start: number; length: number };
 
 /**
- * スクロールバーのつまみの位置と長さ。中身が大きいときは最小の長さを保つ。
+ * スクロールバーのつまみの位置と長さ。コンテンツが大きいときは最小の長さを保つ。
  * つまみがはみ出さないよう、動ける範囲（track - length）に比例させる。
  */
 export function scrollbarThumb(

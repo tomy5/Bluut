@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("表の中では改行を「↵」にして1行で見せ、右パネルの「セルの値」を広げて全文を読み書きする", async ({ page }) => {
+test("表の中では改行を「↵」にして1行で見せ、右サイドパネルの「セルの値」を広げて全文を読み書きする", async ({ page }) => {
   await expect.poll(() => drawn(page, 0, 1)).toBe("1行目↵2行目");
   await expect.poll(() => drawn(page, 2, 1)).toBe("上↵中↵下");
 
@@ -84,7 +84,7 @@ test("表の中では改行を「↵」にして1行で見せ、右パネルの�
   await expect.poll(async () => (await panelInput(page).boundingBox())!.height).toBe(compact);
 });
 
-test("入力中の Alt+Enter は右パネルの「セルの値」に移って続きを書く。改行を含むセルの F2 もパネルで編集する", async ({ page }) => {
+test("入力中の Alt+Enter は右サイドパネルの「セルの値」に移って続きを書く。改行を含むセルの F2 もパネルで編集する", async ({ page }) => {
   // 入力中の Alt+Enter：打った文字の続きに改行を足してパネルへ
   await clickCell(page, 1, 0, W);
   await page.keyboard.type("新しい件名");
@@ -128,7 +128,7 @@ test("入力中の Alt+Enter は右パネルの「セルの値」に移って続
   await expect.poll(() => cellText(page, 0, 1)).toBe("上書き");
 });
 
-test("左の境界線を引っ張ると、右パネルの幅が変わる。上限は窓の幅の半分", async ({ page }) => {
+test("左の境界線を引っ張ると、右サイドパネルの幅が変わる。上限は窓の幅の半分", async ({ page }) => {
   await clickCell(page, 0, 1, W);
   await page.getByTestId("panel-expand").click();
   await expect(rightPanel(page)).toBeVisible();
@@ -187,7 +187,7 @@ test("セルの値を編集してから別のセルに移ると、元のセル�
   await expect(panelInput(page)).toHaveValue("書きかけ");
 });
 
-test("セルの値を編集中に右パネルを閉じても、入力した値が残る", async ({ page }) => {
+test("セルの値を編集中に右サイドパネルを閉じても、入力した値が残る", async ({ page }) => {
   await page.getByTestId("panel-expand").click();
   await clickCell(page, 1, 1, W);
   await page.keyboard.press("ControlOrMeta+Alt+p");

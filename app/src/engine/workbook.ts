@@ -175,7 +175,7 @@ export type Blanks = {
 };
 
 /**
- * 中身が同じかを見分ける印。mark は中身を変えた操作の番号（History.contentMark）、
+ * 内容が同じかを見分ける印。mark は内容を変えた操作の番号（History.contentMark）、
  * readOnly は読み取り専用のテーブル（切り替えは元に戻すに入らないが、保存していない変更には数える）、
  * view は見た目の設定（列幅・グループ化・列の固定・縞）を変えた回数
  */
@@ -265,16 +265,16 @@ export class Workbook {
   /** 次に残す時点の番号。時点を消しても、元に戻しても下げない（番号を使い回さない。ディスカッション #116） */
   nextSnapshotNumber = 1;
   /**
-   * 時点が使う列の中身（名前 → 圧縮した中身）。保存するときに、圧縮し直さずにそのまま入れる。
+   * 時点が使う列データ（名前 → 圧縮データ）。保存するときに、圧縮し直さずにそのまま入れる。
    * 時点を消しても、元に戻すで使うので捨てない（ブックを開き直すと空になる）
    */
   blobs = new Map<string, PackedBlob>();
   readonly history = new History();
   /** 変更があったときに呼ぶ（保存していない変更があるかを知らせるのに使う） */
   onChange: (() => void) | null = null;
-  /** 見た目の設定を変えたときに呼ぶ（中身の変更とは分けて知らせる） */
+  /** 見た目の設定を変えたときに呼ぶ（内容の変更とは分けて知らせる） */
   onViewChange: (() => void) | null = null;
-  /** 保存したときの中身の印 */
+  /** 保存したときの内容の印 */
   private saved: ContentStamp = { mark: 0, readOnly: "", view: 0 };
   /** 見た目の設定を変えた回数。元の設定に戻しても減らさない（数え直すと、テーブルや列を足し消しするたびに比べ直すことになるため） */
   private viewMark = 0;
@@ -307,7 +307,7 @@ export class Workbook {
     return { constants: this.constants, today: todayDays(), tables: this.tables };
   }
 
-  /** 履歴の操作が中身を変えたテーブル */
+  /** 履歴の操作が内容を変えたテーブル */
   private readonly commandTables = new WeakMap<Command, readonly Table[]>();
 
   table(id: string): Table {
@@ -327,18 +327,18 @@ export class Workbook {
   }
 
 
-  /** 今の中身の印。ファイルに書く中身を作ったときに取っておき、書けたら markSaved に渡す */
+  /** 現在の保存対象を識別する印。ファイルに書く内容を作ったときに取っておき、書けたら markSaved に渡す */
   contentStamp(): ContentStamp {
     return { mark: this.history.contentMark(), readOnly: this.readOnlyKey(), view: this.viewMark };
   }
 
-  /** stamp を取ったときの中身を「保存したとき」とする（省けば今の中身） */
+  /** stamp を取ったときの内容を「保存したとき」とする（省けば現在の内容） */
   markSaved(stamp: ContentStamp = this.contentStamp()): void {
     this.saved = stamp;
   }
 
   /**
-   * 保存したときから中身が変わったか。空の行・列・テーブル・定数を足す・消すだけの操作は数えない（保存するときに消すので）。
+   * 保存したときから内容が変わったか。空の行・列・テーブル・定数を足す・消すだけの操作は数えない（保存するときに消すので）。
    * 元に戻すで保存したときの状態まで戻れば、変わっていないことになる
    */
   contentChanged(): boolean {
@@ -346,7 +346,7 @@ export class Workbook {
     return now.mark !== this.saved.mark || now.readOnly !== this.saved.readOnly;
   }
 
-  /** 保存したときから、見た目の設定だけを変えたか（中身の変更とは別に見る） */
+  /** 保存したときから、見た目の設定だけを変えたか（内容の変更とは別に見る） */
   viewChanged(): boolean {
     return this.viewMark !== this.saved.view;
   }
@@ -397,7 +397,7 @@ export class Workbook {
     return out;
   }
 
-  /** どの形式のファイルにも入らない列だけか（足す・消す・移すだけなら、中身を変えた操作に数えない） */
+  /** どの形式のファイルにも入らない列だけか（足す・消す・移すだけなら、内容を変えた操作に数えない） */
   private neverInFile(table: Table, columns: readonly TableColumn[]): boolean {
     if (!columns.every((c) => this.isBlankColumn(table, c))) return false;
     const kept = this.formulaColumns();
@@ -433,7 +433,7 @@ export class Workbook {
   }
 
   /**
-   * ファイルに書き出すためのテーブル：空のテーブル・行・列を除いたもの（ブックの中身は変えない）。
+   * ファイルに書き出すためのテーブル：空のテーブル・行・列を除いたもの（ブックの内容は変えない）。
    * 値の列はもとのテーブルのものをそのまま使い、行の並びだけを作り直す。keepFormulaColumns は findBlanks と同じ
    */
   tablesWithoutBlanks(keepFormulaColumns = false, blanks = this.findBlanks(keepFormulaColumns)): Table[] {
@@ -511,8 +511,8 @@ export class Workbook {
   }
 
   /**
-   * table：中身を変えたテーブル（読み取り専用にしたあとは、その操作を元に戻す・やり直すことを止める）。
-   * neutralAfterRecalc：計算し直したあとで、中身を変えない操作かを決める（変更を知らせる前に決める）
+   * table：内容を変えたテーブル（読み取り専用にしたあとは、その操作を元に戻す・やり直すことを止める）。
+   * neutralAfterRecalc：計算し直したあとで、内容を変えない操作かを決める（変更を知らせる前に決める）
    */
   private commit(command: Command, table: Table | readonly Table[] | null = null, neutralAfterRecalc?: () => boolean): void {
     if (table) this.commandTables.set(command, table instanceof Table ? [table] : table);
@@ -522,7 +522,7 @@ export class Workbook {
     this.onChange?.();
   }
 
-  /** 中身を変えるテーブル。読み取り専用なら、理由と解除の仕方を出して止める */
+  /** 内容を変えるテーブル。読み取り専用なら、理由と解除の仕方を出して止める */
   private editable(tableId: string): Table {
     const table = this.table(tableId);
     if (table.readOnly) throw new EditError(readOnlyMessage(table.name));
@@ -764,7 +764,7 @@ export class Workbook {
   }
 
   /**
-   * テーブルをまとめて消す（左の一覧で複数選んで消すとき）。元に戻すのは1回でまとめて。
+   * テーブルをまとめて消す（左サイドパネルで複数選んで消すとき）。元に戻すのは1回でまとめて。
    * 消さずに残るテーブルの数式（LOOKUP・EXISTS）で使っていれば、1つも消さない（いっしょに消すテーブルの数式で使っているのはよい）
    */
   deleteTables(tableIds: readonly string[]): void {
@@ -1284,7 +1284,7 @@ export class Workbook {
     // 見えている at 行目の前（絞り込み中は、その行の表示順の位置の前。いちばん下なら表の最後）
     const position = at < shownRows ? table.viewPosition(at) : table.rowCount;
     const step = this.insertRowsStep(table, position, count);
-    // 空の行を足すだけなら中身は変わらない。ただし、計算列が値を入れた行はファイルに入るので、計算し直してから決める
+    // 空の行を足すだけなら内容は変わらない。ただし、計算列が値を入れた行はファイルに入るので、計算し直してから決める
     const rows = range(position, position + count);
     this.commit({ label: msg.history.addRows(count, count.toLocaleString("ja-JP")), ...step }, table, () => rows.every((r) => this.isBlankRow(table, r)));
   }
@@ -1994,14 +1994,14 @@ export class Workbook {
     return s;
   }
 
-  /** 時点が使う中身の名前（重なりなし） */
+  /** 時点が参照するデータの名前（重なりなし） */
   private snapshotBlobNames(snapshots: readonly FileSnapshot[] = this.snapshots): Set<string> {
     const names = new Set<string>();
     for (const s of snapshots) for (const t of s.tables) for (const c of t.columns) for (const h of Object.values(c.files ?? {})) names.add(h);
     return names;
   }
 
-  /** 履歴が使う中身の、圧縮した大きさの合計 */
+  /** 履歴が参照するデータの、圧縮した大きさの合計 */
   private snapshotBytes(): number {
     let bytes = 0;
     for (const name of this.snapshotBlobNames()) bytes += this.blobs.get(name)?.body.length ?? 0;
@@ -2009,7 +2009,7 @@ export class Workbook {
   }
 
   /**
-   * 今の状態を、メモを添えて履歴に残し、付けた番号を返す。book は今の状態を packBook で圧縮したもの（残すと決めた時点の中身で固める）。
+   * 今の状態を、メモを添えて履歴に残し、付けた番号を返す。book は今の状態を packBook で圧縮したもの（残すと決めた時点のデータで固める）。
    * 残したあとのファイルが ZIP の項目の数か大きさの上限を超えるなら、何も変えずに EditError（古い時点は消さない）
    */
   addSnapshot(memo: string, book: PackedBook, appVersion: string, createdAt: string = new Date().toISOString()): number {
@@ -2024,7 +2024,7 @@ export class Workbook {
       ...(book.scripts && { scripts: book.scripts }),
       ...(book.constants.length > 0 && { constants: book.constants }),
     };
-    // 保存したあとのファイル：今の状態は残した時点と同じ中身なので、時点の中身と manifest で見積もる
+    // 保存したあとのファイル：今の状態は残した時点と同じ内容なので、時点のデータと manifest で見積もる
     const names = this.snapshotBlobNames([...this.snapshots, snapshot]);
     if (names.size + 1 > MAX_ZIP_ENTRIES) throw new EditError(msg.workbook.snapshotTooManyEntries);
     let bytes = 0;
@@ -2062,7 +2062,7 @@ export class Workbook {
     this.commitSnapshot({ label: msg.history.deleteSnapshot, undo: restore, redo: remove });
   }
 
-  /** 時点を取り出すときに使う（中身はそのまま） */
+  /** 時点を取り出すときに使う（内容はそのまま） */
   snapshotOf(number: number): FileSnapshot {
     return this.snapshot(number);
   }
@@ -2273,7 +2273,7 @@ export class Workbook {
     this.changedView();
   }
 
-  /** 行・列の縞模様を切り替える（列の固定と同じく、元に戻す記録にも、中身の変更にもしない） */
+  /** 行・列の縞模様を切り替える（列の固定と同じく、元に戻す記録にも、内容の変更にもしない） */
   setStripes(tableId: string, stripes: { rows?: boolean; columns?: boolean }): void {
     const table = this.table(tableId);
     const before = [table.rowStripes, table.columnStripes];

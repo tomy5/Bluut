@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
-test("選んだ列の見出しをドラッグして移す。移した列を選び、元に戻すと元の順", async ({ page }) => {
+test("選択済みの列ヘッダーをドラッグして移す。移した列を選び、元に戻すと元の順", async ({ page }) => {
   // 商品の列を選んでから、日付の列の右半分へ
   const from = await headerPoint(page, 0);
   await page.mouse.click(from.x, from.y);
@@ -38,7 +38,7 @@ test("選んだ列の見出しをドラッグして移す。移した列を選�
   await expect.poll(() => firstRow(page)).toEqual(["りんご", "100", "2026-01-15"]);
 });
 
-test("選んでいない列の見出しからのドラッグは、今までどおり列の範囲を選ぶ。続いた列はまとめて移す", async ({ page }) => {
+test("未選択の列ヘッダーからのドラッグは、今までどおり列の範囲を選ぶ。続いた列はまとめて移す", async ({ page }) => {
   const a = await headerPoint(page, 0);
   await page.mouse.click(a.x, a.y);
   await dragHeader(page, await headerPoint(page, 1), await headerPoint(page, 2));
@@ -51,7 +51,7 @@ test("選んでいない列の見出しからのドラッグは、今までど�
   await expect.poll(() => selection(page)).toEqual({ axis: "column", anchor: { row: 0, col: 0 }, focus: { row: 1, col: 1 } });
 });
 
-test("選んだ列の見出しを押して動かさずに離すと、その列だけを選ぶ", async ({ page }) => {
+test("選択済みの列ヘッダーを押して動かさずに離すと、その列だけを選ぶ", async ({ page }) => {
   const a = await headerPoint(page, 0);
   const b = await headerPoint(page, 1);
   await page.mouse.click(a.x, a.y);

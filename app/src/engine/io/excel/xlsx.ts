@@ -130,7 +130,7 @@ function escapeXml(m: string): string {
 }
 
 /**
- * セルの文字（要素の中身）にする。& < > を実体参照に、XML に書けない文字は Excel の _xHHHH_ にする。
+ * セルの文字（要素のデータ）にする。& < > を実体参照に、XML に書けない文字は Excel の _xHHHH_ にする。
  * 元の文字に _xHHHH_ の形があれば、そのまま読まれるよう、始まりの _ を _x005F_ にする（戻すのは xml.ts の decodeExcelEscapes）
  */
 export function xmlText(s: string): string {
@@ -216,7 +216,7 @@ type SheetPlan = {
   headers: string[];
   /** 列ごとの書式の番号（styles.xml の cellXfs） */
   styles: number[];
-  /** 選択肢の列の入力規則（formula1 の中身）。null は付けない */
+  /** 選択肢の列の入力規則（formula1 のデータ）。null は付けない */
   validations: (string | null)[];
 };
 

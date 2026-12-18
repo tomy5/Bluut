@@ -40,7 +40,7 @@ import { apiVersionOf, bookDts, COMPILER_OPTIONS, DEBUG_PORT, frogelDts, launchJ
 /** 通信を止められる Node の版（権限の仕組みで通信を止められるのは 25 から） */
 const MIN_NODE_MAJOR = 25;
 
-/** 中身の SHA-256（16進）。マクロを1手ずつ書き戻すときは待てないので、Node の crypto で計算する */
+/** データの SHA-256（16進）。マクロを1手ずつ書き戻すときは待てないので、Node の crypto で計算する */
 const sha256Sync = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 
 /** 使う人に見せる誤り（理由と直し方）。出して終わる */
@@ -397,7 +397,7 @@ function describeError(e: unknown): string {
 /**
  * 子のプロセス：権限を絞った中でマクロを動かし、変えたブックを一時フォルダに書く。
  * slow が数（1手ずつ）なら、ブックを変える操作のたびに、待たずにその場でブックへ書き戻す（ブレークポイントで止まっているあいだも、
- * 止まった所までの中身がファイルにある）。書くのは「<ブック>.macro-step」に書いてから置き換える（アプリが書きかけを読まないように）。
+ * 止まった所までの内容がファイルにある）。書くのは「<ブック>.macro-step」に書いてから置き換える（アプリが書きかけを読まないように）。
  * 1手ごとは速さを優先して圧縮しない（最後に親が、圧縮したもので置き換える）
  */
 async function exec(macro: string, book: string, work: string, slow: number | null): Promise<void> {
@@ -412,7 +412,7 @@ async function exec(macro: string, book: string, work: string, slow: number | nu
       ? undefined
       : () => {
           const next = `${book}.macro-step`;
-          // 履歴の時点も、そのまま写す（ディスカッション #107）。中身の名前は SHA-256
+          // 履歴の時点も、そのまま写す（ディスカッション #107）。データのファイル名は SHA-256
           writeFileSync(next, writeFrogelSync(wb, { hash: sha256Sync }));
           renameSync(next, book);
           if (pause) Atomics.wait(pause, 0, 0, slow);

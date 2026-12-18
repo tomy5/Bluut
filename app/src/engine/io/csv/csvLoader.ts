@@ -138,7 +138,7 @@ async function readCsvWithRetry<S extends CsvSink>(
 /** 区切り文字の指定。"auto" なら1行目にタブとカンマのどちらが多いかで決める（拡張子が .txt のときなど） */
 export type DelimiterChoice = Delimiter | "auto";
 
-/** ファイル名から区切り文字を決める。.tsv はタブ、.csv はカンマ、それ以外は中身から */
+/** ファイル名から区切り文字を決める。.tsv はタブ、.csv はカンマ、それ以外は内容から */
 export function delimiterFromFileName(fileName: string): DelimiterChoice {
   if (/\.tsv$/i.test(fileName)) return "\t";
   if (/\.csv$/i.test(fileName)) return ",";

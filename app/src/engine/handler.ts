@@ -100,17 +100,17 @@ const NEW_BOOK_NAME = "Book";
 const MAX_BOOK_NAME = 100;
 
 export function createEngine(options: EngineOptions = {}) {
-  /** 開いているブックの中身 */
+  /** 開いているブックの内容 */
   let wb = new Workbook(defaultContext);
   const editedWidths = new EditedWidths();
   let saveCache = new Map<string, PackedBlob>();
   /** 開いているブックの名前（開いたファイル・保存したファイルの名前から拡張子を除いたもの） */
   let bookName = NEW_BOOK_NAME;
-  /** ブックに名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。付いていなければ上の帯に名前を出さない */
+  /** ブックに名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。付いていなければヘッダーに名前を出さない */
   let bookNamed = false;
   /** 保存の状態（最後に知らせたもの） */
   let status: SaveStatus = "saved";
-  /** 今の保存の状態。中身の変更があれば unsaved、見た目の設定だけなら viewUnsaved */
+  /** 今の保存の状態。内容の変更があれば unsaved、見た目の設定だけなら viewUnsaved */
   const currentStatus = (): SaveStatus => (wb.contentChanged() ? "unsaved" : wb.viewChanged() ? "viewUnsaved" : "saved");
   /** 保存の状態が変わったら知らせる */
   const reportStatus = () => {
@@ -119,11 +119,11 @@ export function createEngine(options: EngineOptions = {}) {
     status = now;
     notify({ type: "saveStatus", status: now });
   };
-  /** 中身が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
+  /** 内容が変わるたびに増える番号（ファイルに書いているあいだに変わったかを見分ける） */
   let revision = 0;
   // クリップボードへの書き込み中に、同じ座標が別の値を指すようになったら消さない。
   let cutVersion = 0;
-  /** いちばん新しく作った、手元のファイルに書く中身（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの中身とする */
+  /** いちばん新しく作った、手元のファイルに書く内容（fileContent）の番号と印。書けたら（fileSaved）これを保存したときの内容とする */
   let lastContent: { revision: number; wb: Workbook; stamp: ContentStamp; blanks: Blanks["inTables"] } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
 
@@ -152,7 +152,7 @@ export function createEngine(options: EngineOptions = {}) {
     // 計算列は式だけを保存しているので、開いたら計算する（TODAY() も今日の日付になる）
     if (!calculated) wb.recalc();
     const activeTableId = wb.tables[0]?.id ?? wb.createTable(false);
-    // 開いたときの状態を「保存したとき」とする。ここから中身が変われば「未保存」にする
+    // 開いたときの状態を「保存したとき」とする。ここから内容が変われば「未保存」にする
     // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
     wb.markSaved();
     status = "saved";
@@ -171,7 +171,7 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   let opened = false;
-  /** 起動したとき。いつも新しいブックを開く（ブラウザの中には保存しないので、前の中身は持たない） */
+  /** 起動したとき。いつも新しいブックを開く（ブラウザの中には保存しないので、前の内容は持たない） */
   function open(): EngineResult {
     if (!opened) {
       opened = true;
@@ -341,7 +341,7 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** クリップボードの中身をテーブルとして貼る（Bluut のテーブルならそのまま、ほかはタブ区切りの表として読む） */
+  /** クリップボードの内容をテーブルとして貼る（Bluut のテーブルならそのまま、ほかはタブ区切りの表として読む） */
   async function pasteTable(
     afterTableId: string | null, html: string, text: string, truncateLongText: boolean | undefined,
     onProgress: (done: number, total: number) => void, signal?: AbortSignal,
@@ -403,7 +403,7 @@ export function createEngine(options: EngineOptions = {}) {
 
   /**
    * 今の状態を、名前を付けて履歴に残す。名前を先に確かめてから、列を書き出して圧縮する（重いので、名前の誤りで待たせない）。
-   * 中身は、この頼みを受けた時点のもの（ほかの編集は、この頼みが終わるまで順番を待つ）
+   * 内容は、この頼みを受けた時点のもの（ほかの編集は、この頼みが終わるまで順番を待つ）
    */
   async function addSnapshot(memo: string, appVersion: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EngineResult> {
     try {
@@ -446,11 +446,11 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 今のブックを専用ファイルの中身にする。ファイル名はブックの名前から作る */
+  /** 今のブックをBluut 形式に変換する。ファイル名はブックの名前から作る */
   async function saveFile(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
-      // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの中身は変えない）
+      // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの内容は変えない）
       const file = await writeFrogel({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
@@ -459,14 +459,14 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 手元のファイルに保存する中身。空のテーブル・行・列は入れない（ダウンロードと同じ） */
+  /** 手元のファイルに保存内容。空のテーブル・行・列は入れない（ダウンロードと同じ） */
   async function fileContent(format: FileFormat, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
     if (format !== "bluut" && wb.hasScripts) {
       return { ok: false, message: scriptMessages().format };
     }
     const at = revision;
-    // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの中身と同じ
+    // ほかの編集は、この頼みが終わるまで順番を待つ（worker.ts）ので、ここで取る印はファイルの内容と同じ
     // 数式も書くのは .bluut だけなので、数式が使う空の列を残すのも .bluut だけ
     const keepFormulaColumns = format === "bluut";
     const blanks = wb.findBlanks(keepFormulaColumns);
@@ -498,8 +498,8 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   /**
-   * 手元のファイルに書けた。今の中身が、書いた中身（fileContent のとき）と同じなら「保存済み」にする。
-   * 書いているあいだに変わっていても、比べる元は書いた中身に替える（前に保存した中身のままだと、元に戻したときにファイルと違うのに「保存済み」になる）
+   * 手元のファイルに書けた。現在の内容が、書いた内容（fileContent のとき）と同じなら「保存済み」にする。
+   * 書いているあいだに変わっていても、比べる元は書いた内容に替える（前に保存した内容のままだと、元に戻したときにファイルと違うのに「保存済み」になる）
    */
   function fileSaved(at: number, name: string, keepBlanks: boolean): EngineResult {
     if (lastContent?.revision !== at || lastContent.wb !== wb) return { ok: true, book: bookInfo(), saved: false };
@@ -1100,7 +1100,7 @@ export function createEngine(options: EngineOptions = {}) {
   }
 
   return {
-    /** 開いているブックの中身（テスト用） */
+    /** 開いているブックの内容（テスト用） */
     get workbook() {
       return wb;
     },

@@ -1,4 +1,4 @@
-// 上の帯：アプリの名前・ブックの名前・保存の状態・操作を探す・テーマ・言語
+// ヘッダー：アプリの名前・ブックの名前・保存の状態・操作を探す・テーマ・言語
 
 import { UpdateButton } from "./UpdateButton";
 import { LOCALES, msg, type Locale } from "../../shared/i18n";
@@ -86,7 +86,7 @@ export function TopBar({
         <span>{msg.palette.title}</span>
         <kbd>{formatShortcut(SHORTCUTS.commandPalette)}</kbd>
       </button>
-      {/* 画面そのものの設定（ブックには入れず、ブラウザに覚える）は、どのタブを開いていてもすぐ切り替えられるように上の帯の右端に置く
+      {/* 画面そのものの設定（ブックには入れず、ブラウザに覚える）は、どのタブを開いていてもすぐ切り替えられるようにヘッダーの右端に置く
           （操作を探す・テーマ・言語の順。2026-12-10 に開発者が決めた） */}
       {/* テーマのスイッチ。左が太陽（ライト）、右が月（ダーク）で、つまみが今のテーマの上に乗る */}
       <button

@@ -66,7 +66,7 @@ const NLS_KEYS = ["displayName", "description", "debuggerLabel", "launchName", "
 
 const nlsOf = (m: Messages) => Object.fromEntries(NLS_KEYS.map((k) => [k, m.vscode[k]]));
 
-/** package.nls*.json のファイル名と中身（既定は英語） */
+/** package.nls*.json のファイル名と内容（既定は英語） */
 export function extensionNls(): Record<string, Record<string, string>> {
   return {
     "package.nls.json": nlsOf(en),

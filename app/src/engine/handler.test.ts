@@ -220,7 +220,7 @@ describe("createEngine", () => {
     );
   });
 
-  it("CSV の後半に列と違う通貨の値があれば、黙ってその通貨にせず、列をテキストとして読み直して知らせる", async () => {
+  it("CSV の後半に列と違う通貨の値があれば、通貨を変換せず、列をテキストとして読み直して知らせる", async () => {
     const { send } = setup();
     await send({ type: "open" });
     // 型の推定は先頭の行（円）で決まり、1001行目の「€20」は本読み込みで見つかる
@@ -290,7 +290,7 @@ describe("ブックと保存", () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });
     const opened = await send({ type: "open" });
-    // 新しいブックには名前が付いていない（上の帯に名前を出さない）
+    // 新しいブックには名前が付いていない（ヘッダーに名前を出さない）
     expect(opened.book).toEqual({ name: "Book", named: false });
     expect(opened.workbook.tables.map((t) => [t.name, t.rowCount])).toEqual([["テーブル1", 1]]);
     expect(opened.activeTableId).toBe(opened.workbook.tables[0]!.id);
@@ -878,7 +878,7 @@ describe("空のテーブル・行・列と保存", () => {
     expect(events).toEqual([{ type: "saveStatus", status: "viewUnsaved" }]);
   });
 
-  it("見た目の設定だけを変えたら viewUnsaved。同じ値に変えても知らせない。中身を変えれば unsaved、保存すれば saved", async () => {
+  it("見た目の設定だけを変えたら viewUnsaved。同じ値に変えても知らせない。データを変えれば unsaved、保存すれば saved", async () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });
     await send({ type: "open" });
@@ -906,7 +906,7 @@ describe("空のテーブル・行・列と保存", () => {
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
   });
 
-  it("ダウンロードするファイルには空のテーブル・行・列を入れない。ブックの中身は変えない", async () => {
+  it("ダウンロードするファイルには空のテーブル・行・列を入れない。ブックの内容は変えない", async () => {
     const { send } = setup();
     await send({ type: "open" });
     const { tableId } = await importSales(send);
@@ -1193,7 +1193,7 @@ describe("Excel 形式を開く", () => {
 });
 
 describe("手元のファイルに保存する", () => {
-  it("形式ごとの中身を作り、書けたら保存済みにしてブックの名前をファイルの名前にする", async () => {
+  it("形式ごとのファイルを作り、書けたら保存済みにしてブックの名前をファイルの名前にする", async () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });
     await send({ type: "open" });
@@ -1237,7 +1237,7 @@ describe("手元のファイルに保存する", () => {
     expect(events.at(-1)).toEqual({ type: "saveStatus", status: "unsaved" });
   });
 
-  it("書いているあいだに元に戻したら、前に保存した中身に戻っても未保存にする。ファイルと同じ中身に戻れば保存済み", async () => {
+  it("書いているあいだに元に戻したら、前に保存した内容に戻っても未保存にする。ファイルと同じ内容に戻れば保存済み", async () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });
     const status = () => events.at(-1);
@@ -1263,7 +1263,7 @@ describe("手元のファイルに保存する", () => {
     expect(status()).toEqual({ type: "saveStatus", status: "saved" });
   });
 
-  it("書いているあいだに変えて元に戻したら、ファイルと同じ中身なので保存済みにする", async () => {
+  it("書いているあいだに変えて元に戻したら、ファイルと同じ内容なので保存済みにする", async () => {
     const { send } = setup();
     const tableId = (await send({ type: "open" })).activeTableId!;
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "42" });
@@ -1274,7 +1274,7 @@ describe("手元のファイルに保存する", () => {
     expect(await send({ type: "fileSaved", revision: file.revision, name: "Book" })).toMatchObject({ saved: true });
   });
 
-  it("書けなかったとき（fileSaved が来ない）は、前に保存した中身と比べ続ける", async () => {
+  it("書けなかったとき（fileSaved が来ない）は、前に保存した内容と比べ続ける", async () => {
     const events: EngineEvent[] = [];
     const { send } = setup({ onEvent: (e) => events.push(e) });
     const tableId = (await send({ type: "open" })).activeTableId!;
@@ -1350,7 +1350,7 @@ describe("手元のファイルに保存する", () => {
   });
 });
 
-describe("画面の言葉によらず、値・計算結果・並び順・日付の形が同じ", () => {
+describe("表示言語によらず、値・計算結果・並び順・日付の形が同じ", () => {
   afterEach(() => setLocale("ja"));
 
   /** 言葉を locale にして CSV を開き、計算列を足して並べ替え、見えている値と、書き出した CSV を返す */

@@ -196,7 +196,7 @@ export function applySuggestion(text: string, at: FormulaSuggestions, item: Form
   return { text: text.slice(0, at.from) + item.text + text.slice(at.to), caret: at.from + item.caret };
 }
 
-/** 表を押して入れた列名の場所（続けて押したら、ここを置き換える）。text は入れたあとの欄の中身 */
+/** 表を押して入れた列名の場所（続けて押したら、ここを置き換える）。text は入れたあとの入力欄の値 */
 export type ColumnPick = { from: number; to: number; text: string };
 
 /** before の後ろに値（列名）を置けるか：先頭（「=」だけも）、( , 計算の記号、AND・OR・NOT のあと */
@@ -227,7 +227,7 @@ export function columnPickRange(text: string, start: number, end: number, last: 
   return valuePosition(text.slice(0, start)) ? { from: start, to: end } : null;
 }
 
-/** columnPickRange の場所に列名を入れたあとの欄の中身・カーソルの位置・入れた場所 */
+/** columnPickRange の場所に列名を入れたあとの入力欄の値・カーソルの位置・入れた場所 */
 export function applyColumnPick(text: string, at: { from: number; to: number }, name: string): { text: string; caret: number; pick: ColumnPick } {
   const ref = bracket(name);
   const next = text.slice(0, at.from) + ref + text.slice(at.to);

@@ -87,7 +87,7 @@ figure { margin: 6px 0 26px; }
 figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 figcaption { font-size: 13.5px; color: var(--faint); margin-top: 6px; text-align: center; }
 
-/* 狭い画面：目次は上の帯の「目次」で、左から出す */
+/* 狭い画面：目次はヘッダーの「目次」で、左から出す */
 @media screen and (max-width: 960px) {
   html { scroll-padding-top: 68px; }
   .layout { display: block; }

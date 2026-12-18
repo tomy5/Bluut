@@ -1,4 +1,4 @@
-// 右クリックのメニューの中身（表・クイックアクセスツールバー・左のテーブルの一覧）。App が描き直すたびに作り直す
+// 右クリックのメニューの項目（表・クイックアクセスツールバー・左サイドパネルのテーブル一覧）。App が描き直すたびに作り直す
 
 import type { ContextMenuKind } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
@@ -14,7 +14,7 @@ import type { MenuItem } from "./ContextMenu";
 import { addQuickAccess, moveQuickAccess, quickAccessFull, removeQuickAccess, saveQuickAccess } from "../ribbon/quickAccess";
 import { INSERT_SHORTCUT, SHORTCUTS, formatShortcut } from "../commands/shortcuts";
 
-/** 表の右クリックのメニュー（行の番号・列の見出し・セル） */
+/** 表の右クリックのメニュー（行の番号・列ヘッダー・セル） */
 export function gridMenu(
   ctx: ActionContext,
   {
@@ -162,7 +162,7 @@ export function quickAccessMenu({
   return { moveQuick, quickMenuItems };
 }
 
-/** 左の一覧のテーブルのメニュー */
+/** 左サイドパネルのテーブルのメニュー */
 export function tableMenuItems(tableId: string, { tables, tableListOps }: { tables: TableInfo[]; tableListOps: ReturnType<typeof tableActions> }): MenuItem[] {
   const { startTableRename, duplicateTable, toggleReadOnly, moveTable, pickedTableList, deleteTables } = tableListOps;
   return [

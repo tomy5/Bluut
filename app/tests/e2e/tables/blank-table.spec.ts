@@ -65,7 +65,7 @@ test("重複を削除と健康診断は、空の表では使えず、値が 0 �
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("入力用の空行と空列の見出しをクリックしても追加しない", async ({ page }) => {
+test("入力用の空行の行番号や空列の列ヘッダーをクリックしても行や列は増えない", async ({ page }) => {
   const grid = page.getByRole("grid", { name: "表" });
   for (const position of [rowEnd(1), await columnEnd(page, 1)]) {
     await grid.hover({ position });
@@ -338,7 +338,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 2列");
   expect((await selection(page)).anchor.row).toBe(1);
 
-  // 列の見出しの上で：左に列を挿入して、その列を削除
+  // 列ヘッダーの上で：左に列を挿入して、その列を削除
   const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   const openSecondColumn = async () => {
     const rect = await page.evaluate(() => window.__frogel!.grid!.headerScreenRect(1)!);
@@ -409,7 +409,7 @@ test("すべての列は消せず、理由と代わりの方法を出す", async
   await rightClick(page, box.x + 48 + 60, box.y + HEADER_HEIGHT / 2);
   await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "列を削除" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "すべての列は削除できません。テーブルごと消すときは、左の一覧でテーブルを右クリックして「テーブルを削除」を選んでください",
+    "すべての列は削除できません。テーブルごと消すときは、左サイドパネルでテーブルを右クリックして「テーブルを削除」を選んでください",
   );
 });
 
@@ -465,7 +465,7 @@ test("開き直すと、いつも空の表の新しいブックを出す", async
   await expect(list).toHaveText([/sales-small/]);
 });
 
-test("左の一覧でテーブルを右クリックして削除する", async ({ page }) => {
+test("左サイドパネルでテーブルを右クリックして削除する", async ({ page }) => {
   await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(activeTable(page)).toHaveText("テーブル2");
   const list = page.getByRole("navigation", { name: "テーブル" });
@@ -491,7 +491,7 @@ test("左の一覧でテーブルを右クリックして削除する", async ({
   await expect(list.getByRole("button")).toHaveText([/テーブル1/, /テーブル2/]);
 });
 
-test("左の一覧でテーブルを複数選び、まとめて削除する（Shift+↑↓・Delete、Shift・⌘＋クリック・右クリック）", async ({ page }) => {
+test("左サイドパネルでテーブルを複数選び、まとめて削除する（Shift+↑↓・Delete、Shift・⌘＋クリック・右クリック）", async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(activeTable(page)).toHaveText("テーブル4");
   const list = page.getByRole("navigation", { name: "テーブル" });
@@ -555,7 +555,7 @@ test("左の一覧でテーブルを複数選び、まとめて削除する（Sh
   await expect(activeTable(page)).toHaveText(/テーブル2|テーブル4/);
 });
 
-test("左の一覧の右クリックで、名前を変え、テーブルをコピーする", async ({ page }) => {
+test("左サイドパネルの右クリックで、名前を変え、テーブルをコピーする", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   const list = page.getByRole("navigation", { name: "テーブル" });
   const menuItem = (name: string) => page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name });
@@ -586,7 +586,7 @@ test("左の一覧の右クリックで、名前を変え、テーブルをコ�
   await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /テーブルのコピー/);
 });
 
-test("左の一覧にはテーブル名だけを出し、行数は出さない", async ({ page }) => {
+test("左サイドパネルにはテーブル名だけを出し、行数は出さない", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   await expect(page.getByRole("navigation", { name: "テーブル" }).getByRole("button")).toHaveText(["sales-small"]);
 });

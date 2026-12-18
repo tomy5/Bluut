@@ -1,4 +1,4 @@
-// リボンの枠（タブ・隠す・重ねて出す）と、ボタンのまとまり。ボタンの中身は App.tsx が渡す
+// リボンの枠（タブ・隠す・重ねて出す）と、ボタンのまとまり。ボタンの内容は App.tsx が渡す
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { msg } from "../../shared/i18n";

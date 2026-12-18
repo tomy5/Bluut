@@ -622,7 +622,7 @@ describe("ブックごとのテーブルと定数の上限", () => {
     };
   }
 
-  it("テーブルと定数を各100個まで追加でき、101個目を断っても中身と履歴は変わらない", () => {
+  it("テーブルと定数を各100個まで追加でき、101個目を断ってもデータと履歴は変わらない", () => {
     for (let i = 1; i < 100; i++) wb.createTable();
     for (let i = 0; i < 100; i++) wb.addConstant();
     expect(wb.tables).toHaveLength(100);
@@ -1013,7 +1013,7 @@ describe("保存していない変更と、空のテーブル・行・列", () =
   /** 空のテーブル（1行1列）を足して、その id を返す */
   const blankTable = () => wb.createTable();
 
-  it("空の行・列・テーブルを足すだけなら、中身は変わっていない。値を入れると変わり、元に戻すと変わっていないに戻る", () => {
+  it("空の行・列・テーブルの追加だけでは未保存にならず、値を入力して元に戻すと保存済みに戻る", () => {
     wb.markSaved();
     changes = 0;
     wb.addRows("t1", 1, 2);
@@ -1065,7 +1065,7 @@ describe("保存していない変更と、空のテーブル・行・列", () =
     expect(wb.contentChanged()).toBe(true);
   });
 
-  it("空の行・列・テーブルを消すのは中身を変えない。値のある行・列・テーブルを消すと変わる", () => {
+  it("値のある行・列・テーブルを削除した場合だけ未保存になる", () => {
     wb.addRows("t1", 0, 1);
     wb.addColumns("t1", 0, 1);
     const id = blankTable();
@@ -1134,7 +1134,7 @@ describe("保存していない変更と、空のテーブル・行・列", () =
     expect(wb.info().blank).toBe(false);
   });
 
-  it("空のテーブルのコピーも空。コピーするだけなら中身は変わらない。値のあるテーブルのコピーは空ではない", () => {
+  it("空のテーブルのコピーも空。コピーするだけなら内容は変わらない。値のあるテーブルのコピーは空ではない", () => {
     const id = blankTable();
     wb.markSaved();
     const copy = wb.duplicateTable(id);
@@ -1296,7 +1296,7 @@ describe("読み取り専用のテーブル", () => {
   it("値・行・列を変える操作を止め、理由と解除の仕方を返す", () => {
     wb.setReadOnly("t1", true);
     expect(wb.info().tables[0]!.readOnly).toBe(true);
-    const message = "「売上」は読み取り専用なので変更できません。左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください";
+    const message = "「売上」は読み取り専用なので変更できません。左サイドパネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください";
     expect(() => wb.setCell("t1", 0, "c2", "1")).toThrow(message);
     expect(() => wb.pasteCells("t1", 0, 0, [["x"]])).toThrow(message);
     expect(() => wb.clearCells("t1", { rowStart: 0, rowEnd: 1, colStart: 0, colEnd: 1 })).toThrow(message);
@@ -1333,7 +1333,7 @@ describe("読み取り専用のテーブル", () => {
   it("読み取り専用にする前のテーブルの名前の変更も、元に戻すことを止める", () => {
     wb.renameTable("t1", "売上2");
     wb.setReadOnly("t1", true);
-    expect(() => wb.undo()).toThrow("「売上2」は読み取り専用なので、「テーブル名の変更」を元に戻せません。左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください");
+    expect(() => wb.undo()).toThrow("「売上2」は読み取り専用なので、「テーブル名の変更」を元に戻せません。左サイドパネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください");
     expect(wb.table("t1").name).toBe("売上2");
     wb.setReadOnly("t1", false);
     wb.undo();
@@ -1343,7 +1343,7 @@ describe("読み取り専用のテーブル", () => {
   it("読み取り専用にする前の変更は、元に戻す・やり直すことも止める。解除すれば戻せる", () => {
     wb.setCell("t1", 0, "c2", "1");
     wb.setReadOnly("t1", true);
-    expect(() => wb.undo()).toThrow("「売上」は読み取り専用なので、「セルの編集」を元に戻せません。左パネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください");
+    expect(() => wb.undo()).toThrow("「売上」は読み取り専用なので、「セルの編集」を元に戻せません。左サイドパネルでテーブルを右クリックし、「読み取り専用を解除」を選んでください");
     expect(cells(wb)[1]![0]).toBe("¥1");
     wb.setReadOnly("t1", false);
     wb.undo();
@@ -1425,7 +1425,7 @@ describe("重複を削除", () => {
     expect(wb.info().undoLabel).toBe("重複した2行の削除");
   });
 
-  it("空行だけを重複として消したときは、保存する中身は変わらない", () => {
+  it("空行だけを重複として消したときは、保存する内容は変わらない", () => {
     wb.addRows("d1", 1, 2);
     const table = wb.table("d1");
     wb.setCell("d1", 3, "c2", "200");

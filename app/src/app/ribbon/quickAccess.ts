@@ -12,7 +12,7 @@ export const SIDEBAR_COLLAPSED_KEY = "frogel.sidebarCollapsed";
 /** 初めて開いたときに入れておくボタン（Excel と同じ） */
 export const DEFAULT_QUICK_ACCESS: readonly string[] = ["save", "undo", "redo"];
 
-/** 入れられるボタンの数（上の帯に収まるように） */
+/** 入れられるボタンの数（ヘッダーに収まるように） */
 export const MAX_QUICK_ACCESS = 12;
 
 export const quickAccessFull = (): string => msg.shell.quickAccessFull(MAX_QUICK_ACCESS);

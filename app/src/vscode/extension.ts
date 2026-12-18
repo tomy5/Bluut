@@ -135,7 +135,7 @@ async function start(folder: vscode.WorkspaceFolder | undefined, config: MacroCo
 
 /**
  * 前に途中で止めたときの写しが残っていれば、元に戻すか、今の状態から続けるかを聞いて片付ける
- * （残ったままだと、コマンドは黙って上書きしないように止まる）。やめたら false
+ * （残ったままだと、上書きを防ぐためにコマンドが停止する）。やめたら false
  */
 async function settleBackup(book: string): Promise<boolean> {
   if (!hasBackup(book)) return true;

@@ -1,4 +1,4 @@
-// テーブルそのものの操作（左の一覧・リボン・右クリックから）
+// テーブルそのものの操作（左サイドパネル・リボン・右クリックから）
 
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { single } from "../../grid/layout/selection";
@@ -11,7 +11,7 @@ import { MOD, message } from "../appText";
 import { writeClipboardTable } from "../clipboard";
 import type { ActionContext, Busy, Setter } from "./context";
 
-/** 左の一覧で複数選んだテーブル。anchor は Shift で広げる起点 */
+/** 左サイドパネルで複数選んだテーブル。anchor は Shift で広げる起点 */
 export type PickedTables = { ids: string[]; anchor: string };
 
 export function tableActions(
@@ -65,7 +65,7 @@ export function tableActions(
   };
 
   /**
-   * 左の一覧のテーブルをつかんで上下に動かす。4px 動かすまではドラッグにしない（押しただけなら切り替え）。
+   * 左サイドパネルのテーブルをつかんで上下に動かす。4px 動かすまではドラッグにしない（押しただけなら切り替え）。
    * ファイルのドロップ（HTML のドラッグ＆ドロップ）と混ざらないよう、ポインターのイベントで作る
    */
   const startTableDrag = (e: ReactPointerEvent<HTMLButtonElement>, tableId: string) => {
@@ -156,7 +156,7 @@ export function tableActions(
     return { signal: controller.signal, progress };
   };
 
-  /** テーブルをまるごとクリップボードにコピーする（左の一覧で ⌘C）。行が多ければ先に確かめる */
+  /** テーブルをまるごとクリップボードにコピーする（左サイドパネルで ⌘C）。行が多ければ先に確かめる */
   const copyTableToClipboard = (table: TableInfo) => {
     if (!engine) return;
     const rows = table.filter?.totalRows ?? table.rowCount;
@@ -190,7 +190,7 @@ export function tableActions(
     });
   };
 
-  /** クリップボードの中身をテーブルとして貼る（左の一覧で ⌘V）。after のテーブルのすぐ下に置く */
+  /** クリップボードの内容をテーブルとして貼る（左サイドパネルで ⌘V）。after のテーブルのすぐ下に置く */
   const pasteTableFromClipboard = (after: string | null, html: string, text: string) => {
     if (!engine) return;
     if (tableLimitReason) {

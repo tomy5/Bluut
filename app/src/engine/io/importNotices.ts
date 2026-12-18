@@ -27,7 +27,7 @@ export type AssumedCurrency = { name: string; currency: CurrencyCode };
 
 /**
  * 読み込みの知らせの文の一覧。10万字を超えたセルがあり、切り詰めてよいと言われていなければ needTruncate
- * （黙って削らず、利用者に聞く）
+ * （切り詰める前に利用者に確認する）
  */
 export function importNotices(parts: readonly ImportNoticePart[], truncateLongText: boolean): { list: string[] } | { needTruncate: string } {
   const count = (n: number) => n.toLocaleString("ja-JP");
@@ -48,7 +48,7 @@ export function importNotices(parts: readonly ImportNoticePart[], truncateLongTe
   if (dropped.length > 0) list.push(msg.io.droppedCurrency(dropped.join(msg.io.listSeparator)));
   const mixed = parts.flatMap((p) => (p.mixedUnits ?? []).map((name) => column(p, name)));
   if (mixed.length > 0) list.push(msg.io.mixedUnits(mixed.join(msg.io.listSeparator)));
-  // 1セル10万字まで。超えたセルがあれば、切り詰めてよいかを利用者に聞く（黙って削らない）
+  // 1セル10万字まで。超えたセルがあれば、切り詰めてよいかを利用者に聞く
   const tooLong = parts.flatMap((p) => p.tooLong.map((r) => msg.io.cellsIn(column(p, r.columnName), count(r.count))));
   if (tooLong.length > 0) {
     const limit = count(MAX_TEXT_LENGTH);

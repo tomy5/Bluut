@@ -14,17 +14,17 @@ Bluut は、列ごとにデータ型を指定できるスプレッドシート�
 
 ### 人が見るもの
 
-| 場所 | 中身 |
+| 場所 | 内容 |
 | --- | --- |
 | [README.md](README.md) | この案内 |
-| [docs/](docs/) | 使う人・開発する人に向けた文書と、技術の[設計書](docs/design/README.md)。中身は下の表にある |
+| [docs/](docs/) | 利用者・開発者向けの文書と[設計書](docs/design/README.md) |
 | [site/](site/) | 紹介ページの[日本語版](site/about/index.html)・[英語版](site/about/en/index.html)と[動画・表紙](site/videos/)。動画本体は [GitHub Releases](https://github.com/tomy5/bluut/releases/tag/media) で配布 |
 | [site/samples/](site/samples/README.md) | 手で動きを確かめるためのデータ。CSV・計算列の入った .bluut・マクロの例と、その開き方 |
 | [LICENSE](LICENSE)・[NOTICE](NOTICE) | ライセンスの全文と、著作権の表示 |
 
 ### 開発に使うもの
 
-| 場所 | 中身 |
+| 場所 | 内容 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 開発責任者と各担当の役割、並行作業の進め方、完了条件 |
 | [.claude/CLAUDE.md](.claude/CLAUDE.md) | Bluut 固有の設計方針と、実装・検証・文書管理・公開の決まり |
@@ -33,7 +33,7 @@ Bluut は、列ごとにデータ型を指定できるスプレッドシート�
 | `.github/` | テストと公開の自動実行の設定と、[脆弱性の報告のしかた](.github/SECURITY.md) |
 | [.vscode/settings.json](.vscode/settings.json) | VS Code でリポジトリのルートフォルダを開くと、ビルド結果や大きなサンプルを検索対象から外す |
 
-### docs/ の中身
+### docs/ の文書一覧
 
 | 読む人 | 文書 |
 | --- | --- |

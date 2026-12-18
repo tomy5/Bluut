@@ -99,7 +99,7 @@ describe("区切り文字の判定は、分かれる位置で変わらない", (
     }
   });
 
-  it("拡張子などで決めた区切り文字は、中身から決め直さない", async () => {
+  it("拡張子などで決めた区切り文字は、内容から決め直さない", async () => {
     expect(await parse(splitBlob(utf8("a\tb\tc,d\n1,2\n"), [2]), ",")).toMatchObject({ rows: [["a\tb\tc", "d"], ["1", "2"]] });
   });
 });
