@@ -1,0 +1,95 @@
+/* ---- 保存の状態 ---- */
+
+/* ブック名のすぐ右に置く */
+.save-target {
+  flex: none;
+  margin-left: -6px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.save-status {
+  flex: none;
+  margin-left: -6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.save-status.blocked {
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  font-weight: 700;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .save-status.blocked {
+    animation: save-blocked 240ms ease-in-out;
+  }
+
+  @keyframes save-blocked {
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+  }
+}
+
+.statusbar > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 狭いときは、知らせの文を省略して縮める（右下の表示倍率は隠さない） */
+.statusbar .notice {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+/* エラー：知らせと同じく、狭いときは省略して縮める（全文はマウスを当てると出る）。高さはフッターの行に収める */
+.statusbar .statusbar-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 1;
+  min-width: 0;
+  color: var(--danger-text);
+}
+
+.statusbar-error-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusbar-error-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.statusbar-error-close:hover {
+  background: var(--danger-soft);
+}

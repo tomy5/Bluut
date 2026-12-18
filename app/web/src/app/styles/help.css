@@ -1,0 +1,93 @@
+/* ---- ヘルプ（「Bluut について」「ショートカットキー」） ---- */
+
+.help {
+  padding-bottom: 4px;
+  line-height: 1.7;
+}
+
+.help h3 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+
+.help p {
+  margin: 0 0 8px;
+}
+
+.help-lead {
+  font-size: 14px;
+}
+
+.help-version {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.help-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.help-table caption {
+  padding-bottom: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.help-table th,
+.help-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-table th {
+  background: var(--subtle);
+  font-weight: 600;
+}
+
+.formula-guide {
+  margin-bottom: 16px;
+}
+
+.formula-guide td:first-child {
+  width: 44%;
+}
+
+.formula-guide code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.help-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.help kbd {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--subtle);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.help code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--hover);
+  font-family: var(--mono-font);
+  font-size: 12px;
+}

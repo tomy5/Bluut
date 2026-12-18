@@ -1,0 +1,75 @@
+/* 列ヘッダーの上に重ねる、列名の入力欄。位置・大きさ・文字の大きさは表示倍率に合わせて App が決める */
+.column-name-input {
+  position: fixed;
+  z-index: 20;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  font-weight: 600;
+}
+
+/* 見出しで編集中の列名には下線だけを付ける。 */
+.column-name-input:focus {
+  outline: none;
+  border-bottom: 1px solid var(--accent);
+}
+
+/* 入力欄などを置く層。表示倍率に合わせて拡大・縮小する（GridView が transform を付ける） */
+.grid-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* 上に重ねるだけの部品（数式の色付け・文字数）が自分の指定で素通りにできるよう、:where で弱くしておく */
+:where(.grid-overlay > *) {
+  pointer-events: auto;
+}
+
+/* 右下の表示倍率 */
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom-control .btn {
+  background: transparent;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.zoom-control input[type="range"] {
+  width: 120px;
+  accent-color: var(--accent);
+}
+
+.zoom-control .zoom-value {
+  min-width: 44px;
+  height: 22px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.save-status.unsaved {
+  color: var(--warn);
+}
+
+/* ---- ブック ---- */
+
+/* ダイアログの下で、左に寄せるボタン（「保存しない」） */
+.modal-left {
+  margin-right: auto;
+}

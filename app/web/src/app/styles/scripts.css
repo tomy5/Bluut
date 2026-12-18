@@ -1,0 +1,228 @@
+/* ブックに保存するユーザー定義関数とマクロ */
+.script-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.script-fields select,
+.script-fields input {
+  min-width: 0;
+}
+
+/* マクロの編集中も表は独立して操作できる。 */
+.app.split { width: 50%; }
+.app.split .sidebar:not(.collapsed) { flex-basis: min(180px, 14vw); }
+.app.split .right-panel { max-width: 55%; }
+.macro-panel {
+  position: fixed;
+  inset: 0 0 0 50%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+.macro-panel .modal-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.macro-panel .modal-body > * { flex: none; }
+.macro-panel .modal-body > .script-editor { flex: 1 0 160px; }
+.macro-panel .script-source { height: 100%; resize: none; }
+
+.macro-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.macro-tools .btn { white-space: nowrap; }
+.macro-tools kbd { font: inherit; margin-left: 6px; }
+.macro-tools .modal-note { margin: 0; }
+
+.script-editor {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+/* 入力欄と重ねる文字の行送り・折り返し・スクロールバーの幅をそろえる。 */
+.script-source,
+.script-highlight {
+  box-sizing: border-box;
+  margin: 0;
+  font: 13px/1.6 var(--mono-font);
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.script-source {
+  display: block;
+  width: 100%;
+  height: clamp(140px, 36vh, 440px);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: transparent;
+  caret-color: var(--text);
+  resize: vertical;
+}
+
+.script-highlight {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  color: var(--text);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.script-editor.numbered {
+  padding-left: var(--script-gutter);
+}
+
+.numbered .script-highlight { left: calc(var(--script-gutter) + 1px); }
+
+.numbered .script-source,
+.numbered .script-highlight {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.script-gutter,
+.script-stop {
+  position: absolute;
+  top: 1px;
+  overflow: hidden;
+}
+
+.script-gutter {
+  left: 0;
+  width: var(--script-gutter);
+  background: var(--subtle);
+  border-radius: 6px 0 0 6px;
+}
+
+.script-gutter button {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  padding: 0 6px 0 0;
+  border: none;
+  font: 12px var(--mono-font);
+  color: var(--muted);
+  text-align: right;
+  background: none;
+  cursor: pointer;
+}
+
+.script-gutter button:focus-visible {
+  outline-offset: -2px;
+}
+
+.script-gutter button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.script-gutter button[aria-current] {
+  color: var(--accent);
+  background: var(--selected);
+}
+
+.script-gutter button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.script-stop {
+  left: calc(var(--script-gutter) + 1px);
+  right: 1px;
+  pointer-events: none;
+}
+
+.script-stop div {
+  position: absolute;
+  width: 100%;
+  border-left: 3px solid var(--accent);
+  background: var(--focus-ring);
+}
+
+.macro-debug {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.macro-console,
+.macro-watch {
+  max-height: 20vh;
+  overflow: auto;
+  padding: 8px 12px;
+  background: var(--subtle);
+  border-radius: 6px;
+}
+
+.macro-console div,
+.macro-watch dl {
+  margin: 4px 0 0;
+  font: 12px/1.6 var(--mono-font);
+}
+
+.macro-watch dl div {
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  overflow-wrap: anywhere;
+}
+
+.macro-watch dt { color: var(--formula-column); }
+.macro-watch dd { margin: 0; }
+.macro-console div,
+.macro-watch dd { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* 末尾の改行後も入力欄と同じ高さの空行を残す。 */
+.script-highlight::after {
+  content: "\200b";
+}
+
+/* IME 変換中は下線と候補を含めて入力欄の描画に任せる。 */
+.script-editor.composing .script-highlight { visibility: hidden; }
+.script-editor.composing .script-source { color: var(--text); }
+.script-comment { color: var(--muted); }
+.script-keyword { color: var(--formula-column); }
+.script-type { color: var(--formula-constant); }
+.script-function { color: var(--formula-function); }
+.script-string { color: var(--formula-string); }
+.script-number { color: var(--formula-number); }
+
+.script-source:focus {
+  outline: var(--focus-outline);
+}
+
+.script-output,
+.script-confirm {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 20vh;
+  overflow-y: auto;
+}
+
+.script-output {
+  font: 12px/1.5 var(--mono-font);
+}
+
+.script-confirm {
+  color: var(--danger-text);
+}

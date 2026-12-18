@@ -1,0 +1,94 @@
+/* ---- 型のアイコン（Power Query にならう。形は src/grid/paint/typeIcons.ts） ---- */
+
+.type-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+/* 型を選ぶ一覧（見出しのメニューと「列の設定」で同じもの） */
+.type-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.type-choices > hr {
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.type-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.type-choice:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--subtle-2);
+}
+
+.type-choice:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -2px;
+}
+
+.type-choice.current {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.type-choice.current:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--selected);
+}
+
+.type-choice.current .type-icon {
+  color: var(--accent);
+}
+
+.type-choice:is(:disabled, [aria-disabled="true"]) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* 見出しの型のアイコンを押したときのメニュー */
+.type-menu {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 200px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--menu-shadow);
+}
+
+.type-menu-title {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 計算エンジンが落ちたとき（下の欄） */
+.engine-error {
+  color: var(--danger-text);
+}

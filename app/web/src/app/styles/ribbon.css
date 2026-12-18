@@ -1,0 +1,286 @@
+/* ---- リボン（Excel のように、アイコンと名前のボタンをまとまりごとに並べる） ---- */
+
+/* リボンのタブ */
+.ribbon-tabs {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.ribbon-tab-list {
+  display: flex;
+  gap: 2px;
+  align-self: flex-end;
+}
+
+/* タブの行の右端の ∧∨（リボンを隠す・表示する） */
+.ribbon-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ribbon-collapse:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.ribbon-collapse:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -2px;
+}
+
+/* リボンを隠しているときは、タブを押すとボタンの欄を表の上に重ねて出す（下の表は動かさない） */
+.ribbon-area {
+  position: relative;
+}
+
+.ribbon.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 6px 16px var(--shadow-soft);
+}
+
+/* クイックアクセスツールバー（リボンの下。アイコンだけの小さなボタン） */
+.quick-access {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.quick-access-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.quick-access-button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover-2);
+}
+
+.quick-access-button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -1px;
+}
+
+.quick-access-button.pressed {
+  background: var(--selected);
+  border-color: transparent;
+}
+
+.quick-access-button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.quick-access-button.dragging {
+  opacity: 0.5;
+}
+
+/* ドラッグで落とす先の縦線 */
+.quick-access-button.drop-before::before,
+.quick-access-button.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.quick-access-button.drop-before::before {
+  left: -2px;
+}
+
+.quick-access-button.drop-after::after {
+  right: -2px;
+}
+
+/* リボンの選択は下線、キーボードフォーカスは背景で示す。 */
+.ribbon-tab {
+  position: relative;
+  height: 30px;
+  padding: 0 15px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ribbon-tab:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.ribbon-tab.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ribbon-tab.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  border-bottom: 3px solid currentColor;
+  border-radius: 2px;
+}
+
+.ribbon-tab:focus-visible {
+  background: var(--selected);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.ribbon {
+  padding: 4px 8px 2px;
+  background: var(--subtle);
+  border-top: 1px solid var(--border-soft);
+  /* 画面が狭いときは、ボタンを折り返さず横にスクロールする */
+  overflow-x: auto;
+}
+
+/* タブを切り替えても高さを変えない（下の表が上下に動かないように） */
+.ribbon-toolbar {
+  display: flex;
+  align-items: stretch;
+  min-height: 74px;
+}
+
+.ribbon-group {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 8px;
+  border-right: 1px solid var(--line);
+}
+
+.ribbon-group:last-child {
+  border-right: 0;
+}
+
+.ribbon-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.ribbon-group-label {
+  padding: 2px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-2);
+}
+
+.ribbon-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 60px;
+  height: 56px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ribbon-button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover-2);
+}
+
+.ribbon-button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -1px;
+}
+
+/* 言語の切り替え：地球のアイコンの下に、名前の代わりに言語を選ぶ一覧 */
+
+.ribbon-button.pressed {
+  background: var(--selected);
+  border-color: transparent;
+}
+
+/* テーマのスイッチ（ヘッダーの右端。「操作を探す」と言語の一覧のあいだ）。左が太陽（ライト）、右が月（ダーク）で、つまみが今のテーマのマークの下に動く */
+.theme-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 46px;
+  height: 22px;
+  /* つまみ（中心は左から 10px・34px）とマークの中心がそろうように、左右の余白は 3px（マークは 14px） */
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.theme-switch svg {
+  position: relative;
+  z-index: 1;
+}
+
+.theme-switch-knob {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.15s ease;
+}
+
+.theme-switch.dark .theme-switch-knob {
+  transform: translateX(24px);
+}
+
+/* つまみの上のマーク（今のテーマ）は白く、もう一方は薄く */
+.theme-switch.light svg:first-of-type,
+.theme-switch.dark svg:last-of-type {
+  color: var(--on-accent);
+}
+
+.ribbon-button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ribbon-button .icon {
+  flex: none;
+}

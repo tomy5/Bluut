@@ -1,0 +1,112 @@
+/* ---- 複数の列で並べ替える窓 ---- */
+
+/* 重複を削除する窓：比べる列のチェックの一覧と、消す行の数 */
+.duplicate-columns {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  max-height: 240px;
+  overflow: auto;
+  border: 0;
+  background: var(--subtle);
+  border-radius: 6px;
+}
+
+.duplicate-columns legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.duplicate-column {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.duplicate-column-name { overflow-wrap: anywhere; }
+.duplicate-column-count {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.duplicate-count {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sort-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.sort-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sort-key-label {
+  flex: none;
+  width: 4em;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sort-key select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+}
+
+.sort-key select:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.sort-key .btn.icon.small {
+  width: 28px;
+  height: 28px;
+}
+
+.sort-key-add {
+  margin-bottom: 4px;
+}
+
+/* 列の診断。件数を押すと絞り込み、削除は独立した操作にする。 */
+.data-check-menu {
+  width: min(290px, calc(100vw - 12px));
+  max-height: calc(100vh - 12px);
+  overflow: auto;
+  outline: none;
+}
+.data-check-title, .data-check-status { padding: 6px 10px; color: var(--muted); }
+.data-check-title { font-weight: 600; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.data-check-row { display: flex; align-items: center; gap: 4px; }
+.data-check-row .menu-item { flex: 1; min-width: 0; gap: 8px; cursor: pointer; }
+.data-check-row strong { font-variant-numeric: tabular-nums; color: var(--accent); }
+.data-check-row .btn { flex-shrink: 0; }
+
+/* 畳んだ右パネル（ディスカッション 109）。開く矢印だけの細い欄 */
+.side-strip {
+  flex: 0 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  background: var(--subtle);
+  border-left: 1px solid var(--border);
+}
+
+.side-strip .sidebar-toggle {
+  align-self: center;
+  margin: 0;
+}

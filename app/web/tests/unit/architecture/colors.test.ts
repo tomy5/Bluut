@@ -1,12 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CHOICE_COLORS, type ChoiceColor } from "../../../src/shared/schema";
 import { DARK_CHOICE_COLORS, DARK_COLORS, LIGHT_COLORS, applyColorScheme, choiceColor, theme } from "../../../src/grid/theme";
 import { parseColorScheme } from "../../../src/app/preferences/colorScheme";
 
 // 画面の色（明るい・暗い）。app.css の変数と、表（Canvas）の色が食い違わないことを確かめる
-const css = readFileSync(join(import.meta.dirname, "../../../src/app/app.css"), "utf8");
+import { css } from "./appStyles";
 
 /** セレクタのブロック（いくつあってもまとめる）にある「--名前: 値;」を集める */
 function vars(selector: string): Map<string, string> {

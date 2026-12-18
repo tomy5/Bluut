@@ -1,0 +1,264 @@
+/* ---- 読み取り専用 ---- */
+
+/* 左サイドパネルの錠前と、下の欄の「読み取り専用」 */
+.table-lock {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--muted);
+}
+
+.statusbar .statusbar-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+
+/* ---- 絞り込み ---- */
+
+/* 下の欄：絞り込み中の行数と「すべて表示」 */
+.statusbar .statusbar-filter,
+.statusbar .statusbar-filter-stale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statusbar .statusbar-filter {
+  color: var(--accent);
+}
+
+.statusbar .statusbar-filter-stale {
+  color: var(--warn);
+}
+
+.statusbar-link {
+  margin: -3px 0;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.statusbar-link:hover {
+  background: var(--subtle-2);
+}
+
+/* 列ヘッダーの下に出す、条件の欄 */
+.filter-popover {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--menu-shadow);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.filter-popover > * {
+  flex-shrink: 0;
+}
+
+.filter-sort {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.filter-sort .menu-item {
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+}
+
+.filter-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-row select {
+  flex: 1;
+  height: 28px;
+  font: inherit;
+}
+
+.filter-label {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.filter-input,
+.filter-search {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.filter-input:focus,
+.filter-search:focus {
+  outline: var(--focus-outline);
+  outline-offset: -1px;
+}
+
+.filter-values {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.filter-all {
+  display: flex;
+  gap: 12px;
+}
+
+.filter-all .link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filter-list {
+  max-height: 240px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 0;
+  background: var(--subtle);
+  border-radius: 6px;
+}
+
+.filter-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.filter-list label:hover {
+  background: var(--hover);
+}
+
+.date-filter {
+  height: 240px;
+}
+
+.date-filter ul {
+  list-style: none;
+  padding-left: 20px;
+}
+
+.date-filter-row {
+  display: flex;
+  align-items: center;
+  padding-left: 24px;
+}
+
+.date-filter-row label {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+  min-height: 28px;
+}
+
+.date-filter-row button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  margin-left: -24px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.date-filter-row button:hover {
+  color: var(--text);
+  background: var(--subtle);
+}
+
+.filter-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-value.muted,
+.filter-none {
+  color: var(--muted);
+}
+
+.filter-none {
+  padding: 3px 8px;
+}
+
+.filter-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-note,
+.filter-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.filter-note {
+  color: var(--muted);
+}
+
+.filter-error {
+  color: var(--danger);
+}
+
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-actions .spacer {
+  flex: 1;
+}
+
+.find-filtered {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--accent);
+}

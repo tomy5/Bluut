@@ -1,0 +1,283 @@
+/* ---- 操作を探す（コマンドパレット、⌘K / Ctrl+K） ---- */
+
+/* ヘッダーの「操作を探す」ボタン。ショートカットキーを右に出す */
+.palette-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* テーマのスイッチを包むボタン（ヘッダー） */
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 3px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.theme-button:hover {
+  background: var(--hover);
+}
+
+.topbar .update-button {
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 0;
+}
+.update-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.update-button:disabled {
+  cursor: default;
+}
+
+.palette-button:hover {
+  background: var(--hover);
+}
+
+/* ヘッダーの右端の言語の切り替え。「操作を探す」と高さをそろえて、地球のアイコン・今の言語・下向きの矢印を入れる */
+.locale-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  font: inherit;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.locale-button:hover {
+  background: var(--hover);
+}
+
+.locale-button.pressed {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+/* 言語のメニュー。ボタンの右端にそろえて、すぐ下に出す */
+.locale-dropdown {
+  position: fixed;
+  box-sizing: border-box;
+  overflow-y: auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+
+.locale-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 今の言語には左に ✓ を付ける */
+.locale-item::before {
+  content: "";
+  width: 12px;
+  text-align: center;
+}
+
+.locale-item[aria-checked="true"]::before {
+  content: "✓";
+}
+
+.locale-item:hover {
+  background: var(--hover);
+}
+
+.palette-button kbd,
+.palette-shortcut {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+}
+
+/* 画面の真ん中ではなく上寄りに出す（打った結果が下へ伸びるので） */
+.palette-backdrop {
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.modal.palette {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow: hidden;
+}
+
+.palette-input {
+  flex: none;
+  margin: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.palette-input:focus {
+  outline: 2px solid var(--accent-2);
+  outline-offset: -1px;
+}
+
+.palette-list {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.palette-item.active {
+  background: var(--info-bg);
+}
+
+.palette-item.disabled {
+  color: var(--strong-line);
+}
+
+.palette-group {
+  flex: none;
+  width: 4em;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+.palette-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-empty {
+  padding: 12px 8px;
+  color: var(--muted-2);
+}
+
+.palette-hint {
+  flex: none;
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+/* 読み上げにだけ使う見出し */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.table-item-input.active {
+  font-weight: 600;
+}
+
+/* ---- リボンのボタンから出すメニュー（「ダウンロード」の形式） ---- */
+
+.ribbon-menu {
+  display: flex;
+}
+
+/* リボンは横にスクロールするので、画面に対する位置（DownloadMenu が left・top を付ける）で出す */
+.ribbon-dropdown {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+
+.dropdown-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown-item:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.dropdown-item:is(:disabled, [aria-disabled="true"]) {
+  color: var(--strong-line);
+  cursor: default;
+}
+
+.dropdown-title {
+  font-weight: 600;
+}
+
+.dropdown-detail {
+  max-width: 340px;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+.dropdown-item:is(:disabled, [aria-disabled="true"]) .dropdown-detail {
+  color: var(--strong-line);
+}

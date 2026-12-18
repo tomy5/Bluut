@@ -1,0 +1,116 @@
+/* 一覧の下の「＋」（新しいテーブル）。一覧の行と同じ幅で、ふだんは枠も背景もなく＋だけを見せる */
+/* 左サイドパネルの「テーブル」の見出しと一覧（見出しの右端に「＋」。定数と同じ形） */
+.table-section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 左サイドパネルの下の定数（名前と値）。押すと右に「定数の設定」を開く */
+.constant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 4px 8px;
+}
+
+.sidebar-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.btn.add-table,
+.btn.add-constant {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn.add-table:hover:not(:disabled, [aria-disabled="true"]),
+.btn.add-constant:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.constant-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.constant-item:hover {
+  background: var(--hover);
+}
+
+.constant-item.active {
+  background: var(--selected);
+  font-weight: 600;
+}
+
+/* 選択中の項目は、ポインターを重ねても選択色を保つ。 */
+:is(.table-item.active, .constant-item.active, .quick-access-button.pressed, .ribbon-button.pressed, .btn.pressed, .locale-button.pressed):hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--selected));
+}
+
+.constant-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 値は表と同じ等幅 */
+.constant-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font: 12px var(--mono-font);
+}
+
+.constant-users {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* 左サイドパネルで名前を変える入力欄（.table-item と同じ大きさ） */
+/* 枠線の 1px のぶん内側の余白を減らし、.table-item と同じ大きさ・文字の位置にする */
+.table-item-input {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 7px;
+  line-height: 20px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font: inherit;
+  color: var(--text);
+  /* 枠は 1px の線だけ（外側の輪を重ねると太く見えるため） */
+  outline: none;
+}

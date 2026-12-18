@@ -1,0 +1,161 @@
+.app-title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--brand);
+  font-size: 19px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+/* ブック名（開いたファイルか、保存したファイルの名前） */
+.book-title {
+  min-width: 0;
+  max-width: 40vw;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace {
+  display: flex;
+  min-height: 0;
+}
+
+.sidebar {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 12px;
+  background: var(--subtle);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+/* 左パネルを閉じたとき（ディスカッション 109）。開閉の矢印だけを残し、表を広く使う。
+   ファイルを開く入力欄も中にあるので、欄を残して子要素を隠す */
+.sidebar-toggle {
+  flex-shrink: 0;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: -8px -6px -12px 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sidebar.collapsed {
+  flex-basis: 24px;
+  padding: 8px 0;
+  overflow: hidden;
+}
+
+.sidebar.collapsed .sidebar-toggle {
+  align-self: center;
+  margin: 0;
+}
+
+.sidebar.collapsed > :not(.sidebar-toggle) {
+  display: none;
+}
+
+.statusbar-table {
+  font-weight: 600;
+}
+
+.table-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-empty {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--muted);
+}
+
+/* 名前を変える入力欄（.table-item-input）と高さ・文字の位置を揃える。変えるときに一覧が動かないように */
+.table-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 8px;
+  line-height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.table-item:hover {
+  background: var(--hover);
+}
+
+.table-item.active {
+  background: var(--selected);
+  font-weight: 600;
+}
+
+/* 複数選んだテーブル（Shift・⌘＋クリック）。開いているテーブル（--selected）より濃い青で塗り、見分けられるようにする */
+.table-item.picked,
+.table-item.picked:hover {
+  background: color-mix(in srgb, var(--accent-2) 26%, transparent);
+}
+
+/* ドラッグで並べ替えているテーブル。入る先は青い線で示す */
+.table-item {
+  position: relative;
+}
+
+.table-item.dragging {
+  opacity: 0.5;
+}
+
+.table-item.drop-before::before,
+.table-item.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent-2);
+  pointer-events: none;
+}
+
+.table-item.drop-before::before {
+  top: -1px;
+}
+
+.table-item.drop-after::after {
+  bottom: -1px;
+}
+
+.table-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

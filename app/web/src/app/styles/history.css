@@ -1,0 +1,128 @@
+/* 履歴の一覧の窓（ディスカッション 107・116）。番号・残した日時・メモ・操作。
+   窓が狭いときや言葉が長いときは、横に動かさずに済むよう、メモと操作のボタンを折り返す */
+.snapshot-scroll {
+  max-height: 360px;
+  overflow: auto;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.snapshot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.snapshot-table th,
+.snapshot-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.snapshot-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: right;
+}
+
+.snapshot-table thead th:first-child,
+.snapshot-table tbody th {
+  text-align: left;
+}
+
+.snapshot-table tbody th {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+
+.snapshot-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.snapshot-table th,
+.snapshot-table td,
+.snapshot-table thead th {
+  vertical-align: top;
+  text-align: left;
+}
+
+.snapshot-table thead th:first-child,
+.snapshot-table tbody th.snapshot-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.snapshot-table td.snapshot-date span {
+  display: block;
+}
+
+.snapshot-table .snapshot-version {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.snapshot-table td.snapshot-memo {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* メモは折り返して幅を譲り、ボタンを1行に並べる幅を残す */
+.snapshot-memo-text {
+  min-width: 6em;
+}
+
+/* 操作のボタン。td は表の枠のままにし、中の箱で並べる */
+.snapshot-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  /* 日本語・英語・中国語では3つが1行に並ぶ幅。言葉の長い言語では、この幅の中で折り返す */
+  min-width: 25.5em;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* ボタンの列は、ボタンを並べる幅だけを取る */
+.snapshot-table td.snapshot-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* 狭い窓では、ボタンを縦に並べ、それでも足りなければ語の切れ目で折り返す。
+   日本語・中国語は語の切れ目がないので、ボタンの中では折り返さない */
+@media (max-width: 720px) {
+  .snapshot-buttons {
+    min-width: 0;
+  }
+
+  .snapshot-table td.snapshot-actions,
+  .snapshot-buttons .btn {
+    white-space: normal;
+    word-break: keep-all;
+  }
+}
+
+.snapshot-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.snapshot-table td.snapshot-memo form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.snapshot-size {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}

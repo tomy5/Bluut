@@ -1,0 +1,470 @@
+/* ---- 右パネル（ディスカッション 109）。列の設定と全文を上下に並べ、定数は単独で表示する ---- */
+
+.right-panel {
+  position: relative;
+  flex: 0 0 320px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.right-panel-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 8px 0 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.right-panel-heading {
+  flex: 1;
+  margin: 0;
+  padding: 4px 0 7px;
+  font-size: inherit;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.right-panel-header .sidebar-toggle {
+  align-self: center;
+  margin: 0 0 2px;
+}
+
+.right-panel-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.right-panel-locked {
+  padding: 12px 16px;
+}
+
+/* 右パネルのセルの値 */
+.text-panel {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(calc(4 * 20px + 8px), 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: start;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  overflow: auto;
+}
+
+.column-panel:empty + .text-panel {
+  border-top: 0;
+}
+
+.text-panel-heading {
+  font-size: inherit;
+  color: var(--muted);
+  margin: 0;
+  line-height: 28px;
+}
+
+.text-panel-toggle {
+  grid-area: 1 / 2;
+  align-self: center;
+}
+
+/* 左の境界線。引っ張るとパネルの幅が変わる */
+.panel-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  z-index: 5;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.panel-resizer:hover,
+.panel-resizer:focus-visible,
+body.resizing-panel .panel-resizer {
+  outline: none;
+  background: linear-gradient(to right, transparent 3px, var(--accent-2) 3px, var(--accent-2) 5px, transparent 5px);
+}
+
+/* 引っ張っているあいだは、表の上でも同じカーソルにし、文字を選ばない */
+body.resizing-panel {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.text-panel-input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  line-height: 20px;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  field-sizing: content;
+  align-self: stretch;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.text-panel.expanded {
+  grid-template-rows: auto minmax(calc(8 * 20px + 8px), 1fr);
+}
+
+.text-panel-input:not([readonly]) {
+  background: var(--subtle);
+}
+
+.text-panel-input:focus {
+  outline: none;
+  background: var(--subtle);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.text-panel-error,
+.text-panel-footer {
+  grid-column: 1 / -1;
+}
+
+.text-panel-error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.text-panel-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px 4px;
+  font-size: 12px;
+}
+
+.text-panel-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.text-panel-count.warn {
+  color: var(--warn-orange);
+  font-weight: 600;
+}
+
+.text-panel-count.over {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+/* ---- 列の設定 ---- */
+
+.column-panel:empty {
+  display: none;
+}
+
+.column-panel {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding-top: 8px;
+  overflow-y: auto;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hover);
+}
+
+.column-panel > .panel-section:last-child {
+  border-bottom: 0;
+}
+
+.panel-section h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.panel-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.choice-row input {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+/* 数式の欄：先頭に薄い「=」を置き、式は等幅で書く（列名と記号の位置がそろう） */
+.formula-input {
+  position: relative;
+}
+
+.formula-equals {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  color: var(--muted);
+  opacity: 0.6;
+  font-family: var(--mono-font);
+  pointer-events: none;
+}
+
+.formula-input textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px 6px 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: var(--mono-font);
+  font-size: 13px;
+  line-height: 1.5;
+  color: inherit;
+  resize: vertical;
+}
+
+/*
+ * 数式の色分け：色を付けた文字（.formula-highlight）を入力欄の上に重ね、入力欄の文字は透明にする
+ * （カーソルと選んだ範囲は入力欄のものが見える）。重ねる文字は入力欄と同じ字・余白・折り返しにして位置をそろえる
+ */
+.formula-input textarea,
+.formula-input .formula-highlight {
+  scrollbar-gutter: stable;
+}
+
+.formula-input textarea.highlighted,
+.cell-editor.highlighted {
+  color: transparent;
+  caret-color: var(--text);
+}
+
+.formula-input textarea::placeholder {
+  color: var(--muted);
+}
+
+.formula-input .formula-highlight {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 6px 8px 6px 22px;
+  border: 1px solid transparent;
+  font-family: var(--mono-font);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cell-editor-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 9px;
+  border: 2px solid transparent;
+  font: 13px var(--mono-font);
+  line-height: 18px;
+  color: var(--text);
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 数式の中の空白の印（VS Code と同じく、空白は「·」、タブは「→」、全角の空白は四角）。文字の上に重ねて描き、幅は変えない */
+.ws {
+  position: relative;
+}
+
+.ws::before {
+  position: absolute;
+  left: 0;
+  right: 0;
+  color: var(--muted);
+  opacity: 0.55;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ws-space::before {
+  content: "·";
+}
+
+.ws-tab::before {
+  content: "→";
+  text-align: left;
+}
+
+.ws-wide::before {
+  content: "";
+  top: 0.2em;
+  bottom: 0.2em;
+  left: 0.15em;
+  right: 0.15em;
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+}
+
+.fx-column {
+  color: var(--formula-column);
+}
+
+.fx-constant {
+  color: var(--formula-constant);
+}
+
+.fx-function {
+  color: var(--formula-function);
+}
+
+.fx-string {
+  color: var(--formula-string);
+}
+
+.fx-number {
+  color: var(--formula-number);
+}
+
+.panel-note .link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.type-menu-note {
+  max-width: 220px;
+  margin: 4px 8px 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.choice-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.choice-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 選択肢の色のボタン：その色で塗った四角だけ（色の名前は出さない） */
+.color-swatch-button {
+  flex: none;
+  /* 名前の入力欄と同じ高さ */
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.color-swatch-button:focus-visible,
+.color-swatch:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+/* 押すと開く色の見本の窓（4列×2段） */
+.color-picker {
+  position: fixed;
+  z-index: 30;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--menu-shadow);
+}
+
+.color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 28px);
+  gap: 8px;
+}
+
+.color-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 6px;
+  cursor: pointer;
+}
