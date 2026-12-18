@@ -99,6 +99,7 @@ test("書き込みに失敗したら空行と空列を残し、保存し直せ�
   await setFs(page, { nextSave: "空行.bluut", failWrite: false });
   await (await ribbonButton(page, "保存")).click();
   await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(page.getByTestId("error")).toBeHidden();
   await expect(size).toHaveText("1行 × 1列");
   const saved = (await savedBook(page, "空行.bluut")).tables[0]!;
   expect(saved.rowCount).toBe(1);
@@ -196,7 +197,7 @@ test("開いた CSV には、初めの1回だけ確かめてから上書きす�
   expect(await fileText(page, "売上.csv")).toContain("那覇,");
 });
 
-test("CSV にテーブルが2つ以上あれば上書きせず、名前を付けて保存で形式を変えられる", async ({ page }) => {
+async function failMultiTableCsvSave(page: Page) {
   await openLocalFile(page, "売上.csv", "支店,金額\n東京,1200\n");
   await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(activeTable(page)).toHaveText("テーブル1");
@@ -206,7 +207,25 @@ test("CSV にテーブルが2つ以上あれば上書きせず、名前を付け
   await page.getByRole("dialog", { name: "「売上.csv」に上書き保存" }).getByRole("button", { name: "上書き保存" }).click();
   await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけですが、今は2つあります");
   expect(await fileText(page, "売上.csv")).toBe("支店,金額\n東京,1200\n");
+}
 
+test("複数テーブルのCSV保存エラーは別名保存のキャンセル後も残り、Bluut形式で保存できると消える", async ({ page }) => {
+  await failMultiTableCsvSave(page);
+  await (await ribbonButton(page, "名前を付けて保存")).click();
+  await expect.poll(async () => (await fs(page)).savePickers.length).toBe(1);
+  await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけ");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+
+  await setFs(page, { nextSave: "売上.bluut" });
+  await (await ribbonButton(page, "名前を付けて保存")).click();
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(page.getByTestId("error")).toBeHidden();
+  const book = await savedBook(page, "売上.bluut");
+  expect(book.tables.map(t => t.readRows(0, 1)[0]![0])).toEqual(["東京", "1"]);
+});
+
+test("CSV にテーブルが2つ以上あれば上書きせず、名前を付けて保存で形式を変えられる", async ({ page }) => {
+  await failMultiTableCsvSave(page);
   // 名前を付けて保存：今の形式（CSV）を初めに出す。.xlsx を選べば Excel 形式で書く
   await setFs(page, { nextSave: "売上.xlsx" });
   await (await ribbonButton(page, "名前を付けて保存")).click();
@@ -215,6 +234,7 @@ test("CSV にテーブルが2つ以上あれば上書きせず、名前を付け
   expect((await fs(page)).files["売上.xlsx"]!.bytes.slice(0, 2)).toEqual([0x50, 0x4b]);
   await expect(page.getByTestId("save-target")).toHaveText("売上.xlsx");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(page.getByTestId("error")).toBeHidden();
 
   // 保存できない拡張子は理由を出す
   await setFs(page, { nextSave: "売上.txt" });
@@ -387,6 +407,7 @@ test("裏で保存しているあいだは、ほかのファイルを開かず�
   await expect(page.getByTestId("error")).toContainText("保存しているところです。保存が終わってから、もう一度開いてください");
   await finishWrite(page);
   await expect(status(page)).toHaveAttribute("data-status", "saved", { timeout: 5000 });
+  await expect(page.getByTestId("error")).toContainText("保存が終わってから、もう一度開いてください");
 });
 
 test("読み込み直す前に「保存する」を選び、保存しているあいだに値を変えたら、読み込み直さずに知らせる。もう一度保存すれば読み込み直す", async ({ page }) => {

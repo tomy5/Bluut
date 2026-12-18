@@ -7,6 +7,7 @@
 import type { ColumnMeta } from "../../shared/schema";
 import { locale, msg } from "../../shared/i18n";
 import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
+import { message } from "../appText";
 import type { EngineClient, Progress } from "../engineClient";
 import { FORMAT_LABELS, FileWriteError, baseName, formatOfName, type OpenedFormat } from "./localFile";
 import type { FileAccess, FileHandle, OpenedFile } from "./fileAccess";
@@ -67,6 +68,8 @@ export type BookFilesUi = {
   headerProgress(label: string, cancel?: () => void): { progress: Progress; done(): void };
   notice(text: string): void;
   error(text: string): void;
+  /** 現在のブックの保存エラー。保存成功時は null で解除する。 */
+  saveError(text: string | null): void;
   fail(e: unknown): void;
   /** 「ダウンロード」の形式のメニューを出す（手元のファイルに保存できないブラウザの「名前を付けて保存」） */
   openDownloadMenu(): void;
@@ -423,7 +426,7 @@ export class BookFiles {
     if (!(await this.save())) return false;
     // 保存しているあいだの変更は、ファイルに入っていない。続けると消えるので、やめて知らせる
     if (!this.changedWhileSaving && !this.ui.isEditing()) return true;
-    this.ui.error(msg.app.changedWhileSaving);
+    this.ui.saveError(msg.app.changedWhileSaving);
     return false;
   };
 
@@ -459,7 +462,7 @@ export class BookFiles {
     }
     // 入力中のセルは先に確定する。型に合わなければ保存しない
     if (!(await this.ui.commitEdit())) {
-      this.ui.error(msg.app.invalidEditSave);
+      this.ui.saveError(msg.app.invalidEditSave);
       return false;
     }
     if (this.ui.isBlank()) {
@@ -491,7 +494,7 @@ export class BookFiles {
       return false;
     }
     if (!(await this.ui.commitEdit())) {
-      this.ui.error(msg.app.invalidEditSave);
+      this.ui.saveError(msg.app.invalidEditSave);
       return false;
     }
     if (this.ui.isBlank()) {
@@ -616,6 +619,7 @@ export class BookFiles {
   private async markFileSaved(engine: BookEngine, revision: number, name: string): Promise<void> {
     const keepBlanks = this.ui.isEditing();
     const done = await engine.request({ type: "fileSaved", revision, name, keepBlanks });
+    this.ui.saveError(null);
     this.changedWhileSaving = !done.saved;
     this.ui.setBook(done.book);
     if (done.workbook) this.ui.applyWorkbook(done.workbook);
@@ -656,7 +660,7 @@ export class BookFiles {
     try {
       const r = await engine.request({ type: "fileContent", format: "bluut" }, busyView.progress);
       if (!r.ok) {
-        this.ui.error(r.message);
+        this.ui.saveError(r.message);
         return false;
       }
       this.access.download(r.file, r.fileName);
@@ -665,7 +669,7 @@ export class BookFiles {
       this.ui.notice(this.savedNotice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed)));
       return true;
     } catch (e) {
-      this.ui.fail(e);
+      this.ui.saveError(message(e));
       return false;
     } finally {
       busyView.done();
@@ -682,17 +686,17 @@ export class BookFiles {
     try {
       handle = await access.pickToSave(`${this.ui.book().name}.${preferred}`, preferred);
     } catch (e) {
-      this.ui.fail(e);
+      this.ui.saveError(message(e));
       return false;
     }
     if (!handle) return false;
     const format = formatOfName(handle.name);
     if (format === null || format === "xls") {
-      this.ui.error(msg.app.badExtension(handle.name));
+      this.ui.saveError(msg.app.badExtension(handle.name));
       return false;
     }
     if (this.ui.hasScripts?.() && format !== "bluut") {
-      this.ui.error(msg.scripts.saveFormat);
+      this.ui.saveError(msg.scripts.saveFormat);
       return false;
     }
     // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
@@ -744,7 +748,7 @@ export class BookFiles {
         // 保存する中身は、ここで頼んだ時点のもの（このあとの入力は次の保存に入る）
         const r = await engine.request({ type: "fileContent", format }, busyView.progress);
         if (!r.ok) {
-          this.ui.error(r.message);
+          this.ui.saveError(r.message);
           return false;
         }
         const lastModified = await access.write(handle, r.file);
@@ -754,8 +758,7 @@ export class BookFiles {
         this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
         return true;
       } catch (e) {
-        if (e instanceof FileWriteError) this.ui.error(e.message);
-        else this.ui.fail(e);
+        this.ui.saveError(message(e));
         return false;
       } finally {
         busyView.done();

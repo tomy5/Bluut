@@ -127,7 +127,7 @@ export function quickAccessMenu({
 }: {
   quickAccess: string[];
   setQuickAccess: Setter<string[]>;
-  setError: Setter<string | null>;
+  setError: (text: string | null) => void;
 }) {
   const updateQuick = (next: string[]) => {
     setQuickAccess(next);

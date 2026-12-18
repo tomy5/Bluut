@@ -31,7 +31,7 @@ export type ActionBase = {
   /** 操作の結果のワークブックを画面に反映する */
   apply: (next: WorkbookInfo, activate?: string) => void;
   fail: (e: unknown) => void;
-  setError: Setter<string | null>;
+  setError: (text: string | null) => void;
   setNotice: Setter<string | null>;
   setConfirm: Setter<ConfirmRequest | null>;
   /** 列の設定を開け閉めする */

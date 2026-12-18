@@ -184,7 +184,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
    */
   const switching = useRef(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | { save: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** 使えない操作をしようとしたとき、理由を下の欄に出す（ショートカットキー・押せないボタン・右クリックのメニュー） */
   const saveAttempt = useRef(0);
@@ -505,6 +505,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         headerProgress: (label, cancel) => headerProgressRef.current(label, cancel),
         notice: (text) => setNotice(text),
         error: (text) => setError(text),
+        saveError: (text) => {
+          // バックグラウンド保存中に別の操作で出たエラーは残す。
+          if (text === null) setError(current => typeof current === "string" ? current : null);
+          else setError({ save: text });
+        },
         fail: (e) => setError(message(e)),
         openDownloadMenu: () => {
           setRibbonTab("file");
@@ -1495,7 +1500,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         activeTable={activeTable}
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}
         range={range}
-        error={error}
+        error={typeof error === "string" ? error : error?.save ?? null}
         notice={notice}
         loadSeconds={loadSeconds}
         zoom={zoom}

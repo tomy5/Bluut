@@ -126,6 +126,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     notice: (t) => notices.push(t),
     showReason: (name, reason) => notices.push(name + reason),
     error: (t) => errors.push(t),
+    saveError: (t) => { if (t !== null) errors.push(t); },
     fail: (e) => errors.push(String(e)),
     openDownloadMenu: () => downloadMenu++,
     activeTableId: () => (answers.activeTableId === undefined ? "t1" : answers.activeTableId),
