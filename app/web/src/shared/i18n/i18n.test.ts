@@ -54,6 +54,38 @@ describe("表示言語", () => {
     }
   });
 
+  it("保存先とダウンロードで専用形式の名称を統一し、製品名と拡張子を区別する", async () => {
+    for (const id of languages) {
+      await setLocale(id);
+      expect(msg.download.bluutTitle, id).toBe(msg.files.bluut);
+      expect(msg.files.bluut, id).toContain("Bluut");
+      expect(msg.scripts.saveFormat, id).toContain(".bluut");
+    }
+  });
+
+  it("翻訳先に日本語のかなが残らない", async () => {
+    for (const id of translations) {
+      await setLocale(id);
+      const found: string[] = [];
+      const check = (text: string, key: string) => { if (/[ぁ-ゖァ-ヺ]/.test(text)) found.push(key); };
+      eachText(msg, check);
+      eachText(scriptTexts(), check);
+      expect(found, id).toEqual([]);
+    }
+  });
+
+  it("同じ選択欄の項目を表示名で区別できる", async () => {
+    for (const id of languages) {
+      await setLocale(id);
+      const groups = { tabs: msg.ribbon.tabs, modes: msg.find.modes, kinds: msg.filter.kinds, types: msg.types };
+      for (const [name, group] of Object.entries(groups)) {
+        const labels = Object.values(group).filter((value): value is string => typeof value === "string")
+          .map(value => value.normalize("NFKC").trim().toLocaleLowerCase(id));
+        expect(new Set(labels).size, id + "." + name).toBe(labels.length);
+      }
+    }
+  });
+
   it("翻訳後もヘルプと入力例で使う記号やコマンドが残る", async () => {
     for (const id of languages) {
       await setLocale(id);
