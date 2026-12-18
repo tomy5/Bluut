@@ -37,6 +37,8 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
         case "setBookName":
           book = { name: body.name, named: true };
           return { book };
+        case "copyWithoutHistory":
+          return { ok: true, file: new Blob(["x"]), fileName: "コピー.bluut" };
         case "exportXlsx":
           return { ok: true, file: new Blob(["x"]), fileName: `${book.name}.xlsx`, renamed: [] };
         case "openFile":
@@ -885,5 +887,42 @@ describe("BookFiles：外で書き換えられた .bluut の読み直し", () =>
     await files.checkOutside();
     expect(e.types()).toEqual(["openFile"]);
     expect(u.errors).toEqual(["「売上.bluut」を開けませんでした"]);
+  });
+});
+
+describe("デスクトップの保存先の寿命", () => {
+  it("失敗した読み込み候補を捨て、再読み込みでは同じ保存先を保持し、新規ブックで解放する", async () => {
+    const { f, files } = localBook();
+    const released: string[] = [];
+    f.access.release = h => { released.push(h.name); };
+    const original = opened("原本.bluut", "bluut");
+    files.bookOpened(original);
+    await files.open({ file: new File([], "壊れた.bluut"), handle: handle("壊れた.bluut") });
+    files.bookOpened({ ...original });
+    expect(released).toEqual(["壊れた.bluut"]);
+    files.bookOpened(null);
+    expect(released).toEqual(["壊れた.bluut", "原本.bluut"]);
+  });
+
+  it("別名保存を取り消すと候補だけ、成功すると旧保存先だけを解放する", async () => {
+    const { f, files } = localBook({ confirm: [false] }, { saveAs: ["出力.csv", "新版.bluut"] });
+    const released: string[] = [];
+    f.access.release = h => { released.push(h.name); };
+    files.bookOpened(opened("原本.bluut", "bluut"));
+    expect(await files.saveAs()).toBe(false);
+    expect(released).toEqual(["出力.csv"]);
+    expect(await files.saveAs()).toBe(true);
+    expect(released).toEqual(["出力.csv", "原本.bluut"]);
+    expect(files.getState().target?.name).toBe("新版.bluut");
+  });
+
+  it("履歴を含まないコピーを保存したら書き出し先の権限を手放す", async () => {
+    const { f, files } = localBook({}, { saveAs: ["コピー.bluut"] });
+    const released: string[] = [];
+    f.access.release = h => { released.push(h.name); };
+    files.bookOpened(opened("原本.bluut", "bluut"));
+    expect(await files.saveCopyWithoutHistory()).toBe(true);
+    expect(released).toEqual(["コピー.bluut"]);
+    expect(files.getState().target?.name).toBe("原本.bluut");
   });
 });

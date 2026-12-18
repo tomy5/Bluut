@@ -234,3 +234,32 @@ for (const copy of [false, true]) {
     assert.equal(await readFile(path, "utf8"), "next");
   });
 }
+
+test("ファイルIDの解放は受付済みの読み取りを待ち、以後の要求を拒否する", async t => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "原本.csv");
+  await writeFile(path, "ABC");
+  const { id } = await files.grant(path);
+  const read = files.read(id, 0, 3);
+  const released = files.release(id);
+  await assert.rejects(files.stat(id));
+  assert.equal(Buffer.from(await read).toString(), "ABC");
+  await released;
+  await assert.rejects(files.begin(id));
+});
+
+test("途中で解放しても保存先を変えず一時ファイルと書込ロックを取り除く", async t => {
+  const { dir, files } = await setup(t);
+  const path = join(dir, "原本.csv");
+  await writeFile(path, "ABC");
+  const { id } = await files.grant(path);
+  await files.begin(id);
+  await files.append(id, Uint8Array.of(1));
+  await files.release(id);
+  await assert.rejects(files.finish(id));
+  assert.equal(await readFile(path, "utf8"), "ABC");
+  assert.deepEqual(await readdir(dir), ["原本.csv"]);
+  const next = await files.grant(path);
+  await files.begin(next.id);
+  await files.abort(next.id);
+});

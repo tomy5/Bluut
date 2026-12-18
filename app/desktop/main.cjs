@@ -161,7 +161,7 @@ ipcMain.handle("bluut:file", async (event, action, ...args) => {
         return result.canceled ? null : await files.grant(result.filePath, true);
       }
       case "drop": return await history.open(files, args[0]);
-      case "read": case "stat": case "begin": case "append": case "abort": case "finish":
+      case "release": case "read": case "stat": case "begin": case "append": case "abort": case "finish":
         return await files[action](...args);
       default: throw new Error();
     }

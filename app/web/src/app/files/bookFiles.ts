@@ -172,8 +172,14 @@ export class BookFiles {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+  private releaseUnused(handle: FileHandle | null | undefined): void {
+    if (handle && this.access.canWriteInPlace && handle !== this.state.target?.handle) this.access.release?.(handle);
+  }
+
   private update(patch: Partial<BookFilesState>): void {
+    const previous = this.state.target?.handle;
     this.state = { ...this.state, ...patch };
+    this.releaseUnused(previous);
     for (const l of this.listeners) l();
   }
 
@@ -189,6 +195,8 @@ export class BookFiles {
   /** 別のブックを開いた。保存先を覚え直す（手元のファイルに保存できないブラウザでは覚えない） */
   bookOpened(target: FileTarget | null): void {
     this.bookGeneration++;
+    this.changedWhileSaving = false;
+    this.outsideNoticed = null;
     this.update({ target: this.access.canWriteInPlace ? target : null, downloaded: false });
   }
 
@@ -251,7 +259,15 @@ export class BookFiles {
    * ファイルを新しいブックとして開く（「開く」・ドラッグ＆ドロップ・隠したファイル選択の欄）。
    * CSV・TSV の型は値から推測し、確かめる画面は出さない（違っていれば「列の設定」で直してもらう）
    */
-  open = async ({ file, handle }: OpenedFile): Promise<void> => {
+  open = async (picked: OpenedFile): Promise<void> => {
+    try {
+      await this.openPicked(picked);
+    } finally {
+      this.releaseUnused(picked.handle);
+    }
+  };
+
+  private async openPicked({ file, handle }: OpenedFile): Promise<void> {
     const engine = this.ui.engine();
     if (!engine || this.ui.isBusy()) return;
     if (this.isSaving) {
@@ -274,7 +290,7 @@ export class BookFiles {
       return;
     }
     await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null);
-  };
+  }
 
   /**
    * ファイルを読んで表示する（開く・読み直し）。kind が null なら .bluut。
@@ -594,23 +610,19 @@ export class BookFiles {
     if (source === "current" && !(await this.confirmValidation())) return false;
     const access = this.access;
     let handle: FileHandle | null = null;
-    let checkDestination: (() => Promise<boolean>) | undefined;
-    if (access.canWriteInPlace) {
-      try {
-        handle = await access.pickToSave(`${suggested}.bluut`, "bluut");
-        if (handle) checkDestination = this.destinationCheck(access, handle, await selectedModified(access, handle));
-      } catch (e) {
-        this.ui.fail(e);
-        return false;
-      }
-      if (!handle) return false;
-      if (formatOfName(handle.name) !== "bluut") {
-        this.ui.error(msg.app.badExtension(handle.name));
-        return false;
-      }
-    }
-    const busyView = this.ui.headerProgress(msg.app.savingProgress);
+    let busyView: ReturnType<BookFilesUi["headerProgress"]> | undefined;
     try {
+      let checkDestination: (() => Promise<boolean>) | undefined;
+      if (access.canWriteInPlace) {
+        handle = await access.pickToSave(`${suggested}.bluut`, "bluut");
+        if (!handle) return false;
+        if (formatOfName(handle.name) !== "bluut") {
+          this.ui.error(msg.app.badExtension(handle.name));
+          return false;
+        }
+        checkDestination = this.destinationCheck(access, handle, await selectedModified(access, handle));
+      }
+      busyView = this.ui.headerProgress(msg.app.savingProgress);
       const r = await make(engine, busyView.progress);
       if (!r.ok) {
         this.ui.error(r.message);
@@ -630,7 +642,8 @@ export class BookFiles {
       else this.ui.fail(e);
       return false;
     } finally {
-      busyView.done();
+      this.releaseUnused(handle);
+      busyView?.done();
     }
   }
 
@@ -713,38 +726,34 @@ export class BookFiles {
     const generation = this.bookGeneration;
     const current = this.state.target?.format ?? null;
     const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "bluut" : current === "xls" ? "xlsx" : current;
-    let handle: FileHandle | null;
+    let handle: FileHandle | null = null;
     try {
       handle = await access.pickToSave(`${this.ui.book().name}.${preferred}`, preferred);
+      if (!handle) return false;
+      const format = formatOfName(handle.name);
+      if (format === null || format === "xls") {
+        this.ui.saveError(msg.app.badExtension(handle.name));
+        return false;
+      }
+      if (this.ui.hasScripts?.() && format !== "bluut") {
+        this.ui.saveError(msg.scripts.saveFormat);
+        return false;
+      }
+      // 形式の確認中に別のアプリが同名ファイルを作る場合もある。保存先を選んだ時点を基準にする。
+      const lastModified = await selectedModified(access, handle);
+      // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
+      if (format === "csv" || format === "tsv") {
+        const ok = await this.ui.confirm({ title: msg.app.saveTextTitle(handle.name), paragraphs: [msg.app.overwriteText(FORMAT_LABELS[format])], confirmLabel: msg.commands.save });
+        if (!ok) return false;
+      }
+      if (generation !== this.bookGeneration) return false;
+      return await this.writeBook({ handle, name: handle.name, format, lastModified, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
     } catch (e) {
       this.ui.saveError(message(e));
       return false;
+    } finally {
+      this.releaseUnused(handle);
     }
-    if (!handle) return false;
-    const format = formatOfName(handle.name);
-    if (format === null || format === "xls") {
-      this.ui.saveError(msg.app.badExtension(handle.name));
-      return false;
-    }
-    if (this.ui.hasScripts?.() && format !== "bluut") {
-      this.ui.saveError(msg.scripts.saveFormat);
-      return false;
-    }
-    // 形式の確認中に別のアプリが同名ファイルを作る場合もある。保存先を選んだ時点を基準にする。
-    let lastModified: number | null;
-    try {
-      lastModified = await selectedModified(access, handle);
-    } catch (error) {
-      this.ui.saveError(message(error));
-      return false;
-    }
-    // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
-    if (format === "csv" || format === "tsv") {
-      const ok = await this.ui.confirm({ title: msg.app.saveTextTitle(handle.name), paragraphs: [msg.app.overwriteText(FORMAT_LABELS[format])], confirmLabel: msg.commands.save });
-      if (!ok) return false;
-    }
-    if (generation !== this.bookGeneration) return false;
-    return this.writeBook({ handle, name: handle.name, format, lastModified, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
   }
 
   /** 同じ保存操作の中で、最後に確認した状態を保持する。 */

@@ -38,7 +38,7 @@ function createFiles() {
   // レンダラーが渡せるのは、この窓で発行した ID だけ。処理順は ID ごとに保つ。
   async function run(id, operation) {
     const entry = entries.get(id);
-    check(!disposing && entry);
+    check(!disposing && entry && !entry.releasing);
     const result = entry.pending.then(() => operation(entry));
     entry.pending = result.catch(() => {});
     return result;
@@ -183,13 +183,20 @@ function createFiles() {
     });
   }
 
+  // 新しい要求は即座に止め、受け付けた処理が完了してから一時ファイルと ID を捨てる。
+  async function release(id) {
+    const entry = entries.get(id);
+    check(entry);
+    entry.releasing ??= entry.pending.then(() => discard(entry)).finally(() => entries.delete(id));
+    return entry.releasing;
+  }
+
   function dispose() {
-    disposing ??= Promise.all(Array.from(entries.values(), (entry) => entry.pending.then(() => discard(entry))))
-      .then(() => entries.clear());
+    disposing ??= Promise.all(Array.from(entries.keys(), release)).then(() => {});
     return disposing;
   }
 
-  return { grant, stat, read, begin, append, finish, abort: (id) => run(id, discard), dispose };
+  return { grant, stat, read, begin, append, finish, abort: (id) => run(id, discard), release, dispose };
 }
 
 // 保存ダイアログとは独立して、ファイル名を含まないディレクトリだけを記録する。
@@ -209,7 +216,12 @@ function openHistory(userData) {
   }
   async function open(files, file) {
     const handle = await files.grant(file);
-    await files.stat(handle.id);
+    try {
+      await files.stat(handle.id);
+    } catch (error) {
+      await files.release(handle.id);
+      throw error;
+    }
     try {
       await fs.writeFile(settings, JSON.stringify(path.dirname(file)), { mode: 0o600 });
     } catch {

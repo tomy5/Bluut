@@ -32,6 +32,8 @@ interface CommonFileAccess {
 /** Chrome・Edge：手元のファイルに直接保存できる */
 export interface LocalFileAccess extends CommonFileAccess {
   readonly canWriteInPlace: true;
+  /** デスクトップ版で使い終えたファイルの権限を返す。 */
+  release?(handle: FileHandle): void;
   /** 保存先を選ぶ（preferred の形式を最初に出す）。やめたら null */
   pickToSave(suggestedName: string, preferred: FileFormat): Promise<FileHandle | null>;
   /** ファイルに書く（内容をすべて置き換える）。書いたあとの最終更新の時刻を返す。書けなければ FileWriteError */
