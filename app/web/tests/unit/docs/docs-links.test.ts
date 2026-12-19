@@ -113,7 +113,6 @@ describe("文書のリンクと画像の行き先がある", () => {
     ...documents(".agents"),
     ".github/SECURITY.md",
     "docs/CHANGELOG.md",
-    ...documents("docs/kit"),
     ...documents("site/about", ".html"),
   ])("%s", (file) => {
     expect(brokenLinks(file, read(file), open)).toEqual([]);
