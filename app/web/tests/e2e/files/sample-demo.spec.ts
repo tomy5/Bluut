@@ -22,7 +22,8 @@ async function openWithSample(page: Page, query: string, status = 200): Promise<
 
 test("?sample= に一覧の名前があれば、アプリと同じ場所のサンプルを取ってきて開き、アドレスから ?sample= を消す", async ({ page }) => {
   const requested = await openWithSample(page, "sample=sales-100k");
-  await expect(page.getByTestId("notice")).toHaveText("「売上_10万行.csv」を開きました");
+  await expect(page.getByTestId("book-name")).toHaveText("売上_10万行");
+  await expect(page.getByTestId("notice")).toHaveCount(0);
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 3列");
   await waitForGridDrawn(page);
   await expect.poll(() => cellText(page, 1, 1)).toBe("みかん");
@@ -40,7 +41,8 @@ test(".bluut のサンプルも開ける。表がいくつあっても、その�
   });
   await page.goto("/?debug&sample=formulas");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
-  await expect(page.getByTestId("notice")).toHaveText("「15_数式.bluut」を開きました");
+  await expect(page.getByTestId("book-name")).toHaveText("15_数式");
+  await expect(page.getByTestId("notice")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "テーブル" }).getByRole("button")).toHaveCount(4);
   expect(requested).toEqual(["/samples/15_数式.bluut"]);
   expect(new URL(page.url()).search).toBe("?debug");

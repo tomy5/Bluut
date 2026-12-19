@@ -35,7 +35,49 @@ test("保存したあとに縞だけを変えると「未保存」と出すが�
   expect(asked).toBe(false);
 });
 
+test("サンプルのショートカットでファイルタブを開き、キーボードで健康診断の表を選べる", async ({ page }) => {
+  await page.getByRole("tab", { name: "表示", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyN");
+  await expect(page.getByRole("menuitem", { name: "売上データ", exact: true })).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("menuitem", { name: "データの健康診断" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("コピー用紙 A4");
+  await expect(page.getByTestId("save-status")).toBeEmpty();
+  const saved = await saveBook(page);
+  expect(saved.name).toMatch(/\.bluut$/);
+});
+
 const unsavedDialog = (page: Page) => page.getByRole("dialog", { name: "保存していない変更があります" });
+
+test("サンプルを開くときにキャンセルすると編集が残る。続行すると売上データは編集したときだけ未保存になる", async ({ page }) => {
+  await typeValue(page, "123");
+  const samples = await ribbonButton(page, "サンプルを開く");
+  await samples.click();
+  const items = page.getByRole("menuitem");
+  await expect(items).toHaveText(["売上データ", "10万行の売上データ", "数式と計算列", "データの健康診断", "長い文章"]);
+  await page.getByText("数式と計算列").click();
+  const dialog = unsavedDialog(page);
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
+  await expect(dialog).toBeHidden();
+  expect(await cellText(page, 0, 0)).toBe("123");
+
+  await samples.click();
+  await page.getByRole("menuitem", { name: "売上データ", exact: true }).click();
+  await dialog.getByRole("button", { name: "保存しない" }).click();
+  await expect(page.getByTestId("table-size")).toHaveText("30行 × 9列");
+  await expect.poll(() => cellText(page, 0, 1)).toBe("福岡");
+  await expect(page.getByTestId("save-status")).toBeEmpty();
+  await clickCell(page, 0, 6);
+  await page.keyboard.type("42");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
+  await expect.poll(() => cellText(page, 0, 6)).toBe("42");
+  await page.keyboard.press("ControlOrMeta+KeyZ");
+  await expect.poll(() => cellText(page, 0, 6)).toBe("105");
+  await expect(page.getByTestId("save-status")).toBeEmpty();
+});
 
 test("開くといつも名前のない新しいブック。ヘッダーに名前を出さず、保存する前に名前を聞いて、その名前でダウンロードする", async ({ page }) => {
   await expect(page.getByTestId("book-name")).toHaveCount(0);

@@ -225,10 +225,10 @@ export class BookFiles {
   }
 
   /**
-   * 紹介ページの「アプリで開く」で頼まれたサンプルを、アプリと同じ場所から取ってきて開く（起動したときに1回だけ）。
+   * 紹介ページまたはリボンで選んだサンプルを取得する。リボンからは保存先のないコピーとして開く。
    * 取ってくるあいだも、表の真ん中に進み具合を出す。取ってこられなければ、理由とダウンロードの道を知らせる
    */
-  openSample = async (path: string, base: string): Promise<void> => {
+  openSample = async (path: string, base: string, asCopy = false): Promise<void> => {
     if (!this.ui.engine() || this.ui.isBusy()) return;
     const label = msg.app.opening(sampleFileName(path));
     this.ui.setBusy({ label, loaded: 0, total: 0 });
@@ -242,7 +242,7 @@ export class BookFiles {
       this.ui.error(msg.app.sampleUnavailable);
       return;
     }
-    await this.open({ file, handle: null });
+    await this.openPicked({ file, handle: null }, asCopy);
   };
 
   /** ドロップされたファイルを開く。「開く」から選んだときと同じく、新しいブックとして開く（開けないファイルは理由を出して断る） */
@@ -267,7 +267,7 @@ export class BookFiles {
     }
   };
 
-  private async openPicked({ file, handle }: OpenedFile): Promise<void> {
+  private async openPicked({ file, handle }: OpenedFile, asCopy = false): Promise<void> {
     const engine = this.ui.engine();
     if (!engine || this.ui.isBusy()) return;
     if (this.isSaving) {
@@ -289,14 +289,16 @@ export class BookFiles {
       this.ui.setSwitching(false);
       return;
     }
-    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null);
+    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy });
   }
 
   /**
    * ファイルを読んで表示する（開く・読み直し）。kind が null なら .bluut。
    * reload なら、開いていた表・スクロールの位置・選んだセルを残し、真ん中の進み具合は出さない（1手ずつ書き戻すマクロで、画面がちらつかないように）
    */
-  private async load(file: File, handle: FileHandle | null, kind: "openCsv" | "openExcel" | null, reload = false): Promise<void> {
+  private async load(file: File, handle: FileHandle | null, kind: "openCsv" | "openExcel" | null,
+    { reload = false, asCopy = false }: { reload?: boolean; asCopy?: boolean } = {},
+  ): Promise<void> {
     const engine = this.ui.engine();
     if (!engine) {
       this.ui.setSwitching(false);
@@ -346,7 +348,7 @@ export class BookFiles {
         }
       }
       // 手元のファイルに保存できるなら、開いたファイルを保存先として覚える（選ぶ画面を使わずに開いたときは、初めの保存で場所を選ぶ）
-      this.bookOpened({
+      this.bookOpened(asCopy ? null : {
         handle,
         name: file.name,
         format: formatOfName(file.name),
@@ -357,7 +359,8 @@ export class BookFiles {
       this.ui.showBook(r, reload);
       // 読み込みを始めてから、表が描けるまでを測る
       if (kind && r.activeTableId) this.ui.measureLoad(r.activeTableId, startedAt);
-      this.ui.notice(reload ? msg.app.reloadedOutside(file.name) : (r.notice ?? msg.app.opened(file.name)));
+      if (reload) this.ui.notice(msg.app.reloadedOutside(file.name));
+      else if (r.notice) this.ui.notice(r.notice);
       if (!reload) this.ui.focusGrid();
     } catch (e) {
       if (reload || !isAbort(e)) this.ui.fail(e);
@@ -391,7 +394,7 @@ export class BookFiles {
         this.ui.notice(msg.app.changedOutsideUnsaved(file.name));
         return;
       }
-      await this.load(file, target.handle, null, true);
+      await this.load(file, target.handle, null, { reload: true });
     } catch (e) {
       this.ui.fail(e);
     } finally {

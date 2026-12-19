@@ -65,14 +65,14 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
 
 /** ショートカットキーの一覧に出す操作（並べる順。名前は一覧用の訳とリボンの表示名を使う） */
 const SHORTCUT_ORDER: ShortcutId[] = [
-  "commandPalette", "find", "replace", "findNext", "findPrevious", "newBook", "open", "save", "saveAs", "download",
+  "commandPalette", "find", "replace", "findNext", "findPrevious", "newBook", "open", "openSample", "save", "saveAs", "download",
   "addSnapshot", "snapshots", "copyWithoutHistory",
   "undo", "redo", "cut", "copy", "paste",
   "addRowsAbove", "addRows", "deleteRows", "removeDuplicates", "dataCheck", "promoteHeaders",
   "addColumnsLeft", "addColumns", "deleteColumns", "columnSettings", "customFunctions", "macros",
   "textPanel", "moveColumnsLeft", "moveColumnsRight", "sortAscending", "sortDescending", "sortMulti", "filter", "fillDown",
   "insertToday", "insertNow", "toggleTheme", "transpose", "toggleRibbon",
-  "thousands", "percent", "fitColumns", "freezeColumns", "hideRepeats", "hideRepeatsAll",
+  "thousands", "percent", "fitColumns", "freezeColumns", "hideRepeatsAll",
   "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "activeBands", "newTable", "newConstant", "previousTable", "nextTable",
   "moveTableUp", "moveTableDown", "zoomIn", "zoomOut", "zoomReset",
   "about", "formulaGuide", "shortcutList", "github", "reportBug", "version",
@@ -102,6 +102,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const h = msg.help;
   const labels = {
     ...h.shortcutLabels,
+    openSample: msg.ribbon.openSample,
     addSnapshot: msg.ribbon.addSnapshot,
     snapshots: msg.ribbon.snapshots,
     copyWithoutHistory: msg.ribbon.copyWithoutHistory,
@@ -109,7 +110,6 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     percent: msg.ribbon.percent,
     fitColumns: msg.ribbon.fitColumns,
     freezeColumns: msg.ribbon.freezeColumns,
-    hideRepeats: msg.ribbon.hideRepeats,
     hideRepeatsAll: msg.ribbon.hideRepeatsAll,
     newConstant: msg.app.newConstant,
     about: msg.commands.about,

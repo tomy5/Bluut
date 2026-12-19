@@ -32,7 +32,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 | [Electron 版の更新](#electron-版の更新) | GitHub API と GitHub Releases から更新情報を取得。Windows のインストーラー版は更新ファイルも取得する |
 | ブラウザ版と PWA を配るための取得 | アプリを置いた場所と、同じオリジンだけ。index.html、assets/、fonts/、アイコン、theme.js、manifest.webmanifest、licenses.txt、sw.js |
 | 利用者の操作で開くページ | 紹介ページ、ハンドブック、数式リファレンス、ライセンス、GitHub、「不具合を報告」、セルの値のリンク、「新規」。新しいタブで開き、ブックのデータは送らない。「不具合を報告」は、GitHub の入力画面の URL に Bluut のバージョンとビルド日、ブラウザと OS の情報（`navigator.userAgent`）、表示言語を入れる。ビルド時に取得できた場合は短縮コミット ID も入れる |
-| 紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
+| リボンまたは紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
 | ブックの中身を送る通信 | ない |
 
 ブックの保存先とブラウザに残る設定は区別する。ブックは[手元のファイル](files.md#ブック)、言語・テーマ・クイックアクセスの設定は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](files.md#前にブラウザの中に保存したデータ)は自動で削除しない。
@@ -88,7 +88,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 `app/web/` で `npm run package` を実行すると、[package.ts](../../app/web/scripts/package.ts) がビルド後に `app/web/release/bluut-<バージョン>.zip` を作る。
 
-- 中身は bluut/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。about/・videos/・samples/ と .map は入れない
+- 中身は bluut/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。samples/ を同梱し、about/・videos/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
 - tests/unit/distribution/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
 

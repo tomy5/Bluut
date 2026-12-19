@@ -1173,7 +1173,7 @@ describe("Excel 形式を開く", () => {
     const error = '<c t="e"><v>#N/A</v></c>';
     const skipped = await open(`<row><c><v>1</v></c>${error}</row><row>${error}${error}</row><row><c><v>3</v></c><c><v>4</v></c></row>`);
     expect(skipped.workbook.tables[0]!.rowCount).toBe(2);
-    expect(skipped.notice).toContain("#DIV/0! などのエラー値のセル3件は、空にしました。エラー値だけの行1行は、読み飛ばしました");
+    expect(skipped.notice).toBe("#DIV/0! などのエラー値のセル3件は、空にしました。エラー値だけの行1行は、読み飛ばしました");
     const kept = await open(`<row><c><v>1</v></c>${error}</row>`);
     expect(kept.notice).toContain("#DIV/0! などのエラー値のセル1件は、空にしました");
     expect(kept.notice).not.toContain("読み飛ばしました");

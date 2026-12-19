@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="app/web/public/icon.svg" width="128" height="128" alt="Bluut のアイコン">
+</p>
+
 # Bluut
 
 > [!WARNING]

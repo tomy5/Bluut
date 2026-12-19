@@ -676,7 +676,7 @@ describe("BookFiles：開く", () => {
     expect(u.shown).toHaveLength(1);
     expect(files.getState().target).toMatchObject({ name: "売上.xlsx", format: "xlsx", overwriteChecked: false, font: "游ゴシック" });
     expect(u.measured).toEqual(["t1"]);
-    expect(u.notices.at(-1)).toBe("「売上.xlsx」を開きました");
+    expect(u.notices).toEqual([]);
     // 切り替えのあいだだけ表への入力を止める
     expect(u.switching).toEqual([true, false]);
 
@@ -783,7 +783,8 @@ describe("BookFiles：開く", () => {
     const files = new BookFiles(f.access, u.ui);
     await files.chooseToOpen();
     await files.openDropped({} as DataTransfer);
-    expect(u.notices).toEqual(["「a.csv」を開きました", "「b.tsv」を開きました"]);
+    expect(u.shown.map(({ book }) => book.name)).toEqual(["a", "b"]);
+    expect(u.notices).toEqual([]);
   });
 
   it.each([
@@ -800,7 +801,8 @@ describe("BookFiles：開く", () => {
     expect(launch).toBeNull();
     files.listenLaunch();
     launch!({ file: file(name), handle: handle(name) });
-    await expect.poll(() => u.notices).toEqual([`「${name}」を開きました`]);
+    await expect.poll(() => u.shown.length).toBe(1);
+    expect(u.notices).toEqual([]);
     expect(files.getState().target).toMatchObject({ name, format });
   });
 

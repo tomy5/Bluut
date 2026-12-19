@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openColumnMenu, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // 支店・担当者・金額。支店と担当者は値が重なるので選択肢の列になる
 const W = [120, 120, 120];
@@ -85,7 +85,7 @@ test("行と列の縞をキーで別々に切り替え、リボンとヘルプ�
 
 test("「グループ化」の列には行の縞を付けない（まとまりの見た目を保つ）", async ({ page }) => {
   await clickCell(page, 0, 0, W);
-  await (await ribbonButton(page, "グループ化")).click();
+  await (await openColumnMenu(page, 0)).getByRole("menuitem", { name: "グループ化", exact: true }).click();
   await (await ribbonButton(page, "行の縞")).click();
   await expect.poll(() => striped(page, "row", [1, 3], 1)).toEqual([true, true]);
   expect(await striped(page, "row", [1, 3], 0)).toEqual([false, false]);

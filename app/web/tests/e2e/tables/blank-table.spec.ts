@@ -54,7 +54,7 @@ test("重複を削除と健康診断は、空の表では使えず、値が 0 �
   await page.keyboard.press("Enter");
   await expect(duplicates).toBeEnabled();
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
-  await expect(page.getByTestId("data-check-menu")).toContainText("該当する値はありません。");
+  await expect(page.getByTestId("data-check-menu")).toContainText("該当する値はありません");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await clickCell(page, 0, 0, W);

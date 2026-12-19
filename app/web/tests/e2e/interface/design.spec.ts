@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "../fixtures";
-import { openApp } from "../helpers";
+import { clickCell, openApp } from "../helpers";
 
 // ボタンの大きさを保つための透明な枠は許容する。フォーカスを示す outline は対象外。
 async function expectNoFrame(button: Locator) {
@@ -18,6 +18,52 @@ async function expectNoFrame(button: Locator) {
 const background = (tab: Locator) => tab.evaluate((element) => getComputedStyle(element).backgroundColor);
 
 for (const colorScheme of ["light", "dark"] as const) {
+  test(`セルの値は通常時は枠なし、入力中は背景と青枠で示す（${colorScheme}）`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openApp(page);
+    await page.getByTestId("panel-expand").click();
+    await page.mouse.move(0, 0);
+    const field = page.getByTestId("text-panel-input");
+    const colors = await field.evaluate(el => {
+      const style = document.createElement("span").style;
+      const color = (token: string) => {
+        style.color = getComputedStyle(el).getPropertyValue(token);
+        return style.color;
+      };
+      return { idle: color("--subtle"), focus: color("--surface"), accent: color("--accent") };
+    });
+    await expect(field).toHaveCSS("outline-style", "none");
+    await expect(field).toHaveCSS("background-color", colors.idle);
+    const box = await field.boundingBox();
+    await field.hover();
+    await expect(field).not.toHaveCSS("background-color", colors.idle);
+    await field.click();
+    await expect(field).toHaveCSS("background-color", colors.focus);
+    await expect(field).toHaveCSS("outline-style", "solid");
+    await expect(field).toHaveCSS("outline-color", colors.accent);
+    expect(await field.boundingBox()).toEqual(box);
+    await page.mouse.move(0, 0);
+    await field.press("Escape");
+    await expect(field).toHaveCSS("outline-style", "none");
+    await expect(field).toHaveCSS("background-color", colors.idle);
+  });
+
+  test(`列名の編集欄には選択色を使う（${colorScheme}）`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openApp(page);
+    await clickCell(page, 0, 0);
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("F2");
+    const editor = page.getByRole("textbox", { name: "列名の変更" });
+    await expect(editor).toBeFocused();
+    const selected = await editor.evaluate((el) => {
+      const style = document.createElement("span").style;
+      style.color = getComputedStyle(el).getPropertyValue("--selected");
+      return style.color;
+    });
+    await expect(editor).toHaveCSS("background-color", selected);
+  });
+
   test(`選択中のタブは太字と下線で、ホバーとキーボードのフォーカスは異なる背景で示す（${colorScheme}）`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openApp(page);

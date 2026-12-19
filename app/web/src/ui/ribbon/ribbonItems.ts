@@ -26,7 +26,6 @@ import {
   FreezeColumnsIcon,
   FormulaGuideIcon,
   HideRepeatsAllIcon,
-  HideRepeatsIcon,
   InfoIcon,
   KeyboardIcon,
   NewBookIcon,
@@ -141,13 +140,6 @@ export function createRibbonItems(
     zoomIn: { command: cmd("zoomIn"), icon: ZoomInIcon },
     zoomOut: { command: cmd("zoomOut"), icon: ZoomOutIcon },
     zoomReset: { command: cmd("zoomReset"), icon: ZoomResetIcon, label: "100%", iconName: cmd("zoomReset").label },
-    hideRepeats: {
-      command: cmd("hideRepeats"),
-      icon: HideRepeatsIcon,
-      label: msg.ribbon.hideRepeats,
-      title: msg.ribbon.hideRepeatsTitle,
-      pressed: !!activeTable?.columns[activeCol]?.hideRepeats,
-    },
     thousands: {
       command: cmd("thousands"),
       icon: ThousandsIcon,

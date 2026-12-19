@@ -70,10 +70,10 @@ test("表の中では改行を「↵」にして1行で見せ、右サイドパ�
   await expect.poll(() => cellText(page, 2, 1)).toBe("上\n中\n下！");
   await expect(panelInput(page)).toHaveValue("見積");
 
-  // 数値の列に移っても閉じない。読むだけ
+  // 数値の列に移っても編集できる
   await clickCell(page, 0, 2, W);
   await expect(panelInput(page)).toHaveValue("3");
-  await expect(panelInput(page)).toHaveAttribute("readonly", "");
+  await expect(panelInput(page)).toBeEditable();
   await expect(panel(page)).not.toContainText("テキストの列だけ、ここで書けます");
 
   await toggle(page).click();
@@ -82,6 +82,24 @@ test("表の中では改行を「↵」にして1行で見せ、右サイドパ�
   await expect(panelInput(page)).toHaveValue("3");
   await expect(panelInput(page)).toHaveAttribute("rows", "4");
   await expect.poll(async () => (await panelInput(page).boundingBox())!.height).toBe(compact);
+});
+
+test("数値に変換できない入力を残し、修正して Enter で確定できる", async ({ page }) => {
+  await clickCell(page, 0, 2);
+  await page.getByTestId("panel-expand").click();
+  const input = panelInput(page);
+  await expect(input).toHaveValue("3");
+  await input.fill("abc");
+  await input.press("Enter");
+  await expect(panel(page).getByRole("alert")).toBeVisible();
+  await expect(input).toHaveValue("abc");
+  expect(await cellText(page, 0, 2)).toBe("3");
+  await input.fill("12");
+  await input.press("Enter");
+  await expect.poll(() => cellText(page, 0, 2)).toBe("12");
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input).toHaveValue("3");
 });
 
 test("入力中の Alt+Enter は右サイドパネルの「セルの値」に移って続きを書く。改行を含むセルの F2 もパネルで編集する", async ({ page }) => {

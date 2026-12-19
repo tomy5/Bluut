@@ -19,7 +19,7 @@ async function waitForMarks(page: Page, branchCol: number) {
     const rect = await page.evaluate(col => window.__bluut!.grid!.headerScreenRect(col)!, branchCol);
     await page.mouse.move((rect.left + rect.right) / 2, rect.top + 7);
     return grid.getAttribute("title");
-  }).toBe("重複する値があります。");
+  }).toBe("重複する値があります");
   await page.mouse.move(0, 0);
 }
 

@@ -615,7 +615,7 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     case "number":
       return (
         <section className="panel-section">
-          <h3>{msg.columnPanel.format}</h3>
+          <h3>{msg.numberFormat}</h3>
           {decimalsSelect(msg.columnPanel.decimalsAuto, 6)}
           <label className="check">
             <input type="checkbox" checked={f.thousands} onChange={(e) => set({ thousands: e.target.checked })} />
@@ -647,7 +647,7 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     case "currency":
       return (
         <section className="panel-section">
-          <h3>{msg.columnPanel.format}</h3>
+          <h3>{msg.numberFormat}</h3>
           {column.formula !== undefined ? (
             <p className="panel-note">{msg.columnPanel.currencyFromFormula(CURRENCIES[f.currency].label)}</p>
           ) : (
@@ -668,7 +668,7 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     case "date":
       return (
         <section className="panel-section">
-          <h3>{msg.columnPanel.format}</h3>
+          <h3>{msg.numberFormat}</h3>
           <label className="field">
             <span>{msg.columnPanel.datePattern}</span>
             <select value={f.datePattern} onChange={(e) => set({ datePattern: e.target.value as DatePattern })}>
@@ -688,7 +688,7 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     case "time":
       return (
         <section className="panel-section">
-          <h3>{msg.columnPanel.format}</h3>
+          <h3>{msg.numberFormat}</h3>
           <label className="field">
             <span>{msg.columnPanel.timePattern}</span>
             <select value={f.timePattern ?? DEFAULT_TIME_PATTERN} onChange={(e) => set({ timePattern: e.target.value as TimePattern })}>
@@ -704,7 +704,7 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     case "datetime":
       return (
         <section className="panel-section">
-          <h3>{msg.columnPanel.format}</h3>
+          <h3>{msg.numberFormat}</h3>
           <label className="field">
             <span>{msg.columnPanel.datetimePattern}</span>
             <select

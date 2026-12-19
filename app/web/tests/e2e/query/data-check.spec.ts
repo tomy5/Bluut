@@ -40,11 +40,11 @@ function headerDots(page: Page, count: number) {
 }
 
 const issueTitles = {
-  duplicate: "重複する値があります。",
-  blank: "空のセルがあります。",
-  invisible: "文字の前後に空白・タブ・改行などがあります。",
-  formula: "この列に数式エラーがあります。",
-  invalid: "入力規則に合わない値があります。",
+  duplicate: "重複する値があります",
+  blank: "空のセルがあります",
+  invisible: "文字の前後に空白・タブ・改行などがあります",
+  formula: "この列に数式エラーがあります",
+  invalid: "入力規則に合わない値があります",
 };
 
 async function hoverIssue(page: Page, col: number, issue: keyof typeof issueTitles, offset = 0) {
@@ -305,14 +305,14 @@ test("絞り込んだ行に該当する値がなければ、調べた行数と�
   await expect.poll(() => headerDots(page, 3)).toEqual([null, null, null]);
   await openCheck(page);
   await expect(menu(page).getByTestId("data-check-status")).toHaveText(
-    /^絞り込み中なので、見えている 1 行だけを調べました。\s*該当する値はありません。$/,
+    /^絞り込み中なので、見えている 1 行だけを調べました\s*該当する値はありません$/,
   );
   await expect(menu(page).getByRole("button")).toHaveCount(0);
 });
 
 test("不可視文字の件数を押すと、末尾の空白を保持したまま該当行だけを表示する", async ({ page }) => {
   await openCheck(page);
-  const hint = "TRIM関数で文字列の両端から削除される空白・タブ・改行などを検出します。";
+  const hint = "TRIM関数で文字列の両端から削除される空白・タブ・改行などを検出します";
   const edgeSpace = menu(page).getByRole("button", { name: /不可視文字の 1 行を見る/ });
   await expect(edgeSpace).toHaveText(/不可視文字\s*1/);
   await expect(edgeSpace).toHaveAttribute("title", hint);
@@ -337,7 +337,7 @@ test("空の件数を押すと、空のセルがある行に絞り込む。絞�
   await expect.poll(() => cellPaint(page, 0, 2)).toMatchObject({ background: "yellow" });
 
   await clickIssue(page, 2, "blank", 8);
-  await expect(menu(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 1 行だけを調べました。");
+  await expect(menu(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 1 行だけを調べました");
   await expect(menu(page).getByRole("button")).toHaveText([/空\s*1/]);
   await menu(page).getByRole("button", { name: /空/ }).click();
   await expect(menu(page).getByTestId("data-check-reason")).toHaveText("「金額」は絞り込み中です。この列の条件を消してから押してください");
@@ -353,7 +353,7 @@ test("「重複する値」は、ほかの列の絞り込みを通った行の�
   await expect(size(page)).toContainText("2 / 5行を表示");
   await clickCell(page, 0, 0);
   await openCheck(page);
-  await expect(menu(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 2 行だけを調べました。");
+  await expect(menu(page).getByTestId("data-check-status")).toHaveText("絞り込み中なので、見えている 2 行だけを調べました");
   // 見えているのは "B " と B の2行。前後の空白を区別するので、同じ値ではない
   await expect(menu(page).getByRole("button", { name: /不可視文字の 1 行を見る/ })).toBeVisible();
   await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveCount(0);

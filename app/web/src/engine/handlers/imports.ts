@@ -145,8 +145,7 @@ export async function openExcel(
     }
     if (merges > 0) list.push(msg.handler.mergedCells(count(merges)));
     if (read.hiddenSheets > 0) list.push(msg.handler.hiddenSheets(count(read.hiddenSheets)));
-    const opened = msg.handler.opened(fileName, tables.map((t) => msg.handler.quotedTable(t.name)).join(msg.handler.tableSeparator));
-    const notice = list.length > 0 ? [opened, ...list].join(msg.handler.sentenceSeparator) : null;
+    const notice = list.length > 0 ? list.join(msg.handler.sentenceSeparator) : null;
     const widthSamples = importWidthSamples(next);
     if (signal) await yieldToEvents();
     signal?.throwIfAborted();

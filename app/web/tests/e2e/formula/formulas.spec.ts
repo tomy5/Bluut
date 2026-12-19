@@ -66,6 +66,7 @@ test("計算列のセルに打とうとすると、入力を始めずに理由�
   await expect.poll(() => cellText(page, 0, 3)).toBe("6");
   const p = await cellPoint(page, 0, 3, 20);
   await page.mouse.click(p.x, p.y);
+  await expect(page.getByTestId("text-panel-input")).not.toBeEditable();
   await page.keyboard.type("9");
   await expect(page.getByTestId("notice")).toContainText("数式で計算している列なので、セルの値は直接変えられません");
   await expect(page.getByTestId("cell-editor")).toHaveClass(/idle/);

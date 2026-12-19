@@ -87,7 +87,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await expect(checks).toBeHidden();
     const order = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
     await page.mouse.move((order.left + order.right) / 2, order.top + 7, { steps: 24 });
-    await expect(page.getByRole("grid")).toHaveAttribute("title", "重複する値があります。");
+    await expect(page.getByRole("grid")).toHaveAttribute("title", "重複する値があります");
     await wait(680);
     await page.mouse.click((order.left + order.right) / 2, order.top + 7);
     const count = checks.getByRole("button", { name: "「注文番号」の重複する値の 2 行を見る" });

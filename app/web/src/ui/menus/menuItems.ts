@@ -86,7 +86,6 @@ export function gridMenu(
           {
             kind: "item",
             label: column?.hideRepeats ? msg.commands.showRepeats : msg.commands.hideRepeats,
-            shortcut: formatShortcut(SHORTCUTS.hideRepeats),
             reason: ctx.groupReason,
             onSelect: () => void toggleHideRepeats(),
           },

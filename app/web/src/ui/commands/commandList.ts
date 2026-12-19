@@ -76,7 +76,7 @@ export type CommandInput = {
     findBar: { replace: boolean } | null;
     find: () => FindBarHandle | null;
     openFind: (replace: boolean) => void;
-    setDownloadOpen: Setter<boolean>;
+    setFileMenu: Setter<"samples" | "download" | null>;
     setDuplicateDialog: Setter<boolean>;
     openDataCheck: (col: number) => void;
     openScripts: (mode: "functions" | "macros") => Promise<void>;
@@ -93,14 +93,14 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const { sortRows, openSortDialog } = sorting;
   const { insertRows, deleteRows, insertColumns, deleteColumns, moveSelectedColumns, moveLeftReason, moveRightReason, insertNow, decodeUrls, pasteFromClipboard } = rowColumns;
   const { nothingToFilter, openFilter, filterByCell, clearFilter, reapplyFilter } = filtering;
-  const { toggleHideRepeats, toggleNumberFormat, allHideRepeats, toggleHideRepeatsAll, frozenHere, toggleFrozen } = columnOps;
+  const { toggleNumberFormat, allHideRepeats, toggleHideRepeatsAll, frozenHere, toggleFrozen } = columnOps;
   const { openSummaryMenu } = summaryOps;
   const { createTable, moveTable, startTableRename, duplicateTable, toggleReadOnly, deleteTable } = tableListOps;
   const { files, workbook, ready, save, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo } = book;
   const { save: saveNow, saveAs: saveAsNew, download: saveToFile } = files;
   const { activeId, showTable, zoom, transposed, toggleTranspose, colorScheme, toggleColorScheme, panelOpen, toggleColumnSettings, focusTextPanel } = view;
   const { sidebarCollapsed, toggleSidebar, panelCollapsed, togglePanelCollapsed } = view;
-  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setDownloadOpen, setDuplicateDialog, openDataCheck, setSnapshotDialog, setHelp, setPaletteOpen } = view;
+  const { ribbonCollapsed, toggleRibbon, setRibbonTab, findBar, find, openFind, setFileMenu, setDuplicateDialog, openDataCheck, setSnapshotDialog, setHelp, setPaletteOpen } = view;
   const tableIndex = tables.findIndex((t) => t.id === activeId);
 
   const noBook = !ready || busy !== null ? msg.commands.reasons.loading : null;
@@ -114,6 +114,13 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const WHY = msg.commands.reasons;
   const allCommands: Command[] = [
     { id: "open", group: G.book, label: C.open, keywords: C.openKeywords, shortcut: "open", disabledReason: noBook, run: () => void files.chooseToOpen() },
+    {
+      id: "openSample", group: G.book, label: msg.ribbon.openSample, shortcut: "openSample", disabledReason: noBook,
+      run: () => {
+        setRibbonTab("file");
+        setFileMenu("samples");
+      },
+    },
     { id: "newBook", group: G.book, label: C.newBook, keywords: C.newBookKeywords, shortcut: "newBook", disabledReason: noBook ?? freshBook, run: newBook },
     {
       id: "save",
@@ -142,7 +149,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       disabledReason: noBook ?? nothingToSave,
       run: () => {
         setRibbonTab("file");
-        setDownloadOpen(true);
+        setFileMenu("download");
       },
     },
     { id: "downloadBluut", group: G.book, label: C.downloadBluut, keywords: C.downloadBluutKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveNow() },
@@ -308,15 +315,6 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       keywords: C.renameColumnKeywords,
       disabledReason: noTable ?? (activeCol >= (activeTable?.columns.length ?? 0) ? WHY.renameSelect : null),
       run: () => startColumnRename(activeCol),
-    },
-    {
-      id: "hideRepeats",
-      shortcut: "hideRepeats",
-      group: G.column,
-      label: activeTable?.columns[activeCol]?.hideRepeats ? C.showRepeats : C.hideRepeats,
-      keywords: C.hideRepeatsKeywords,
-      disabledReason: noTable ?? ctx.groupReason,
-      run: () => void toggleHideRepeats(),
     },
     {
       id: "thousands",

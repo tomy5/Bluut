@@ -7,7 +7,7 @@ import { join, sep } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
 /** 公開の場所のためだけのもの（zip に入れない） */
-export const SITE_ONLY = ["about/", "videos/", "samples/"];
+export const SITE_ONLY = ["about/", "videos/"];
 
 /** zip に入れる dist/ のファイル（dist/ からの場所。/ 区切り、名前の順） */
 export function appFiles(all: readonly string[]): string[] {

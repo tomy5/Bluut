@@ -1,10 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { msg } from "../../shared/i18n";
-import { ActionButton } from "../components/ActionButton";
+import { RibbonDropdown } from "./RibbonDropdown";
 
 export type DownloadFormat = "bluut" | "xlsx" | "csv" | "tsv";
 
-type Option = { format: DownloadFormat; title: string; detail: string; disabled: boolean };
+type Option = { value: DownloadFormat; title: string; detail: string; disabled: boolean };
 
 /**
  * リボンの「ダウンロード」。マウスを当てるかフォーカスを移すと、形式（Bluut・Excel・CSV・TSV）のメニューを出す
@@ -35,197 +35,47 @@ export function DownloadMenu({
   onOpened: () => void;
   onChoose: (format: DownloadFormat) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const closeTimer = useRef<number | undefined>(undefined);
-  /** Esc でボタンへ戻るときは、フォーカスでまた開かないようにする */
-  const quietFocus = useRef(false);
-  const menuId = useId();
-  // リボンは横にスクロールする（はみ出しを切る）ので、メニューは画面に対する位置で、ボタンのすぐ下に出す
-  const [position, setPosition] = useState({ left: 0, top: 0 });
-  useLayoutEffect(() => {
-    if (!open || !button.current) return;
-    const box = button.current.getBoundingClientRect();
-    setPosition({ left: box.left, top: box.bottom + 2 });
-  }, [open]);
-
   const noTable = tableName === null ? msg.commands.reasons.noTable : null;
   const options: Option[] = [
     {
-      format: "bluut",
+      value: "bluut",
       title: msg.download.bluutTitle,
       detail: msg.download.bluutDetail(bookName),
       disabled: false,
     },
     {
-      format: "xlsx",
+      value: "xlsx",
       title: msg.download.xlsxTitle,
       detail: msg.download.xlsxDetail(bookName),
       disabled: false,
     },
     {
-      format: "csv",
+      value: "csv",
       title: msg.download.csvTitle,
       detail: noTable ?? msg.download.csvDetail(tableName ?? ""),
       disabled: noTable !== null,
     },
     {
-      format: "tsv",
+      value: "tsv",
       title: msg.download.tsvTitle,
       detail: noTable ?? msg.download.tsvDetail(tableName ?? ""),
       disabled: noTable !== null,
     },
   ];
 
-  const disabled = disabledReason !== null;
-  const show = () => {
-    window.clearTimeout(closeTimer.current);
-    if (!disabled) setOpen(true);
-  };
-  const items = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
-  const focusItem = (index: number) => {
-    const list = items();
-    list[(index + list.length) % list.length]?.focus();
-  };
-  /** メニューを開いて最初の項目へ移る。開いたあと（描いた直後）に移すので、続けて押したキーもメニューが受け取る */
-  const pendingFocus = useRef(false);
-  const openAndFocus = () => {
-    if (disabled) return;
-    window.clearTimeout(closeTimer.current);
-    if (open && menu.current) {
-      focusItem(0);
-      return;
-    }
-    pendingFocus.current = true;
-    setOpen(true);
-  };
-  useLayoutEffect(() => {
-    if (!open || !pendingFocus.current) return;
-    pendingFocus.current = false;
-    focusItem(0);
-  });
-
-  const backToButton = () => {
-    setOpen(false);
-    quietFocus.current = true;
-    button.current?.focus();
-    quietFocus.current = false;
-  };
-
-  // ショートカットキーから開く
-  useEffect(() => {
-    if (!openNow) return;
-    onOpened();
-    openAndFocus();
-  }, [openNow]);
-
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-  useEffect(() => {
-    if (disabled) setOpen(false);
-  }, [disabled]);
-
-  const choose = (format: DownloadFormat) => {
-    setOpen(false);
-    onChoose(format);
-  };
-
-  const onMenuKeyDown = (e: KeyboardEvent) => {
-    const list = items();
-    const i = list.indexOf(document.activeElement as HTMLButtonElement);
-    switch (e.key) {
-      case "ArrowDown":
-        focusItem(i + 1);
-        break;
-      case "ArrowUp":
-        focusItem(i < 0 ? -1 : i - 1);
-        break;
-      case "Home":
-        focusItem(0);
-        break;
-      case "End":
-        focusItem(-1);
-        break;
-      case "Escape":
-        backToButton();
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
   return (
-    <div
-      ref={wrapper}
-      className="ribbon-menu"
-      onMouseEnter={show}
-      onMouseLeave={() => {
-        // 少し待ってから閉じる（ボタンからメニューへマウスを動かすあいだに閉じないように）
-        window.clearTimeout(closeTimer.current);
-        closeTimer.current = window.setTimeout(() => {
-          if (!wrapper.current?.contains(document.activeElement)) setOpen(false);
-        }, 200);
-      }}
-      onBlur={(e) => {
-        if (!wrapper.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
-      <ActionButton
-        ref={button}
-        name={msg.download.button}
-        reason={disabledReason}
-        className={`ribbon-button${open ? " pressed" : ""}`}
-        title={title}
-        aria-description={disabledReason ?? msg.ribbon.downloadNote}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onFocus={() => !quietFocus.current && show()}
-        onClick={openAndFocus}
-        onKeyDown={(e) => {
-          // 使えないときの Enter・Space は、ふつうのボタンとして押して理由を出す
-          if (disabled) return;
-          if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openAndFocus();
-          } else if (e.key === "Escape" && open) {
-            e.preventDefault();
-            setOpen(false);
-          }
-        }}
-      >
-        {icon}
-        <span className="ribbon-label">{msg.download.button}</span>
-      </ActionButton>
-      {open && (
-        <div
-          ref={menu}
-          id={menuId}
-          className="ribbon-dropdown"
-          style={position}
-          role="menu"
-          aria-label={msg.download.formats}
-          onKeyDown={onMenuKeyDown}
-        >
-          {options.map((o) => (
-            <button
-              key={o.format}
-              type="button"
-              role="menuitem"
-              className="dropdown-item"
-              disabled={o.disabled}
-              tabIndex={-1}
-              onClick={() => choose(o.format)}
-            >
-              <span className="dropdown-title">{o.title}</span>
-              <span className="dropdown-detail">{o.detail}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <RibbonDropdown
+      hover
+      icon={icon}
+      label={msg.download.button}
+      menuLabel={msg.download.formats}
+      title={title}
+      description={msg.ribbon.downloadNote}
+      disabledReason={disabledReason}
+      options={options}
+      openNow={openNow}
+      onOpened={onOpened}
+      onChoose={onChoose}
+    />
   );
 }

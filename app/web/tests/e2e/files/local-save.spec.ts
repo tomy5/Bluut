@@ -21,7 +21,7 @@ async function openLocalFile(page: Page, name: string, content: string | Buffer)
     { name, bytes: [...data] },
   );
   await (await ribbonButton(page, "開く")).click();
-  await expect(page.getByText(`「${name}」を開きました`)).toBeVisible();
+  await expect(page.getByTestId("save-target")).toHaveText(name);
   await waitForGridDrawn(page);
   // 開いたあと、表にフォーカスが移ってから打つ（移る前に打つと、入力が別のセルに入ることがある）
   await expect(page.getByTestId("cell-editor")).toBeFocused();
@@ -250,7 +250,8 @@ test("Excel 形式で開いたファイルは Excel 形式で上書きし、開�
 
   await setFs(page, { nextOpen: "売上.xlsx" });
   await (await ribbonButton(page, "開く")).click();
-  await expect(page.getByText("「売上.xlsx」を開きました")).toBeVisible();
+  // 保存先と表の値が同じため、直前の保存通知が消えた時点で切り替えを確認する。
+  await expect(page.getByTestId("notice")).toHaveCount(0);
   await waitForGridDrawn(page);
   await expect(page.getByTestId("cell-editor")).toBeFocused();
   await typeFirstCell(page, "大阪");
@@ -268,7 +269,8 @@ test("Excel 形式で開いたファイルは Excel 形式で上書きし、開�
 test("選ぶ画面を使わずに開いたファイルは、初めの保存で場所を選ぶ", async ({ page }) => {
   // 選ぶ画面を使わない（ファイルの場所がない）
   await page.getByTestId("open-file-input").setInputFiles({ name: "古い.csv", mimeType: "text/csv", buffer: Buffer.from("a\n1\n") });
-  await expect(page.getByText("「古い.csv」を開きました")).toBeVisible();
+  await expect(page.getByTestId("book-name")).toHaveText("古い");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("1");
   await expect(page.getByTestId("save-target")).toHaveCount(0);
   await typeFirstCell(page, "2");
   await page.keyboard.press("ControlOrMeta+s");

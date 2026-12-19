@@ -12,8 +12,8 @@ test("Excel 形式（.xlsx）を「開く」とドロップで開ける。シー
 
   // 「開く」から選ぶ
   await chooseFileToOpen(page, path);
-  await expect(page.getByText("「売上の表.xlsx」を開きました")).toBeVisible();
   await expect(page.getByTestId("book-name")).toHaveText("売上の表");
+  await expect(page.getByTestId("notice")).toHaveCount(0);
   await expect(activeTable(page)).toHaveText("01_売上_基本");
   await waitForGridDrawn(page);
   await expect.poll(() => cellText(page, 0, 0)).toBe("2026-11-01");
@@ -25,8 +25,8 @@ test("Excel 形式（.xlsx）を「開く」とドロップで開ける。シー
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: readFileSync(path),
   });
-  await expect(page.getByText("「ドロップ.xlsx」を開きました")).toBeVisible();
   await expect(page.getByTestId("book-name")).toHaveText("ドロップ");
+  await expect(page.getByTestId("notice")).toHaveCount(0);
 });
 
 test("Excel のファイルでないものや、.xlsb は理由を出して断る", async ({ page }) => {

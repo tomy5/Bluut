@@ -24,7 +24,6 @@ export const TRANSPOSED_BLOCKED = new Set([
   "moveColumnsLeft",
   "moveColumnsRight",
   "renameColumn",
-  "hideRepeats",
   "hideRepeatsAll",
   "thousands",
   "percent",

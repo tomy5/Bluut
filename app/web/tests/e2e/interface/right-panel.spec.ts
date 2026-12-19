@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, cellText, cellCenter, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右サイドパネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、自動で開かない。
@@ -61,7 +61,7 @@ test("セル移動で表示形式の設定とセルの値が同時に変わり�
   await clickCell(page, 1, 2);
   await expect(columnPanel(page)).toBeVisible();
   await expect(textInput(page)).toHaveValue("5");
-  await expect(textInput(page)).toHaveAttribute("readonly", "");
+  await expect(textInput(page)).toBeEditable();
   await clickCell(page, 2, 1);
   await expect(textInput(page)).toHaveValue("上\n中\n下");
 
@@ -77,6 +77,38 @@ test("セル移動で表示形式の設定とセルの値が同時に変わり�
   await expect(textInput(page)).toBeFocused();
   await expect(rightPanel(page)).toBeVisible();
   await expect(textInput(page)).toHaveAttribute("rows", "8");
+});
+
+test("セルの値から日付・日時・時刻・通貨・真偽値・選択肢を編集しても列の型が変わらない", async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 900 });
+  await importCsv(page, csv("予約.csv", [
+    "予約日,受付日時,開始時刻,料金,確認済み,会場",
+    "2026-12-01,2026-11-30 14:15:20,09:00:00,1200,FALSE,東京",
+    "2026-12-02,2026-12-01 10:20:30,12:30:15,900,TRUE,大阪",
+  ].join("\n")));
+  await waitForGridDrawn(page);
+  await chooseColumnType(page, 3, "通貨 ¥");
+  await chooseColumnType(page, 5, "選択肢");
+  await clickHeader(page, 0);
+  await clickCell(page, 0, 0);
+  const edits = [
+    ["日付", "2026/12/5", "2026-12-05"],
+    ["日時", "2026/12/3 9:30:15", "2026-12-03 09:30:15"],
+    ["時刻", "8:10:25", "08:10:25"],
+    ["通貨 ¥", "1500", "¥1,500"],
+    ["真偽値", "TRUE", "TRUE"],
+    ["選択肢", "大阪", "大阪"],
+  ] as const;
+  for (const [col, [type, value, expected]] of edits.entries()) {
+    if (col > 0) await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => (await selection(page)).anchor.col).toBe(col);
+    await expect(textInput(page)).toBeEditable();
+    await textInput(page).fill(value);
+    await textInput(page).press("ControlOrMeta+Enter");
+    await expect(page.getByTestId("cell-editor")).toBeFocused();
+    await expect.poll(() => cellText(page, 0, col)).toBe(expected);
+    expect(await iconName(page, col)).toBe(type);
+  }
 });
 
 test("ボタンで閉じると 24px の欄になって表が広がり、開くと列の設定に戻る。読み込み直すと必ず閉じ、保存の状態は変わらない", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, cpSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -49,17 +49,31 @@ function serviceWorker(): Plugin {
  * リポジトリではフォルダを分けているが、公開の場所では前からのリンクが切れないよう、置き場所を変えない */
 const INTRO_SAMPLES: readonly [string, string][] = [
   ["csv/01_売上_基本.csv", "01_売上_基本.csv"],
+  ["csv/03_空欄と空行.csv", "03_空欄と空行.csv"],
   ["csv/14_長い文章.csv", "14_長い文章.csv"],
   ["bluut/15_数式.bluut", "15_数式.bluut"],
   ["large/売上_10万行.csv", "large/売上_10万行.csv"],
 ];
+
+function ensureLargeSample() {
+  execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../../site/samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
+}
 
 /** 紹介ページ、ハンドブックとその素材、サンプルは、Service Worker の取り置きの一覧を作ったあとに写す */
 function introSite(): Plugin {
   let outDir = "dist";
   return {
     name: "bluut-intro-site",
-    apply: "build",
+    configureServer(server) {
+      server.middlewares.use("/samples", (req, res, next) => {
+        const sample = INTRO_SAMPLES.find(([, to]) => encodeURI("/" + to) === req.url);
+        if (!sample) return next();
+        const [from] = sample;
+        if (from.startsWith("large/")) ensureLargeSample();
+        res.setHeader("Content-Type", from.endsWith(".csv") ? "text/csv" : "application/octet-stream");
+        createReadStream(join("../../site/samples", from)).on("error", next).pipe(res);
+      });
+    },
     configResolved(config) {
       outDir = config.build.outDir;
     },
@@ -76,7 +90,7 @@ function introSite(): Plugin {
       cpSync("../../site/videos", join(outDir, "videos"), { recursive: true });
       // 紹介ページからダウンロードして試せるサンプル（同じ場所から配ると、押しただけでダウンロードになる）。
       // 10万行のサンプル（18MB）は git に入れず、なければここで作る（乱数の種を固定しているので毎回同じデータ。2026-12-11）
-      execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../../site/samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
+      ensureLargeSample();
       for (const [from, to] of INTRO_SAMPLES) cpSync(join("../../site/samples", from), join(outDir, "samples", to));
     },
   };

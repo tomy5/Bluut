@@ -10,6 +10,7 @@ export function RibbonContent({
   items,
   onMenu,
   canWriteInPlace,
+  samples,
   download,
 }: {
   tab: RibbonTab;
@@ -19,6 +20,7 @@ export function RibbonContent({
   canWriteInPlace: boolean;
   /** 「ダウンロード」のメニュー（手元のファイルに直接保存できないときだけ） */
   download: ReactNode;
+  samples: ReactNode;
 }) {
   const R = (id: string) => <RibbonCommand key={id} id={id} item={items[id]!} onMenu={onMenu} />;
   return (
@@ -39,6 +41,9 @@ export function RibbonContent({
             {R("snapshots")}
             {R("copyWithoutHistory")}
           </RibbonGroup>
+          <RibbonGroup label={msg.ribbon.groups.samples}>
+            {samples}
+          </RibbonGroup>
         </>
       )}
       {tab === "actions" && (
@@ -58,16 +63,13 @@ export function RibbonContent({
       )}
       {tab === "view" && (
         <>
-          <RibbonGroup label={msg.ribbon.groups.numberFormat}>
+          <RibbonGroup label={msg.numberFormat}>
             {R("thousands")}
             {R("percent")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.column}>
             {R("fitColumns")}
             {R("freezeColumns")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.grouping}>
-            {R("hideRepeats")}
             {R("hideRepeatsAll")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.stripes}>

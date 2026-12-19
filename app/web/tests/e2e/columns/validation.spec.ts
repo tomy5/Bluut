@@ -109,9 +109,11 @@ test("違反のあるブックの保存を取り消すと未保存のまま。�
   await proceed.click();
   const file = await saving;
   expect(downloads).toEqual([file.name]);
+  // 同じ名前・内容のブックを選び直す。ダウンロード後の「保存済み」が消えたら切り替え完了。
+  await expect(page.getByTestId("save-status")).toHaveText("保存済み");
   await openSaved(page, file);
-  // ブック名と値は開く前も同じなので、読み込み完了を待って見出しを操作する。
-  await expect(page.getByTestId("notice")).toHaveText(`「${file.name}」を開きました`);
+  await expect(page.getByTestId("save-status")).toBeEmpty();
+  await expect(page.getByTestId("notice")).toHaveCount(0);
   await waitForGridDrawn(page);
   await expect.poll(() => cellText(page, 0, 1)).toBe("旧番号");
   const dialog = await openRule(page);

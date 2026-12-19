@@ -35,15 +35,16 @@ type Props = {
 const COUNT_LATER_FROM = 20_000;
 const COUNT_DELAY_MS = 150;
 
-/** 右パネルの欄：選んでいるセルの全文を出し、テキストの列なら改行を含めて読み書きする */
+/** 右パネルの欄：選んでいるセルの値を、表と同じ入力規則で編集する */
 export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   { table, locked, row, col, loadText, save, draft, focusRequest, onDone },
   ref,
 ) {
   const column = table.columns[col];
   const ghost = col >= table.columns.length;
-  /** 書けるのはテキストの列（右端の空の列も、入力した値から型が決まるので書ける） */
-  const editable = !locked && (ghost || column?.type === "text");
+  // 計算列の式を変更すると列全体に影響するため、式の編集は「列の設定」に限る。
+  const editable = !locked && (ghost || (column !== undefined && column.formula === undefined));
+  const multiline = ghost || column?.type === "text";
   const [expanded, setExpanded] = useState(false);
   const [value, setValue] = useState("");
   const [dirty, setDirtyState] = useState(false);
@@ -160,7 +161,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter" && (IS_MAC ? e.metaKey : e.ctrlKey)) {
+    if (e.key === "Enter" && (!multiline || (IS_MAC ? e.metaKey : e.ctrlKey))) {
       e.preventDefault();
       void commit().then((ok) => ok && onDone());
     } else if (e.key === "Escape") {
@@ -214,7 +215,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
       )}
       {((expanded && (editable || dirty)) || count > TEXT_COUNT_SHOWN_FROM) && (
         <div className="text-panel-footer">
-          {expanded && (editable || dirty) && <span className="panel-note">{msg.textPanel.editHint(IS_MAC ? "⌘Enter" : "Ctrl+Enter")}</span>}
+          {expanded && (editable || dirty) && <span className="panel-note">{msg.textPanel.editHint(multiline ? (IS_MAC ? "⌘Enter" : "Ctrl+Enter") : "Enter")}</span>}
           {count > TEXT_COUNT_SHOWN_FROM && (
             <span
               className={`text-panel-count${over ? " over" : count > TEXT_COUNT_WARN_FROM ? " warn" : ""}`}

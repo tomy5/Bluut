@@ -123,7 +123,6 @@ export async function launchFile(page: Page, name: string, file: FakeFs["files"]
     w.__fs.files[name] = file;
     w.__launchConsumer!({ files: [w.__fsHandle(name)] });
   }, { name, file });
-  await expect(page.getByText(`「${name}」を開きました`)).toBeVisible();
   await expect(page.getByTestId("save-target")).toHaveText(name);
   await waitForGridDrawn(page);
 }

@@ -165,6 +165,7 @@ export async function openSaved(page: Page, file: SavedFile): Promise<void> {
 const RIBBON_TAB: Record<string, string> = {
   新規: "ファイル",
   開く: "ファイル",
+  サンプルを開く: "ファイル",
   保存: "ファイル",
   名前を付けて保存: "ファイル",
   ダウンロード: "ファイル",
@@ -177,7 +178,6 @@ const RIBBON_TAB: Record<string, string> = {
   置換: "操作",
   関数一覧: "ヘルプ",
   ショートカットキー: "ヘルプ",
-  グループ化: "表示",
   すべての列をグループ化: "表示",
   桁区切り: "表示",
   パーセント: "表示",
@@ -202,6 +202,14 @@ export async function ribbonButton(page: Page, name: string) {
   if (!tab) throw new Error(`リボンのタブが未登録です。ボタン名「${name}」`);
   await page.getByRole("tab", { name: tab, exact: true }).click();
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });
+}
+
+export async function openColumnMenu(page: Page, col: number) {
+  const rect = await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
+  const menu = page.getByRole("menu", { name: "列のメニュー" });
+  await expect(menu).toBeVisible();
+  return menu;
 }
 
 export const iconName = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.typeIconName(c), col);

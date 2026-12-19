@@ -1,15 +1,23 @@
 import { expect, test } from "../fixtures";
 import { SMALL_CSV, cellText, csv, dropFile, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
+test("通常の画面では CSV を開いても完了通知や読み込み時間を表示しない", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
+  await importCsv(page, SMALL_CSV);
+  await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
+  await expect(page.getByTestId("notice")).toHaveCount(0);
+  await expect(page.getByTestId("load-time")).toHaveCount(0);
+});
+
 test("「開く」で CSV を選ぶと、型を値から推測して、確かめる画面を出さずに新しいブックとして開く", async ({ page }) => {
   await openApp(page);
   await importCsv(page, SMALL_CSV);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "テーブル" }).getByRole("button")).toHaveText([/sales-small$/]);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
-  await expect(page.getByTestId("notice")).toHaveText(
-    "「sales-small.csv」を開きました",
-  );
+  await expect(page.getByTestId("notice")).toHaveCount(0);
   // 推測した型は見出しに出る（日付・テキスト・テキスト・数値）
   await expect.poll(() => cellText(page, 0, 0)).toBe("2026-12-01");
   expect(await cellText(page, 0, 3)).toBe("9600");

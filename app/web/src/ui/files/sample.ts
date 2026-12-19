@@ -4,12 +4,14 @@
 // URL にファイルの場所をそのまま書けるようにはしない（ほかの人が作ったリンクで、思わぬファイルを開かせないため）。
 
 /** ?sample= に書ける名前 → 公開の場所の samples/ からの場所（vite.config.ts の INTRO_SAMPLES で写したもの） */
-export const SAMPLES: Readonly<Record<string, string>> = {
+export const SAMPLES = {
   sales: "01_売上_基本.csv",
-  "long-text": "14_長い文章.csv",
-  formulas: "15_数式.bluut",
   "sales-100k": "large/売上_10万行.csv",
-};
+  formulas: "15_数式.bluut",
+  health: "03_空欄と空行.csv",
+  "long-text": "14_長い文章.csv",
+} as const;
+export type SampleName = keyof typeof SAMPLES;
 
 /** アドレスの ?sample= を読んだ結果 */
 export type SampleParam = {
@@ -33,7 +35,7 @@ export function readSampleParam(href: string): SampleParam {
     .split("&")
     .filter((part) => part !== "" && new URLSearchParams(part).keys().next().value !== "sample");
   const search = rest.length > 0 ? `?${rest.join("&")}` : "";
-  const file = Object.hasOwn(SAMPLES, name) ? SAMPLES[name] : undefined;
+  const file = Object.hasOwn(SAMPLES, name) ? SAMPLES[name as SampleName] : undefined;
   return { path: file === undefined ? null : `samples/${file}`, cleaned: url.pathname + search + url.hash };
 }
 
@@ -58,7 +60,7 @@ export async function fetchSample(
   } catch {
     return null;
   }
-  if (!response.ok || !response.body) return null;
+  if (!response.ok || !response.body || response.headers.get("content-type")?.startsWith("text/html")) return null;
   const length = Number(response.headers.get("content-length") ?? 0);
   const total = response.headers.get("content-encoding") || !Number.isFinite(length) ? 0 : length;
   const reader = response.body.getReader();

@@ -294,12 +294,14 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
   await (await chooser).setFiles(savedFile);
   const fileOpenSeconds = (await fileWatch.drawnMs()) / 1000;
 
-  // 書き出した Excel 形式（.xlsx）を、新しいブックとして開いて知らせが出るまで
+  // 書き出した Excel 形式（.xlsx）を、新しいブックとして開いて表を描き終えるまで
+  const xlsxLoadTime = page.getByTestId("load-time");
+  await expect(xlsxLoadTime).toHaveCount(0);
   const xlsxChooser = page.waitForEvent("filechooser");
   await (await ribbonButton(page, "開く")).click();
   const xlsxOpenStarted = Date.now();
   await (await xlsxChooser).setFiles("test-results/100万行.xlsx");
-  await expect(page.getByText("「100万行.xlsx」を開きました")).toBeVisible({ timeout: 600_000 });
+  await expect(xlsxLoadTime).toBeVisible({ timeout: 600_000 });
   const xlsxOpenSeconds = (Date.now() - xlsxOpenStarted) / 1000;
 
   recordBrowser(page, 1_000_000, [

@@ -172,12 +172,12 @@ test("列の右クリックには7項目だけを表示し、グループ化す�
   await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化"));
   await menu.getByRole("menuitem", { name: "グループ化" }).click();
   await expect(menu).toBeHidden();
-  const grouping = await ribbonButton(page, "グループ化");
-  await expect(grouping).toHaveAttribute("aria-pressed", "true");
   await clickHeader(page, 2, "right");
   await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化を解除"));
   await menu.getByRole("menuitem", { name: "グループ化を解除" }).click();
-  await expect(grouping).toHaveAttribute("aria-pressed", "false");
+  await expect(menu).toBeHidden();
+  await clickHeader(page, 2, "right");
+  await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化"));
 });
 
 test("「操作を探す」から選んでいるセルの列名を変えられる", async ({ page }) => {
@@ -215,9 +215,10 @@ test("型を変えると、空値になる行の数を確かめてから変え�
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
 });
 
-test("数値の表示の形式を変える", async ({ page }) => {
+test("数値の表示形式を変える", async ({ page }) => {
   await clickHeader(page, 3);
   const panel = page.getByRole("complementary", { name: "列の設定" });
+  await expect(panel.getByRole("heading", { name: "表示形式", exact: true })).toBeVisible();
   await panel.getByRole("combobox", { name: "小数の桁数" }).selectOption("2");
   await expect.poll(() => cellText(page, 0, 3)).toBe("9600.00");
   // 初めは区切らない。画面の状態は計算エンジンの返事で変わるので、押してから待つ

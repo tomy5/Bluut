@@ -4,7 +4,9 @@ import type { TableHint } from "../shared/formula/formulaComplete";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
 import { transposeTsv } from "../shared/tsv";
 import { PanelToggle } from "./components/PanelToggle";
-import { DownloadIcon } from "./components/icons";
+import { RibbonDropdown } from "./menus/RibbonDropdown";
+import { SAMPLES, type SampleName } from "./files/sample";
+import { DownloadIcon, TableIcon } from "./components/icons";
 import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
 import type { EngineRequestBody, BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
@@ -231,8 +233,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [book, setBook] = useState<BookInfo>({ name: "", named: false });
   /** 名前のないブックをダウンロードする前に、名前を聞いているところ（null は名前を付けずにやめた） */
   const [nameAsk, setNameAsk] = useState<{ resolve: (name: string | null) => void } | null>(null);
-  /** 「ダウンロード」のメニューを開く（ショートカットキーから。リボンのファイルのタブに切り替えてから開く） */
-  const [downloadOpen, setDownloadOpen] = useState(false);
+  /** ファイルタブのメニューを開く（ショートカットキーから。リボンのファイルのタブに切り替えてから開く） */
+  const [fileMenu, setFileMenu] = useState<"samples" | "download" | null>(null);
   /** 操作を探す画面（コマンドパレット） */
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** 保存していない変更があるときの確認 */
@@ -437,7 +439,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       fail: (e) => setError(message(e)),
       openDownloadMenu: () => {
         setRibbonTab("file");
-        setDownloadOpen(true);
+        setFileMenu("download");
       },
       activeTableId: () => activeIdRef.current,
       hasUnsaved: () => hasUnsavedRef.current,
@@ -457,8 +459,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         !!document.activeElement?.matches(".column-name-input, .column-name-field"),
       isInteracting: () => !!grid.current?.isEditing || workbookBlocked(),
       measureLoad: (tableId, startedAt) => {
-        timing.current = { tableId, startedAt };
-        setLoadSeconds(null);
+        if (debug) timing.current = { tableId, startedAt };
       },
       focusGrid: () => grid.current?.focus(),
       snapshotCount: () => snapshotCountRef.current,
@@ -532,6 +533,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const showBook = useCallback(
     (next: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo }, keepView = false) => {
       macroBook.current++;
+      timing.current = null;
+      setLoadSeconds(null);
       setMacroPanel((panel) => panel && { ...panel, offline: true });
       let activate = next.activeTableId ?? undefined;
       keptView.current = null;
@@ -1029,7 +1032,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       findBar,
       find: () => findRef.current,
       openFind,
-      setDownloadOpen,
+      setFileMenu,
       setDuplicateDialog,
       openDataCheck: (col) => checkColumn.current(col),
       openScripts: async (mode) => {
@@ -1104,7 +1107,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           tab={ribbonTab}
           onTab={setRibbonTab}
           collapsed={ribbonCollapsed}
-          peekRequested={downloadOpen}
+          peekRequested={fileMenu !== null}
           onToggleCollapsed={toggleRibbon}
           onContextMenu={(e) => ribbonContextMenu(e, openQuickMenu, "ribbon")}
         >
@@ -1113,6 +1116,19 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             items={ribbonItems}
             onMenu={openQuickMenu}
             canWriteInPlace={FILE_SAVE}
+            samples={
+              <RibbonDropdown
+                icon={<TableIcon size={22} />}
+                label={msg.ribbon.openSample}
+                menuLabel={msg.ribbon.openSample}
+                title={formatShortcut(SHORTCUTS.openSample)}
+                openNow={fileMenu === "samples"}
+                onOpened={() => setFileMenu(null)}
+                disabledReason={cmd("openSample").disabledReason ?? null}
+                options={(Object.keys(SAMPLES) as SampleName[]).map((value) => ({ value, title: msg.ribbon.samples[value] }))}
+                onChoose={(name) => void files.openSample(`samples/${SAMPLES[name]}`, location.href, true)}
+              />
+            }
             download={
               !FILE_SAVE && (
                 <DownloadMenu
@@ -1121,8 +1137,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                   disabledReason={cmd("download").disabledReason ?? null}
                   bookName={book.named ? book.name : null}
                   tableName={activeTable?.name ?? null}
-                  openNow={downloadOpen}
-                  onOpened={() => setDownloadOpen(false)}
+                  openNow={fileMenu === "download"}
+                  onOpened={() => setFileMenu(null)}
                   onChoose={(format) => void (format === "bluut" ? saveNow() : saveToFile(format))}
                 />
               )

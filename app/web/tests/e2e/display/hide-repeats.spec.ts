@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, HEADER_HEIGHT, cellHidden, cellText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { HEADER_HEIGHT, cellHidden, cellText, clickCell, csv, importCsv, openApp, openColumnMenu, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 const BRANCHES = "支店,担当者,金額\n東京,佐藤,100\n東京,佐藤,200\n東京,鈴木,300\n大阪,鈴木,400\n大阪,鈴木,500\n";
 
@@ -14,12 +14,19 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   await importCsv(page, csv("支店別.csv", BRANCHES));
   await waitForGridDrawn(page);
 
-  // リボンの「表示」から、支店の列を隠す
+  // 旧ショートカットでは切り替わらず、「操作を探す」にも列単体の操作はない
   await clickCell(page, 0, 0);
-  const button = await ribbonButton(page, "グループ化");
-  await expect(button).toHaveAttribute("aria-pressed", "false");
-  await button.click();
-  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ControlOrMeta+Alt+Digit9");
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "操作を探す" });
+  await palette.getByRole("combobox").fill("グループ化");
+  await expect(palette.locator(".palette-label")).toHaveText(["すべての列をグループ化"]);
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  const menu = await openColumnMenu(page, 0);
+  const group = menu.getByRole("menuitem", { name: "グループ化", exact: true });
+  await expect(group).not.toHaveAttribute("title");
+  await group.click();
   // 選んでいる1行目は隠さない対象でもあるが、上に行がないのでもともと見える
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   // 値は消えていない
@@ -30,11 +37,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   expect(await merged(1)).toEqual([false, false, false, false, false]);
 
   // 右クリックのメニューから、担当者の列も隠す。4行目の「鈴木」は支店が変わっても、担当者が上と同じなので隠す
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
-  await page.mouse.click((await cellCenter(page, 0, 1)).x, box.y + COLUMN_NAME_Y, { button: "right" });
-  const menu = page.getByRole("menu", { name: "列のメニュー" });
-  const group = menu.getByRole("menuitem", { name: "グループ化" });
-  await expect(group).toHaveAttribute("title", /^(⌥⌘9|Ctrl\+Alt\+9)$/);
+  await openColumnMenu(page, 1);
   await expect(menu.getByRole("menuitem", { name: "幅を値にあわせる" })).toHaveAttribute("title", /^(⌥⌘7|Ctrl\+Alt\+7)$/);
   await group.click();
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
@@ -44,20 +47,17 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   expect(await cellHidden(page, 1, 0)).toBe(false);
   expect(await cellHidden(page, 2, 0)).toBe(true);
 
-  // 「操作を探す」で、支店の列をやめる。担当者はそのまま
-  await clickCell(page, 0, 0);
-  await page.keyboard.press("ControlOrMeta+k");
-  await page.keyboard.type("グループ化を解除");
-  await page.keyboard.press("Enter");
+  // 支店の列だけ右クリックで解除する。担当者はそのまま
+  await openColumnMenu(page, 0);
+  await menu.getByRole("menuitem", { name: "グループ化を解除", exact: true }).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, false, false, false, false]);
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
-  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "false");
   // 見た目の設定なので、元に戻す記録には残さない
   await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
 
-  // 見出しを選び、リボンで再び有効にすると、保存して開き直しても残る
-  await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + COLUMN_NAME_Y);
-  await (await ribbonButton(page, "グループ化")).click();
+  // 再び有効にすると、保存して開き直しても残る
+  await openColumnMenu(page, 0);
+  await group.click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   const saved = await saveBook(page);
   // 新しいページで開き直す（「新規」は新しいタブで開くので、同じタブを読み込み直す）
@@ -73,7 +73,7 @@ test("「すべての列をグループ化」で、すべての列を一度に�
   await waitForGridDrawn(page);
   await clickCell(page, 0, 0);
   // 支店の列だけオンにしておく
-  await (await ribbonButton(page, "グループ化")).click();
+  await (await openColumnMenu(page, 0)).getByRole("menuitem", { name: "グループ化", exact: true }).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
 
   const all = await ribbonButton(page, "すべての列をグループ化");
@@ -93,7 +93,6 @@ test("「すべての列をグループ化」で、すべての列を一度に�
   await expect(all).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, false, false, false, false]);
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, false, false, false, false]);
-  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("スクロールすると、まとまりの値は上の端に貼り付き、まとまりの終わりで次のまとまりに押し上げられる", async ({ page }) => {
@@ -102,7 +101,7 @@ test("スクロールすると、まとまりの値は上の端に貼り付き�
   await importCsv(page, csv("支店別.csv", `支店,番号\n${rows}\n`));
   await waitForGridDrawn(page);
   await clickCell(page, 0, 0);
-  await (await ribbonButton(page, "グループ化")).click();
+  await (await openColumnMenu(page, 0)).getByRole("menuitem", { name: "グループ化", exact: true }).click();
   await expect.poll(() => cellHidden(page, 1, 0)).toBe(true);
   await clickCell(page, 0, 1);
   const sticky = () => page.evaluate(() => window.__bluut!.grid!.stickyRepeat(0));
@@ -130,7 +129,7 @@ test("「グループ化」は見た目だけの設定なので、閉じると�
   await expect(status).toHaveAttribute("data-status", "saved");
 
   await clickCell(page, 0, 0);
-  await (await ribbonButton(page, "グループ化")).click();
+  await (await openColumnMenu(page, 0)).getByRole("menuitem", { name: "グループ化", exact: true }).click();
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, true, true, false, true]);
   await expect(status).toHaveAttribute("data-status", "unsaved");
 

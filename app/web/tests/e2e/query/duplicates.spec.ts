@@ -78,7 +78,7 @@ test("重複がある列でも右クリックには重複削除を出さず、�
     await page.mouse.move((rect.left + rect.right) / 2, rect.top + CHECK_HEIGHT / 2);
     return grid.getAttribute("title");
   };
-  const title = "重複する値があります。";
+  const title = "重複する値があります";
   await expect.poll(hoverMark).toBe(title);
   await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });
   await expect(page.getByRole("menu", { name: "列のメニュー" })).toBeVisible();

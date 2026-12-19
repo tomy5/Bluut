@@ -297,15 +297,6 @@ export const ZoomResetIcon = (p: Props) => (
   </Icon>
 );
 
-/** グループ化：先頭の値だけを残し、下のセルは空ける */
-export const HideRepeatsIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="6" y="3" width="12" height="18" rx="2" />
-    <path d="M9.5 6.5h5" />
-    <path d="M6 10h12M6 15.5h12" strokeWidth={1.5} />
-  </Icon>
-);
-
 /** すべての列をグループ化：同じ表示を2列に並べる */
 export const HideRepeatsAllIcon = (p: Props) => (
   <Icon {...p}>
