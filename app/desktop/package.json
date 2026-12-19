@@ -5,6 +5,7 @@
   "main": "main.cjs",
   "scripts": {
     "test": "node --test files.test.cjs files-failure.test.cjs scripts/release.test.cjs updates.test.cjs help.test.cjs display.test.cjs",
+    "check:deps": "node scripts/check-peers.cjs && npm audit --omit=dev && npm audit",
     "package:mac": "node -p \"require('electron')\" && python3 package-mac.py",
     "package:win": "node package-win.cjs"
   },
@@ -16,5 +17,12 @@
     "electron-updater": "6.8.11"
   },
   "description": "Bluut desktop spreadsheet",
-  "author": "tomy5"
+  "author": "tomy5",
+  "overrides": {
+    "semver@7.7.x": "7.8.6",
+    "tar@7": "8.1.10",
+    "minimatch@9": "11.0.19",
+    "minimatch@10": "11.0.19",
+    "@electron/asar@3": "4.3.4"
+  }
 }

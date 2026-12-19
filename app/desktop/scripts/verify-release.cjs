@@ -53,7 +53,16 @@ function verifyWindows() {
     const unpacked = path.join(dir, "win-unpacked");
     const app = NtExecutable.from(fs.readFileSync(path.join(unpacked, "Bluut.exe")), { ignoreCert: true });
     assert.equal(app.newHeader.fileHeader.machine, 0x8664, name);
-    const pkg = JSON.parse(asar.extractFile(path.join(unpacked, "resources/app.asar"), "package.json"));
+    const archive = path.join(unpacked, "resources/app.asar");
+    const pkg = JSON.parse(asar.extractFile(archive, "package.json"));
+    // ビルド用の依存を混入させず、監査した実行用の版だけを同梱する。
+    const entries = asar.listPackage(archive).map(file => file.split(path.sep).join("/").replace(/^\//, ""));
+    const bundled = entries.filter(file => /^(?:node_modules\/(?:@[^/]+\/)?[^/]+\/)+package\.json$/.test(file))
+      .map(file => JSON.parse(asar.extractFile(archive, file)));
+    const expected = Object.entries(require("../package-lock.json").packages)
+      .filter(([key, meta]) => key && !meta.dev && !meta.optional)
+      .map(([key, meta]) => key.split("node_modules/").pop() + "@" + meta.version);
+    assert.deepEqual(bundled.map(meta => meta.name + "@" + meta.version).sort(), expected.sort(), name + " dependencies");
     assert.equal(pkg.version, version, name);
     assert.equal(pkg.bluutTarget, target, name);
     const sha512 = createHash("sha512").update(bytes).digest("base64");

@@ -27,6 +27,14 @@ Mac は通常アドホック署名、Windows は未署名です。OS の設定�
 
 製品のバージョンは `app/web/package.json` で管理します。Mac 版と Windows 版はパッケージ作成時にこの番号を取り込みます。
 
+## 依存関係の確認
+
+`app/desktop/` で `npm run check:deps` を実行すると、依存関係の不足、実行用の脆弱性、開発用を含む脆弱性を順に確認できます。CI と公開前の検査でも実行します。Windows 版の検証では、同梱したライブラリの名前と版をロックファイルと照合します。
+
+- `overrides` で semver、tar、minimatch を修正版に固定し、glob は @electron/asar 経由で更新しています。
+- Windows 版は NSIS と単体 exe を使います。旧版の glob を必要とする Squirrel.Windows を導入しないため、このディレクトリの `.npmrc` で peer 依存の自動導入を止めています。`npm ls --all` が示す不足のうち、app-builder-lib 26.18.0 が要求する Squirrel.Windows だけを許容します。
+- electron-builder や electron-updater の更新時は、不要になった指定を外し、通常の `npm ci` と監査、両 OS の配布版の検証をやり直します。
+
 ## 更新ファイルの作成
 
 - Mac では `app/desktop/` で `python3 release-mac.py` を実行します。アプリの署名、機種、バージョンを圧縮前と展開後に確認し、`out/mac/Bluut-mac-arm64.zip` を作ります。環境変数 `BLUUT_SIGN_IDENTITY` に Developer ID Application 証明書を指定してビルドした場合は、事前に Apple の公証を受け、チケットを添付します。

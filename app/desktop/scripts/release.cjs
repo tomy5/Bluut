@@ -92,6 +92,8 @@ function main([action, arg, notes, ...extra]) {
     return;
   }
   assert.equal(git("rev-parse", "refs/tags/" + tag + "^{commit}"), sha, tag);
+  run(web, "npm", "audit");
+  run(desktop, "npm", "run", "check:deps");
   if (action === "build") {
     fs.rmSync(manifest, { force: true });
     run(web, "npm", "run", "build");
