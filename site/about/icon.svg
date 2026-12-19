@@ -1,16 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 384" role="img" aria-label="Bluut">
-  <defs>
-    <clipPath id="frame">
-      <rect x="35" y="36" width="314" height="312" rx="70"/>
-    </clipPath>
-  </defs>
-  <g clip-path="url(#frame)">
-    <path fill="#0754E8" d="M35 36H349V348H35Z"/>
-    <path fill="#FFF" d="M35 65C183 65 175 233 349 232V348H35Z"/>
-    <path fill="#17BFFF" d="M35 148C207 148 200 316 349 316V348H35Z"/>
-    <g fill="#FFF">
-      <circle cx="272" cy="120" r="36"/>
-      <circle cx="117" cy="254" r="22"/>
-    </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bluut" viewBox="0 0 128 128">
+  <title>Bluut</title>
+  <rect width="128" height="128" rx="32" fill="#053F46"/>
+  <rect x="26" y="22" width="22" height="84" rx="7" fill="#50E7CE"/>
+  <path fill="#FFFFFF" d="M63 22H81C93 22 100 29 100 40.5S93 59 81 59H63Q57 59 57 53V28Q57 22 63 22Z"/>
+  <path fill="#9CCBFF" d="M63 68H84C97 68 104 75 104 87S97 106 84 106H63Q57 106 57 100V74Q57 68 63 68Z"/>
 </svg>

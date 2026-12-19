@@ -19,13 +19,21 @@ npm test
 
 | コマンド | 出力先（リポジトリのルートから） | 更新方法 |
 |---|---|---|
-| `npm run package:mac` | `out/mac/Bluut.app` | 通知から手動で入れ替え |
+| `npm run package:mac` | `out/mac/build.noindex/Bluut.app` | 通知から手動で入れ替え |
 | `npm run package:win` | `out/win-x64/nsis/Bluut-Setup-x64.exe` | 自動取得後に「再起動して更新」 |
 | 同上 | `out/win-x64/portable/Bluut-Portable-x64.exe` | 通知から手動で入れ替え |
 
 Mac は通常アドホック署名、Windows は未署名です。OS の設定によっては警告が出たり、実行を拒否されたりします。ビルドでは公開しません。
 
 製品のバージョンは `app/web/package.json` で管理します。Mac 版と Windows 版はパッケージ作成時にこの番号を取り込みます。
+
+### Mac でローカル版を入れ替えるとき
+
+Spotlight に同じアプリが並ばないよう、ビルドしたアプリは `build.noindex` 内に置き、通常の起動には `/Applications/Bluut.app` を使います。
+
+1. Bluut を終了し、旧版を `~/Library/Application Support/Bluut Backups/` に ZIP で保存します。同じバージョンのバックアップがある場合は上書きせず、日時などで区別します。
+2. 一時フォルダに ZIP を展開し、旧版と内容が一致することと署名を確認してから、新版に入れ替えます。
+3. インストール先のバージョンと署名を確認し、展開した一時ファイルと退避したアプリを片付けます。バックアップには ZIP だけを残します。
 
 ## 依存関係の確認
 

@@ -13,7 +13,8 @@ from pathlib import Path
 DESKTOP = Path(__file__).resolve().parent
 ROOT = DESKTOP.parent.parent
 WEB = ROOT / "app/web/dist"
-OUT = ROOT / "out/mac"
+# 展開したアプリを Spotlight の起動候補に含めない。
+OUT = ROOT / "out/mac/build.noindex"
 APP_ID = "io.github.tomy5.bluut"
 BOOK_ID = APP_ID + ".book"
 

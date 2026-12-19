@@ -42,11 +42,11 @@ def verify(app):
 
 
 def main():
-    app = OUT / "Bluut.app"
+    app = OUT / "build.noindex/Bluut.app"
     if not app.is_dir() or app.is_symlink():
         raise SystemExit(f"配布対象のアプリがありません: {app}")
     version = verify(app)
-    with tempfile.TemporaryDirectory(dir=OUT) as temp:
+    with tempfile.TemporaryDirectory(dir=app.parent) as temp:
         work = Path(temp)
         archive = work / ZIP
         subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app, archive], check=True)

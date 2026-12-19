@@ -55,7 +55,7 @@ async function smoke() {
   assert.ok(mac || process.platform === "win32");
   assert.equal(process.arch, mac ? "arm64" : "x64");
   // Windows はインストールせず、それぞれの配布用に構築された実行ファイルを起動する。
-  const paths = mac ? ["mac/Bluut.app/Contents/MacOS/Bluut"]
+  const paths = mac ? ["mac/build.noindex/Bluut.app/Contents/MacOS/Bluut"]
     : ["nsis", "portable"].map(target => "win-x64/" + target + "/win-unpacked/Bluut.exe");
   for (const file of paths) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bluut-smoke-"));
