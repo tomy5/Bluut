@@ -56,9 +56,10 @@ function verifyWindows() {
     const archive = path.join(unpacked, "resources/app.asar");
     const pkg = JSON.parse(asar.extractFile(archive, "package.json"));
     // ビルド用の依存を混入させず、監査した実行用の版だけを同梱する。
+    // 一覧の照合は / に統一し、抽出時は ASAR が使う OS 固有の区切りに戻す。
     const entries = asar.listPackage(archive).map(file => file.split(path.sep).join("/").replace(/^\//, ""));
     const bundled = entries.filter(file => /^(?:node_modules\/(?:@[^/]+\/)?[^/]+\/)+package\.json$/.test(file))
-      .map(file => JSON.parse(asar.extractFile(archive, file)));
+      .map(file => JSON.parse(asar.extractFile(archive, path.normalize(file))));
     const expected = Object.entries(require("../package-lock.json").packages)
       .filter(([key, meta]) => key && !meta.dev && !meta.optional)
       .map(([key, meta]) => key.split("node_modules/").pop() + "@" + meta.version);
