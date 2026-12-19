@@ -3,8 +3,7 @@ import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { downloadAs, ribbonButton, withoutFilePickers } from "../e2e/helpers";
 
-// フェーズ1の完了条件：100万行を3秒で表示、スクロール60fps（CSV の読み込みは 2026-12-11 に目標から外し、測って記録するだけにした。
-// .claude/CLAUDE.md の性能目標でファイルの読み書きの対象は .bluut だけ）
+// docs/design/performance.md に従い、CSV の読み込み時間は記録だけに使う。スクロールの目標は60fps。
 // フェーズ2の完了条件：1セルの編集から再描画まで50ms
 const FILE = "../../site/samples/large/売上_100万行.csv";
 const FPS_TARGET = 60;

@@ -20,7 +20,7 @@ Web 版は一度開くとオフラインでも使えます。
 ## 開発
 
 - [開発環境と起動](app/README.md#開発環境と起動) ・ [コマンド一覧](app/README.md#コマンド) ・ [デスクトップ版のビルド](app/desktop/README.md#ビルド)
-- [設計書](docs/design/README.md) ・ [開発ガイドライン](.claude/CLAUDE.md) ・ [脆弱性の報告](.github/SECURITY.md)
+- [設計書](docs/design/README.md) ・ [開発ガイドライン](docs/development.md) ・ [脆弱性の報告](.github/SECURITY.md)
 
 ## ライセンス
 

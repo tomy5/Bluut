@@ -82,7 +82,7 @@ const DESIGN_INDEX = "docs/design/README.md";
 const DESIGN = documents("docs/design");
 const DESKTOP_README = "app/desktop/README.md";
 const COMMAND_DOCS = [
-  "README.md", "app/README.md", DESKTOP_README, ".claude/CLAUDE.md",
+  "README.md", "app/README.md", DESKTOP_README, "docs/development.md",
   ...documents("site/samples"), ...documents("docs/handbook", ".html"), ...DESIGN, ...documents("docs/marketing"),
 ];
 const WEB = scriptsOf("app/web/package.json");

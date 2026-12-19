@@ -18,8 +18,10 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 ## 紹介ページ
 
-「ヘルプ」の「Bluut について」と README からリンクする。日本語版を基準に、[紹介ページの方針](../../.claude/CLAUDE.md#紹介ページ)に沿って英語版も更新する。
+「ヘルプ」の「Bluut について」と README からリンクする。日本語版を基準に、機能・性能値・写真の変更を英語版にも反映する。
 
+- 製品名は Bluut とし、読み仮名や名前の由来は載せない。
+- 1項目は1〜2文に絞り、追加する前に既存項目との入れ替えを検討する。詳細はハンドブックにまとめる。
 - 見た目は、日本語版と英語版で共通の site/about/site.css。白と淡い青を背景に、本文には濃紺、強調する見出しと主なボタンには「Bluut」と同じ青を使う。
 - 紹介ページとハンドブックの見出しは、ライトテーマのアプリ上部と同じ濃い青（`#082FD1`）で「Bluut」を表示する。
 - 紹介ページとハンドブックでは「Bluut」の左にアプリのアイコンを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と docs/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
@@ -108,7 +110,7 @@ ffmpeg -y -ss 5 -i ../../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../../site/
 - mp4 は git に入れない。再撮影のたびに動画の履歴がリポジトリに蓄積するため
 - GitHub の Releases の media に置く。media はアプリのバージョンではないので、プレリリースにして、最新のバージョンとして出ないようにする
 - 公開版のビルドの .github/workflows/pages.yml が、`gh release download media` で site/videos/ に取ってくる。そのあと introSite が写す
-- 公開動画の差し替えには `npm run docs:video:upload` を使う。`gh release upload --clobber` で既存の動画を上書きするため、[公開前の許可と手順](../../.claude/CLAUDE.md#写真と動画)に従う
+- 公開動画の差し替えと push の両方についてユーザーの許可を得た場合だけ、push の前に `npm run docs:video:upload` で既存の動画を上書きする。
 - 手元や CI の E2E のビルドで mp4 がなければ、動画のないまま写す
 
 LFS は使わない。入れた分の履歴は減らず、無料の転送量の上限に公開版のビルドが引っかかりやすいため。

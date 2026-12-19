@@ -1,6 +1,6 @@
 # app（開発用）
 
-作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../.claude/CLAUDE.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../docs/handbook/index.html)にまとめている。
+作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../docs/development.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../docs/handbook/index.html)にまとめている。
 
 ## 開発環境と起動
 
@@ -42,7 +42,7 @@ npm run dev
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
 | `npm run docs:screenshots` | 人向けの説明（`../../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
 | `npm run docs:video` | 問い合わせ編の動画と表紙を生成する。日本語版を上書きしないよう、[撮影手順](../docs/marketing/site.md#撮り方)に従って言語を指定する |
-| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../.claude/CLAUDE.md#写真と動画)を確認する |
+| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../docs/marketing/site.md#動画)を確認する |
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
@@ -58,7 +58,7 @@ npm run dev
 - 紹介ページの日英の対応は `npx vitest run tests/unit/docs/about-parity.test.ts` で確認する。
 - ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/distribution/pwa.spec.ts` を使う。
 
-テストの範囲と全件を実行する条件は[開発ガイドライン](../.claude/CLAUDE.md#テストの範囲)に従う。
+テストの範囲と全件を実行する条件は[開発ガイドライン](../docs/development.md#テストの範囲)に従う。
 
 ### 対象を絞って実行する
 

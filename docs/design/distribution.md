@@ -147,7 +147,7 @@ tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 ## バージョンと変更の履歴
 
-番号の付け方・区切り・push の手順は[開発ガイドライン](../../.claude/CLAUDE.md#バージョン)にある。バージョンごとの変更は docs/CHANGELOG.md に書く。
+番号の付け方・区切り・push の手順は[開発ガイドライン](../development.md#バージョン)にある。バージョンごとの変更は docs/CHANGELOG.md に書く。
 
 ### バージョンの管理単位
 
@@ -169,7 +169,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 released は、次のどれかなら true にする。
 
 - 今のコミットに、タグ v{version} が付いている
-- タグのコミットから、`app/` 配下に変更がない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[番号を上げるものの一覧](../../.claude/CLAUDE.md#ふだんの-push)を参照
+- タグのコミットから、`app/` 配下に変更がない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[バージョンの更新条件](../development.md#バージョン)を参照
 - git がない
 
 GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。main だけが先に届くとタグのないままビルドされるので、main とタグは一緒に push する。

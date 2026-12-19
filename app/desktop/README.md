@@ -35,7 +35,7 @@ Mac は通常アドホック署名、Windows は未署名です。OS の設定�
 
 ## 統合担当の配布手順
 
-Apple Silicon の Mac で両アプリの依存関係を準備し、リポジトリ直下で `node app/desktop/scripts/release.cjs` に以下の引数を付けて実行します。コミット、タグ付け、main への統合、push は[統合担当の手順](../../.claude/CLAUDE.md#統合担当の手順)に従って別途行います。
+Apple Silicon の Mac で両アプリの依存関係を準備し、リポジトリ直下で `node app/desktop/scripts/release.cjs` に以下の引数を付けて実行します。コミット、タグ付け、main への統合、push は[統合担当の手順](../../docs/development.md#統合担当の手順)に従って別途行います。
 
 | 引数 | 処理 |
 | --- | --- |
