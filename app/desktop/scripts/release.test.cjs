@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { nextLog, publish } = require("./release.cjs");
+const { nextLog, publish, releaseFiles } = require("./release.cjs");
 
 test("日本時間で未公開欄を確定し、欄がなければ直前の版の上に挿入する", () => {
   const now = new Date("2026-01-01T15:00:00Z");
@@ -33,3 +33,13 @@ for (const stage of ["main", "tag", "ci.yml", "pages.yml", "digest", "size", "mo
       ["digest", "size", "moved"].includes(stage) ? ["create"] : []);
   });
 }
+
+test("Windows 版と更新情報は指定した場合だけ配布する", () => {
+  const mac = "out/mac/Bluut-mac-arm64.zip";
+  const vsix = "app/web/release/bluut-macro-1.2.4.vsix";
+  assert.deepEqual(releaseFiles("1.2.4", false), [mac, vsix]);
+  assert.deepEqual(releaseFiles("1.2.4", true), [
+    mac, "out/win-x64/nsis/Bluut-Setup-x64.exe", "out/win-x64/portable/Bluut-Portable-x64.exe",
+    "out/win-x64/nsis/latest.yml", vsix,
+  ]);
+});

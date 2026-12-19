@@ -26,13 +26,20 @@ function nextLog(text, version, next, now) {
   return text.replace(old, header + "\n\n使う人に見える変更はありません。\n\n" + old);
 }
 
-function inventory(version, sha) {
-  const files = [
-    "out/mac/Bluut-mac-arm64.zip", "out/win-x64/nsis/Bluut-Setup-x64.exe",
-    "out/win-x64/portable/Bluut-Portable-x64.exe", "out/win-x64/nsis/latest.yml",
+function releaseFiles(version, windows) {
+  return [
+    "out/mac/Bluut-mac-arm64.zip",
+    ...(windows ? [
+      "out/win-x64/nsis/Bluut-Setup-x64.exe",
+      "out/win-x64/portable/Bluut-Portable-x64.exe",
+      "out/win-x64/nsis/latest.yml",
+    ] : []),
     "app/web/release/bluut-macro-" + version + ".vsix",
   ];
-  const assets = files.map(file => {
+}
+
+function inventory(version, sha, windows) {
+  const assets = releaseFiles(version, windows).map(file => {
     const bytes = fs.readFileSync(path.join(root, file));
     assert.ok(bytes.length > 0, file);
     return { file, size: bytes.length, digest: "sha256:" + createHash("sha256").update(bytes).digest("hex") };
@@ -68,7 +75,11 @@ function publish(gh, tag, plan, notes) {
   release("edit", tag, "--draft=false", "--latest");
 }
 
-function main([action, arg, notes, ...extra]) {
+function main(args) {
+  const windows = args.at(-1) === "--with-windows";
+  const [action, arg, notes, ...extra] = windows ? args.slice(0, -1) : args;
+  if (windows) assert.notEqual(action, "prepare");
+  assert.equal(extra.length, 0);
   assert.ok(["prepare", "build", "verify", "publish"].includes(action));
   assert.equal(git("status", "--porcelain"), "", "作業ツリーに変更があります");
   const version = require("../../web/package.json").version;
@@ -79,8 +90,8 @@ function main([action, arg, notes, ...extra]) {
   if (action === "publish") {
     assert.equal(branch, "main");
     assert.equal(arg, "--confirm=" + tag);
-    assert.ok(notes && !extra.length && fs.readFileSync(notes, "utf8").trim());
-  } else if (action !== "prepare") assert.equal(arg, undefined);
+    assert.ok(notes && fs.readFileSync(notes, "utf8").trim());
+  } else if (action !== "prepare") assert.equal(args.length, windows ? 2 : 1);
   if (action === "prepare") {
     assert.ok(branch && branch !== "main" && !notes && ["patch", "minor"].includes(arg));
     const [major, minor, patch] = version.split(".").map(Number);
@@ -100,10 +111,10 @@ function main([action, arg, notes, ...extra]) {
     run(web, "npm", "run", "vscode:package");
     run(desktop, "npm", "run", "package:mac");
     run(desktop, "python3", "release-mac.py");
-    run(desktop, "npm", "run", "package:win");
+    if (windows) run(desktop, "npm", "run", "package:win");
   }
-  run(desktop, process.execPath, "scripts/verify-release.cjs", "all");
-  const plan = inventory(version, sha);
+  run(desktop, process.execPath, "scripts/verify-release.cjs", windows ? "all" : "mac");
+  const plan = inventory(version, sha, windows);
   const vsix = plan.assets.at(-1).file;
   assert.equal(JSON.parse(query("unzip", "-p", vsix, "extension/package.json")).version, version);
   const dist = path.join(web, "dist/assets");
@@ -121,4 +132,4 @@ function main([action, arg, notes, ...extra]) {
 }
 
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { nextLog, publish };
+module.exports = { nextLog, publish, releaseFiles };
