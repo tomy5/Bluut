@@ -1,5 +1,6 @@
 """Apple Silicon 用。BLUUT_SIGN_IDENTITY を指定した場合だけ Developer ID で署名する。"""
 
+import hashlib
 import json
 import os
 import plistlib
@@ -31,7 +32,7 @@ def icon(source, target, work):
     run("iconutil", "-c", "icns", iconset, "-o", target)
 
 
-def document_types(info):
+def document_types(info, book_icon):
     # 他社形式は既定のアプリを優先し、「このアプリケーションで開く」の候補にする。
     formats = [
         (BOOK_ID, "bluut", "Bluut Workbook"),
@@ -51,8 +52,8 @@ def document_types(info):
                            UTTypeConformsTo=["public.data"],
                            UTTypeTagSpecification={"public.filename-extension": [ext]})
         if ext == "bluut":
-            doc.update(LSHandlerRank="Owner", CFBundleTypeIconFile="Book.icns")
-            declaration.update(UTTypeIconFile="Book.icns")
+            doc.update(LSHandlerRank="Owner", CFBundleTypeIconFile=book_icon)
+            declaration.update(UTTypeIconFile=book_icon)
             info["UTExportedTypeDeclarations"] = [declaration]
         elif not uti.startswith("public."):
             imports.append(declaration)
@@ -61,7 +62,7 @@ def document_types(info):
     info["UTImportedTypeDeclarations"] = imports
 
 
-def rename_bundle(bundle, identifier, version):
+def rename_bundle(bundle, identifier, version, book_icon=None):
     contents = bundle / "Contents"
     plist = contents / "Info.plist"
     info = plistlib.loads(plist.read_bytes())
@@ -74,7 +75,7 @@ def rename_bundle(bundle, identifier, version):
     if identifier == APP_ID:
         info.pop("ElectronAsarIntegrity", None)
         info.update(CFBundleIconFile="Bluut.icns", LSApplicationCategoryType="public.app-category.productivity")
-        document_types(info)
+        document_types(info, book_icon)
     plist.write_bytes(plistlib.dumps(info))
     return bundle.rename(bundle.with_name(name + ".app"))
 
@@ -130,7 +131,10 @@ def build(work, dist):
     shutil.copyfile(dist / "LICENSE", resources / "LICENSE.electron.txt")
     shutil.copyfile(dist / "LICENSES.chromium.html", resources / "LICENSES.chromium.html")
     icon(WEB / "icon-512.png", resources / "Bluut.icns", work)
-    icon(WEB / "file-icon-512.png", resources / "Book.icns", work)
+    # Finder が同名の古い書類アイコンを使い続けないよう、絵が変わるときだけ名前を変える。
+    source = WEB / "file-icon-512.png"
+    book_icon = "BluutBook-" + hashlib.sha256(source.read_bytes()).hexdigest()[:12] + ".icns"
+    icon(source, resources / book_icon, work)
 
     version = json.loads((ROOT / "app/web/package.json").read_text())["version"]
     manifest = application / "package.json"
@@ -145,7 +149,7 @@ def build(work, dist):
         role = helper.stem.partition("(")[2].rstrip(")").lower()
         helper_id = APP_ID + ".helper" + ("." + role if role else "")
         rename_bundle(helper, helper_id, version)
-    app = rename_bundle(bundle, APP_ID, version)
+    app = rename_bundle(bundle, APP_ID, version, book_icon)
     sign(app, work)
     return app
 

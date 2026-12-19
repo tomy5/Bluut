@@ -1,33 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bluut (.bluut)">
-  <g stroke="#17376D" stroke-width="6" stroke-linejoin="round">
-    <path fill="#FFFFFF" d="M28 7H76L110 41V111Q110 121 100 121H28Q18 121 18 111V17Q18 7 28 7Z"/>
-    <path fill="#BCD4FF" d="M76 7V33Q76 41 84 41H110Z"/>
+  <g stroke="#0754E8" stroke-width="5" stroke-linejoin="round">
+    <path fill="#FFF" d="M28 7H77L110 40V111Q110 121 100 121H28Q18 121 18 111V17Q18 7 28 7Z"/>
+    <path fill="#17BFFF" d="M77 7V32Q77 40 85 40H110Z"/>
   </g>
-  <defs>
-    <path id="bloom" fill="#7378F5" d="M-50 -50C-126 -153 -89 -163 -33 -212Q0 -242 35 -212C95 -159 119 -137 50 -50C153 -126 163 -89 212 -33Q242 0 212 35C159 95 137 119 50 50C126 153 89 163 33 212Q0 242 -35 212C-95 159 -119 137 -50 50C-153 126 -163 89 -212 33Q-242 0 -212 -35C-159 -95 -137 -119 -50 -50Z"/>
-  </defs>
-  <g transform="translate(26 40) scale(.06)">
-    <g fill="#00584B">
-      <path d="M644 313C706 145 874 92 1042 105Q1131 110 1197 82C1152 219 1183 349 1070 468L886 444Q869 319 768 354Q748 251 644 313Z"/>
-      <path d="M52 1209C92 1105 32 966 177 873L385 817Q498 837 562 985C502 1167 341 1186 188 1177Q117 1175 52 1209Z"/>
-      <path d="M509 794Q607 758 655 849L750 776Q663 690 543 674Z"/>
-    </g>
-    <g>
-      <g fill="#082FD1">
-        <circle cx="463" cy="364" r="85"/>
-        <circle cx="657" cy="313" r="84"/>
-        <circle cx="805" cy="420" r="80"/>
-        <circle cx="613" cy="507" r="86"/>
-      </g>
-      <use href="#bloom" transform="translate(240 559) scale(.9)"/>
-      <use href="#bloom" transform="translate(1032 583) scale(.9)"/>
-      <use href="#bloom" transform="translate(397 877) scale(1.12)"/>
-      <use href="#bloom" transform="translate(870 892) scale(1.12)"/>
-      <g fill="#082FD1">
-        <circle cx="240" cy="559" r="48"/>
-        <circle cx="1032" cy="583" r="48"/>
-        <circle cx="397" cy="877" r="59"/>
-        <circle cx="870" cy="892" r="59"/>
+  <g transform="translate(27.52 39.52) scale(.19)">
+    <defs>
+      <clipPath id="frame">
+        <rect x="35" y="36" width="314" height="312" rx="70"/>
+      </clipPath>
+    </defs>
+    <g clip-path="url(#frame)">
+      <path fill="#0754E8" d="M35 36H349V348H35Z"/>
+      <path fill="#FFF" d="M35 65C183 65 175 233 349 232V348H35Z"/>
+      <path fill="#17BFFF" d="M35 148C207 148 200 316 349 316V348H35Z"/>
+      <g fill="#FFF">
+        <circle cx="272" cy="120" r="36"/>
+        <circle cx="117" cy="254" r="22"/>
       </g>
     </g>
   </g>

@@ -225,8 +225,8 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/web/scripts
 | アプリ | public/icon.svg | タブ・紹介ページ・ハンドブック。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
 | ファイル | public/file-icon.svg | .bluut のファイル。256・512px の PNG を、file_handlers の icons に書く |
 
-- アプリのアイコンは白い角丸の正方形に青い「B」を描く。角の外側は透明にし、iPhone 用のみ白で塗る
-- ファイルは右上を折り返した白い書類にアジサイを描く
+- アプリのアイコンは青と水色の角丸の正方形に、白い曲線と大小2つの雨粒を描く。角の外側は透明にし、iPhone 用のみ白で塗る
+- ファイルは右上を折り返した白い書類に同じロゴを描く。Mac 版ではアプリに `Bluut.icns`、.bluut の書類に画像のハッシュを含む `BluutBook-<ハッシュ>.icns` を使う
 - Mac の Chrome では、ファイルのアイコンは使われない。Chrome が作るアプリの Info.plist に、書類のアイコンの指定がないため。Windows など、使う環境のために残す
 
 ### ダブルクリックで開く
