@@ -4,7 +4,7 @@ import { createColumn } from "../engine/store/column";
 import { Table } from "../engine/store/table";
 import { Workbook } from "../engine/workbook";
 import { emptyStats, macroBook, type MacroBook, type MacroStats } from "./api";
-import { MacroError } from "./values";
+import { MacroError } from "./valueConversion";
 
 const ctx = () => ({ currentYear: 2026 });
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readSampleParam } from "../../../src/app/files/sample";
+import { readSampleParam } from "../../../src/ui/files/sample";
 
 // 紹介ページは日本語版（site/about/index.html）が元。英語版（site/about/en/index.html）は訳で、作りと数字を日本語版に合わせる。
 // 訳の文は比べられないので、ずれやすいもの（節と見出しの並び・項目の数・写真と動画・数字）だけを比べる。

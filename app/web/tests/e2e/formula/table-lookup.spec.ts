@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
 import { COLUMN_NUMBER_Y, activeTable, cellText, dropFile, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
-import { grid, panel, formulaInput } from "./helpers";
+import { grid, panel, formulaInput } from "./formulaHelpers";
 
 // ほかのテーブルから値を引く（LOOKUP・EXISTS）。サンプルの site/samples/bluut/15_数式.bluut の「受注」は、在庫と社員名簿から引く
 // 受注の列：受注番号・受注日・商品コード・数量・担当・商品名・在庫で足りるか・担当者・担当を確認

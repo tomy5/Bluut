@@ -142,7 +142,7 @@ function licensesText(): string {
     "Bluut には、次のライブラリ、アイコン、フォントが入っています。それぞれのライセンスの全文を載せます。",
   ].join("\n");
   const assets = [
-    ["GitHub Octicons mark-github-16（MIT）", "=".repeat(60), readFileSync("src/app/components/octicons-LICENSE.txt", "utf-8").trim()].join("\n\n"),
+    ["GitHub Octicons mark-github-16（MIT）", "=".repeat(60), readFileSync("src/ui/components/octicons-LICENSE.txt", "utf-8").trim()].join("\n\n"),
     ["Noto Sans Mono（SIL Open Font License 1.1。Google Fonts から。public/fonts/NotoSansMono-*.woff2）", "=".repeat(60), readFileSync("public/fonts/OFL.txt", "utf-8").trim()].join("\n\n"),
   ];
   return [head, ...sections, ...assets].join("\n\n\n") + "\n";
@@ -163,7 +163,7 @@ function licenses(): Plugin {
   };
 }
 
-/** アプリの版・ビルドしたコミット・ビルドした日（src/app/build.d.ts）。ヘルプの「バージョン」に出す */
+/** アプリの版・ビルドしたコミット・ビルドした日（src/ui/build.d.ts）。ヘルプの「バージョン」に出す */
 function buildInfo() {
   let commit = "";
   try {

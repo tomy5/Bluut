@@ -14,7 +14,7 @@ import { scriptMessages } from "../shared/i18n/bookScripts";
 
 import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formula/formulaMessages";
 import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, NowText, PasteResult, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
-import type { FileSnapshot, PackedBook } from "./io/bluut/bluut";
+import type { FileSnapshot, PackedBook } from "./io/bluut/codec";
 import type { PackedBlob } from "./io/zip";
 import { MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
 import {
@@ -43,7 +43,7 @@ import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
 import { makeConstant, type BookConstant } from "./store/constant";
 import { Table, type SortKey, type TableColumn } from "./store/table";
-import { sortLabel } from "../shared/sort";
+import { sortLabel } from "../shared/sortKeys";
 import { convertColumn } from "./types/convert";
 import { countStale } from "./query/filter";
 import { inferType } from "./types/infer";
@@ -1798,7 +1798,7 @@ export class Workbook {
   }
 
   // ---- マクロから使う操作 ----
-  // 行は表示順の位置（0 から）で、絞り込みによらず、すべての行を数える。値の型の確かめは src/macro/values.ts で済ませてから呼ぶ
+  // 行は表示順の位置（0 から）で、絞り込みによらず、すべての行を数える。値の型の確かめは src/macro/valueConversion.ts で済ませてから呼ぶ
 
   /** 表示順の位置 position の行の、列の値（空値は null） */
   valueAt(table: Table, column: TableColumn, position: number): CellRaw | null {

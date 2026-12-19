@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
 import { activeTable, cellText, chooseColumnType, clickTypeIcon, dropFile, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
-import { panel, formulaInput, openSales, cellPoint } from "./helpers";
+import { panel, formulaInput, openSales, cellPoint } from "./formulaHelpers";
 
 // 計算列：列の設定で数式を書くと、その列のすべての行に同じ式がかかる
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import type { FormulaTask } from "../../shared/protocol";
 import { Workbook } from "../workbook";
 import { evaluateTask } from "./parallelFormula";

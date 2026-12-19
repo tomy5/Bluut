@@ -16,7 +16,7 @@ import { many, transposedMessage } from "../appText";
 import { GITHUB_URL, bugReportUrl } from "../bugReport";
 import { colorSchemeLabel, type ColorScheme } from "../preferences/colorScheme";
 import { READ_ONLY_BLOCKED, TRANSPOSED_BLOCKED } from "./commandRules";
-import type { Command } from "./commands";
+import type { Command } from "./commandSearch";
 import type { BookFiles, BookFilesState } from "../files/bookFiles";
 import type { FindBarHandle } from "../search/FindBar";
 import type { HelpPage } from "../dialogs/HelpDialogs";

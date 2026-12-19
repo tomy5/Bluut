@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ColumnFilter } from "../../shared/protocol";
 import { DICT_MIN_SIZE_TO_GIVE_UP, TextColumn } from "../store/column";

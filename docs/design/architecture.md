@@ -84,15 +84,15 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 ### React と操作の管理
 
-[App.tsx](../../app/web/src/app/App.tsx) はアプリ全体の状態、起動、ブックの切り替え、キーボード操作、グリッドとの連携を担当する。リボン、テーブル一覧、ステータスバーなどは個別のコンポーネントに分ける。パネル、表示設定、メニュー、検索、ファイル操作の状態とイベント処理は、それぞれのフックで管理する。
+[App.tsx](../../app/web/src/ui/App.tsx) はアプリ全体の状態、起動、ブックの切り替え、キーボード操作、グリッドとの連携を担当する。リボン、テーブル一覧、ステータスバーなどは個別のコンポーネントに分ける。パネル、表示設定、メニュー、検索、ファイル操作の状態とイベント処理は、それぞれのフックで管理する。
 
 計算用 Worker の応答を要求ごとに監視する。30秒間応答も進捗も届かない要求のうち、最初に期限を迎えた操作をステータスバーに表示する。別の検索が進んでも待ち時間はリセットしない。順番待ちの時間と、マクロがブレークポイントで停止している時間はその要求の待ち時間から除く。通信エラーが確定した場合は、応答待ちの操作を終了し、後続の要求もエラーとして扱う。未保存の編集を失うおそれがあるため、自動では再起動しない。
 
-- [actions/](../../app/web/src/app/actions) に、行・列の編集、並べ替え、絞り込み、集計などの処理をまとめる。各処理は対象のテーブルや選択範囲を引数から受け取る。
+- [actions/](../../app/web/src/ui/actions) に、行・列の編集、並べ替え、絞り込み、集計などの処理をまとめる。各処理は対象のテーブルや選択範囲を引数から受け取る。
 - 操作関数は再描画時に作り直す。以前のテーブルや選択範囲を参照し続けるのを防ぐため、関数をメモ化しない。グリッドからは React の ref を介して最新の処理を呼び出す。
 - 表示位置の復元など、実行順序に依存する処理は App にまとめる。パネルやダイアログの配置も、分割によって引数の受け渡しだけが増える場合は App に残す。
 
-[commandList.ts](../../app/web/src/app/commands/commandList.ts) に操作名、ショートカットキー、実行条件、処理を定義する。「操作を探す」とリボンで同じ操作を提供できるようにするためだ。リボンの表示は `ribbonItems.ts`、項目IDは `Ribbon.tsx`、配置は `RibbonContent.tsx` で管理する。
+[commandList.ts](../../app/web/src/ui/commands/commandList.ts) に操作名、ショートカットキー、実行条件、処理を定義する。「操作を探す」とリボンで同じ操作を提供できるようにするためだ。リボンの表示は `ribbonItems.ts`、項目IDは `Ribbon.tsx`、配置は `RibbonContent.tsx` で管理する。
 
 ### グリッドの描画と位置計算
 
@@ -142,7 +142,7 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 | ディレクトリ | 主な責務 |
 | --- | --- |
-| `app/` | React の画面、操作の定義、ファイル選択と保存の手順 |
+| `ui/` | React の画面、操作の定義、ファイル選択と保存の手順 |
 | `grid/` | Canvas 描画、レイアウト、セル入力、行キャッシュ |
 | `engine/` | ブックの管理、数式、検索、ファイルの解析と生成 |
 | `shared/` | 通信メッセージの型、データの定義、各言語の文言 |
@@ -155,12 +155,12 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 | 変更内容 | 主な変更箇所 |
 | --- | --- |
-| 操作を追加する | [commands](../../app/web/src/app/commands) で名前・キー・実行条件を定義し、[actions](../../app/web/src/app/actions) に処理を置く。表示先は [ribbon](../../app/web/src/app/ribbon) と [menus](../../app/web/src/app/menus) |
-| 画面の配置や部品を変える | [layout](../../app/web/src/app/layout) はヘッダー、ステータスバー、左サイドパネル、[panels](../../app/web/src/app/panels) は右サイドパネル、[dialogs](../../app/web/src/app/dialogs) は各種ダイアログ。[components](../../app/web/src/app/components) に共通の部品を置く |
-| 検索や個人設定を変える | 検索画面は [app/search](../../app/web/src/app/search)、検索の実行は [engine/search](../../app/web/src/engine/search)。言語とテーマの保存は [preferences](../../app/web/src/app/preferences)、クイックアクセスの設定はリボンと一緒に管理する |
+| 操作を追加する | [commands](../../app/web/src/ui/commands) で名前・キー・実行条件を定義し、[actions](../../app/web/src/ui/actions) に処理を置く。表示先は [ribbon](../../app/web/src/ui/ribbon) と [menus](../../app/web/src/ui/menus) |
+| 画面の配置や部品を変える | [layout](../../app/web/src/ui/layout) はヘッダー、ステータスバー、左サイドパネル、[panels](../../app/web/src/ui/panels) は右サイドパネル、[dialogs](../../app/web/src/ui/dialogs) は各種ダイアログ。[components](../../app/web/src/ui/components) に共通の部品を置く |
+| 検索や個人設定を変える | 検索画面は [ui/search](../../app/web/src/ui/search)、検索の実行は [engine/search](../../app/web/src/engine/search)。言語とテーマの保存は [preferences](../../app/web/src/ui/preferences)、クイックアクセスの設定はリボンと一緒に管理する |
 | 表の操作を変える | [grid/layout](../../app/web/src/grid/layout) が位置と選択範囲を計算し、[paint](../../app/web/src/grid/paint) が描画する。入力欄と候補の表示は [editor](../../app/web/src/grid/editor) |
 | 数式を扱う | 入力支援や説明など画面とエンジンで共有する処理は [shared/formula](../../app/web/src/shared/formula)、式の解析と計算は [engine/formula](../../app/web/src/engine/formula) |
-| 開く・保存する手順を変える | ファイル選択、確認、書き込みは [app/files](../../app/web/src/app/files)。中身の解析と生成は [engine/io](../../app/web/src/engine/io) |
+| 開く・保存する手順を変える | ファイル選択、確認、書き込みは [ui/files](../../app/web/src/ui/files)。中身の解析と生成は [engine/io](../../app/web/src/engine/io) |
 
 ファイル形式ごとの処理は [bluut](../../app/web/src/engine/io/bluut)、[csv](../../app/web/src/engine/io/csv)、[excel](../../app/web/src/engine/io/excel) に分ける。テーブルのコピーと貼り付けで使う変換は [clipboard](../../app/web/src/engine/io/clipboard) に置く。複数の形式が使う ZIP 処理、数値の解析、読み込み時の通知、Excel からも使う `csvSinks.ts` は `engine/io/` 直下に置く。
 
@@ -204,7 +204,7 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 横に長い表を避けるため、日時・コミット・種類・ファイル数・行数の5列で、種類ごとに1行を出力する。該当するファイルがない種類は省く。**同じファイルを分類別と言語別に集計しているため、合計にはどちらか一方だけを使う。**
 
-- 分類は `app/web/src/` の engine、grid、app、shared、cli、vscode、macro と、単体テスト、E2E、ドキュメント。単体テストには `*.test.ts(x)` と `app/web/tests/unit/`、E2E には `app/web/tests/e2e/`、ドキュメントには `docs/`、`site/`、旧 `app/docs/` を含める。移動前の `app/src/` と `app/tests/` も同じ分類で集計する。配布用データとコード例を置く `site/samples/` は集計から除く。
+- 分類は `app/web/src/` の engine、grid、ui（旧版と同じく CSV では app）、shared、cli、vscode、macro と、単体テスト、E2E、ドキュメント。単体テストには `*.test.ts(x)` と `app/web/tests/unit/`、E2E には `app/web/tests/e2e/`、ドキュメントには `docs/`、`site/`、旧 `app/docs/` を含める。移動前の `app/src/` と `app/tests/` も同じ分類で集計する。配布用データとコード例を置く `site/samples/` は集計から除く。
 - 上記のファイルを拡張子で TypeScript、CSS、HTML、Markdown、その他に分類する。
 - SVG と先頭8,000バイトにゼロバイトを含むファイルは対象外。空行と空白だけの行も除く。
 

@@ -91,8 +91,8 @@ GitHub Pages の旧 URL へのアクセスを維持するため、旧リポジ�
 #### 日本語版（売上データ編）
 
 1. [短編の台本](short-demo.md)で画面操作とナレーション兼字幕を確認し、VOICEVOX のエンジンを起動する。
-2. 収録素材を更新する場合は、[長編](intro-ja.md)の撮影用に `sh videos/build-sales.sh` を実行する。短編では million・products・sales の生映像と収録時刻を使う。
-3. `python3 videos/short-demo.py` で映像と音声を合成する。映像は 1280×720、25fps。100万行の場面は実時間で見せる。
+2. 収録素材を更新する場合は、[長編](intro-ja.md)の撮影用に `sh video-production/build-sales.sh` を実行する。短編では million・products・sales の生映像と収録時刻を使う。
+3. `python3 video-production/short-demo.py` で映像と音声を合成する。映像は 1280×720、25fps。100万行の場面は実時間で見せる。
 4. `../../out/film/Bluut-ja.mp4` と同名の字幕ファイルを確認する。採用した映像を `../../site/videos/intro-ja.mp4` にコピーし、売上明細を開いた場面から表紙を作る。
 
 ```sh
@@ -101,7 +101,7 @@ ffmpeg -y -ss 5 -i ../../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../../site/
 
 #### 英語版（問い合わせ編）
 
-`EN_ONLY=1 npm run docs:video` で英語版だけを撮る。`videos/intro.spec.ts` で 1280×720 の操作を録画し、`videos/build.ts` で冒頭の待ち時間を除き、音声のない mp4 と表紙の jpg を生成する。`EN_ONLY` を省くと日本語版も問い合わせ編に置き換わり、VOICEVOX のユーザー辞書も更新される。
+`EN_ONLY=1 npm run docs:video` で英語版だけを撮る。`video-production/intro.spec.ts` で 1280×720 の操作を録画し、`video-production/build.ts` で冒頭の待ち時間を除き、音声のない mp4 と表紙の jpg を生成する。`EN_ONLY` を省くと日本語版も問い合わせ編に置き換わり、VOICEVOX のユーザー辞書も更新される。
 
 ### 置き場
 
@@ -154,6 +154,6 @@ jpg は小さいので git に入れる。
 
 ### 日本語版のナレーション
 
-- `videos/short-demo.py` が台本を文ごとに分け、VOICEVOX の春日部つむぎ（ノーマル）で読み上げる。読みの調整は音声用の文字列だけに適用する。
-- `../../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`videos/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
+- `video-production/short-demo.py` が台本を文ごとに分け、VOICEVOX の春日部つむぎ（ノーマル）で読み上げる。読みの調整は音声用の文字列だけに適用する。
+- `../../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`video-production/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
 - 動画の最後と紹介ページの動画の下に「VOICEVOX:春日部つむぎ」と表示する。

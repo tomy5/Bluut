@@ -1,6 +1,6 @@
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
-import { packBook, readBluutInto, writeBluut } from "../src/engine/io/bluut/bluut";
+import { packBook, readBluutInto, writeBluut } from "../src/engine/io/bluut/codec";
 import { writeXlsx } from "../src/engine/io/excel/xlsx";
 import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { writeCsv } from "../src/engine/io/csv/csvWriter";

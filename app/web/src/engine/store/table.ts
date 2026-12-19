@@ -5,7 +5,7 @@ import { columnSummary, type SummaryContext } from "../query/summary";
 import { formatValue, fractionDigits, mantissaDigits, needsExponent, toPercent } from "../types/values";
 import type { Column, TypedColumn } from "./column";
 import { sortOrder, type SortDirection } from "../query/sort";
-import type { SortKey } from "../../shared/sort";
+import type { SortKey } from "../../shared/sortKeys";
 import type { FormulaErrors } from "../formula/recalc";
 import { isDefaultColumnName } from "../../shared/i18n";
 

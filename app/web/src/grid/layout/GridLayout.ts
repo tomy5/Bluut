@@ -5,7 +5,7 @@
 // 長さの単位は、表示倍率 1 のときの px（描くときに GridView が倍率の分だけ拡大する）。
 
 import { HEADER_BUTTON_MARGIN, HEADER_BUTTON_SIZE } from "../../shared/schema";
-import { sortKeyOf } from "../../shared/sort";
+import { sortKeyOf } from "../../shared/sortKeys";
 import type { TableInfo } from "../../shared/protocol";
 import {
   clamp,

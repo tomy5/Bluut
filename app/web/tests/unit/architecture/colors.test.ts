@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHOICE_COLORS, type ChoiceColor } from "../../../src/shared/schema";
 import { DARK_CHOICE_COLORS, DARK_COLORS, LIGHT_COLORS, applyColorScheme, choiceColor, theme } from "../../../src/grid/theme";
-import { parseColorScheme } from "../../../src/app/preferences/colorScheme";
+import { parseColorScheme } from "../../../src/ui/preferences/colorScheme";
 
 // 画面の色（明るい・暗い）。app.css の変数と、表（Canvas）の色が食い違わないことを確かめる
 import { css } from "./appStyles";

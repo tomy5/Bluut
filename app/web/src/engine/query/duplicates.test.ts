@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import type { Table } from "../store/table";
 import { duplicateColumns, duplicateCounts, duplicatePositions } from "./duplicates";
 

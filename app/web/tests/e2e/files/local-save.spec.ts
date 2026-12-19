@@ -4,7 +4,7 @@ import { writeXlsx } from "../../../src/engine/io/excel/xlsx";
 import { readXlsx } from "../../../src/engine/io/excel/xlsxReader";
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
-import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { macroBook } from "../../../src/macro/api";
 import { activeTable, cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";

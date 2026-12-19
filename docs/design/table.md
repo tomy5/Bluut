@@ -348,7 +348,7 @@ Worker の Table.repeatFlags で行う。getRows が行の値と一緒に、隠�
 
 「支店の順、同じ支店の中は日付の新しい順」のように、列と向きの組を順に使う。空のセルは、上の列が同じ行の中で、その列の一番後ろに置く。
 
-列ヘッダーの絞り込みボタンから「複数の列で並べ替え…」を選ぶと、並べ替えのダイアログ（src/app/dialogs/SortDialog.tsx）が開く。「操作を探す」や ⇧⌥⌘S でも開ける。ショートカットキーは Chrome のブックマークマネージャー（⇧⌘O）やダウンロード（⌥⌘S）と重複しない組み合わせにする。
+列ヘッダーの絞り込みボタンから「複数の列で並べ替え…」を選ぶと、並べ替えのダイアログ（src/ui/dialogs/SortDialog.tsx）が開く。「操作を探す」や ⇧⌥⌘S でも開ける。ショートカットキーは Chrome のブックマークマネージャー（⇧⌘O）やダウンロード（⌥⌘S）と重複しない組み合わせにする。
 
 - 1行が、列と昇順・降順の組。「並べる列を足す」・↑↓・× で直す。最後の1行は外せない
 - 同じ列は1回だけ。ほかの行で選んだ列は、選択肢に出さない
@@ -600,7 +600,7 @@ Worker では、文字の幅を正しく測れない。2段に分けて測る。
 
 ## 重複を削除
 
-src/app/dialogs/DuplicateDialog.tsx の窓で比べる列を選び、同じ行を消す。
+src/ui/dialogs/DuplicateDialog.tsx の窓で比べる列を選び、同じ行を消す。
 
 - 「操作」タブや「操作を探す」から開くと、すべての入力列が選ばれる。計算列は入力列から決まるため比較対象に含めない
 - 列名の右には、その列だけで比較した場合の削除行数を表示する。複数列を選択しても各列の数字は変わらない
@@ -622,7 +622,7 @@ src/engine/query/duplicates.ts の duplicatePositions が探し、行の削除�
 
 ## 健康診断
 
-列ごとに空欄や重複などの件数を調べ、該当する行を確認できるようにする。src/app/menus/DataCheckMenu.tsx が src/engine/query/dataCheck.ts の集計結果を表示する。[Discussion #81](https://github.com/tomy5/bluut/discussions/81) を参照。
+列ごとに空欄や重複などの件数を調べ、該当する行を確認できるようにする。src/ui/menus/DataCheckMenu.tsx が src/engine/query/dataCheck.ts の集計結果を表示する。[Discussion #81](https://github.com/tomy5/bluut/discussions/81) を参照。
 
 ### 自動診断と詳細の表示
 

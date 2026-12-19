@@ -1,8 +1,8 @@
 // 紹介動画を撮り、mp4 にする（npm run docs:video）。
 // 1. VOICEVOX のユーザー辞書に読み違える言葉の読みを登録し（narration.ts の DICTIONARY）、すべての文の読みを確認表（READINGS）で確かめる。
-//    合わなければ撮る前に止める。日本語版のナレーションを VOICEVOX で読み上げ、音声（wav）と長さを test-results/voice/ に置く（videos/narration.ts の文。
+//    合わなければ撮る前に止める。日本語版のナレーションを VOICEVOX で読み上げ、音声（wav）と長さを test-results/voice/ に置く（video-production/narration.ts の文。
 //    VOICEVOX のアプリを起動しておく。手元のエンジン http://127.0.0.1:50021 を使う）。起動していなければ止める
-// 2. videos/playwright.config.ts で、日本語の画面と英語の画面の動画（webm）を撮る（videos/intro.spec.ts）。
+// 2. video-production/playwright.config.ts で、日本語の画面と英語の画面の動画（webm）を撮る（video-production/intro.spec.ts）。
 //    日本語版は、字幕を出すたびにナレーションの長さだけ待ち、字幕を出した時刻を intro-ja.json の cues に書く
 // 3. ffmpeg で頭の読み込みの時間を切り、H.264 の mp4（Web 向けに先頭に目次）にして ../../site/videos/intro-ja.mp4・intro-en.mp4 に置く。
 //    日本語版は cues の時刻に声を重ねる（AAC）。英語版は音なし（VOICEVOX は日本語だけのため）。
@@ -59,7 +59,7 @@ function checkReadings(kanas: Record<string, string>): void {
       kana = kana.replaceAll(want, "□");
     }
   }
-  if (problems.length > 0) throw new Error(`ナレーションの読みが違います。videos/narration.ts の DICTIONARY か文を直してください\n${problems.join("\n")}`);
+  if (problems.length > 0) throw new Error(`ナレーションの読みが違います。video-production/narration.ts の DICTIONARY か文を直してください\n${problems.join("\n")}`);
 }
 
 async function synthesize(): Promise<void> {
@@ -101,7 +101,7 @@ async function synthesize(): Promise<void> {
 // 売上編の日本語版を維持したまま、問い合わせ編の英語版だけを撮り直せるようにする。
 const englishOnly = process.env.EN_ONLY === "1";
 if (!englishOnly) await synthesize();
-execFileSync("npx", ["playwright", "test", "-c", "videos/playwright.config.ts", ...(englishOnly ? ["--project=en"] : [])], { stdio: "inherit" });
+execFileSync("npx", ["playwright", "test", "-c", "video-production/playwright.config.ts", ...(englishOnly ? ["--project=en"] : [])], { stdio: "inherit" });
 
 for (const lang of englishOnly ? ["en"] : ["ja", "en"]) {
   const { begin, end, cues } = JSON.parse(readFileSync(`${OUT}/intro-${lang}.json`, "utf8")) as { begin: number; end: number; cues: { key: NarrationKey; t: number }[] };

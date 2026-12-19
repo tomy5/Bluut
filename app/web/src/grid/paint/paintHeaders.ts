@@ -63,8 +63,15 @@ export function paintHeaders(
     const x = v.layout.columnX(col);
     const w = v.layout.widths[col]!;
     if (col >= range.colStart && col < range.colEnd) {
-      ctx.fillStyle = allRows ? c.headerSelected : c.selection;
-      ctx.fillRect(x, 0, w, headerH);
+      if (v.headerFocused) {
+        ctx.fillStyle = c.headerSelected;
+        ctx.fillRect(x, bandH, w, headerH - bandH);
+        ctx.fillStyle = c.selectionLine;
+        ctx.fillRect(x, headerH - 3, w, 2);
+      } else {
+        ctx.fillStyle = allRows ? c.headerSelected : c.selection;
+        ctx.fillRect(x, 0, w, headerH);
+      }
     }
     if (!meta) continue;
     // 列番号（1から。Excel の A, B, C の代わり）

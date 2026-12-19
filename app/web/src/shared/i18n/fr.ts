@@ -1403,6 +1403,7 @@ export default {
         "{mod}Touches fléchées",
         "Aller au bord du tableau",
       ],
+      ["↑ / F2", "Depuis la première ligne, appuyez sur ↑. Saisissez un nouveau nom ou modifiez le nom actuel avec F2. Changez de colonne avec ← ou → et revenez avec ↓."],
       [
         "F2, double-clic ou saisie",
         "Commencer la saisie dans la cellule. Dans une colonne calculée, modifier sa formule",

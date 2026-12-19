@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { editError } from "../../../tests/unit/engine/formula";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
-import { readBluutInto, writeBluut } from "../io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../io/bluut/codec";
 import { matchRows, predicateForAll } from "../query/filter";
 import { defaultContext } from "../types/values";
 import { Workbook } from "../workbook";

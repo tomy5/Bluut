@@ -43,9 +43,9 @@ import { TypeMenu } from "./components/TypeIcon";
 import type { UnsavedChoice } from "./files/bookFiles";
 import { ShowReason } from "./components/ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
-import { writeClipboard } from "./clipboard";
+import { writeClipboard } from "./writeClipboard";
 import { createCommands } from "./commands/commandList";
-import { gridMenu, quickAccessMenu, tableMenuItems } from "./menus/menus";
+import { gridMenu, quickAccessMenu, tableMenuItems } from "./menus/menuItems";
 import { createRibbonItems } from "./ribbon/ribbonItems";
 import { columnActions } from "./actions/columns";
 import { constantActions } from "./actions/constants";
@@ -127,7 +127,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const {
     menu, setMenu, closeMenu, tableMenu, setTableMenu, closeTableMenu,
     summaryMenu, setSummaryMenu, summaryPreview, setSummaryPreview,
-    renamingId, setRenamingId, renamingColumn, setRenamingColumn,
+    renamingId, setRenamingId, renamingColumn, initialColumnName, setRenamingColumn,
     quickMenu, setQuickMenu, checkMenu, setCheckMenu, closeCheck,
     filterOpen, setFilterOpen, typeMenu, setTypeMenu, closeEditingPanels,
   } = useMenus(grid);
@@ -179,7 +179,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   /** 列名の変更を始める（グリッドの操作から呼ぶので、いつも最新の関数を指す） */
-  const startColumnRename = useRef<(col: number) => void>(() => {});
+  const startColumnRename = useRef<(col: number, text?: string) => void>(() => {});
   /** 選んだセルの続きを、最後の行まで入れる（右下のつまみのダブルクリックと ⌘D） */
   const fillDown = useRef<(tableId: string, range: CellRange) => Promise<void>>(async () => {});
   /** 最後の行で Enter を押したとき（App の state を見るので、描くたびに入れ替える） */
@@ -773,7 +773,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         // 読み取り専用のテーブルでは列の設定（値を変えるパネル）を開かない
         if (!lockRef.current) setPanelOpen(true);
       },
-      headerDoubleClicked: (col) => startColumnRename.current(col),
+      renameHeader: (col, text) => startColumnRename.current(col, text),
       filterClicked: (col) => filterClicked.current(col),
       typeIconClicked: (col) => typeIconClicked.current(col),
       summaryClicked: (col) => summaryClicked.current(col),
@@ -1460,7 +1460,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         <ColumnNameEditor
           // 右端の空の列は、列を足すたびに別の入力欄にする（空の名前から始める）
           key={renamingColumn === NEW_COLUMN ? `${NEW_COLUMN}${activeTable.columns.length}` : renamingColumn}
-          name={renamingColumn === NEW_COLUMN ? "" : activeTable.columns.find((c) => c.id === renamingColumn)!.name}
+          name={initialColumnName ?? (renamingColumn === NEW_COLUMN ? "" : activeTable.columns.find((c) => c.id === renamingColumn)!.name)}
           locate={() => {
             const col = renamingColumn === NEW_COLUMN ? activeTable.columns.length : activeTable.columns.findIndex((c) => c.id === renamingColumn);
             return col < 0 ? null : (grid.current?.columnNameRect(col) ?? null);

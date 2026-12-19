@@ -18,7 +18,7 @@ export function columnActions(
     setFilter: ReturnType<typeof filterActions>["setFilter"];
     typeMenu: ColumnPopover | null;
     setTypeMenu: Setter<ColumnPopover | null>;
-    setRenamingColumn: Setter<string | null>;
+    setRenamingColumn: (id: string | null, text?: string) => void;
   },
 ) {
   const { engine, grid, busy, activeTable, activeCol, dataRange, apply, setConfirm, setError, setNotice, tableOp, lockedNotice, selectedColumnIds } = ctx;
@@ -158,11 +158,11 @@ export function columnActions(
   };
 
   /** 見出しの上に、列名の入力欄を出す */
-  const startColumnRename = (col: number) => {
+  const startColumnRename = (col: number, text?: string) => {
     const meta = activeTable?.columns[col];
     if (!meta || busy !== null || lockedNotice()) return;
     grid.current?.revealColumn(col);
-    setRenamingColumn(meta.id);
+    setRenamingColumn(meta.id, text);
   };
 
   /**

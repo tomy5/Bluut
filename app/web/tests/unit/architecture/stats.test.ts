@@ -8,6 +8,7 @@ describe("stats", () => {
     expect(classify("app/web/src/engine/io/excel/xlsx.ts")).toBe("engine");
     expect(classify("app/web/src/engine/handler.test.ts")).toBe("unit");
     expect(classify("app/web/src/app/App.tsx")).toBe("app");
+    expect(classify("app/web/src/ui/App.tsx")).toBe("app");
     expect(classify("app/web/src/grid/theme.ts")).toBe("grid");
     expect(classify("app/web/src/shared/i18n/ja.ts")).toBe("shared");
     expect(classify("app/web/src/cli/bluut.ts")).toBe("cli");
@@ -57,7 +58,9 @@ describe("stats", () => {
     expect(chartGroup("app/web/tests/perf/search.spec.ts")).toBe("tests");
     expect(chartGroup("app/web/tests/fixtures/sales-small.csv")).toBe("tests");
     expect(chartGroup("app/web/tests/docs/screenshots.spec.ts")).toBe("other");
+    expect(chartGroup("app/web/tests/screenshots/screenshots.spec.ts")).toBe("other");
     expect(chartGroup("app/web/videos/intro.spec.ts")).toBe("other");
+    expect(chartGroup("app/web/video-production/intro.spec.ts")).toBe("other");
     expect(chartGroup("site/samples/macros/example.ts")).toBe("other");
   });
 
@@ -71,9 +74,9 @@ describe("stats", () => {
 
   it("言語は拡張子で見分ける。.ts と .tsx は TypeScript、表にない拡張子は「その他」", () => {
     expect(languageOf("app/web/src/engine/handler.ts")).toBe("typescript");
-    expect(languageOf("app/web/src/app/App.tsx")).toBe("typescript");
+    expect(languageOf("app/web/src/ui/App.tsx")).toBe("typescript");
     expect(languageOf("site/about/example.js")).toBe("other");
-    expect(languageOf("app/web/src/app/app.css")).toBe("css");
+    expect(languageOf("app/web/src/ui/app.css")).toBe("css");
     expect(languageOf("docs/handbook/index.html")).toBe("html");
     expect(languageOf("app/docs/DESIGN.md")).toBe("markdown");
     expect(languageOf("app/web/tests/e2e/data.json")).toBe("other");

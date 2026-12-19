@@ -1411,6 +1411,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
         "{mod}Tasti freccia",
         "Vai al bordo della tabella",
       ],
+      ["↑ / F2", "Dalla prima riga, premi ↑. Digita un nuovo nome o premi F2 per modificare quello attuale. Cambia colonna con ← o → e torna con ↓."],
       [
         "F2, fai doppio clic o inizia a digitare",
         "Inizia a inserire un valore in una cella. In una colonna calcolata, modifica la formula della colonna.",

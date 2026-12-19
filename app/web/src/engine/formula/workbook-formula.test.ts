@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { editError } from "../../../tests/unit/engine/formula";
-import { readBluutInto, writeBluut } from "../io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../io/bluut/codec";
 import type { Table } from "../store/table";
 import { formulaInCellMessage, Workbook } from "../workbook";
 

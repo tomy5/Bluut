@@ -1,4 +1,4 @@
-// テーマを、描く前に決める（src/app/preferences/colorScheme.ts と同じ決め方。覚えていなければ OS の色。読み込み中に明るい色が一瞬見えないように）。
+// テーマを、描く前に決める（src/ui/preferences/colorScheme.ts と同じ決め方。覚えていなければ OS の色。読み込み中に明るい色が一瞬見えないように）。
 // index.html の head から、モジュールでない（描く前に止めて動かす）スクリプトとして読む。
 // Content-Security-Policy でページの中に書いたスクリプトを許さないので、ファイルに分けている
 try {

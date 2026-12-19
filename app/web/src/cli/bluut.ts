@@ -29,12 +29,12 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { detectLocale, isLocale, msg, setLocale, type Locale } from "../shared/i18n";
 import { Workbook } from "../engine/workbook";
-import { FileFormatError, FILE_EXTENSION, readBluutInto, writeBluut, writeBluutSync } from "../engine/io/bluut/bluut";
+import { FileFormatError, FILE_EXTENSION, readBluutInto, writeBluut, writeBluutSync } from "../engine/io/bluut/codec";
 import { backupOf } from "./backup";
 import { childEnv } from "./childEnv";
 import { defaultContext } from "../engine/types/values";
 import { emptyStats, macroBook, type MacroStats } from "../macro/api";
-import { MacroError } from "../macro/values";
+import { MacroError } from "../macro/valueConversion";
 import { apiVersionOf, bookDts, COMPILER_OPTIONS, DEBUG_PORT, bluutDts, launchJson, MACRO_API_VERSION, packageJson, sampleMacro, tsconfigJson } from "../macro/bluutTypes";
 
 /** 通信を止められる Node の版（権限の仕組みで通信を止められるのは 25 から） */

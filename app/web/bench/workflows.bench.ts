@@ -9,7 +9,7 @@ import { writeCsv } from "../src/engine/io/csv/csvWriter";
 import { writeXlsx } from "../src/engine/io/excel/xlsx";
 import { readXlsx } from "../src/engine/io/excel/xlsxReader";
 import { regionToTable } from "../src/engine/io/excel/sheetGrid";
-import { packBook, writeBluut, readBluutInto } from "../src/engine/io/bluut/bluut";
+import { packBook, writeBluut, readBluutInto } from "../src/engine/io/bluut/codec";
 import { defaultContext } from "../src/engine/types/values";
 import { widestTexts } from "../src/engine/query/widest";
 import { createEngine } from "../src/engine/handler";

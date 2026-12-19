@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 // src/engine は Web Worker で動くので、React や画面側のコードを import しない
 const ENGINE_DIR = join(import.meta.dirname, "../../../src/engine");
-// ファイルの解析・生成は src/engine/io に置き、ブラウザ固有のファイル操作は src/app/files に分ける
-const FORBIDDEN = [/^react(-dom)?(\/|$)/, /^(\.\.\/)+(app|grid)(\/|$)/];
+// ファイルの解析・生成は src/engine/io に置き、ブラウザ固有のファイル操作は src/ui/files に分ける
+const FORBIDDEN = [/^react(-dom)?(\/|$)/, /^(\.\.\/)+(ui|grid)(\/|$)/];
 
 function listSourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -23,13 +23,13 @@ function importSpecifiers(source: string): string[] {
 describe("src/engine の依存", () => {
   it("副作用だけの読み込み、型、再エクスポート、動的読み込みを拾い、コメントや文字列は無視する", () => {
     expect(importSpecifiers(`
-      import "../app/setup";
+      import "../ui/setup";
       import type { Component } from "react";
       export * from "../grid/view";
       const client = import("react-dom/client");
       // import "react-dom";
       const example = 'import React from "react"';
-    `)).toEqual(["../app/setup", "react", "../grid/view", "react-dom/client"]);
+    `)).toEqual(["../ui/setup", "react", "../grid/view", "react-dom/client"]);
   });
 
   it("React や画面側のモジュールを import していない", () => {
@@ -43,11 +43,11 @@ describe("src/engine の依存", () => {
 });
 
 // テストでは複数の層を組み合わせて検証するため、本体だけを調べる。
-it("画面側の依存方向を app → grid → shared に保つ", () => {
+it("画面側の依存方向を ui → grid → shared に保つ", () => {
   const src = dirname(ENGINE_DIR);
   const allowed = new Set<string>();
   const violations: string[] = [];
-  for (const layer of ["shared", "grid", "app"]) {
+  for (const layer of ["shared", "grid", "ui"]) {
     allowed.add(layer);
     for (const file of listSourceFiles(join(src, layer))) {
       if (/\.test\.tsx?$/.test(file)) continue;

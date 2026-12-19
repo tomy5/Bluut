@@ -12,7 +12,7 @@ import strings from "typescript-browser/lib/lib.es2021.string.d.ts?raw";
 import type { Workbook } from "../engine/workbook";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { bookDts, bluutDts } from "./bluutTypes";
-import { MacroError } from "./values";
+import { MacroError } from "./valueConversion";
 
 const library = [es5, core, collection, symbol, iterable, array, strings].join("\n");
 

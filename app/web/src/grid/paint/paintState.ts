@@ -26,6 +26,7 @@ export type PaintState = {
   /** 列の幅に入りきらない文字を「…」で省略する（結果を覚えておく） */
   readonly fitter: TextFitter;
   sel: Selection;
+  headerFocused: boolean;
   activeBands: boolean;
   /** マウスを乗せている見出しの列（なければ -1）と、どのボタンの上か */
   hoverCol: number;
@@ -56,6 +57,7 @@ export function createPaintState(layout: Readonly<GridLayout>, cache: RowCache):
     cache,
     fitter: new TextFitter(),
     sel: single(0, 0),
+    headerFocused: false,
     activeBands: false,
     hoverCol: -1,
     hoverButton: null,
@@ -158,7 +160,7 @@ export function summaryCell(v: Readonly<PaintState>, col: number): SummaryCell |
  */
 export function fillRange(v: Readonly<PaintState>): CellRange | null {
   const table = v.layout.table;
-  if (!table || isLocked(v)) return null;
+  if (!table || isLocked(v) || v.headerFocused) return null;
   const r = rangeOf(v.sel);
   const range = { rowStart: r.rowStart, rowEnd: Math.min(r.rowEnd, table.rowCount), colStart: r.colStart, colEnd: Math.min(r.colEnd, table.columns.length) };
   if (range.rowEnd <= range.rowStart || range.colEnd <= range.colStart || range.rowEnd >= table.rowCount) return null;

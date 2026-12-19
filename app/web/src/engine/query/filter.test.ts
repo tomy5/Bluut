@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
 import { MAX_FILTER_VALUES, type ColumnFilter, type FilterCondition } from "../../shared/protocol";
 import { createColumn } from "../store/column";

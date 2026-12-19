@@ -77,8 +77,8 @@ export interface GridActions {
   redo(): void;
   selectionChanged?(selection: Selection): void;
   headerClicked?(col: number): void;
-  /** 列ヘッダーのダブルクリック（列名をその場で変える） */
-  headerDoubleClicked?(col: number): void;
+  /** 列名の編集。直接入力したときだけ新しい名前の先頭を渡す */
+  renameHeader?(col: number, text?: string): void;
   /** 列名の右にある並べ替え・絞り込みのボタン */
   filterClicked?(col: number): void;
   /**

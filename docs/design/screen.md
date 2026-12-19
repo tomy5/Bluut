@@ -47,7 +47,7 @@
 
 ### 右サイドパネルの構成と開閉
 
-[RightPanel.tsx](../../app/web/src/app/panels/RightPanel.tsx) は、[列の設定](#列の設定のパネル)の下に「セルの値」を表示する。定数の編集時は「定数の設定」だけを表示する。初期状態では閉じている。矢印のボタン名は「右パネルを閉じる」「右パネルを開く」と切り替わる。
+[RightPanel.tsx](../../app/web/src/ui/panels/RightPanel.tsx) は、[列の設定](#列の設定のパネル)の下に「セルの値」を表示する。定数の編集時は「定数の設定」だけを表示する。初期状態では閉じている。矢印のボタン名は「右パネルを閉じる」「右パネルを開く」と切り替わる。
 
 | 操作・状態 | 右サイドパネルの動作 |
 | --- | --- |
@@ -65,7 +65,7 @@
 
 ### パネルの状態の保存
 
-左サイドパネルの開閉状態だけを [`SIDEBAR_COLLAPSED_KEY`](../../app/web/src/app/ribbon/quickAccess.ts) として localStorage に保存する。右サイドパネルは起動時と再読み込み時に必ず閉じる。これらの設定はブックに含めず、未保存の変更や「元に戻す」の対象にしない。
+左サイドパネルの開閉状態だけを [`SIDEBAR_COLLAPSED_KEY`](../../app/web/src/ui/ribbon/quickAccess.ts) として localStorage に保存する。右サイドパネルは起動時と再読み込み時に必ず閉じる。これらの設定はブックに含めず、未保存の変更や「元に戻す」の対象にしない。
 
 ### 進捗表示と中止
 
@@ -118,7 +118,7 @@ E2E は、文言ではなく data-engine-status で待つ。
 
 ### ユーザー定義関数とマクロの編集
 
-「開発」タブの「ユーザー定義関数」と「マクロ」は共通の[コード入力欄](../../app/web/src/app/dialogs/ScriptEditor.tsx)を使う。入力中でもキーワード、型、関数名、文字列、数値、コメントを色分けする。色分けにはコンパイラを使わず、「ブックに反映」でコードを検査する。
+「開発」タブの「ユーザー定義関数」と「マクロ」は共通の[コード入力欄](../../app/web/src/ui/dialogs/ScriptEditor.tsx)を使う。入力中でもキーワード、型、関数名、文字列、数値、コメントを色分けする。色分けにはコンパイラを使わず、「ブックに反映」でコードを検査する。
 
 ユーザー定義関数は表の上のダイアログで編集する。マクロエディタは画面の右半分に開き、左半分で表を操作できる。もう一度「マクロ」を押すと、下書きを保ったままコード入力欄に戻る。エディタを閉じると表の幅を元に戻す。[元のブックとの接続](macro.md#元のブックとの接続)が切れた場合は、コードをコピーできる状態で残す。
 
@@ -166,11 +166,11 @@ E2E は、文言ではなく data-engine-status で待つ。
 
 実行できない操作のボタンやショートカットキーを押すと、原則としてステータスバーに操作名と理由を表示する。保存できない場合はヘッダーに表示する。
 
-- src/app/components/ActionButton.tsx では、Tab で移動して押せるように `aria-disabled` を使う
+- src/ui/components/ActionButton.tsx では、Tab で移動して押せるように `aria-disabled` を使う
 - `App.tsx` の `showReason` を React のコンテキスト `ShowReason` で共有し、各ボタンに個別に渡す必要をなくす。
 - 押しても、表やセルの入力からフォーカスを奪わない
 - Tab キーで移動する回数は増えるが、キーボード操作でも実行できない理由を確認できるようにする。
-- 右クリックメニューでは最初に実行可能な項目にフォーカスを置く。上下の矢印キーで無効な項目にも移動できる。無効な項目を選ぶとメニューを閉じ、`menus.ts` の `reason` に指定した理由を表示する。
+- 右クリックメニューでは最初に実行可能な項目にフォーカスを置く。上下の矢印キーで無効な項目にも移動できる。無効な項目を選ぶとメニューを閉じ、`menuItems.ts` の `reason` に指定した理由を表示する。
 - 理由が画面から分かる場合は `disabled` を使う。対象はダイアログ内のボタン、検索の前後移動、使用中の定数の削除、変更がない場合の「適用」など。
 
 ### ヘルプのタブ
@@ -178,13 +178,13 @@ E2E は、文言ではなく data-engine-status で待つ。
 - 「Bluut について」には、製品の説明を1文、バージョン番号、紹介ページ・ハンドブック・ライセンスへのリンクを表示する
 - [関数一覧](formula.md#ヘルプの関数一覧)には、使える関数と数式リファレンスへのリンクを表示する
 - 「GitHub」は https://github.com/tomy5/bluut を新しいタブで開く。「操作を探す」の「GitHub のページを開く」も同じ
-- 「不具合を報告」は、GitHub の Issue の入力画面を新しいタブで開く。確認ダイアログは表示しない。URL は src/app/bugReport.ts の bugReportUrl が作る
+- 「不具合を報告」は、GitHub の Issue の入力画面を新しいタブで開く。確認ダイアログは表示しない。URL は src/ui/bugReport.ts の bugReportUrl が作る
   - 今の言語で書く欄を用意し、[環境情報](distribution.md#通信する先)を入れておく
   - Issue はだれでも読めるので、ブックの名前と表の中身は渡さない。bugReportUrl の引数にも入れない
 
 ### アイコン
 
-線だけのアイコンを、app/web/src/app/components/icons.tsx に SVG で自作する。依存ライブラリを増やさないため。
+線だけのアイコンを、app/web/src/ui/components/icons.tsx に SVG で自作する。依存ライブラリを増やさないため。
 
 - リボンのボタンは名前の上に、エラーの「閉じる」は文言の前に付ける
 - 「検索」と「操作を探す」は、アイコンだけのクイックアクセスツールバーでも区別できるように形を変える
@@ -205,6 +205,10 @@ E2E は、文言ではなく data-engine-status で待つ。
 ### 列名
 
 値の揃え方によらず、すべて左揃えにする。読み始めの位置がそろい、列を探しやすいため。
+
+通常表示で先頭行のセルを1つ選び、編集中でないときに ↑ を押すと、同じ列の列名に移る。セルの選択枠を消し、列名に下線を表示する。←・→ で隣の列名へ移り、↓・Enter・Esc でその列の先頭セルへ戻る。右端の入力用の空の列は対象外とする。
+
+列名で文字を入力すると、新しい名前に置き換える。日本語の変換中は確定を待つ。F2 を押すと現在の名前を残して、ダブルクリックと同じ入力欄が開く。Enter で確定、Esc で取り消し、先頭セルに戻る。読み取り専用の表では編集できない。
 
 「表示」タブの「行と列の強調」は初期状態ではオフ。設定はブラウザの localStorage（`bluut.activeBands`）に保存し、ブックや編集履歴には含めない。オンのときにセルを1つ選択すると、その行と列を薄い青で塗り、行の上下と列の左右に細い青の罫線を引く。交点は選択色を保つ。固定列や行列を入れ替えた表示でも同じように示し、範囲選択中は帯を描かない。
 
@@ -230,7 +234,7 @@ E2E は、文言ではなく data-engine-status で待つ。
 | 型が決まっていない列 | 四隅だけを描いた角丸の四角（自動） |
 
 - 形は src/grid/paint/typeIcons.ts の1か所で決める。24×24 の枠の SVG のパスか、文字
-- 列ヘッダーの型アイコンは Canvas の Path2D で描く。型を選ぶメニューは、React の src/app/components/TypeIcon.tsx で同じ形を描く
+- 列ヘッダーの型アイコンは Canvas の Path2D で描く。型を選ぶメニューは、React の src/ui/components/TypeIcon.tsx で同じ形を描く
 - 型のアイコンは列名の左に置き、列番号の段には移さない。移すと列名は2文字ほど多く見えるが、アイコンが 16〜20px に縮んで細い線が見分けにくくなる。数値の列では、型の「1.2」と列番号が並んで紛らわしい。型と名前が別の段に分かれる
 
 ### 見出しから型を変える
@@ -325,7 +329,7 @@ Excel と同じく、右下に「−」・つまみ・「＋」と倍率を置�
 
 ### 割り当ての決まり
 
-- 定義は app/web/src/app/commands/shortcuts.ts の1か所にまとめる
+- 定義は app/web/src/ui/commands/shortcuts.ts の1か所にまとめる
 - ブラウザが使っていて止められないキーは使わない。⌘N・⌘T・⌘W、⌥⌘←→、開発者ツールのキーなど
 - 文字のキーは、キーの位置 e.code で見る。⌥ を押すと、Mac では文字が変わるため
 - [行・列の挿入](table.md#挿入)は Mac でも Windows でも Ctrl と「＋」を使う。英語配列は Ctrl+Shift+=、日本語配列は Ctrl+Shift+;、テンキーは Ctrl+＋。行・列それぞれの専用キーも使える
@@ -377,7 +381,7 @@ Mac の ⌘ は Windows の Ctrl、⌥ は Alt にあたる。「ヘルプ」の
 ### 選び方
 
 - ライトとダークを1回の操作で切り替える。初回だけ OS の `prefers-color-scheme` を参照し、以後は OS の設定変更に追従しない
-- テーマは localStorage の [`COLOR_SCHEME_KEY`](../../app/web/src/app/preferences/colorScheme.ts) に `light` または `dark` として保存する。ブックを共有しても相手の表示設定に影響しない
+- テーマは localStorage の [`COLOR_SCHEME_KEY`](../../app/web/src/ui/preferences/colorScheme.ts) に `light` または `dark` として保存する。ブックを共有しても相手の表示設定に影響しない
 
 ### スイッチ
 
@@ -387,11 +391,11 @@ Mac の ⌘ は Windows の Ctrl、⌥ は Alt にあたる。「ヘルプ」の
 
 ### 読み込み中のちらつき
 
-index.html の先頭で読み込む public/theme.js が、画面を描く前に html の data-theme を決める。白い画面が一瞬見えないようにするため。決め方は src/app/preferences/colorScheme.ts と同じ。
+index.html の先頭で読み込む public/theme.js が、画面を描く前に html の data-theme を決める。白い画面が一瞬見えないようにするため。決め方は src/ui/preferences/colorScheme.ts と同じ。
 
 ### HTML の色
 
-app.css から機能別の CSS を読み込む。色とフォントは [tokens.css](../../app/web/src/app/styles/tokens.css) にまとめる。色をじかに書くのは、:root と :root[data-theme="dark"] の2か所だけ。
+app.css から機能別の CSS を読み込む。色とフォントは [tokens.css](../../app/web/src/ui/styles/tokens.css) にまとめる。色をじかに書くのは、:root と :root[data-theme="dark"] の2か所だけ。
 
 - ダークでは color-scheme: dark にし、スクロールバーや入力欄なども暗くする
 - 表の背景はグレー（#323438）にし、列ヘッダーは少し明るく、周囲のパネルは少し暗くして区別する。
@@ -424,7 +428,7 @@ src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme 
 
 - 行番号と列番号は、同じ 13px
 - BIZ UDゴシックは、英数字には使わない。細くて読みにくいため
-- 指定は app/web/src/grid/theme.ts と app/web/src/app/styles/tokens.css で揃え、単体テストで確かめる
+- 指定は app/web/src/grid/theme.ts と app/web/src/ui/styles/tokens.css で揃え、単体テストで確かめる
 
 ### Noto Sans Mono
 
@@ -445,7 +449,7 @@ OS ごとのフォントの違いによる表示の差を抑えるため、Noto 
 - 初めは、保存・元に戻す・やり直す。Excel と同じ
 - 初期状態では「保存」「元に戻す」「やり直す」を表示する。
 - 登録と復元のどちらにも ribbonItems.ts のボタン定義を使う。テーマのスイッチとダウンロードのメニューは、作りが違うので入れない
-- ボタンの並びはブラウザの localStorage に [`QUICK_ACCESS_KEY`](../../app/web/src/app/ribbon/quickAccess.ts) として保存する。復元時に `src/app/ribbon/quickAccess.ts` が無効な値、未定義の操作、重複、13個目以降の項目を除外する。
+- ボタンの並びはブラウザの localStorage に [`QUICK_ACCESS_KEY`](../../app/web/src/ui/ribbon/quickAccess.ts) として保存する。復元時に `src/ui/ribbon/quickAccess.ts` が無効な値、未定義の操作、重複、13個目以降の項目を除外する。
 
 ### ボタンの追加・削除・並べ替え
 
@@ -458,7 +462,7 @@ OS ごとのフォントの違いによる表示の差を抑えるため、Noto 
 
 タブの行の右端の ∧∨、⌘F1、「操作を探す」で切り替える。Mac の Excel の ⌥⌘R は「右に列を追加」に使っているので、Windows の Excel に合わせた。タブのダブルクリックでは切り替えない。続けて押したときに、思わず隠れるため。
 
-- リボンの開閉状態は localStorage の [`RIBBON_COLLAPSED_KEY`](../../app/web/src/app/ribbon/quickAccess.ts) に保存する。
+- リボンの開閉状態は localStorage の [`RIBBON_COLLAPSED_KEY`](../../app/web/src/ui/ribbon/quickAccess.ts) に保存する。
 - 隠しているときにタブを押すと、そのタブのボタンを表の上に重ねて出す。ダウンロードの形式をキーで選ぶときも「ファイル」タブを一時的に出す。クラスは .ribbon.overlay で、表は動かない
 - ボタン、リボンの外側、同じタブのいずれかをクリックするか、Esc を押すと再び隠れる。メニューを開く `aria-haspopup` 付きのボタンは除く。
 - 隠しているあいだは、タブに選んだ印を付けない

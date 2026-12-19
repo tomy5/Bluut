@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchCommands, type Command } from "./commands";
+import { searchCommands, type Command } from "./commandSearch";
 
 const command = (id: string, label: string, keywords?: string): Command => ({ id, group: "編集", label, ...(keywords && { keywords }), run: () => {} });
 

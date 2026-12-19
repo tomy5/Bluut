@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ShowReason } from "../components/ActionButton";
-import { searchCommands, type Command } from "./commands";
+import { searchCommands, type Command } from "./commandSearch";
 import { shortcutTip } from "./shortcuts";
 import { msg } from "../../shared/i18n";
 

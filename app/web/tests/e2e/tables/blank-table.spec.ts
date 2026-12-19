@@ -1,6 +1,6 @@
-import { writeBluut } from "../../../src/engine/io/bluut/bluut";
+import { writeBluut } from "../../../src/engine/io/bluut/codec";
 import { makeConstant } from "../../../src/engine/store/constant";
-import { meta, testTable } from "../../unit/engine/table";
+import { meta, testTable } from "../../unit/engine/tableFixtures";
 import { expect, test, type Page } from "../fixtures";
 import {
   HEADER_HEIGHT,

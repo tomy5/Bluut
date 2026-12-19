@@ -4,7 +4,7 @@ import type { Workbook } from "../engine/workbook";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { COLUMN_TYPES } from "../shared/schema";
 import { macroBook, type MacroBook, type MacroTable } from "./api";
-import { MacroError } from "./values";
+import { MacroError } from "./valueConversion";
 
 export async function validateMacro(source: string, wb?: Workbook): Promise<void> {
   const { compileMacro } = await import("./checkMacro");

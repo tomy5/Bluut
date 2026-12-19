@@ -21,4 +21,4 @@
 
 ## プレビューの作り方
 
-既存の `videos/sales.capture.ts` の million・products・sales の収録データ（WebMと同名のJSON）を使う。VOICEVOX を起動し、`app/web/` で `python3 videos/short-demo.py` を実行する。素材の場所は環境変数 `TAKES`、音声エンジンのポートは `VOICE_PORT` で指定できる。出力は `out/film/Bluut-ja.mp4`。公開版は上書きしない。
+既存の `video-production/sales.capture.ts` の million・products・sales の収録データ（WebMと同名のJSON）を使う。VOICEVOX を起動し、`app/web/` で `python3 video-production/short-demo.py` を実行する。素材の場所は環境変数 `TAKES`、音声エンジンのポートは `VOICE_PORT` で指定できる。出力は `out/film/Bluut-ja.mp4`。公開版は上書きしない。

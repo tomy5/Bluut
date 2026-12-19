@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SearchHits, SearchTask } from "../../shared/protocol";
 import { searchBlock } from "./searchBlock";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import type { ColumnMeta } from "../../shared/schema";
 import { createColumn, type TextColumn } from "../store/column";
 import { Table } from "../store/table";

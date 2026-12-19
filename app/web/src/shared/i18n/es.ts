@@ -1409,6 +1409,7 @@ Haz clic para cambiar`,
         "{mod}Teclas de dirección",
         "Muévete al borde de la tabla",
       ],
+      ["↑ / F2", "Desde la primera fila, pulsa ↑. Escribe un nombre nuevo o pulsa F2 para editar el actual. Cambia de columna con ← o → y vuelve con ↓."],
       [
         "F2, haz doble clic o comienza a escribir",
         "Comienza a introducir un valor en una celda. En una columna calculada, edita la fórmula de la columna.",

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { startFormulaColumn } from "../helpers";
-import { panel, formulaInput, editor, openSales } from "./helpers";
+import { panel, formulaInput, editor, openSales } from "./formulaHelpers";
 
 // 数式の入力欄では、列名・関数名・文字・数を色分けする（色を付けた文字を欄の上に重ね、欄の文字は透明にする）
 const FORMULA = 'IF([単価] * [数量] >= 300, "大口", ROUND([単価], 0))';

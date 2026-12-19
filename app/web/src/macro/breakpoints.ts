@@ -1,6 +1,6 @@
 import ts from "typescript-browser";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
-import { MacroError } from "./values";
+import { MacroError } from "./valueConversion";
 
 // 型検査済みの入口だけをジェネレーターに変える。再実行せず、同じ呼び出しの続きから再開する。
 export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeChecker, lines: number[]): string {

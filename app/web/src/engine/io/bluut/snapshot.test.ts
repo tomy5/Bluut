@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { msg } from "../../../shared/i18n";
 import { defaultContext } from "../../types/values";
 import { EditError, Workbook } from "../../workbook";
-import { FileFormatError, type FileTable, type PackedBook, packBook, readBluutInto, writeBluut, writeBluutSync, writeSnapshotFile } from "./bluut";
+import { FileFormatError, type FileTable, type PackedBook, packBook, readBluutInto, writeBluut, writeBluutSync, writeSnapshotFile } from "./codec";
 import { type PackedBlob, ZipReader, writeZip } from "../zip";
-import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluut";
+import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluutFixtures";
 
 const AT = "2026-12-13T09:30:15.000Z";
 

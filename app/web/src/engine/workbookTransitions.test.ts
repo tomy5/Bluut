@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { reopen } from "../../tests/unit/engine/bluut";
-import { meta, testTable } from "../../tests/unit/engine/table";
-import { writeBluut } from "./io/bluut/bluut";
+import { reopen } from "../../tests/unit/engine/bluutFixtures";
+import { meta, testTable } from "../../tests/unit/engine/tableFixtures";
+import { writeBluut } from "./io/bluut/codec";
 import { defaultContext } from "./types/values";
 import { Workbook } from "./workbook";
 

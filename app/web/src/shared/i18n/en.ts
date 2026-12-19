@@ -1403,6 +1403,7 @@ export default {
         "{mod}Arrow keys",
         "Move to the edge of the table",
       ],
+      ["↑ / F2", "Press ↑ from the first row. Type a new column name or press F2 to edit the current one. Move with ← or → and return with ↓."],
       [
         "F2, double-click or start typing",
         "Start entering a cell. In a calculated column, edit the column’s formula",

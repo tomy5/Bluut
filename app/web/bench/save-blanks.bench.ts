@@ -3,7 +3,7 @@ import { createColumn } from "../src/engine/store/column";
 import { Table } from "../src/engine/store/table";
 import { defaultContext } from "../src/engine/types/values";
 import { Workbook } from "../src/engine/workbook";
-import { meta } from "../tests/unit/engine/table";
+import { meta } from "../tests/unit/engine/tableFixtures";
 
 // ファイル圧縮やディスク書き込みを除き、保存前の空行判定・除外を測る。
 for (const interval of [0, 100, 2]) {

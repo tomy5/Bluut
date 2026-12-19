@@ -2,7 +2,7 @@
   "name": "bluut",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.7.25",
+  "version": "0.7.26",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,7 @@
     "bench:browser": "node scripts/gen-csv.ts --if-missing && node scripts/gen-csv.ts 100000 ../../site/samples/large/売上_10万行.csv --if-missing && playwright test -c playwright.perf.config.ts",
     "samples": "WRITE_SAMPLES=1 vitest run tests/unit/samples/formulaSample.test.ts tests/unit/samples/macroSample.test.ts",
     "docs:screenshots": "playwright test -c playwright.docs.config.ts",
-    "docs:video": "node videos/build.ts",
+    "docs:video": "node video-production/build.ts",
     "docs:video:upload": "gh release upload media ../../site/videos/intro-ja.mp4 ../../site/videos/intro-en.mp4 --clobber",
     "stats": "node scripts/stats.ts",
     "package": "npm run build && node scripts/package.ts",

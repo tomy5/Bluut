@@ -37,7 +37,7 @@
 
 ## 表示言語の切り替え
 
-日本語・英語・中国語（簡体字）・フランス語・ドイツ語・イタリア語・韓国語・スペイン語の8言語に対応する。ハンドブックは日本語だけ。表示言語は[ブラウザの設定として保存する](../../app/web/src/app/preferences/localeChoice.ts)。
+日本語・英語・中国語（簡体字）・フランス語・ドイツ語・イタリア語・韓国語・スペイン語の8言語に対応する。ハンドブックは日本語だけ。表示言語は[ブラウザの設定として保存する](../../app/web/src/ui/preferences/localeChoice.ts)。
 
 ### 文言の表
 
@@ -54,16 +54,16 @@ app/web/src/shared/i18n に置く。ja.ts が元で、他の言語のファイ�
 
 ### 言語の決め方
 
-app/web/src/app/preferences/localeChoice.ts が、次の順で決め、文言を読み込んでから画面を描く。
+app/web/src/ui/preferences/localeChoice.ts が、次の順で決め、文言を読み込んでから画面を描く。
 
 1. URL の ?lang=
-2. localStorage の [`LOCALE_KEY`](../../app/web/src/app/preferences/localeChoice.ts) に保存した言語
+2. localStorage の [`LOCALE_KEY`](../../app/web/src/ui/preferences/localeChoice.ts) に保存した言語
 3. ブラウザの言語 `navigator.languages` から、優先順に対応する言語を探す。地域を表す部分は除き、例えば `de-AT` はドイツ語、`es-MX` はスペイン語を使う。中国語の繁体字圏でも簡体字を使用する
 4. 一致する言語がない場合は英語
 
 ### 切り替えのメニュー
 
-現在の表示言語が読めなくても切り替え先を見つけられるように、ヘッダーの右端に地球のアイコンと現在の言語名を表示する。`app/web/src/app/menus/LocaleMenu.tsx` で実装し、リボンや「操作を探す」には含めない。
+現在の表示言語が読めなくても切り替え先を見つけられるように、ヘッダーの右端に地球のアイコンと現在の言語名を表示する。`app/web/src/ui/menus/LocaleMenu.tsx` で実装し、リボンや「操作を探す」には含めない。
 
 - 各言語名はその言語で表記し、選択中の言語に ✓ を付ける。上下の矢印キーで移動し、Enter で選択、Esc で閉じる。
 - メニューを閉じると表にフォーカスを戻す。別のボタンや入力欄をクリックした場合は、クリック先にフォーカスを残す。
@@ -117,7 +117,7 @@ Worker はエラー、通知、「元に戻す」の操作名を現在の表示�
 
 「Bluut について」「ショートカットキー」「関数一覧」の文も、表の help・guide に置く。
 
-- 文の中の `` `…` `` をコード、`**…**` を太字、`++…++` をキー、`[文字](URL)` をリンクとして描く。app/web/src/app/components/RichText.tsx で、HTML としては読まない
+- 文の中の `` `…` `` をコード、`**…**` を太字、`++…++` をキー、`[文字](URL)` をリンクとして描く。app/web/src/ui/components/RichText.tsx で、HTML としては読まない
 - キーの {mod} は、Mac で ⌘、ほかで Ctrl+ にする
 - 紹介ページへのリンクは、日本語の画面では日本語版、ほかの言語では英語版にする
 - COUNTIF など、ほかの名前の関数を書いたときの案内も、表の formulaAliases に置く

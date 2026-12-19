@@ -1,6 +1,6 @@
 // グリッドの見た目。フォントはシステム標準（読み込みが要らず、起動が速いため）。
 // セルの値と行番号は等幅（桁がそろい、値を見比べやすい）。列ヘッダーは画面のほかの部分と同じフォント。
-// 入力欄（src/app/app.css の .cell-editor）も MONO_FAMILY と同じにする。
+// 入力欄（src/ui/app.css の .cell-editor）も MONO_FAMILY と同じにする。
 // 色は明るい画面（LIGHT_COLORS）と暗い画面（DARK_COLORS）の2組。画面のほかの部分の色は app.css の変数で同じように切り替える。
 
 import { CHOICE_COLORS, type ChoiceColor } from "../shared/schema";

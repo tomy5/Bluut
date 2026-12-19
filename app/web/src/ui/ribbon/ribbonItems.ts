@@ -6,7 +6,7 @@ import { msg } from "../../shared/i18n";
 import type { WorkbookInfo } from "../../shared/protocol";
 import type { ActionContext } from "../actions/context";
 import type { rowColumnActions } from "../actions/rowsColumns";
-import type { Command } from "../commands/commands";
+import type { Command } from "../commands/commandSearch";
 import {
   AddColumnIcon,
   AddColumnLeftIcon,

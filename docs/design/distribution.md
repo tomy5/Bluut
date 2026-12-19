@@ -37,7 +37,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 
 ブックの保存先とブラウザに残る設定は区別する。ブックは[手元のファイル](files.md#ブック)、言語・テーマ・クイックアクセスの設定は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](files.md#前にブラウザの中に保存したデータ)は自動で削除しない。
 
-- [Service Worker](../../app/web/src/pwa/sw.js) はアプリのファイルを、[サンプルの読み込み処理](../../app/web/src/app/files/sample.ts) は許可したサンプルを、同じオリジンから GET で取得する
+- [Service Worker](../../app/web/src/pwa/sw.js) はアプリのファイルを、[サンプルの読み込み処理](../../app/web/src/ui/files/sample.ts) は許可したサンプルを、同じオリジンから GET で取得する
 - ブラウザ版と PWA では、ファイルの読み書きをブラウザの中で行う。IndexedDB にも、業務データを置かない
 - 外のサーバーのフォント・解析・エラーの報告は使っていない
 - 英語などの文言は、選んだときだけ読み込む
@@ -157,7 +157,7 @@ tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 ### アプリに埋める情報
 
-vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD__` へ埋める。型は src/app/build.d.ts。
+vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD__` へ埋める。型は src/ui/build.d.ts。
 
 | 情報 | 取り方 |
 | --- | --- |

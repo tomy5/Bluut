@@ -28,7 +28,7 @@ import { createSearchHandlers } from "./handlers/search";
 import { openCsv, openExcel, openFile, copyTable, pasteTable } from "./handlers/imports";
 import { cancelled, yieldToEvents } from "./handlers/control";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
-import { FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/bluut";
+import { FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/codec";
 import { ZipError, type PackedBlob } from "./io/zip";
 import { EditedWidths } from "./query/widest";
 import { defaultContext } from "./types/values";

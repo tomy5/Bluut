@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, summaryKindsFor, type ColumnMeta, type ColumnType, type SummaryKind } from "../../shared/schema";
-import { readBluutInto, writeBluut } from "../io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../io/bluut/codec";
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import { defaultContext } from "../types/values";

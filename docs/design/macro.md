@@ -75,7 +75,7 @@ src/macro/api.ts が、Workbook の上に、マクロに渡す Book・Table・Co
 
 ### 値
 
-src/macro/values.ts で変える。
+src/macro/valueConversion.ts で変える。
 
 | 型 | マクロでの値 |
 | --- | --- |

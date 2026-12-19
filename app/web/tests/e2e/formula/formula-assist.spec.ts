@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
-import { panel } from "./helpers";
+import { panel } from "./formulaHelpers";
 
 // フェーズ3の仕上げ：関数の括弧の中で引数の説明を出す。計算できない行だけに絞り込む
 const DATA = "支店,金額\n東京,1200\n大阪,300\n東京,\n名古屋,500\n";

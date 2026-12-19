@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { ActionButton } from "../components/ActionButton";
-import type { Command } from "../commands/commands";
+import type { Command } from "../commands/commandSearch";
 import { shortcutTip } from "../commands/shortcuts";
 import { msg } from "../../shared/i18n";
 

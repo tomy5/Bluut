@@ -5,7 +5,7 @@ import base from "./playwright.config";
 // 普段の E2E とは分け、写真がぶれないよう1つずつ順に撮る。
 export default defineConfig({
   ...base,
-  testDir: "tests/docs",
+  testDir: "tests/screenshots",
   outputDir: "test-results/docs",
   fullyParallel: false,
   workers: 1,

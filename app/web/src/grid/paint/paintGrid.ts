@@ -35,6 +35,7 @@ export function paintGrid(ctx: CanvasRenderingContext2D, v: Readonly<PaintState>
   const frozenCols = { first: 0, last: v.layout.frozen };
   v.cache.prefetch(rows.first, rows.last, table.rowCount);
   const range = rangeOf(v.sel);
+  if (v.headerFocused) range.rowEnd = range.rowStart;
   const frozenRight = left + Math.min(v.layout.frozenWidth, bodyW);
 
   let missing = 0;
@@ -174,7 +175,7 @@ function paintRegion(
   paintStripes(ctx, v, cols, rows);
   const { row, col } = v.sel.anchor;
   let bandEdges: Path2D | undefined;
-  if (v.activeBands && row === v.sel.focus.row && col === v.sel.focus.col) {
+  if (!v.headerFocused && v.activeBands && row === v.sel.focus.row && col === v.sel.focus.col) {
     bandEdges = drawActiveBands(
       ctx,
       row >= rows.first && row < rows.last ? { x: clipLeft, y: v.layout.rowTop(row), w: lastX - clipLeft, h: rowH } : null,
@@ -276,7 +277,7 @@ function paintRegion(
     ctx.stroke();
   }
   // 選択中のセル
-  if (col >= cols.first && col < cols.last && row >= rows.first && row < rows.last) {
+  if (!v.headerFocused && col >= cols.first && col < cols.last && row >= rows.first && row < rows.last) {
     ctx.strokeStyle = c.selectionLine;
     ctx.lineWidth = 2;
     ctx.strokeRect(v.layout.columnX(col) + 1, v.layout.rowTop(row) + 1, v.layout.widths[col]! - 2, rowH - 2);

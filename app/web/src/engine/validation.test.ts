@@ -4,7 +4,7 @@ import { createEngine, type EngineOptions } from "./handler";
 import { SearchTimeoutError } from "./search/find";
 import { LocalRunner } from "./search/runner";
 import { inspectColumn } from "./validation";
-import { meta, testTable } from "../../tests/unit/engine/table";
+import { meta, testTable } from "../../tests/unit/engine/tableFixtures";
 
 async function setup(options: EngineOptions = {}) {
   const engine = createEngine(options);

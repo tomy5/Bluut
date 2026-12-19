@@ -65,6 +65,7 @@ export class GridView {
   private readonly resizeObserver: ResizeObserver;
   /** 入力欄などを置く層。表示倍率に合わせて拡大・縮小する（中の位置は倍率 1 のときの座標で決める） */
   private readonly overlay: HTMLDivElement;
+  private readonly header = document.createElement("input");
   /**
    * 位置の計算と、位置を決める値（列の幅・表の広さ・スクロールの位置・表示倍率・入れ替え・いまのテーブル）の持ち主。
    * ここからは値を読むだけにし（Readonly）、変えるときは GridLayout の操作を呼ぶ
@@ -114,6 +115,40 @@ export class GridView {
     this.overlay.className = "grid-overlay";
     container.appendChild(this.overlay);
     this.editor = new CellEditor(this.overlay, this.editorHost);
+    this.header.className = "visually-hidden";
+    this.header.autocomplete = "off";
+    // IME の変換中はフォーカスを移さず、確定した文字列を列名エディターへ渡す。
+    this.header.addEventListener("compositionstart", () => {
+      const rect = this.columnNameRect(this.view.sel.anchor.col);
+      if (!rect || this.locked) return;
+      const box = this.canvas.getBoundingClientRect();
+      this.header.className = "column-name-input";
+      Object.assign(this.header.style, {
+        position: "absolute", left: (rect.left - box.left) / rect.zoom + "px",
+        top: (rect.top - box.top) / rect.zoom + "px", width: rect.width / rect.zoom + "px",
+        height: rect.height / rect.zoom + "px", fontSize: "13px", paddingInline: "4px",
+      });
+    });
+    this.header.addEventListener("compositionend", () => {
+      this.header.className = "visually-hidden";
+      this.header.removeAttribute("style");
+      this.startHeaderInput();
+    });
+    this.header.addEventListener("input", (e) => {
+      if (!(e as InputEvent).isComposing) this.startHeaderInput();
+    });
+    this.header.setAttribute("role", "columnheader");
+    this.header.setAttribute("aria-keyshortcuts", "F2");
+    this.header.tabIndex = -1;
+    this.header.addEventListener("keydown", this.onHeaderKey);
+    this.header.addEventListener("blur", () => {
+      this.view.headerFocused = false;
+      this.header.value = "";
+      this.header.className = "visually-hidden";
+      this.header.removeAttribute("style");
+      this.header.remove();
+      this.invalidate();
+    });
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -152,6 +187,9 @@ export class GridView {
       if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
     }
     if (!sameTable || (this.view.dataCheckMarks && table.revision > this.view.dataCheckMarks.revision)) this.view.dataCheckMarks = null;
+    if (this.view.headerFocused && (!sameTable || prev.columns[this.view.sel.anchor.col]?.id !== table.columns[this.view.sel.anchor.col]?.id)) {
+      this.editor.focus();
+    }
     this.layout.setTable(table);
     const fetch: FetchRows = table ? (start, count) => this.actions.fetchRows(table.id, start, count) : noRows;
     if (!sameTable) {
@@ -319,6 +357,7 @@ export class GridView {
   setTransposed(on: boolean): void {
     if (on === this.layout.transposed) return;
     this.editor.cancel();
+    if (this.view.headerFocused) this.editor.focus();
     this.layout.setTransposed(on);
     this.view.drag = null;
     this.view.hoverCol = -1;
@@ -481,14 +520,16 @@ export class GridView {
     const w = this.layout.widths[col]!;
     const left = col < this.layout.frozen ? this.layout.rowNumberWidth : this.layout.frozenRight();
     const right = this.layout.rowNumberWidth + this.layout.bodyWidth();
-    if (x < left - 1 || x + w > right + 1) return null;
+    // 表示領域より広い列でも、左端まで移動すれば列名を編集できる。
+    if (x < left - 1 || (x + w > right + 1 && x > left + 1)) return null;
     const box = this.canvas.getBoundingClientRect();
     const z = this.layout.zoom;
     // 列名は列番号の帯の下の段の真ん中に、型のアイコンの右から描いている。入力欄もアイコンの右に重ねる
     const top = theme.columnNameTop + (theme.headerHeight - theme.columnNameTop - 22) / 2;
-    const textRight = this.layout.headerButtonRect(col)?.x ?? x + w;
+    const textRight = Math.min(right, this.layout.headerButtonRect(col)?.x ?? x + w);
     // 入力欄の背景で型アイコンを隠さず、編集前と同じ位置から文字を描く。
     const textLeft = x + TYPE_ICON_SPACE + theme.cellPaddingX - 4;
+    if (textRight <= textLeft) return null;
     return {
       left: box.left + textLeft * z,
       top: box.top + top * z,
@@ -611,6 +652,11 @@ export class GridView {
       selection.focus.row !== this.view.sel.focus.row ||
       selection.focus.col !== this.view.sel.focus.col;
     this.view.sel = selection;
+    if (this.view.headerFocused) {
+      const column = this.table?.columns[selection.anchor.col];
+      if (!column || selection.anchor.row !== 0 || selection.axis) this.editor.focus();
+      else this.header.setAttribute("aria-label", column.name);
+    }
     if (changed && notify) this.actions.selectionChanged?.(selection);
     this.invalidate();
   }
@@ -1278,7 +1324,7 @@ export class GridView {
       return;
     }
     if (hit.kind === "cell" && !this.onCheckbox(hit, x)) void this.editor.begin();
-    else if (hit.kind === "header" && this.table && hit.col < this.table.columns.length) this.actions.headerDoubleClicked?.(hit.col);
+    else if (hit.kind === "header" && this.table && hit.col < this.table.columns.length) this.actions.renameHeader?.(hit.col);
   };
 
   /**
@@ -1308,11 +1354,64 @@ export class GridView {
     return clamp(Math.ceil(need), MIN_COLUMN_WIDTH, AUTO_FIT_MAX_WIDTH);
   }
 
+  /** セル座標は戻り先に残し、列名にいる間は入力や削除をセルに渡さない。 */
+  private focusHeader(col: number): void {
+    if (!this.table?.columns[col]) return;
+    this.tabRun = null;
+    if (!this.view.headerFocused) {
+      this.overlay.appendChild(this.header);
+      this.header.setAttribute("aria-label", this.table.columns[col].name);
+      this.header.focus({ preventScroll: true });
+      this.view.headerFocused = document.activeElement === this.header;
+      if (!this.view.headerFocused) this.header.remove();
+    }
+    this.setSelection(single(0, col));
+    this.revealColumn(col);
+  }
+
+  private startHeaderInput(): void {
+    if (!this.view.headerFocused || !this.header.value) return;
+    const text = this.header.value;
+    this.header.value = "";
+    if (this.locked) this.actions.readOnlyBlocked?.();
+    else this.actions.renameHeader?.(this.view.sel.anchor.col, text);
+  }
+
+  private readonly onHeaderKey = (e: KeyboardEvent): void => {
+    if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const col = this.view.sel.anchor.col;
+    switch (e.key) {
+      case "ArrowUp": break;
+      case "ArrowLeft": this.focusHeader(col - 1); break;
+      case "ArrowRight": this.focusHeader(col + 1); break;
+      case "Escape":
+      case "Enter":
+      case "ArrowDown":
+        this.reveal(this.view.sel.anchor);
+        this.editor.focus();
+        break;
+      case "F2":
+        if (this.locked) this.actions.readOnlyBlocked?.();
+        else this.actions.renameHeader?.(col);
+        break;
+      default: return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   /** 入力していないときのキー操作。処理したら true */
   private idleKey(e: KeyboardEvent): boolean {
     const table = this.table;
     if (!table) return false;
     const page = Math.max(1, Math.floor(this.layout.bodyHeight() / theme.rowHeight) - 1);
+    const { anchor, focus, axis } = this.view.sel;
+    if (e.key === "ArrowUp" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey &&
+        !this.layout.transposed && !axis && anchor.row === 0 && focus.row === 0 &&
+        anchor.col === focus.col && table.columns[anchor.col]) {
+      this.focusHeader(anchor.col);
+      return true;
+    }
     const action = gridKey(e, this.layout.transposed, page);
     switch (action) {
       case null: return false;

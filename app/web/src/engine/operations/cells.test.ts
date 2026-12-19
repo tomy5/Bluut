@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { CellChanges } from "./cells";
 
 describe("CellChanges", () => {

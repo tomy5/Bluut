@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { recordPerformance, type Measurement } from "../scripts/performance";
 import { createColumn } from "../src/engine/store/column";
 import { createEngine } from "../src/engine/handler";
-import { meta, testTable } from "../tests/unit/engine/table";
+import { meta, testTable } from "../tests/unit/engine/tableFixtures";
 import type { EngineRequestBody } from "../src/shared/protocol";
 
 const rows = 100_000;

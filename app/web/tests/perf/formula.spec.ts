@@ -2,7 +2,7 @@ import { recordBrowser } from "./metrics";
 import { trackWorkers } from "./workers";
 import { test } from "@playwright/test";
 import { clickCell, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../e2e/helpers";
-import { formulaInput } from "../e2e/formula/helpers";
+import { formulaInput } from "../e2e/formula/formulaHelpers";
 
 for (const rows of [100_000, 1_000_000]) test(`数式の確定から再計算結果の表示まで（${rows / 10000}万行）`, async ({ page }) => {
   const workerStats = await trackWorkers(page, "formulaWorker");

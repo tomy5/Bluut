@@ -63,8 +63,8 @@ export function languageOf(path: string): Language {
 /** リポジトリの一番上から見たパスの分類。どれにも入らなければ null（SVG は絵なので数えない） */
 export function classify(path: string): Category | null {
   if (/\.svg$/i.test(path) || path.startsWith("site/samples/")) return null;
-  // 移動前のコミットと同じ分類で集計する。
-  path = path.replace(/^app\/web\//, "app/");
+  // 過去のコミットと比較できるように、画面側の ui/ は従来の app 区分に集計する。
+  path = path.replace(/^app\/web\//, "app/").replace(/^app\/src\/ui\//, "app/src/app/");
   if (path.startsWith("app/tests/unit/") || (path.startsWith("app/src/") && /\.test\.tsx?$/.test(path))) return "unit";
   if (path.startsWith("app/tests/e2e/")) return "e2e";
   for (const dir of ["engine", "grid", "app", "shared", "cli", "vscode", "macro"] as const) {

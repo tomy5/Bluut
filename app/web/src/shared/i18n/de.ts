@@ -1409,6 +1409,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
         "{mod}Pfeiltasten",
         "Zum Tabellenrand springen",
       ],
+      ["↑ / F2", "In der ersten Zeile ↑ drücken. Neuen Spaltennamen eingeben oder mit F2 den aktuellen bearbeiten. Mit ← oder → wechseln, mit ↓ zurück."],
       [
         "F2, Doppelklick oder direkte Eingabe",
         "Zelle bearbeiten. In einer berechneten Spalte bearbeiten Sie die Spaltenformel.",

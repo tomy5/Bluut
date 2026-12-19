@@ -4,9 +4,9 @@ import { makeConstant } from "../../store/constant";
 import { Table } from "../../store/table";
 import { defaultContext } from "../../types/values";
 import { Workbook } from "../../workbook";
-import { FileFormatError, readBluutInto, writeBluut, writeBluutSync } from "./bluut";
+import { FileFormatError, readBluutInto, writeBluut, writeBluutSync } from "./codec";
 import { ZipReader, writeZip } from "../zip";
-import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluut";
+import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluutFixtures";
 
 /** 比べるときは、情報を作った順の番号（revision）を除く */
 const withoutRevision = (tables: TableInfo[]) => tables.map(({ revision: _revision, ...rest }) => rest);

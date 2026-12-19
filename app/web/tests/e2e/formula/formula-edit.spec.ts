@@ -1,6 +1,6 @@
 import { expect, test } from "../fixtures";
 import { cellText, startFormulaColumn } from "../helpers";
-import { grid, formulaInput, editor, openSales, cellPoint } from "./helpers";
+import { grid, formulaInput, editor, openSales, cellPoint } from "./formulaHelpers";
 
 // 計算列の数式は、セルの上（ダブルクリック・F2・「=」から打つ）でも直せる。
 // 列の設定の数式の欄は、Enter で改行（字下げを引き継ぐ）、Tab・Shift+Tab で字下げ、⌘Enter で確定

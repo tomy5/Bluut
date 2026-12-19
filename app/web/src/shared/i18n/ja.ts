@@ -47,7 +47,7 @@ export const ja = {
     close: "閉じる",
     cancel: "やめる",
   },
-  /** 検索と置換の欄（app/search/FindBar.tsx） */
+  /** 検索と置換の欄（ui/search/FindBar.tsx） */
   find: {
     hint: "数値は 1200、日付は 2026-12-06 の形で探します。「,」や通貨の記号、日付の「/」を付けても見つかります",
     matchMode: "一致方法",
@@ -107,8 +107,8 @@ export const ja = {
     quickAccess: "クイックアクセスツールバー",
     quickAccessFull: (max: number) => `クイックアクセスツールバーに入れられるのは${max}個までです。使わないボタンを右クリックして「クイックアクセスツールバーから削除」を選んでから足してください`,
   },
-  /** ダウンロードの前に、名前のないブックに名前を付ける（app/dialogs/BookDialogs.tsx） */
-  /** 履歴の時点（app/dialogs/SnapshotDialogs.tsx。ディスカッション #107） */
+  /** ダウンロードの前に、名前のないブックに名前を付ける（ui/dialogs/BookDialogs.tsx） */
+  /** 履歴の時点（ui/dialogs/SnapshotDialogs.tsx。ディスカッション #107） */
   snapshotDialog: {
     addTitle: "履歴に残す",
     addMessage: "現在のブックの状態を履歴に残します。履歴には1から順に番号が付きます。ブックを保存すると、履歴もファイルに保存されます。",
@@ -145,7 +145,7 @@ export const ja = {
     cancel: "キャンセル",
     download: "ダウンロード",
   },
-  /** 保存していない変更の確かめ（app/dialogs/BookDialogs.tsx） */
+  /** 保存していない変更の確かめ（ui/dialogs/BookDialogs.tsx） */
   unsaved: {
     title: "保存していない変更があります",
     discard: "保存しない",
@@ -153,7 +153,7 @@ export const ja = {
     save: "保存する",
     message: (book: string | null) => `${book === null ? "このブック" : `「${book}」`}への変更を保存しますか？保存しないと、変更は消えます。`,
   },
-  /** 操作を探す（app/commands/CommandPalette.tsx） */
+  /** 操作を探す（ui/commands/CommandPalette.tsx） */
   palette: {
     title: "操作を探す",
     placeholder: "操作の名前を入力。例：行を追加、保存、テーブル",
@@ -161,7 +161,7 @@ export const ja = {
     none: (query: string) => `「${query}」に合う操作はありません`,
     hint: "↑↓ で選び、Enter で実行、Esc で閉じる",
   },
-  /** セルの値（app/panels/TextPanel.tsx） */
+  /** セルの値（ui/panels/TextPanel.tsx） */
   textPanel: {
     panel: "セルの値",
     text: "セルの値",
@@ -223,7 +223,7 @@ export const ja = {
     filterChange: (column: string) => `「${column}」で並べ替え・絞り込みの条件を変更`,
     filterBy: (column: string) => `「${column}」で並べ替え・絞り込み`,
   },
-  /** ダウンロードのメニュー（app/menus/DownloadMenu.tsx） */
+  /** ダウンロードのメニュー（ui/menus/DownloadMenu.tsx） */
   download: {
     bluutTitle: "Bluut 形式",
     bluutDetail: (book: string | null) => `${book === null ? "ブック" : `ブック「${book}」`}全体を、型と書式ごと保存します。あとで「開く」から開き直せます`,
@@ -236,7 +236,7 @@ export const ja = {
     button: "ダウンロード",
     formats: "ダウンロードする形式",
   },
-  /** 型の変更（app/components/TypeIcon.tsx） */
+  /** 型の変更（ui/components/TypeIcon.tsx） */
   typeChange: {
     failures: (rows: string, type: string) => `${rows}行の値が${type}として読めないため、空値になります。`,
     examples: (list: string) => `例：${list}`,
@@ -252,7 +252,7 @@ export const ja = {
     group: "型",
     ofColumn: (column: string) => `「${column}」の型`,
   },
-  /** 手元のファイル（app/files/localFile.ts） */
+  /** 手元のファイル（ui/files/localFile.ts） */
   files: {
     bluut: "Bluut 形式",
     xlsx: "Excel 形式",
@@ -293,7 +293,7 @@ export const ja = {
     unsafe: "複雑すぎる正規表現です。",
     removeFirst: "先に入力規則を解除してください。",
   },
-  /** 複数の列で並べ替え（app/dialogs/SortDialog.tsx） */
+  /** 複数の列で並べ替え（ui/dialogs/SortDialog.tsx） */
   dataCheck: {
     duplicateHint: "重複する値があります。",
     emptyHint: "空のセルがあります。",
@@ -343,7 +343,7 @@ export const ja = {
     allUsed: "すべての列を選んでいます",
     add: "並べる列を足す",
   },
-  /** 定数の設定（app/panels/ConstantPanel.tsx） */
+  /** 定数の設定（ui/panels/ConstantPanel.tsx） */
   constant: {
     panel: "定数の設定",
     back: "戻る",
@@ -362,7 +362,7 @@ export const ja = {
     inUse: (count: number) => `${count}つの計算列で使っているので削除できません。数式から外してから削除してください。`,
     type: "型",
   },
-  /** 絞り込み（app/menus/FilterPopover.tsx） */
+  /** 絞り込み（ui/menus/FilterPopover.tsx） */
   filter: {
     kinds: {
       values: "値を選ぶ",
@@ -398,7 +398,7 @@ export const ja = {
     applying: "絞り込んでいます…",
     apply: "絞り込む",
   },
-  /** 列の設定（app/panels/ColumnPanel.tsx） */
+  /** 列の設定（ui/panels/ColumnPanel.tsx） */
   columnPanel: {
     title: "列の設定",
     deleteConfirm: "削除する",
@@ -1046,7 +1046,7 @@ export const ja = {
     tooManyParens: "閉じかっこ ) が多すぎます",
     noOperatorBefore: (token: string) => `${token}の前に、+ や & などの演算子がありません`,
   },
-  /** Bluut 形式（.bluut）のファイルの誤り（engine/io/bluut/bluut.ts） */
+  /** Bluut 形式（.bluut）のファイルの誤り（engine/io/bluut/codec.ts） */
   bluut: {
     field_decimals: "小数の桁数",
     field_thousands: "桁区切りの設定",
@@ -1365,7 +1365,7 @@ export const ja = {
     browser: "ブラウザと OS",
     language: "表示言語",
   },
-  /** ヘルプの窓（Bluut について・ショートカットキー・関数一覧）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/web/src/app/components/RichText.tsx） */
+  /** ヘルプの窓（Bluut について・ショートカットキー・関数一覧）。`…` はコード、**…** は太字、++…++ はキー、[文字](URL) はリンク（app/web/src/ui/components/RichText.tsx） */
   help: {
     close: "閉じる",
     aboutLead: "Bluut は、列ごとにデータ型を指定できるスプレッドシートです。",
@@ -1438,6 +1438,7 @@ export const ja = {
         "{mod}矢印キー",
         "表の端へ動かす",
       ],
+      ["↑ / F2", "先頭行で ↑ を押して列名に移り、新しい名前を入力する。F2 で今の名前を編集、← → で隣の列名へ、↓ で先頭行へ戻る"],
       [
         "F2・ダブルクリック・文字を打つ",
         "セルに入力を始める。計算列のセルでは、列の数式を直す",

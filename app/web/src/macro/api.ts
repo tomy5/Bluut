@@ -7,7 +7,7 @@ import { COLUMN_TYPES, type ColumnType, type CurrencyCode } from "../shared/sche
 import { msg } from "../shared/i18n";
 import { EditError, type Workbook } from "../engine/workbook";
 import type { Table as EngineTable, TableColumn } from "../engine/store/table";
-import { fromMacroValue, MacroError, toMacroValue, type MacroValue } from "./values";
+import { fromMacroValue, MacroError, toMacroValue, type MacroValue } from "./valueConversion";
 import type { CellRaw } from "../engine/types/values";
 
 /** マクロが変えたものの数（終わったあとに知らせる） */

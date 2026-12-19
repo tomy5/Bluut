@@ -2,7 +2,7 @@
 // 両側から import されるので、DOM にも Worker 固有の API にも依存しない。
 
 import { COLUMN_TYPES, type InputRule, type ChoiceOption, type ColumnFormat, type ColumnMeta, type ColumnType, type CurrencyCode, type SummaryKind } from "./schema";
-import type { SortKey } from "./sort";
+import type { SortKey } from "./sortKeys";
 import type { Locale } from "./i18n";
 import { msg } from "./i18n";
 

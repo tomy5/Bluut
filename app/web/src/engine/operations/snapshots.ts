@@ -1,6 +1,6 @@
 import { msg } from "../../shared/i18n";
 import type { SnapshotInfo } from "../../shared/protocol";
-import type { FileSnapshot, PackedBook } from "../io/bluut/bluut";
+import type { FileSnapshot, PackedBook } from "../io/bluut/codec";
 import { MAX_ZIP_ENTRIES, type PackedBlob } from "../io/zip";
 import { EditError } from "./steps";
 

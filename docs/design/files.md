@@ -35,7 +35,7 @@ Chrome・Edge では、保存先を選ぶ画面で付ける。初めの値は「
 
 Safari・Firefox では、.bluut か Excel 形式でダウンロードする前に、「ブックの名前を付ける」の窓で聞く。
 
-- 窓は app/web/src/app/dialogs/BookDialogs.tsx の BookNameDialog。空の名前では進めず、キャンセルならダウンロードしない
+- 窓は app/web/src/ui/dialogs/BookDialogs.tsx の BookNameDialog。空の名前では進めず、キャンセルならダウンロードしない
 - 聞いた名前を `{ type: "setBookName", name }` でブックに付けてから、書き出す
 - CSV・TSV では聞かない。テーブルの名前をファイル名にするため
 
@@ -229,7 +229,7 @@ BOM なしで UTF-8 と判定した後にデコードに失敗した場合、`re
 
 - ページ上下の「アプリを開く」は空のブックで起動する。通常の起動時にサンプルを選ぶ操作は不要とする
 - エンジンの準備が整ったら、同じ配信元の `samples/` から取得し、ドロップしたファイルと同じ処理で開く。取得中は表の中央に進捗を表示する
-- 開けるのは、`app/web/src/app/files/sample.ts` の一覧にある名前だけ。URL にファイルの場所をそのまま書けるようにはしない。ほかの人が作ったリンクで、思わぬファイルを開かせないため
+- 開けるのは、`app/web/src/ui/files/sample.ts` の一覧にある名前だけ。URL にファイルの場所をそのまま書けるようにはしない。ほかの人が作ったリンクで、思わぬファイルを開かせないため
 - `?sample=` は、名前が一覧になくても、読んだらすぐアドレスから消す。消さないと、読み込み直しや「新規」で、同じサンプルがまた開く。「新規」は今のアドレスで新しいタブを開く作りのため
 - サンプルに保存先は設定しない。ファイルに直接書き込める環境では初回保存時に保存先を選ぶ
 - サンプルは、紹介ページからダウンロードできるものと同じ。通信の制限は変えず、使う人のデータも外へ出ない
@@ -237,13 +237,13 @@ BOM なしで UTF-8 と判定した後にデコードに失敗した場合、`re
 
 ## 手元のファイルに保存
 
-起動時に [localFile.ts](../../app/web/src/app/files/localFile.ts) の `canSaveToFiles` で `showSaveFilePicker` と `showOpenFilePicker` の有無を確認する。両方を利用できる環境では File System Access API で手元のファイルに直接書き込む。
+起動時に [localFile.ts](../../app/web/src/ui/files/localFile.ts) の `canSaveToFiles` で `showSaveFilePicker` と `showOpenFilePicker` の有無を確認する。両方を利用できる環境では File System Access API で手元のファイルに直接書き込む。
 
 同じファイルに上書きできるため、保存のたびにダウンロードしたコピーが増えるのを防げる。
 
 ### コードの分け方
 
-保存・読み込みの入口は、src/app/files/ の1か所にまとめてある。
+保存・読み込みの入口は、src/ui/files/ の1か所にまとめてある。
 
 | もの | 受け持ち |
 | --- | --- |

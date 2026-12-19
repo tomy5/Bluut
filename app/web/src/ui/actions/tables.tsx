@@ -8,7 +8,7 @@ import { TABLE_COPY_WARN_ROWS, type TableInfo } from "../../shared/protocol";
 import { readOnlyMessage } from "../../shared/readOnly";
 import { MAX_TABLES } from "../../shared/schema";
 import { MOD, message } from "../appText";
-import { writeClipboardTable } from "../clipboard";
+import { writeClipboardTable } from "../writeClipboard";
 import type { ActionContext, Busy, Setter } from "./context";
 
 /** 左サイドパネルで複数選んだテーブル。anchor は Shift で広げる起点 */

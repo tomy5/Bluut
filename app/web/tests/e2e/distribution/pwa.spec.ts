@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures";
 import { HEADER_HEIGHT, ROW_HEIGHT } from "../helpers";
 import { closeMacro, macroEditor, runWithF5 } from "../interface/macroEditor";
-import { readSampleParam } from "../../../src/app/files/sample";
+import { readSampleParam } from "../../../src/ui/files/sample";
 
 test("アプリとしてインストールできる情報（manifest）とアイコンがある", async ({ page, request }) => {
   await page.goto("/");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
-import { readBluutInto, writeBluut } from "../io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../io/bluut/codec";
 import { numberKindOfCode, numberKindOfFormat, CELL_PERCENT, CELL_NUMBER } from "../io/excel/sheetGrid";
 import { numberFormatCode } from "../io/excel/xlsx";
 import { importCsv, previewCsv } from "../io/csv/csvLoader";

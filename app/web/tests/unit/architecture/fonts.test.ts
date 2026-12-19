@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FONT_FAMILY, MONO_FAMILY } from "../../../src/grid/theme";
 
-// フォントは src/grid/theme.ts と src/app/app.css で揃える
+// フォントは src/grid/theme.ts と src/ui/app.css で揃える
 import { css } from "./appStyles";
 
 function block(selector: string): string {

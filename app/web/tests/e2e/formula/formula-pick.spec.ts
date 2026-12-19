@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, selection, startFormulaColumn } from "../helpers";
-import { grid, panel, formulaInput, editor, openSales, cellPoint } from "./helpers";
+import { grid, panel, formulaInput, editor, openSales, cellPoint } from "./formulaHelpers";
 
 // 数式を打っている途中に表の列を押すと、その列名が入る（Excel でセルを押すと A1 が入るのと同じ）
 

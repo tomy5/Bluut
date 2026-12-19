@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, chooseFileToOpen, csv, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
-import { editor, openSales } from "./helpers";
+import { editor, openSales } from "./formulaHelpers";
 
 // セルで「=」から打つと計算列になる（型がまだ決まっていない空の列だけ）。打っているあいだは列名・関数名の候補を出す
 

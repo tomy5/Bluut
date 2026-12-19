@@ -48,7 +48,7 @@ def narrate():
 narrate()
 lines = json.loads((out/'speech.json').read_text())
 assert ''.join(x['text'] for x in lines) == ''.join(t for i,d,t in scenes)
-subprocess.run(['node','videos/short-captions.mjs'], check=True)
+subprocess.run(['node','video-production/short-captions.mjs'], check=True)
 os.chdir(out)
 def ff(*args):
     subprocess.run(['ffmpeg','-nostdin','-y','-loglevel','error',*args],check=True)

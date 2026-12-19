@@ -4,7 +4,7 @@
 // - XLSX：型はセルの種類と値から決まる。読むときに空の行は飛ばすので（設計書の「Excel 形式を開く」）、空でない行だけの表で比べる
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, defaultWidth, type ColumnMeta, type ColumnType } from "../shared/schema";
-import { readBluutInto, writeBluut } from "./io/bluut/bluut";
+import { readBluutInto, writeBluut } from "./io/bluut/codec";
 import { regionToTable } from "./io/excel/sheetGrid";
 import { writeXlsx, xmlAttr, xmlText } from "./io/excel/xlsx";
 import { readXlsx } from "./io/excel/xlsxReader";

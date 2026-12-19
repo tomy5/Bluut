@@ -12,7 +12,7 @@ import { defaultContext, fileContext } from "../types/values";
 import type { WorkerGroup } from "../parallel";
 import { msg } from "../../shared/i18n";
 import type { EngineResult, EngineResultMap, ImportColumnSpec } from "../../shared/protocol";
-import { FileFormatError, readBluutInto } from "../io/bluut/bluut";
+import { FileFormatError, readBluutInto } from "../io/bluut/codec";
 import { ZipError } from "../io/zip";
 import { widestTexts } from "../query/widest";
 import { EditError, Workbook } from "../workbook";

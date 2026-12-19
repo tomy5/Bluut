@@ -29,9 +29,9 @@ Bluut は Web 版とデスクトップ版のどちらでもブックを端末内
 
 | 条件 | 確かめ方 | 詳細設計 |
 | --- | --- | --- |
-| 1. 保存した .bluut は、同じバージョンで開け、値・型・数式・設定が変わらない | 保存後に再度開き、保存前の内容と比較する：[bluut.test.ts](../../app/web/src/engine/io/bluut/bluut.test.ts) | [専用ファイル形式](files.md#専用ファイル形式bluut) |
+| 1. 保存した .bluut は、同じバージョンで開け、値・型・数式・設定が変わらない | 保存後に再度開き、保存前の内容と比較する：[codec.test.ts](../../app/web/src/engine/io/bluut/codec.test.ts) | [専用ファイル形式](files.md#専用ファイル形式bluut) |
 | 2. 「保存済み」の表示中は、画面の内容と最後に保存した内容が一致する | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存状態を確認する：[handler.test.ts](../../app/web/src/engine/handler.test.ts) | [未保存状態の判定](files.md#未保存状態の判定) |
-| 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../../app/web/src/app/files/localFile.test.ts)。不正なファイルの読み込みを試す：[bluut.test.ts](../../app/web/src/engine/io/bluut/bluut.test.ts) | [書き込みと失敗時の処理](files.md#書き込みと失敗時の処理) |
+| 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../../app/web/src/ui/files/localFile.test.ts)。不正なファイルの読み込みを試す：[codec.test.ts](../../app/web/src/engine/io/bluut/codec.test.ts) | [書き込みと失敗時の処理](files.md#書き込みと失敗時の処理) |
 | 4. 利用者に知らせずに値を変更・破棄しない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../../app/web/src/engine/handler.test.ts)・[csvLoader.test.ts](../../app/web/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../../app/web/src/engine/workbook.test.ts) | [データモデル](data.md) |
 | 5. 表の値・行・列を変える操作は、直近100件まで「元に戻す」で取り消せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/web/src/engine/workbook.test.ts)・[history.test.ts](../../app/web/src/engine/history.test.ts) | [元に戻す](files.md#元に戻す) |
 | 6. 利用者のデータを外部に送信しない | ふだんの操作を一通り行い、外部への通信の有無を確認する：[no-external-traffic.spec.ts](../../app/web/tests/e2e/distribution/no-external-traffic.spec.ts) | [通信する先](distribution.md#通信する先) |

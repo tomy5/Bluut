@@ -1,6 +1,6 @@
 import { expect, test } from "../fixtures";
 import { cellText, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
-import { panel, formulaInput } from "./helpers";
+import { panel, formulaInput } from "./formulaHelpers";
 
 // REPLACE は文字で探して置き換える。数式の文字の中では、改行を \n（¥n でも）と書ける
 // メモの列：Windows の改行（CR+LF）と、LF だけの改行が混ざっている

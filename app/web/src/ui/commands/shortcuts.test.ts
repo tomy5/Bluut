@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { msg, READY_LOCALES, setLocale } from "../../shared/i18n";
-import { matchesQuery, type Command } from "./commands";
+import { matchesQuery, type Command } from "./commandSearch";
 import { formatShortcut, iconButtonTip, shortcutTip, matchesInsertShortcut, matchesShortcut, SHORTCUTS, type Shortcut } from "./shortcuts";
 
 const key = (code: string, opts: { meta?: boolean; ctrl?: boolean; alt?: boolean; shift?: boolean; key?: string } = {}) => ({

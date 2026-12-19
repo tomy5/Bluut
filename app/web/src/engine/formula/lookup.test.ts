@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { meta, testTable } from "../../../tests/unit/engine/table";
+import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { editError } from "../../../tests/unit/engine/formula";
 import { Table } from "../store/table";
 import { Workbook } from "../workbook";

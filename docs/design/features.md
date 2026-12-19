@@ -58,7 +58,7 @@ Excel の上限は1セル32,767字。書き出す前に `xlsx.ts` の `checkLong
 
 ### セルの値
 
-[TextPanel.tsx](../../app/web/src/app/panels/TextPanel.tsx) は、[右サイドパネル](screen.md#右サイドパネルの構成と開閉)の「列の設定」の下に選択セルの値を表示する。
+[TextPanel.tsx](../../app/web/src/ui/panels/TextPanel.tsx) は、[右サイドパネル](screen.md#右サイドパネルの構成と開閉)の「列の設定」の下に選択セルの値を表示する。
 
 - 通常は4行、矢印で広げたときは8行を最小の高さとする。改行や折り返しに合わせて右サイドパネルの空き領域まで自動で伸縮し、収まらない分は欄内でスクロールできる。⌥⌘P で右サイドパネルを開き、欄を広げてフォーカスを移す
 - セルやテーブルが変わると `getEditText` で内容を再取得する
@@ -248,7 +248,7 @@ site/samples/csv/16_リンクとメールアドレス.csv で試せる。アド�
 - .bluut には、オンのときだけ readOnly を書く。Excel・CSV・TSV には書かない
 - テーブルのコピーと、貼ったテーブルは、読み取り専用にしない
 
-確かめるのは workbook.test.ts・bluut.test.ts・tests/e2e/tables/read-only.spec.ts。
+確かめるのは workbook.test.ts・codec.test.ts・tests/e2e/tables/read-only.spec.ts。
 
 ## 最後の行まで続きを入れる
 

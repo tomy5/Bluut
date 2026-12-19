@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meta } from "../../../tests/unit/engine/table";
+import { meta } from "../../../tests/unit/engine/tableFixtures";
 import { DEFAULT_FORMAT, type ColumnMeta, type ColumnType } from "../../shared/schema";
 import { daysFromYmd } from "../types/values";
 import { createColumn, type TextColumn } from "./column";

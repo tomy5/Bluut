@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SortKey } from "../../shared/sort";
+import type { SortKey } from "../../shared/sortKeys";
 import { Modal } from "../components/Modal";
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon, PlusIcon } from "../components/icons";
 import { msg } from "../../shared/i18n";

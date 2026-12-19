@@ -40,7 +40,7 @@ npm run dev
 | `npm run bench:browser` | ブラウザで大きな表を操作し、読み込み・検索などの時間を計測する |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
-| `npm run docs:screenshots` | 人向けの説明（`../../docs/images/`）に載せる画面の写真を撮る（`tests/docs/`） |
+| `npm run docs:screenshots` | 人向けの説明（`../../docs/images/`）に載せる画面の写真を撮る（`tests/screenshots/`） |
 | `npm run docs:video` | 問い合わせ編の動画と表紙を生成する。日本語版を上書きしないよう、[撮影手順](../docs/marketing/site.md#撮り方)に従って言語を指定する |
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../docs/marketing/site.md#動画)を確認する |
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
@@ -81,7 +81,7 @@ npm run dev
 
 基本操作を通して確認する `smoke.spec.ts`、共通の操作をまとめた `helpers.ts`、型定義の `global.d.ts` は `tests/e2e/` 直下にある。
 
-E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` を読み込む。別ウィンドウを含め、未処理の例外があるとテストは失敗する。数式の操作には `formula/helpers.ts`、保存先と書き込みの制御には `files/fakeFs.ts`、マクロエディタには `interface/macroEditor.ts` を使える。
+E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` を読み込む。別ウィンドウを含め、未処理の例外があるとテストは失敗する。数式の操作には `formula/formulaHelpers.ts`、保存先と書き込みの制御には `files/fakeFs.ts`、マクロエディタには `interface/macroEditor.ts` を使える。
 
 実行時はポート 4173 を空けておく。毎回ビルドした内容を専用のサーバーで確認する。失敗の再現には、例えば `npx playwright test local-save.spec.ts --repeat-each=3 --trace retain-on-failure` を使う。失敗時の記録は `test-results/e2e/` に残る。
 
@@ -101,10 +101,10 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 | --- | --- |
 | `../../docs/` | [設計書](../docs/design/README.md)、ハンドブック、共有画像 |
 | `../../site/` | [紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/site.md#紹介動画)、[サンプル](../site/samples/README.md) |
-| `src/` | アプリのコード（`app/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
-| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`docs/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
+| `src/` | アプリのコード（`ui/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
+| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`screenshots/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |
-| `videos/` | 紹介動画の撮影設定、操作台本、字幕と音声原稿、動画の生成 |
+| `video-production/` | 紹介動画の撮影設定、操作台本、字幕と音声原稿、動画の生成 |
 | `scripts/` | 計測用の大きな CSV（`gen-csv.ts`）・アイコン・社内向けの zip などを作るスクリプト |
 | `public/` | アイコンなど、そのまま公開するファイル |
 | `index.html`、`*.config.ts`、`tsconfig*.json` | 入口のページと、ビルド・テスト・型チェックの設定 |

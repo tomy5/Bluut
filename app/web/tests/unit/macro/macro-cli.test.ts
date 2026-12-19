@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { build } from "vite";
-import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { Workbook } from "../../../src/engine/workbook";
 import { macroBook } from "../../../src/macro/api";
 import { DEBUG_PORT } from "../../../src/macro/bluutTypes";

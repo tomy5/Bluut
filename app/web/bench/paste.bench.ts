@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import { Workbook } from "../src/engine/workbook";
 import { defaultContext } from "../src/engine/types/values";
-import { meta, testTable } from "../tests/unit/engine/table";
+import { meta, testTable } from "../tests/unit/engine/tableFixtures";
 
 test("既存の列への貼り付けと取り消し（5万行×4列）", async ({ bench }) => {
   const wb = new Workbook(defaultContext);

@@ -1,7 +1,7 @@
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { type ZipReader, writeZip } from "../../../src/engine/io/zip";
-import { type FileManifest, readBluutInto } from "../../../src/engine/io/bluut/bluut";
+import { type FileManifest, readBluutInto } from "../../../src/engine/io/bluut/codec";
 
 export const text = (s: string) => new TextEncoder().encode(s);
 

@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CHOICE_COLOR_ORDER, DEFAULT_FORMAT, type ChoiceOption, type ColumnMeta } from "../../../src/shared/schema";
-import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/bluut";
+import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { createColumn } from "../../../src/engine/store/column";
 import { Table } from "../../../src/engine/store/table";
 import { defaultContext } from "../../../src/engine/types/values";

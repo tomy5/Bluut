@@ -1,4 +1,4 @@
-// アプリが ?debug のときに置く window.__bluut の型（src/app/App.tsx と合わせる）
+// アプリが ?debug のときに置く window.__bluut の型（src/ui/App.tsx と合わせる）
 export {};
 
 type Cell = { row: number; col: number };

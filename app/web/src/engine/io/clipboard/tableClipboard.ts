@@ -13,7 +13,7 @@ import { defaultContext } from "../../types/values";
 import type { BookConstant } from "../../store/constant";
 import { formulasOf, referencedConstants } from "../../formula/parse";
 import { Workbook } from "../../workbook";
-import { FileFormatError, readBluutInto, writeBluut } from "../bluut/bluut";
+import { FileFormatError, readBluutInto, writeBluut } from "../bluut/codec";
 import { msg } from "../../../shared/i18n";
 
 const ATTRIBUTE = "data-frogel";

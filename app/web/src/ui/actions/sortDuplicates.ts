@@ -2,7 +2,7 @@
 
 import type { DuplicateCount } from "../dialogs/DuplicateDialog";
 import { msg } from "../../shared/i18n";
-import { sortLabel, type SortKey } from "../../shared/sort";
+import { sortLabel, type SortKey } from "../../shared/sortKeys";
 import { message } from "../appText";
 import type { ActionContext, Setter } from "./context";
 
