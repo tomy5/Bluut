@@ -605,6 +605,14 @@ test("マクロのボタン上で表の操作を取り消さず、未反映の�
   await source.press("Control+s");
   await expect(editor.getByRole("alert")).toContainText("ブックに反映");
   await editor.getByRole("button", { name: "最大化" }).click();
+  // OS による標準の取り消し操作の違いにかかわらず、入力欄の外だけ既定動作を止める。
+  const undo = (target: Locator) => target.evaluate(el => {
+    const event = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(await undo(editor.getByRole("button", { name: "最小化" }))).toBe(true);
+  expect(await undo(source)).toBe(false);
   await page.keyboard.press("Control+z");
   await expect(source).toHaveValue(double);
   await editor.getByRole("button", { name: "最小化" }).click();

@@ -68,7 +68,15 @@ export function MacroWindow({ title, children, footer, toolbar, explorer, bottom
       style={max ? { inset: 0, borderRadius: 0 } : box}
       onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }}
       onKeyDown={event => {
-        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+        if (event.nativeEvent.isComposing) return;
+        // ボタン上でも、ブラウザによっては直前の入力欄に Undo が届く。
+        const key = event.key.toLowerCase();
+        if (!event.altKey && ((key === "z" && (event.ctrlKey || event.metaKey)) || (key === "y" && event.ctrlKey)) &&
+            event.target instanceof Element && !event.target.closest("input, textarea, [contenteditable]")) {
+          event.preventDefault();
+          return;
+        }
+        if (event.key === "Escape") {
           event.stopPropagation();
           onClose();
         }
