@@ -963,8 +963,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (expectedMacros) setMacroPanel({ scripts, offline: false });
       apply(result.workbook);
     },
-    onRun: async (target, lines, pause, expectedMacros) => {
-      const channel = lines.length ? new MessageChannel() : undefined;
+    onRun: async (target, lines, pause, step, expectedMacros) => {
+      const channel = step || lines.length ? new MessageChannel() : undefined;
       if (channel) {
         channel.port1.onmessage = async (event: MessageEvent<MacroPause>) => {
           engine.setDebugPaused(true);
@@ -977,7 +977,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       }
       try {
         const result = await engine.request({ type: "runMacro", ...target, ...(expectedMacros && { expectedMacros }),
-          ...(channel && { debug: { lines, port: channel.port2 } }) });
+          ...(channel && { debug: { lines, step, port: channel.port2 } }) });
         if (!result.ok) return { log: result.log ?? "", error: result.message };
         apply(result.workbook);
         return { log: result.log };
@@ -1526,7 +1526,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
     </div>
     {macroPanel && scriptActions && ScriptsDialog && (
-      <ScriptsDialog mode="macros" scripts={macroPanel.scripts} offline={macroPanel.offline}
+      <ScriptsDialog mode="macros" tables={workbook.tables} scripts={macroPanel.scripts} offline={macroPanel.offline}
         {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
         onClose={() => { setMacroPanel(null); grid.current?.focus(); }} />
     )}

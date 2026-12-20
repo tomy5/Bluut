@@ -42,7 +42,9 @@
 
 .macro-tools .btn { white-space: nowrap; }
 .macro-tools kbd { font: inherit; margin-left: 6px; }
-.macro-tools .modal-note { margin: 0; }
+@media (max-width: 1100px) {
+  .macro-tools .btn { padding-inline: 6px; }
+}
 
 .script-editor {
   position: relative;
@@ -159,21 +161,40 @@
   background: var(--focus-ring);
 }
 
+.macro-results {
+  padding: 0 20px 8px;
+  font-size: 13px;
+}
+
+.library-entry {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.library-list { padding: 0; }
+.library-entry input,
+.library-entry span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
 .macro-debug {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 4px;
 }
 
 .macro-console,
 .macro-watch {
-  max-height: 20vh;
-  overflow: auto;
+  height: clamp(90px, 18vh, 200px);
+  display: flex;
+  flex-direction: column;
   padding: 8px 12px;
   background: var(--subtle);
   border-radius: 6px;
 }
+
+.macro-watch > div,
+.macro-console > div { overflow: auto; }
 
 .macro-console div,
 .macro-watch dl {

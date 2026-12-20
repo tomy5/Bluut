@@ -15,3 +15,5 @@ which is shipped with the application (Help > About Bluut).
 - quickjs-emscripten (MIT License), Copyright (c) 2019-2024 Jake Teton-Landis.
 - Noto Sans Mono (SIL Open Font License, Version 1.1), Copyright 2022 The Noto Project Authors
   (https://github.com/notofonts/latin-greek-cyrillic). The license text is also in app/web/public/fonts/OFL.txt.
+- Outfit (SIL Open Font License, Version 1.1), Copyright 2021 The Outfit Project Authors
+  (https://github.com/Outfitio/Outfit-Fonts). The license text is also in app/web/public/fonts/Outfit-OFL.txt.

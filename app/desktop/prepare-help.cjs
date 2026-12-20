@@ -7,6 +7,10 @@ fs.mkdirSync(help, { recursive: true });
 for (const dir of ["docs", "images"]) {
   fs.cpSync(path.join(dist, dir), path.join(help, dir), { recursive: true });
 }
+// ブラウザで開くハンドブックからもロゴの書体を参照できるようにする。
+for (const file of ["outfit.css", "Outfit-Bold-bluut.woff2", "Outfit-OFL.txt"]) {
+  fs.cpSync(path.join(dist, "fonts", file), path.join(help, "fonts", file));
+}
 // .txt の関連付けがエディターでも、ブラウザでライセンスを読めるようにする。
 const text = fs.readFileSync(path.join(dist, "licenses.txt"), "utf8")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

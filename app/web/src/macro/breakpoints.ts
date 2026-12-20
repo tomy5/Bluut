@@ -2,38 +2,86 @@ import ts from "typescript-browser";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { MacroError } from "./valueConversion";
 
-// 型検査済みの入口だけをジェネレーターに変える。再実行せず、同じ呼び出しの続きから再開する。
-export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeChecker, lines: number[]): string {
+// 型検査済みのコードにだけ停止点を挿入する。待機中も呼び出しスタックは QuickJS に残す。
+export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeChecker, lines: number[], step: boolean): string {
   const file = entry.getSourceFile();
   const wanted = new Set(lines);
-  const edits: { at: number; text: string }[] = [];
-  const keyword = entry.getChildren().find((n) => n.kind === ts.SyntaxKind.FunctionKeyword)!;
-  edits.push({ at: keyword.end, text: "*" });
+  let suffix = 0;
+  while (file.text.includes("__bluut" + suffix)) suffix++;
+  const prefix = "__bluut" + suffix + "_";
+  // 長い識別子と多数の文が組み合わさっても、VM に渡す前の変換でメモリを使い切らない。
+  let remaining = 2 * 1024 * 1024;
+  const depth = prefix + "Depth";
+  const limit = prefix + "Limit";
+  const call = prefix + "Call";
+  const resume = prefix + "Resume";
 
-  function visit(node: ts.Node) {
-    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
-    if (ts.isStatement(node) && ts.isBlock(node.parent) && !ts.isBlock(node) &&
-        !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node) && !ts.isEmptyStatement(node)) {
-      const at = node.getStart(file);
-      const line = file.getLineAndCharacterOfPosition(at).line + 1;
-      if (wanted.delete(line)) {
+  // 直接呼ぶ補助関数はデバッグ用のコピーだけをジェネレーターにする。
+  // 同じ関数を map などに渡す場合、元の関数の戻り値は変えない。
+  const functions = new Map<ts.FunctionDeclaration, string>([[entry, ""]]);
+  function instrument(fn: ts.FunctionDeclaration, name: string) {
+    const keyword = fn.getChildren().find((n) => n.kind === ts.SyntaxKind.FunctionKeyword)!;
+    const edits: { at: number; end: number; text: string }[] = [];
+    function insert(at: number, text: string, end = at) {
+      remaining -= text.length;
+      if (remaining < 0) throw new MacroError(runtimeMessages().limit);
+      edits.push({ at, end, text });
+    }
+    if (name) insert(keyword.end, "* " + name, fn.name!.end);
+    else insert(keyword.end, "*");
+
+    function visit(node: ts.Node) {
+      if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
+      if (ts.isStatement(node) && ts.isBlock(node.parent) && !ts.isBlock(node) &&
+          !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node) && !ts.isEmptyStatement(node)) {
+        const at = node.getStart(file);
+        const line = file.getLineAndCharacterOfPosition(at).line + 1;
+        const breakpoint = wanted.delete(line);
         const names = checker.getSymbolsInScope(node, ts.SymbolFlags.Variable)
           .filter((s) => {
             const decl = s.valueDeclaration;
-            return decl && decl.pos >= entry.pos && decl.end <= at && decl.getSourceFile() === file &&
+            return decl && decl.pos >= fn.pos && decl.end <= at && decl.getSourceFile() === file &&
               (ts.isParameter(decl) || ts.isVariableDeclaration(decl) || ts.isBindingElement(decl));
           })
           .map((s) => s.name).slice(0, 100);
-        const values = names.map((name) => '[' + JSON.stringify(name) + ',' + name + ']');
-        edits.push({ at, text: ';yield [' + line + ',[' + values.join(",") + ']];' });
+        const values = names.map((key) => '[' + JSON.stringify(key) + ',' + key + ']');
+        // F5 は指定行のみ、F10 は現在の深さまで、F11 は呼び出し先も対象にする。
+        const guard = breakpoint ? "" : `if (${depth} <= ${limit})`;
+        insert(at, `;${guard}{const ${resume} = yield [${line},[${values.join(",")}]];
+          ${limit} = ${resume} === "into" ? 1/0 : ${resume} === "over" ? ${depth} : -1;}`);
       }
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+        const target = checker.getSymbolAtLocation(node.expression)?.valueDeclaration;
+        if (target && ts.isFunctionDeclaration(target) && target.parent === file && target.body &&
+            !target.asteriskToken && !target.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) {
+          if (!functions.has(target)) functions.set(target, prefix + functions.size);
+          const callee = functions.get(target) || node.expression.text;
+          insert(node.getStart(file), `(yield* ${call}(${callee}`, node.expression.end);
+          insert(node.end, "))");
+        }
+      }
+      ts.forEachChild(node, visit);
     }
-    ts.forEachChild(node, visit);
+    visit(fn.body!);
+    let result = "";
+    let pos = name ? keyword.getStart(file) : fn.getStart(file);
+    for (const { at, end, text } of edits.sort((a, b) => a.at - b.at)) {
+      result += file.text.slice(pos, at) + text;
+      pos = end;
+    }
+    return result + file.text.slice(pos, fn.end);
   }
-  visit(entry.body!);
-  // 停止できない行を警告なしに通過すると、意図せず最後まで書き換えてしまう。
+
+  // Map に新しく見つけた呼び出し先を追加し、再帰があっても各関数を一度だけ変換する。
+  let body = file.text.slice(0, entry.getStart(file)) + instrument(entry, "") + file.text.slice(entry.end);
+  for (const [fn, name] of functions) {
+    if (name) body += "\n" + instrument(fn, name);
+  }
   if (wanted.size) throw new MacroError(runtimeMessages().breakpoint + " " + [...wanted].join(", "));
-  let result = file.text;
-  for (const { at, text } of edits.reverse()) result = result.slice(0, at) + text + result.slice(at);
-  return result;
+  return `let ${depth} = 0, ${limit} = ${step ? 0 : -1};
+    function* ${call}(generator) {
+      ${depth}++;
+      try { return yield* generator; } finally { ${depth}--; }
+    }
+    ${body}`;
 }

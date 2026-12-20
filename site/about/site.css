@@ -1,3 +1,5 @@
+@import "../../app/web/public/fonts/outfit.css";
+
 /* Bluut の紹介ページ（日本語版・英語版で共通） */
 
 :root {
@@ -70,6 +72,7 @@ img {
 }
 
 .brand {
+  font-family: "Outfit", system-ui, sans-serif;
   display: flex;
   align-items: center;
   gap: 10px;

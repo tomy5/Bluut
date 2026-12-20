@@ -86,6 +86,11 @@ function introSite(): Plugin {
       }
       cpSync("../../docs/handbook", join(outDir, "docs"), { recursive: true });
       cpSync("../../docs/images", join(outDir, "images"), { recursive: true });
+      // 紹介ページとハンドブックは、手元ではソースのまま、配布時は共通の fonts/ から書体を読む。
+      for (const file of ["about/site.css", "docs/handbook.css"]) {
+        const css = join(outDir, file);
+        writeFileSync(css, readFileSync(css, "utf8").replace("../../app/web/public/fonts/", "../fonts/"));
+      }
       // 動画（mp4）は git に入れず、GitHub の Releases の media に置く。公開版のビルド（pages.yml）が先に取ってくる。手元になければ写さない
       cpSync("../../site/videos", join(outDir, "videos"), { recursive: true });
       // 紹介ページからダウンロードして試せるサンプル（同じ場所から配ると、押しただけでダウンロードになる）。
@@ -158,6 +163,7 @@ function licensesText(): string {
   const assets = [
     ["GitHub Octicons mark-github-16（MIT）", "=".repeat(60), readFileSync("src/ui/components/octicons-LICENSE.txt", "utf-8").trim()].join("\n\n"),
     ["Noto Sans Mono（SIL Open Font License 1.1。Google Fonts から。public/fonts/NotoSansMono-*.woff2）", "=".repeat(60), readFileSync("public/fonts/OFL.txt", "utf-8").trim()].join("\n\n"),
+    ["Outfit Bold（SIL Open Font License 1.1。Google Fonts から。public/fonts/Outfit-Bold-bluut.woff2）", "=".repeat(60), readFileSync("public/fonts/Outfit-OFL.txt", "utf-8").trim()].join("\n\n"),
   ];
   return [head, ...sections, ...assets].join("\n\n\n") + "\n";
 }

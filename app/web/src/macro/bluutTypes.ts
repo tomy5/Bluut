@@ -4,7 +4,6 @@
 
 import type { ColumnMeta } from "../shared/schema";
 import { msg } from "../shared/i18n";
-import type { Workbook } from "../engine/workbook";
 
 /** マクロの API の番号。API の形を変えたら上げる（どの API に合わせて書いたかを確かめるため） */
 export const MACRO_API_VERSION = 2;
@@ -129,7 +128,7 @@ function valueType(meta: ColumnMeta): string {
 }
 
 /** ブックの表と列の型（book.d.ts）。表や列を変えたら作り直す */
-export function bookDts(wb: Pick<Workbook, "tables">): string {
+export function bookDts(wb: { tables: { name: string; columns: { meta: ColumnMeta }[] }[] }): string {
   const tables = wb.tables.map((t) => {
     const columns = t.columns.map((c) => {
       const type = valueType(c.meta);

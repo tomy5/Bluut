@@ -2,21 +2,12 @@
 // CLI と同じ API 型を使い、ブラウザではメモリ上のファイルだけを読む。DOM・Node の型は与えない。
 import { withBreakpoints } from "./breakpoints";
 import ts from "typescript-browser";
-import es5 from "typescript-browser/lib/lib.es5.d.ts?raw";
-import core from "typescript-browser/lib/lib.es2015.core.d.ts?raw";
-import collection from "typescript-browser/lib/lib.es2015.collection.d.ts?raw";
-import symbol from "typescript-browser/lib/lib.es2015.symbol.d.ts?raw";
-import iterable from "typescript-browser/lib/lib.es2015.iterable.d.ts?raw";
-import array from "typescript-browser/lib/lib.es2016.array.include.d.ts?raw";
-import strings from "typescript-browser/lib/lib.es2021.string.d.ts?raw";
 import type { Workbook } from "../engine/workbook";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
-import { bookDts, bluutDts } from "./bluutTypes";
+import { macroLibraries, macroOptions } from "./language";
 import { MacroError } from "./valueConversion";
 
-const library = [es5, core, collection, symbol, iterable, array, strings].join("\n");
-
-export function compileMacro(source: string, wb?: Workbook, lines?: number[]): string {
+export function compileMacro(source: string, wb?: Workbook, lines?: number[], step = false): string {
   const m = runtimeMessages();
   if (source.length > 64_000) throw new MacroError(m.source);
   const target = ts.ScriptTarget.ES2022;
@@ -34,16 +25,8 @@ export function compileMacro(source: string, wb?: Workbook, lines?: number[]): s
   }
   check(script);
   const files = new Map([["macro.ts", script]]);
-  const add = (name: string, text: string) => files.set(name, ts.createSourceFile(name, text, target, true));
-  add("lib.d.ts", library);
-  add("bluut.d.ts", bluutDts() + '\ntype Book = import("bluut").Book;\n');
-  // 保存済みのブックに書かれた旧名の型 import も、同じ API で検査する。
-  add("legacy.d.ts", 'declare module "frogel" { export * from "bluut"; }');
-  if (wb) add("book.d.ts", bookDts(wb));
-  const program = ts.createProgram([...files.keys()], {
-    target, moduleDetection: ts.ModuleDetectionKind.Force, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    noLib: true, types: [], strict: true, noUncheckedIndexedAccess: true, skipLibCheck: true, erasableSyntaxOnly: true,
-  }, {
+  for (const [name, text] of macroLibraries(wb)) files.set(name, ts.createSourceFile(name, text, target, true));
+  const program = ts.createProgram([...files.keys()], macroOptions, {
     getSourceFile: (name) => files.get(name),
     getDefaultLibFileName: () => "lib.d.ts",
     getCurrentDirectory: () => "",
@@ -71,7 +54,7 @@ export function compileMacro(source: string, wb?: Workbook, lines?: number[]): s
     if (!signature || !(signature.getReturnType().flags & (ts.TypeFlags.Void | ts.TypeFlags.Undefined | ts.TypeFlags.Never))) throw new MacroError(m.entry);
   }
   // 型検査後にだけ入口を補い、編集画面の行・列と保存するコードをそのまま保つ。
-  const body = lines?.length ? withBreakpoints(entry, program.getTypeChecker(), lines) : source;
+  const body = lines && (lines.length || step) ? withBreakpoints(entry, program.getTypeChecker(), lines, step) : source;
   const moduleSource = defaults.length ? body : body + "\nexport default main;\n";
   return ts.transpileModule(moduleSource, { compilerOptions: { target, module: ts.ModuleKind.CommonJS, strict: true } }).outputText;
 }

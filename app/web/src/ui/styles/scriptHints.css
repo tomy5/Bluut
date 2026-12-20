@@ -1,0 +1,45 @@
+.macro-completions {
+  position: absolute;
+  z-index: 2;
+  width: min(260px, 85%);
+  max-height: min(180px, 50%);
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  list-style: none;
+  font: 13px/1.7 var(--mono-font);
+}
+
+.macro-completions li {
+  padding: 0 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.macro-completions li:hover { background: var(--hover); }
+.macro-completions li[aria-selected="true"] { background: var(--selected); color: var(--accent); }
+
+.macro-diagnostics {
+  max-height: 10vh;
+  overflow: auto;
+  color: var(--danger-text);
+  margin-bottom: 4px;
+}
+
+.macro-diagnostics button {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 2px 4px;
+  color: inherit;
+  text-align: left;
+  font: 12px/1.5 var(--mono-font);
+  overflow-wrap: anywhere;
+  background: none;
+  cursor: pointer;
+}
+.macro-diagnostics button:hover { background: var(--hover); }

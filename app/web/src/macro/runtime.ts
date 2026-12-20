@@ -1,5 +1,5 @@
 // TypeScript は型検査と変換だけに使う。利用者のコードが動くのは、実行ごとに破棄する QuickJS の中だけ。
-import type { MacroPause } from "../shared/protocol";
+import type { MacroPause, MacroResume } from "../shared/protocol";
 import type { Workbook } from "../engine/workbook";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { COLUMN_TYPES } from "../shared/schema";
@@ -57,6 +57,43 @@ const guest = `
     addTable: (name, columns) => table(call("addTable", name, columns))
   };
 })(globalThis.send)`;
+
+// Watch の展開は VM 内で完結させ、getter やオブジェクトの文字列化を呼ばない。
+// 配列は全要素のキーを列挙せず、先頭だけを見る。再帰と文字数も制限する。
+const watchPreview = `
+  const describe = Object.getOwnPropertyDescriptor, own = Object.hasOwn;
+  const array = Array.isArray, prototype = Object.getPrototypeOf, plain = Object.prototype;
+  function preview(value, depth = 0) {
+    if (typeof value === "function") return "[Function]";
+    if (value === null || typeof value !== "object") {
+      if (depth && typeof value === "string") return stringify(value.slice(0, 80));
+      return str(value).slice(0, depth ? 80 : 512);
+    }
+    try {
+      const list = array(value);
+      if (depth >= 2 || (!list && prototype(value) !== plain && prototype(value) !== null))
+        return list ? "[Array]" : "[Object]";
+      const fields = [];
+      function read(key) {
+        const d = describe(value, key);
+        if (!d) return "…";
+        return own(d, "value") ? preview(d.value, depth + 1) : "[Getter]";
+      }
+      if (list) {
+        const length = describe(value, "length").value;
+        for (let i = 0; i < length && i < 5; i++) fields.push(read(i));
+        if (length > 5) fields.push("…");
+        return "[" + fields.join(", ") + "]";
+      }
+      for (const key in value) {
+        if (!own(value, key)) continue;
+        if (fields.length === 5) { fields.push("…"); break; }
+        fields.push(key.slice(0, 64) + ": " + read(key));
+      }
+      return "{" + fields.join(", ") + "}";
+    } catch { return "[Object]"; }
+  }
+`;
 
 type Columns = Parameters<MacroBook["addTable"]>[1];
 type Keys = Parameters<MacroTable["sort"]>[0];
@@ -133,11 +170,12 @@ function bridge(book: MacroBook) {
 /** 呼び出し側が用意した作業用ブックを操作する。成功時だけブックを採用すること。 */
 export async function runMacro(
   wb: Workbook, source: string, onChange?: () => void,
-  debug?: { lines: number[]; pause: (state: MacroPause) => Promise<boolean> },
+  debug?: { lines: number[]; step?: boolean; pause: (state: MacroPause) => Promise<MacroResume> },
   onFailureLog?: (log: string) => void,
 ): Promise<string> {
   const { compileMacro } = await import("./checkMacro");
-  const code = compileMacro(source, wb, debug?.lines);
+  const code = compileMacro(source, wb, debug?.lines, debug?.step);
+  const lineCount = source.split(/\r\n?|\n|\u2028|\u2029/).length;
   const { newQuickJSWASMModuleFromVariant } = await import("quickjs-emscripten-core");
   const wasm = await newQuickJSWASMModuleFromVariant(import("@jitl/quickjs-wasmfile-release-sync"));
   const m = runtimeMessages();
@@ -163,28 +201,28 @@ export async function runMacro(
         return vm.undefined;
       }
     }).consume((send) => vm.setProp(vm.global, "send", send));
-    // 値は VM 内で表示用の短い文字列にする。オブジェクトのプロパティや getter は読まない。
+    // 値は VM 内で表示用の短い文字列にする。オブジェクト自体は外に出さない。
     let program = `"use strict";
       const book = ${guest};
       const exports = {};
       const step = (() => {
         const stringify = JSON.stringify, str = String;
+        ${debug ? watchPreview : ""}
         (function(exports) {\n${code}\n})(exports);
         const run = exports.default(book);
-        if (!${!!debug?.lines.length}) {
+        if (!${!!(debug?.lines.length || debug?.step)}) {
           if (run !== undefined) throw new Error(${JSON.stringify(m.invalid)});
           return () => "";
         }
-        return () => {
-          const next = run.next();
+        return (mode) => {
+          const next = run.next(mode);
           if (next.done) {
             if (next.value !== undefined) throw new Error(${JSON.stringify(m.invalid)});
             return "";
           }
           const [line, locals] = next.value;
           return stringify({line, variables: locals.map(([name, v]) => ({
-            name, value: v !== null && typeof v === "object" ? "[Object]" :
-              typeof v === "function" ? "[Function]" : str(v).slice(0, 512)
+            name, value: preview(v).slice(0, 512)
           }))});
         };
       })();
@@ -205,13 +243,14 @@ export async function runMacro(
       if (stop()) throw failure;
       if (!json || !debug) break;
       const state: MacroPause = JSON.parse(json);
-      if (!debug.lines.includes(state.line) || !Array.isArray(state.variables) ||
+      if (!Number.isInteger(state.line) || state.line < 1 || state.line > lineCount || !Array.isArray(state.variables) ||
           state.variables.length > 100 || !state.variables.every((v) =>
-            typeof v?.name === "string" && typeof v.value === "string")) throw new MacroError(m.invalid);
+            typeof v?.name === "string" && typeof v.value === "string" && v.value.length <= 512)) throw new MacroError(m.invalid);
       const start = performance.now();
-      if (!await debug.pause({ line: state.line, variables: state.variables, log: api.output() })) throw new MacroError(m.cancelled);
+      const mode = await debug.pause({ line: state.line, variables: state.variables, log: api.output() });
+      if (!mode) throw new MacroError(m.cancelled);
       deadline += performance.now() - start;
-      program = "step()";
+      program = mode === "into" ? 'step("into")' : mode === "over" ? 'step("over")' : "step()";
     }
     return api.output();
   } catch (error) {

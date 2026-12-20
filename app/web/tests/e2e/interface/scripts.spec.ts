@@ -303,3 +303,125 @@ test.describe("初回のエディター取得", () => {
     expect(await cellText(page, 0, 1)).toBe("A");
   });
 });
+
+test("F10 と F11 も開始前に確認し、補助関数を飛ばす操作と中に入る操作を切り替えられる", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const source = editor.getByTestId("script-source");
+  const consolePane = editor.getByTestId("macro-console");
+  const variables = editor.getByTestId("macro-variables");
+  await expect(consolePane).toBeInViewport();
+  await expect(variables).toBeInViewport();
+  await source.fill(`function main(book: Book): void {
+  const first = twice(3);
+  const second = twice(first);
+  console.log(second);
+}
+function twice(n: number): number {
+  return n * 2;
+}`);
+  await source.press("F11");
+  await editor.getByRole("button", { name: "やめる" }).click();
+  await expect(editor.locator('[aria-current="step"]')).toHaveCount(0);
+  await source.press("F10");
+  await editor.getByRole("button", { name: "実行する" }).click();
+  const at = (line: number) => expect(editor.getByTestId("breakpoint-" + line)).toHaveAttribute("aria-current", "step");
+  await at(2);
+  await page.keyboard.press("F10");
+  await at(3);
+  await expect(variables.getByRole("term").filter({ hasText: /^first$/ })).toBeVisible();
+  await page.keyboard.press("F11");
+  await at(7);
+  await expect(variables.getByRole("term").filter({ hasText: /^n$/ })).toBeVisible();
+  await expect(variables.getByRole("definition").filter({ hasText: /^6$/ })).toBeVisible();
+  await page.keyboard.press("F5");
+  await expect(consolePane).toContainText("12");
+  await expect(variables.getByRole("term")).toHaveCount(0);
+  await expect(variables).toBeInViewport();
+});
+
+test("ライブラリのマクロは別のブックで下書きに読み込め、削除しても下書きに影響しない", async ({ page, context }) => {
+  const original = await macroEditor(page);
+  const name = "売上を倍にする";
+  await original.getByTestId("macro-name").fill(name);
+  await original.getByTestId("script-source").fill(double);
+  const library = (p: Page) => p.getByRole("dialog", { name: "マクロライブラリ" });
+  await original.getByRole("button", { name: "ライブラリ" }).click();
+  await expect(library(page).getByTestId("library-name")).toHaveValue(name);
+  await library(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(library(page).getByText(name, { exact: true })).toBeVisible();
+
+  // 保存後の編集はライブラリに自動で反映せず、上書きの取り消しでも元のコードを保つ。
+  await library(page).getByRole("button", { name: "閉じる" }).click();
+  await original.getByTestId("script-source").fill("function main() {}");
+  await original.getByRole("button", { name: "ライブラリ" }).click();
+  await library(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(library(page).getByRole("alert")).toContainText("上書き");
+  await library(page).getByRole("button", { name: "やめる" }).click();
+  await library(page).getByRole("button", { name: "閉じる" }).click();
+
+  const other = await context.newPage();
+  await openApp(other);
+  await importCsv(other, csv("売上.csv", "金額,商品\n40,C\n35,D\n"));
+  const editor = await macroEditor(other);
+  const openLibrary = editor.getByRole("button", { name: "ライブラリ" });
+  await openLibrary.click();
+  await library(other).getByRole("button", { name: "読み込む", exact: true }).click();
+  await expect(library(other)).toBeHidden();
+  await expect(editor.getByTestId("script-source")).toHaveValue(double);
+  await expect(editor.getByRole("button", { name: "ブックに反映" })).toBeEnabled();
+  await expect.poll(() => cellText(other, 0, 0)).toBe("40");
+  await openLibrary.click();
+  await library(other).getByRole("button", { name: "削除", exact: true }).click();
+  await library(other).getByRole("button", { name: "削除する", exact: true }).click();
+  await expect(library(other).getByRole("button", { name: "読み込む", exact: true })).toHaveCount(0);
+  await library(other).getByRole("button", { name: "閉じる" }).click();
+  await runWithF5(editor);
+  await expect(editor.getByTestId("macro-console")).toContainText("更新完了");
+  await expect.poll(() => cellText(other, 0, 0)).toBe("80");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("129");
+});
+
+test("コード補完はブックのテーブル名と列名を提案し、Esc は候補だけを閉じる", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const source = editor.getByTestId("script-source");
+  const list = editor.getByRole("listbox");
+  const start = 'function main(book: Book): void {\n  book.';
+  await source.fill(start + "ta");
+  await source.press("Control+Space");
+  await expect(list.getByRole("option", { name: "table", exact: true })).toBeVisible();
+  await source.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(source).toHaveValue(start + "ta");
+  await source.press("Control+Space");
+  await list.getByRole("option", { name: "table", exact: true }).click();
+  await expect(source).toHaveValue(start + "table");
+  await page.keyboard.type('("');
+  await source.press("Control+Space");
+  await expect(list.getByRole("option", { name: "売上" })).toBeVisible();
+  await source.press("Enter");
+  await expect(source).toHaveValue(start + 'table("売上');
+  await page.keyboard.type('").column("金');
+  await source.press("Control+Space");
+  await expect(list.getByRole("option", { name: "金額" })).toBeVisible();
+  await source.press("Tab");
+  await expect(source).toHaveValue(start + 'table("売上").column("金額');
+});
+
+test("実行前に構文と型を検査し、修正するとエラーが消える。診断で表は更新しない", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const source = editor.getByTestId("script-source");
+  const problems = editor.getByTestId("macro-diagnostics");
+  const program = (value: string) => `function main(book: Book): void {
+  book.table("売上").column("金額").setValues([${value}, 0]);
+}`;
+  await source.fill(program("1 +"));
+  await expect(problems).toContainText("TS1109");
+  await source.fill(program('"a"'));
+  await problems.getByRole("button", { name: /TS2322/ }).click();
+  await expect(source).toBeFocused();
+  expect(await source.evaluate((field: HTMLTextAreaElement) =>
+    field.value.slice(field.selectionStart, field.selectionEnd))).toBe('"a"');
+  await source.fill(program("42"));
+  await expect(problems).toBeHidden();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("129");
+});

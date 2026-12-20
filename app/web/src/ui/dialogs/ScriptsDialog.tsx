@@ -1,9 +1,10 @@
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
-import type { BookScripts, MacroPause, MacroTarget } from "../../shared/protocol";
+import type { BookScripts, MacroPause, MacroResume, MacroTarget, TableInfo } from "../../shared/protocol";
 import { message } from "../appText";
 import { Modal } from "../components/Modal";
+import { MacroLibrary } from "./MacroLibrary";
 import { ScriptEditor } from "./ScriptEditor";
 
 const FUNCTION_TEMPLATE = `function TAX(amount: number): number {
@@ -21,13 +22,14 @@ function summary(name: string, rows: number): string {
 }`;
 
 type Props = {
+  tables?: TableInfo[];
   offline?: boolean;
   prepare?: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
   mode: "functions" | "macros";
   scripts: BookScripts | undefined;
   onApply: (scripts: BookScripts, expectedMacros?: BookScripts["macros"]) => Promise<void>;
-  onRun: (target: MacroTarget, breakpoints: number[], pause: (state: MacroPause) => Promise<boolean>, expectedMacros?: BookScripts["macros"]) => Promise<{ log: string; error?: string }>;
+  onRun: (target: MacroTarget, breakpoints: number[], pause: (state: MacroPause) => Promise<MacroResume>, step: boolean, expectedMacros?: BookScripts["macros"]) => Promise<{ log: string; error?: string }>;
   onClose: () => void;
 };
 
@@ -35,7 +37,7 @@ export type ScriptActions = Pick<Props, "onApply" | "onRun">;
 
 type Prompt = "run" | "remove" | "discard";
 
-function MacroPanel({ title, children, footer, onClose }: ComponentProps<typeof Modal>) {
+function MacroPanel({ title, children, footer, bottom, onClose }: ComponentProps<typeof Modal> & { bottom?: ReactNode }) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => { panel.current?.querySelector("textarea")?.focus(); }, []);
   return (
@@ -48,12 +50,13 @@ function MacroPanel({ title, children, footer, onClose }: ComponentProps<typeof 
       }}>
       <h2 className="modal-title">{title}</h2>
       <div className="modal-body">{children}</div>
-      <div className="modal-footer">{footer}</div>
+      {bottom}
+      {footer && <div className="modal-footer">{footer}</div>}
     </section>
   );
 }
 
-export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts = { functions: "", macros: [] }, onApply, onRun, onClose }: Props) {
+export function ScriptsDialog({ tables, mode, prepare, onBusy, offline = false, scripts = { functions: "", macros: [] }, onApply, onRun, onClose }: Props) {
   const t = msg.scripts;
   const debug = debugMessages();
   const macro = mode === "macros";
@@ -72,16 +75,26 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [breakpoints, setBreakpoints] = useState<number[]>([]);
   const [paused, setPaused] = useState<MacroPause | null>(null);
-  const waiting = useRef<((resume: boolean) => void) | null>(null);
+  const [library, setLibrary] = useState(false);
+  const startStep = useRef(false);
+  const waiting = useRef<((resume: MacroResume) => void) | null>(null);
   const closing = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const dirty = source !== initial || name !== (current?.name ?? "");
-  const locked = pending || !!prompt || offline;
+  const locked = pending || !!prompt || offline || library;
   const draft = !current || dirty;
   const canRun = macro && !locked && !!source.trim();
 
-  function pause(state: MacroPause): Promise<boolean> {
+  function requestRun(key: string) {
+    if (waiting.current) answer(key === "F10" ? "over" : key === "F11" ? "into" : true);
+    else if (canRun) {
+      startStep.current = key !== "F5";
+      setPrompt("run");
+    }
+  }
+
+  function pause(state: MacroPause): Promise<MacroResume> {
     return new Promise((resolve) => {
       waiting.current = resolve;
       setLog(state.log);
@@ -89,7 +102,7 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
     });
   }
 
-  function answer(resume: boolean) {
+  function answer(resume: MacroResume) {
     waiting.current?.(resume);
     waiting.current = null;
     setPaused(null);
@@ -100,12 +113,11 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
   useEffect(() => {
     if (!macro) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "F5" || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (!["F5", "F10", "F11"].includes(e.key) || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (document.querySelector("[role=dialog]")) return;
       e.preventDefault();
       if (e.repeat || e.isComposing) return;
-      if (waiting.current) answer(true);
-      else if (canRun) setPrompt("run");
+      requestRun(e.key);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -137,6 +149,7 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
   useEffect(() => {
     if (offline) {
       answer(false);
+      setLibrary(false);
       setPrompt(null);
     }
   }, [offline]);
@@ -151,11 +164,11 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
   function clearFeedback() {
     setError("");
     setOutput("");
-    setLog(null);
   }
 
   function select(next: number) {
     const item = scripts.macros[next];
+    setLog(null);
     setBreakpoints([]);
     setIndex(next);
     setName(item?.name ?? "");
@@ -175,7 +188,8 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
       }
       if (action === "run") {
         if (offline || prompt !== "run" || !source.trim()) return;
-        const result = await onRun(draft ? { source } : { name: current.name }, breakpoints, pause, scripts.macros);
+        setLog(null);
+        const result = await onRun(draft ? { source } : { name: current.name }, breakpoints, pause, startStep.current, scripts.macros);
         setLog(result.log);
         if (result.error) setError(result.error);
         else setOutput(t.done);
@@ -209,8 +223,30 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
   }
 
   const promptLabel = prompt === "run" ? t.confirmRun : prompt === "remove" ? t.confirmRemove : t.discard;
-  return (
+  const bottom = macro && (
+    <div className="macro-results" role="status">
+      {!prompt && (paused ? <strong>{debug.paused(paused.line)}</strong> : pending ? t.pending : output)}
+      <div className="macro-debug">
+        <section className="macro-console" data-testid="macro-console" aria-label={debug.console}>
+          <strong>{debug.console}</strong>
+          <div>{log || debug.noLog}</div>
+        </section>
+        <section className="macro-watch" data-testid="macro-variables" aria-label={debug.watch}>
+          <strong>{debug.watch}</strong>
+          {paused ? <div data-testid="macro-watch">
+            {paused.variables.length ? <dl>
+              {paused.variables.map(({ name, value }) => (
+                <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
+              ))}
+            </dl> : debug.empty}
+          </div> : <div>{debug.inspect}</div>}
+        </section>
+      </div>
+    </div>
+  );
+  return (<>
     <Frame
+      {...(macro && { bottom })}
       wide
       title={macro ? t.macros : t.functions}
       onClose={close}
@@ -223,7 +259,7 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
         <>
           {saved && <button className="btn danger-outline modal-left" disabled={offline || pending || dirty} onClick={() => setPrompt("remove")}>{t.remove}</button>}
           <button className="btn" disabled={pending} onClick={close}>{msg.common.close}</button>
-          <button className="btn primary" disabled={pending || !canApply} onClick={() => void submit("apply")}>{t.apply}</button>
+          <button className="btn primary" title={macro ? t.saveFormat : undefined} disabled={pending || !canApply} onClick={() => void submit("apply")}>{t.apply}</button>
         </>
       )}
     >
@@ -245,18 +281,20 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
       )}
       {macro && <div className="macro-tools">
         {paused ? (
-          <>
-            <button className="btn primary" aria-keyshortcuts="F5" onClick={() => answer(true)}>{debug.resume} <kbd aria-hidden="true">F5</kbd></button>
-            <button className="btn danger-outline" onClick={() => answer(false)}>{debug.stop}</button>
-          </>
+          <button className="btn primary" aria-keyshortcuts="F5" onClick={() => answer(true)}>{debug.resume} <kbd aria-hidden="true">F5</kbd></button>
         ) : (
-          <button className="btn primary" aria-keyshortcuts="F5" title={t.run + " (F5)"} disabled={!canRun} onClick={() => setPrompt("run")}>
+          <button className="btn primary" aria-keyshortcuts="F5" title={t.run + " (F5)"} disabled={!canRun} onClick={() => requestRun("F5")}>
             <span aria-hidden="true">▶</span> {t.run} <kbd aria-hidden="true">F5</kbd>
           </button>
         )}
-        {offline ? <span role="alert" className="field-error">{debug.offline}</span> : <span className="modal-note">{debug.hint}</span>}
+        <button className="btn" aria-keyshortcuts="F10" disabled={!paused && !canRun} onClick={() => requestRun("F10")}>{debug.over} <kbd aria-hidden="true">F10</kbd></button>
+        <button className="btn" aria-keyshortcuts="F11" disabled={!paused && !canRun} onClick={() => requestRun("F11")}>{debug.into} <kbd aria-hidden="true">F11</kbd></button>
+        {paused ? <button className="btn danger-outline" onClick={() => answer(false)}>{debug.stop}</button>
+          : <button className="btn" disabled={locked} onClick={() => setLibrary(true)}>{debug.library}</button>}
+        {offline && <span role="alert" className="field-error">{debug.offline}</span>}
       </div>}
       <ScriptEditor
+        tables={tables}
         source={source}
         locked={locked}
         breakpoints={macro ? breakpoints : undefined}
@@ -273,37 +311,21 @@ export function ScriptsDialog({ mode, prepare, onBusy, offline = false, scripts 
           clearFeedback();
         }}
       />
-      {!paused && <p className="modal-note">{t.saveFormat}</p>}
-      {(paused || output || (error && log !== null)) && !prompt && (
-        <div ref={error ? undefined : feedback} role="status">
-          {paused ? <strong>{debug.paused(paused.line)}</strong> : output}
-          {log !== null && (
-            <div className="macro-debug">
-              {paused && (
-                <section className="macro-watch" data-testid="macro-watch" aria-label={debug.watch}>
-                  <strong>{debug.watch}</strong>
-                  {paused.variables.length ? (
-                    <dl>
-                      {paused.variables.map(({ name, value }) => (
-                        <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
-                      ))}
-                    </dl>
-                  ) : <div>{debug.empty}</div>}
-                </section>
-              )}
-              <section className="macro-console" data-testid="macro-console" aria-label={debug.console}>
-                <strong>{debug.console}</strong>
-                <div>{log || debug.noLog}</div>
-              </section>
-            </div>
-          )}
-        </div>
-      )}
+      {!macro && <p className="modal-note">{t.saveFormat}</p>}
+      {!macro && output && !prompt && <div ref={feedback} role="status">{output}</div>}
       {prompt && <div ref={feedback} role="alert" className="script-confirm">
         {prompt === "run" ? t.runWarning(name.trim() || t.create, draft) : prompt === "remove" ? (macro ? t.removeMacro(name) : t.removeFunctions) : t.discardWarning}
       </div>}
-      {pending && !paused && <div role="status">{t.pending}</div>}
+      {!macro && pending && <div role="status">{t.pending}</div>}
       {error && !prompt && <div ref={feedback} role="alert" className="script-output field-error">{error}</div>}
     </Frame>
-  );
+    {library && <MacroLibrary name={name} source={source} dirty={dirty}
+      onClose={() => setLibrary(false)}
+      onLoad={item => {
+        select(-1);
+        setName(scripts.macros.some(m => m.name === item.name) ? "" : item.name);
+        setSource(item.source);
+        setLibrary(false);
+      }} />}
+  </>);
 }

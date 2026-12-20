@@ -1,0 +1,8 @@
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./Outfit-Bold-bluut.woff2") format("woff2");
+  unicode-range: U+0042, U+006C, U+0074-0075;
+}

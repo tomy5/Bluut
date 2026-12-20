@@ -13,6 +13,7 @@ import {
   nothingToSave,
   type EditResult,
   type MacroPause,
+  type MacroResume,
   type EditedWidthSamples,
   type EngineEvent,
   type EngineMessage,
@@ -678,11 +679,11 @@ export function createEngine(options: EngineOptions = {}) {
           let changed = false;
           const debug = request.debug;
           // 通常の操作は順番待ちのまま、再開と中止だけを専用ポートで受け取る。
-          const pause = (state: MacroPause) => new Promise<boolean>((resolve) => {
-            debug!.port.onmessage = (event) => resolve(event.data === true);
+          const pause = (state: MacroPause) => new Promise<MacroResume>((resolve) => {
+            debug!.port.onmessage = ({ data }) => resolve(data === "over" || data === "into" ? data : data === true);
             debug!.port.postMessage(state);
           });
-          const log = await runMacro(copy, source, () => { changed = true; }, debug && { lines: debug.lines, pause },
+          const log = await runMacro(copy, source, () => { changed = true; }, debug && { ...debug, pause },
             (text) => { failureLog = text; });
           if (changed) wb.applyMacro(copy);
           return { ok: true, workbook: wb.info(), log };

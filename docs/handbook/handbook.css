@@ -1,3 +1,5 @@
+@import "../../app/web/public/fonts/outfit.css";
+
 /* ハンドブック（index.html）・設計思想（philosophy.html）・企業で使うとき（enterprise.html）で一緒に使う見た目 */
 /* 白い紙のような、シンプルな見た目。見出しは明朝体、本文はゴシック体（どちらもパソコンに入っているもの） */
 :root {
@@ -43,7 +45,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 見出しと本文 */
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
 h1 { font-size: 40px; line-height: 1.4; margin: 0 0 14px; }
-.brand { color: #082fd1; font-family: var(--sans); font-weight: 700; white-space: nowrap; }
+.brand { color: #082fd1; font-family: "Outfit", var(--sans); font-weight: 700; white-space: nowrap; }
 .brand img { width: 1.4em; height: 1.4em; margin-right: 0.25em; vertical-align: -0.31em; }
 .doc-lead { color: var(--muted); margin: 0 0 28px; }
 h2 { font-size: 28px; line-height: 1.45; margin: 0 0 12px; padding-top: 8px; }

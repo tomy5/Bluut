@@ -91,7 +91,15 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
   const appIcon = readFileSync("public/icon.svg", "utf8");
+  const checkFont = async (selector: string) => {
+    const title = page.locator(selector);
+    await expect(title).toHaveCSS("font-family", /^"?Outfit"?/);
+    await expect(title).toHaveCSS("font-weight", "700");
+    expect(await page.evaluate(async () => (await document.fonts.load('700 19px "Outfit"', "Bluut")).length)).toBe(1);
+  };
+  await checkFont(".app-title");
   const checkBrand = async () => {
+    await checkFont("h1 .brand, .site-header .brand");
     await expect(page).toHaveTitle(/Bluut/);
     const brand = page.locator("h1 .brand, .site-header .brand");
     await expect(brand).toContainText("Bluut");

@@ -95,3 +95,69 @@ it("停止できない行が指定された場合は書き込む前に知らせ�
     { lines: [3], pause: async () => true })).rejects.toThrow(/停止/);
   expect(table.rowCount).toBe(3);
 });
+
+it("ステップオーバーでも補助関数のブレークポイントで止まり、続行で同じ処理を繰り返さない", async () => {
+  const { wb, table } = sample();
+  const stops: number[] = [];
+  const output = await runMacro(wb, `function main(book: Book): void {
+    append(book);
+    console.log(book.table("sales").rowCount);
+  }
+  function append(book: Book): void {
+    book.table("sales").addRows(1);
+    console.log("added");
+  }`, undefined, {
+    step: true,
+    lines: [7],
+    pause: async ({ line }) => {
+      stops.push(line);
+      return stops.length === 1 ? "over" as const : true;
+    },
+  });
+  expect(stops).toEqual([2, 7]);
+  expect(output).toBe("added\n4");
+  expect(table.rowCount).toBe(4);
+});
+
+it("入れ子の引数を内側から一度ずつ評価し、補助関数から呼出元へ戻る", async () => {
+  const { wb } = sample();
+  const stops: number[] = [];
+  const output = await runMacro(wb, `function twice(n: number): number {
+    console.log(n);
+    return n * 2;
+  }
+  function main(book: Book): void {
+    const result = twice(twice(3));
+    console.log(result);
+  }`, undefined, {
+    step: true,
+    lines: [],
+    pause: async ({ line }) => {
+      stops.push(line);
+      return "into" as const;
+    },
+  });
+  expect(stops).toEqual([6, 2, 3, 2, 3, 7]);
+  expect(output).toBe("3\n6\n12");
+});
+
+it("変数ウォッチは配列とオブジェクトの中身を示し、getter は実行しない", async () => {
+  const { wb } = sample();
+  let variables: Record<string, string> = {};
+  const output = await runMacro(wb, `function main(book: Book): void {
+    let reads = 0;
+    const data = {value: 123, get dangerous() { reads++; throw new Error("getter"); }};
+    const list = [1, 2, 3];
+    console.log(reads);
+  }`, undefined, {
+    lines: [5],
+    pause: async (state) => {
+      variables = Object.fromEntries(state.variables.map(v => [v.name, v.value]));
+      return true;
+    },
+  });
+  expect(output).toBe("0");
+  expect(variables.data).toContain("value: 123");
+  expect(variables.data).toContain("[Getter]");
+  expect(variables.list).toBe("[1, 2, 3]");
+});
