@@ -1,7 +1,7 @@
 // ハンドブックと紹介ページに載せる画面の写真を撮る。画面を変えたら npm run docs:screenshots で撮り直す。
 // 写真は ../../docs/images/ に置く。どちらかのページで使う場面だけを撮る。
 import { expect, test, type Page } from "@playwright/test";
-import { chooseFileToOpen, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../e2e/helpers";
+import { cellHidden, chooseFileToOpen, clickCell, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../e2e/helpers";
 
 const OUT = "../../docs/images";
 
@@ -10,6 +10,8 @@ async function open(page: Page, sample: string) {
   await chooseFileToOpen(page, `../../site/samples/csv/${sample}`);
   await expect(page.getByTestId("book-name")).toHaveText(sample.replace(/\.csv$/, ""));
   await waitForGridDrawn(page);
+  // 描画の確認に使うデバッグモード専用の計測値は写真に含めない。
+  await page.getByTestId("load-time").evaluate(el => el.setAttribute("hidden", ""));
 }
 
 /** 重複の点だけが出る支店列で、診断の完了を待ってから撮る。 */
@@ -40,15 +42,15 @@ test("画面の全体", async ({ page }) => {
 
 test("グループ化", async ({ page }) => {
   await open(page, "13_グループ化.csv");
-  // 選んだセルは隠さないので、金額の列を選んでおく
-  await clickCell(page, 0, 5);
-  // 支店と担当者の2列を選んで、まとめてオンにする
-  await clickCell(page, 0, 0);
-  await page.keyboard.down("Shift");
-  await clickCell(page, 0, 1);
-  await page.keyboard.up("Shift");
-  await (await ribbonButton(page, "グループ化")).click();
-  await expect(await ribbonButton(page, "グループ化")).toHaveAttribute("aria-pressed", "true");
+  await waitForMarks(page, 0);
+  for (const col of [0, 1]) {
+    await clickCell(page, 0, col);
+    const menu = await openColumnMenu(page, col);
+    await menu.getByRole("menuitem", { name: "グループ化", exact: true }).click();
+    await expect(menu).toBeHidden();
+    await expect.poll(() => cellHidden(page, 1, col)).toBe(true);
+  }
+  // 選択したセルは隠れないため、撮影範囲外の金額列に移動する。
   await clickCell(page, 0, 5);
   await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection.anchor)).toEqual({ row: 0, col: 5 });
   await expect.poll(() => page.evaluate(() => [window.__bluut!.grid!.isRepeatHidden(1, 0), window.__bluut!.grid!.isRepeatHidden(1, 1)])).toEqual([true, true]);
