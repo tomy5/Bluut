@@ -41,6 +41,25 @@ function candidates(source: string, caret: number): MacroCandidate[] {
   return items;
 }
 
+// 行番号にひも付くブレークポイントを保つため、改行をまたぐ編集は適用しない。
+function format(source: string): string {
+  if (service.getSyntacticDiagnostics(entry).length) return source;
+  const edits = service.getFormattingEditsForDocument(entry, {
+    ...ts.getDefaultFormatCodeSettings(), indentSize: 2, tabSize: 2, convertTabsToSpaces: true,
+  });
+  const parts: string[] = [];
+  let offset = 0;
+  for (const { span: { start, length }, newText } of edits) {
+    if (start < offset) return source;
+    if (/[^\t ]/.test(newText) || /[^\t ]/.test(source.slice(start, start + length))) continue;
+    parts.push(source.slice(offset, start), newText);
+    offset = start + length;
+  }
+  parts.push(source.slice(offset));
+  const result = parts.join("");
+  return result.length <= 64_000 ? result : source;
+}
+
 self.onmessage = ({ data }: MessageEvent<MacroHintRequest>) => {
   if ("tables" in data) {
     const tables = data.tables.map(({ name, columns }) => ({ name, columns: columns.map(meta => ({ meta })) }));
@@ -48,9 +67,20 @@ self.onmessage = ({ data }: MessageEvent<MacroHintRequest>) => {
     schema++;
     return;
   }
-  const { id, source, caret } = data;
+  const { source } = data;
   files.set(entry, ts.ScriptSnapshot.fromString(source));
   revision++;
+  if ("format" in data) {
+    try {
+      data.format.postMessage(format(source));
+    } catch {
+      data.format.postMessage(source);
+    } finally {
+      data.format.close();
+    }
+    return;
+  }
+  const { id, caret } = data;
   const syntax = service.getSyntacticDiagnostics(entry);
   const diagnostics = syntax.length ? syntax : service.getSemanticDiagnostics(entry);
   const issues = diagnostics.map(d => {

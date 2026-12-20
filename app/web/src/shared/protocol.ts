@@ -8,7 +8,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 63;
+export const ENGINE_PROTOCOL_VERSION = 64;
 
 // ---- 絞り込み ----
 
@@ -203,8 +203,23 @@ export const MAX_SNAPSHOT_MEMO = 100;
  */
 export type SnapshotInfo = { number: number; memo: string; createdAt: string; appVersion: string };
 
-export type MacroResume = boolean | "over" | "into";
-export type MacroPause = { log: string; line: number; variables: { name: string; value: string }[] };
+export type MacroResume = boolean | "over" | "into" | "out";
+export type MacroValue = {
+  value: string;
+  kind?: "string" | "number" | "boolean" | "undefined" | "null" | "array" | "object" | "opaque";
+  children?: MacroVariable[];
+  truncated?: boolean;
+  length?: number;
+};
+export type MacroVariable = MacroValue & { name: string };
+export type MacroRunMode = "test" | "workbook";
+export type MacroPause = {
+  log: string;
+  line: number;
+  variables: MacroVariable[];
+  /** 停止中の関数から呼び出し元へ順に、停止行と各呼び出し行を示す。 */
+  stack?: { name: string; line: number }[];
+};
 // 下書きは実行時だけ渡し、保存済みの同名マクロと区別する。
 export type MacroTarget = { name: string } | { source: string };
 export type BookScripts = { functions: string; macros: { name: string; source: string }[] };
@@ -442,7 +457,7 @@ export type EngineRequestBody =
   /** 定数を消す（計算列で使っていれば消さずに理由を返す） */
   | { type: "deleteConstant"; constantId: string }
   | { type: "setScripts"; scripts: BookScripts; expectedMacros?: BookScripts["macros"] }
-  | ({ type: "runMacro"; expectedMacros?: BookScripts["macros"]; debug?: { lines: number[]; port: MessagePort; step?: boolean } } & MacroTarget)
+  | ({ type: "runMacro"; mode: MacroRunMode; expectedMacros?: BookScripts["macros"]; debug?: { lines: number[]; port: MessagePort; step?: boolean } } & MacroTarget)
   | { type: "setFrozen"; tableId: string; count: number }
   /** 行・列の縞模様のオン・オフ（渡した方だけ変える。見た目だけの設定） */
   | { type: "setStripes"; tableId: string; rows?: boolean; columns?: boolean }

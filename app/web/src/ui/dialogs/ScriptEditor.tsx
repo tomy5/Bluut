@@ -1,6 +1,9 @@
+import { createPortal } from "react-dom";
+import { MacroFind } from "./MacroFind";
+import { SearchIcon, MacroIcon } from "../components/icons";
 import type { TableInfo } from "../../shared/protocol";
 import { macroHintLabels } from "../../shared/i18n/macroHints";
-import { useMacroHints } from "./useMacroHints";
+import { useMacroHints, type MacroFormatter } from "./useMacroHints";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
@@ -10,7 +13,13 @@ const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\r\n])*"?|
 const keywords = new Set("as async await break case catch class const continue default do else export extends finally for from function if import in instanceof interface let new of return switch this throw try type typeof var while".split(" "));
 const types = new Set("any boolean number string null undefined void true false unknown never Book Table Array Math console".split(" "));
 
-function highlight(text: string) {
+function highlight(text: string, startMatch: number, size: number) {
+  function paint(start: number, end: number) {
+    const left = Math.max(start, startMatch);
+    const right = Math.min(end, startMatch + size);
+    if (startMatch < 0 || left >= right) return text.slice(start, end);
+    return <span key={start}>{text.slice(start, left)}<mark>{text.slice(left, right)}</mark>{text.slice(right, end)}</span>;
+  }
   const parts: ReactNode[] = [];
   let end = 0;
   for (const match of text.matchAll(tokens)) {
@@ -24,15 +33,18 @@ function highlight(text: string) {
       : text[start + word.length] === "(" ? "function"
       : null;
     if (!kind) continue;
-    if (start > end) parts.push(text.slice(end, start));
-    parts.push(<span key={start} className={`script-${kind}`}>{word}</span>);
+    if (start > end) parts.push(paint(end, start));
+    parts.push(<span key={start} className={`script-${kind}`}>{paint(start, start + word.length)}</span>);
     end = start + word.length;
   }
-  parts.push(text.slice(end));
+  parts.push(paint(end, text.length));
   return parts;
 }
 
 type Props = {
+  formatRef: MacroFormatter;
+  addWatch: (expression: string) => void;
+  diagnostics: HTMLElement | null;
   tables?: TableInfo[] | undefined;
   source: string;
   locked: boolean;
@@ -45,18 +57,48 @@ type Props = {
 const lineHeight = 21;
 const padding = 12;
 
-export function ScriptEditor({ tables, source, locked, onChange, breakpoints, pausedLine, onToggle }: Props) {
+export function ScriptEditor({ formatRef, addWatch, diagnostics, tables, source, locked, onChange, breakpoints, pausedLine, onToggle }: Props) {
   const debug = debugMessages();
+  const [watchMenu, setWatchMenu] = useState<{ expression: string; x: number; y: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const [composing, setComposing] = useState(false);
-  const hints = useMacroHints(input, overlay, tables, source, locked || composing, onChange);
+  const hints = useMacroHints(formatRef, input, overlay, tables, source, locked || composing, onChange);
   const [completeLabel, diagnosticsLabel] = macroHintLabels();
-  const parts = useMemo(() => highlight(source), [source]);
+  const [query, setQuery] = useState<string | null>(null);
+  const [match, setMatch] = useState(-1);
+  const parts = useMemo(() => highlight(source.replace(/\r\n?/g, "\n"), match, query?.length ?? 0), [source, query, match]);
+  function find() {
+    const field = input.current;
+    if (!field) return;
+    hints.dismiss();
+    const selection = field.value.slice(field.selectionStart, field.selectionEnd);
+    setQuery(selection && !selection.includes("\n") ? selection : query ?? "");
+    setMatch(-1);
+    field.closest(".modal-body")?.querySelector<HTMLInputElement>(".macro-find input")?.focus();
+  }
+  useLayoutEffect(() => { setMatch(-1); setQuery(null); }, [source, locked]);
+  useLayoutEffect(() => {
+    const field = input.current;
+    const hit = overlay.current?.querySelector("mark");
+    if (!field || !hit) return;
+    field.scrollTop = hit.offsetTop - field.clientHeight / 2;
+    field.scrollLeft = hit.offsetLeft - field.clientWidth / 2;
+    syncScroll();
+  }, [match]);
 
   const [view, setView] = useState({ top: 0, height: 0 });
   const numbered = breakpoints !== undefined;
   const lineCount = useMemo(() => numbered ? source.split(/\r\n?|\n/).length : 0, [source, numbered]);
+
+  const [position, setPosition] = useState("1:1");
+  function syncPosition() {
+    const field = input.current;
+    if (!tables || !field) return;
+    const caret = field.selectionDirection === "backward" ? field.selectionStart : field.selectionEnd;
+    const before = field.value.slice(0, caret);
+    setPosition(before.split("\n").length + ":" + (caret - before.lastIndexOf("\n")));
+  }
 
   function syncScroll() {
     if (!overlay.current || !input.current) return;
@@ -90,6 +132,7 @@ export function ScriptEditor({ tables, source, locked, onChange, breakpoints, pa
         field.scrollTop = y - Math.floor(field.clientHeight / 2);
       }
     }
+    syncPosition();
     syncScroll();
   }, [source, composing, pausedLine]);
 
@@ -100,6 +143,8 @@ export function ScriptEditor({ tables, source, locked, onChange, breakpoints, pa
 
   return (
     <>
+    {tables && query !== null && <MacroFind source={source} input={input} query={query} cursor={match} mark={setMatch}
+      change={value => { setQuery(value); setMatch(-1); }} />}
     <div className={`script-editor${composing ? " composing" : ""}${numbered ? " numbered" : ""}`}>
       {breakpoints && (
         <div className="script-gutter" style={{ height: view.height }}>
@@ -138,8 +183,27 @@ export function ScriptEditor({ tables, source, locked, onChange, breakpoints, pa
         aria-autocomplete={tables ? "list" : undefined}
         aria-controls={hints.menu ? "macro-completions" : undefined}
         aria-activedescendant={hints.menu ? "macro-option-" + hints.index : undefined}
-        aria-keyshortcuts={tables ? "Control+Space" : undefined}
-        onKeyDown={hints.onKeyDown}
+        aria-keyshortcuts={tables ? "Control+Space Control+M" : undefined}
+        onKeyDown={event => {
+          if (tables && !event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) && !event.altKey && event.code === "KeyF") {
+            event.preventDefault();
+            find();
+          } else hints.onKeyDown(event);
+        }}
+        onContextMenu={e => {
+          if (!tables || composing) return;
+          const field = e.currentTarget;
+          const { selectionStart: start, selectionEnd: end, value } = field;
+          const expression = start !== end ? value.slice(start, end).trim()
+            : (value.slice(0, start).match(/[$_\p{ID_Continue}]+$/u)?.[0] ?? "") +
+              (value.slice(start).match(/^[$_\p{ID_Continue}]+/u)?.[0] ?? "");
+          if (!expression || expression.length > 512 || expression.includes("\n")) return;
+          e.preventDefault();
+          hints.dismiss();
+          const box = field.parentElement!.getBoundingClientRect();
+          setWatchMenu({ expression, x: e.clientX - box.left, y: e.clientY - box.top });
+        }}
+        onSelect={syncPosition}
         onClick={hints.dismiss}
         onBlur={hints.dismiss}
         onChange={(e) => hints.edit(e.target)}
@@ -147,6 +211,17 @@ export function ScriptEditor({ tables, source, locked, onChange, breakpoints, pa
         onCompositionStart={() => setComposing(true)}
         onCompositionEnd={() => setComposing(false)}
       />
+      {watchMenu && <button autoFocus type="button" className="btn watch-context" aria-label={debug.addWatch}
+        style={{ left: `clamp(0px, ${watchMenu.x}px, 100% - 224px)`, top: `clamp(0px, ${watchMenu.y}px, 100% - 34px)` }}
+        onBlur={() => setWatchMenu(null)}
+        onKeyDown={e => {
+          if (e.key === "Escape") { e.stopPropagation(); input.current?.focus(); }
+        }}
+        onClick={() => {
+          addWatch(watchMenu.expression);
+          setWatchMenu(null);
+          input.current?.focus();
+        }}><MacroIcon kind="watch" />{debug.addWatch}</button>}
       {pausedLine && (
         <div className="script-stop" aria-hidden="true" style={{ height: view.height }}>
           <div style={{ top: top(pausedLine), height: lineHeight }} />
@@ -165,20 +240,31 @@ export function ScriptEditor({ tables, source, locked, onChange, breakpoints, pa
         </ul>
       )}
     </div>
-    {!locked && (hints.warning || hints.issues.length > 0) && (
-      <div className="macro-diagnostics" aria-label={diagnosticsLabel} data-testid="macro-diagnostics">
-        {hints.warning}
-        {hints.issues.map((issue, i) => (
-          <button key={i} type="button" onClick={() => {
-            const field = input.current;
-            if (!field) return;
-            field.focus();
-            field.setSelectionRange(issue.start, issue.start + issue.length);
-            field.scrollTop = padding + (issue.line - 1) * lineHeight - field.clientHeight / 2;
-          }}>{issue.line}:{issue.column} {issue.message}</button>
-        ))}
+    {tables && (
+      <div className="macro-position">
+        <button type="button" disabled={locked || composing} aria-label={completeLabel} title="Ctrl+Space"
+          onMouseDown={e => e.preventDefault()} onClick={hints.complete}><MacroIcon kind="complete" size={14} />{completeLabel} <kbd>Ctrl+Space</kbd></button>
+        <button type="button" onClick={find} aria-label={msg.find.placeholder} title={msg.find.placeholder}><SearchIcon size={14}/>{msg.find.placeholder}</button>
+        <span data-testid="macro-position">{position}</span>
       </div>
     )}
+    {diagnostics && createPortal(<>
+      <strong><MacroIcon kind="issue" />{diagnosticsLabel}</strong>
+      {!locked && (hints.warning || hints.issues.length > 0) && (
+        <div className="macro-diagnostics" aria-label={diagnosticsLabel} data-testid="macro-diagnostics">
+          {hints.warning}
+          {hints.issues.map((issue, i) => (
+            <button key={i} type="button" onClick={() => {
+              const field = input.current;
+              if (!field) return;
+              field.focus();
+              field.setSelectionRange(issue.start, issue.start + issue.length);
+              field.scrollTop = padding + (issue.line - 1) * lineHeight - field.clientHeight / 2;
+            }}><MacroIcon kind="issue" size={14} /> {issue.line}:{issue.column} {issue.message}</button>
+          ))}
+        </div>
+      )}
+    </>, diagnostics)}
     </>
   );
 }

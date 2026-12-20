@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures";
 import { HEADER_HEIGHT, ROW_HEIGHT } from "../helpers";
-import { closeMacro, macroEditor, runWithF5 } from "../interface/macroEditor";
+import { closeMacro, macroEditor, runOnBook } from "../interface/macroEditor";
 import { readSampleParam } from "../../../src/ui/files/sample";
 
 test("アプリとしてインストールできる情報（manifest）とアイコンがある", async ({ page, request }) => {
@@ -73,13 +73,13 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   await page.keyboard.type("1.5");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
-  // オフラインで初めてマクロを開き、右側のエディタ・型検査・実行環境も取り置きだけで使えることを確かめる。
+  // オフラインで初めてマクロを開き、エディター・型検査・実行環境も取り置きだけで使えることを確かめる。
   const dialog = await macroEditor(page);
   await dialog.getByTestId("macro-name").fill("オフライン確認");
   await dialog.getByTestId("script-source").fill('function main(book: Book): void { console.log("表の数", book.tableNames.length); }');
   await dialog.getByRole("button", { name: "ブックに反映" }).click();
   await expect(dialog.getByRole("status")).toContainText("ブックに反映しました");
-  await runWithF5(dialog);
+  await runOnBook(dialog);
   await expect(dialog.getByTestId("macro-console")).toContainText("表の数 1");
   await closeMacro(dialog);
   await context.setOffline(false);

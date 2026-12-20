@@ -14,8 +14,8 @@ export async function closeMacro(dialog: Locator) {
   await expect(dialog).toBeHidden();
 }
 
-export async function runWithF5(dialog: Locator) {
-  await dialog.getByTestId("script-source").press("F5");
+export async function runOnBook(dialog: Locator) {
+  await dialog.getByRole("button", { name: "ブックで実行", exact: true }).click();
   const name = await dialog.getByTestId("macro-name").inputValue();
   await expect(dialog.getByRole("alert")).toContainText(name);
   await dialog.getByRole("button", { name: "実行する" }).click();

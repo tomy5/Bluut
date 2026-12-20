@@ -680,12 +680,12 @@ export function createEngine(options: EngineOptions = {}) {
           const debug = request.debug;
           // 通常の操作は順番待ちのまま、再開と中止だけを専用ポートで受け取る。
           const pause = (state: MacroPause) => new Promise<MacroResume>((resolve) => {
-            debug!.port.onmessage = ({ data }) => resolve(data === "over" || data === "into" ? data : data === true);
+            debug!.port.onmessage = ({ data }) => resolve(data === "over" || data === "into" || data === "out" ? data : data === true);
             debug!.port.postMessage(state);
           });
           const log = await runMacro(copy, source, () => { changed = true; }, debug && { ...debug, pause },
             (text) => { failureLog = text; });
-          if (changed) wb.applyMacro(copy);
+          if (changed && request.mode === "workbook") wb.applyMacro(copy);
           return { ok: true, workbook: wb.info(), log };
         } catch (e) {
           return { ok: false, log: failureLog, message: e instanceof Error ? e.message : scriptMessages().invalid };

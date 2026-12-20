@@ -566,3 +566,27 @@ export const MacrosIcon = (p: Props) => (
     <path d="m6 5-4 5 4 5m10-10 4 5-2 2M13 3 9 17M15 14v8l7-4z" />
   </Icon>
 );
+
+const macroPaths = {
+  clearLog: "M3 4h15M3 9h8M3 14h3M13 20l-5-5L18 5l5 5-10 10zm0-10 5 5M13 20h9",
+  edit: "M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4",
+  check: "M4 12l5 5L20 6",
+  book: "M3 3h15v7M3 3v18h7M3 9h8M9 3v17M15 13l7 4-7 4z",
+  run: "M6 4l14 8-14 8Z",
+  stop: "M5 5h14v14H5Z",
+  over: "M3 12a9 9 0 0 1 17-2m-5 1h6V5M11 17h2v2h-2z",
+  into: "M12 3v11m-5-5 5 5 5-5M11 19h2v2h-2z",
+  out: "M12 14V3m-5 5 5-5 5 5M11 19h2v2h-2z",
+  clear: "M3 21 21 3M5 15A8 8 0 0 1 15 5M19 9a8 8 0 0 1-10 10",
+  library: "M3 4h4v16H3zM10 4v16m4-15 4-1 4 15-4 1z",
+  code: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 3l-4 18",
+  console: "M4 5l7 7-7 7m9-1h7",
+  watch: "M9 3q-4 0-3 5t-4 4q5-1 4 4t3 5M15 3q4 0 3 5t4 4q-5-1-4 4t-3 5",
+  stack: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  complete: "M3 21 15 9l-3-3L1 18zM18 2v6m-3-3h6M17 13v6m-3-3h6",
+  issue: "M12 3 2 21h20zM12 10v4m0 3v.2",
+} as const;
+
+export function MacroIcon({ kind, size = 16 }: Props & { kind: keyof typeof macroPaths }) {
+  return <Icon size={size}><path d={macroPaths[kind]} fill={kind === "run" || kind === "stop" ? "currentColor" : "none"} /></Icon>;
+}

@@ -24,10 +24,10 @@
 .macro-completions li[aria-selected="true"] { background: var(--selected); color: var(--accent); }
 
 .macro-diagnostics {
-  max-height: 10vh;
+  min-height: 0;
   overflow: auto;
   color: var(--danger-text);
-  margin-bottom: 4px;
+  margin-top: 4px;
 }
 
 .macro-diagnostics button {

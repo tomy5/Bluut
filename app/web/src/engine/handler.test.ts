@@ -442,8 +442,25 @@ describe("ブックのコードと履歴", () => {
     const changed = { ...macro, source: macro.source.replace("確認済み", "変更済み") };
     expect(await send({ type: "setScripts", scripts: { ...tax, macros: [changed] } })).toMatchObject({ ok: true });
     expect(await send({ type: "setScripts", scripts: empty, expectedMacros: [macro] })).toMatchObject({ ok: false });
-    expect(await send({ type: "runMacro", name: macro.name, expectedMacros: [macro] })).toMatchObject({ ok: false });
-    expect(await send({ type: "runMacro", name: macro.name, expectedMacros: [changed] })).toMatchObject({ ok: true, log: "変更済み" });
+    expect(await send({ type: "runMacro", mode: "workbook", name: macro.name, expectedMacros: [macro] })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", mode: "workbook", name: macro.name, expectedMacros: [changed] })).toMatchObject({ ok: true, log: "変更済み" });
+  });
+
+  it("テスト実行で書き込んだ結果はログだけに残り、実行前の操作も元に戻せる", async () => {
+    const { send } = setup();
+    await importSales(send);
+    const edit = await send({ type: "setCell", tableId: "t1", row: 0, columnId: "c2", input: "1000" });
+    if (!edit.ok) throw new Error(edit.message);
+    const source = `function main(book: Book): void {
+      const column = book.table("売上").column("金額");
+      column.setValues([500, 600]);
+      console.log(column.values()[0]);
+    }`;
+    const result = await send({ type: "runMacro", source, mode: "test" });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.log).toBe("500");
+    expectUnchanged(edit.workbook, result.workbook);
+    expect((await send({ type: "undo" })).label).toBe("セルの編集");
   });
 
   it("下書きは実行時だけ使い、古い別窓や不正なコードからは実行しない", async () => {
@@ -452,13 +469,13 @@ describe("ブックのコードと履歴", () => {
     const scripts = { functions: "", macros: [macro] };
     expect(await send({ type: "setScripts", scripts })).toMatchObject({ ok: true });
     const source = 'function main(book: Book): void { console.log("下書き"); }';
-    expect(await send({ type: "runMacro", source, expectedMacros: [] })).toMatchObject({ ok: false });
-    expect(await send({ type: "runMacro", source: "   " })).toMatchObject({ ok: false });
-    expect(await send({ type: "runMacro", source: "function main(" })).toMatchObject({ ok: false });
-    expect(await send({ type: "runMacro", source, expectedMacros: [macro] })).toMatchObject({
+    expect(await send({ type: "runMacro", mode: "workbook", source, expectedMacros: [] })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", mode: "workbook", source: "   " })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", mode: "workbook", source: "function main(" })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", mode: "workbook", source, expectedMacros: [macro] })).toMatchObject({
       ok: true, log: "下書き", workbook: { scripts },
     });
-    expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
+    expect(await send({ type: "runMacro", mode: "workbook", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
   });
 
   it("コードだけのブックでも履歴なしのコピーを開き直し、マクロを実行できる", async () => {
@@ -472,7 +489,7 @@ describe("ブックのコードと履歴", () => {
     const other = setup();
     const opened = await other.send({ type: "openFile", file: copy.file, fileName: copy.fileName });
     expect(opened).toMatchObject({ ok: true, workbook: { scripts, snapshots: [], blank: false } });
-    expect(await other.send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
+    expect(await other.send({ type: "runMacro", mode: "workbook", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
   });
 
   it("過去の時点だけにあるコードも専用形式で保持し、その時点を取り出したときだけ使える", async () => {
@@ -490,7 +507,7 @@ describe("ブックのコードと履歴", () => {
     if (!opened.ok) throw new Error(opened.message);
     expect(opened.workbook.scripts).toBeUndefined();
     expect(opened.workbook.hasScripts).toBe(true);
-    expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: false });
+    expect(await send({ type: "runMacro", mode: "workbook", name: macro.name })).toMatchObject({ ok: false });
     for (const format of ["csv", "tsv", "xlsx"] as const) {
       expect(await send({ type: "fileContent", format })).toMatchObject({ ok: false, message: expect.stringContaining("Bluut") });
     }
@@ -505,7 +522,7 @@ describe("ブックのコードと履歴", () => {
     expect(await send({ type: "openFile", file: past.file, fileName: past.fileName })).toMatchObject({
       ok: true, workbook: { scripts, snapshots: [] },
     });
-    expect(await send({ type: "runMacro", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
+    expect(await send({ type: "runMacro", mode: "workbook", name: macro.name })).toMatchObject({ ok: true, log: "確認済み" });
   });
 
   it("計算列が使う関数の削除を拒み、定義の変更を元に戻すとコードと計算結果が一緒に戻る", async () => {

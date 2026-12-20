@@ -1,49 +1,169 @@
 /* ブックに保存するユーザー定義関数とマクロ */
-.script-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.script-fields select,
-.script-fields input {
-  min-width: 0;
-}
-
-/* マクロの編集中も表は独立して操作できる。 */
-.app.split { width: 50%; }
-.app.split .sidebar:not(.collapsed) { flex-basis: min(180px, 14vw); }
-.app.split .right-panel { max-width: 55%; }
+/* マクロの編集中も表は全幅を維持し、通常のダイアログはこの窓より手前に置く。 */
 .macro-panel {
+  container-type: inline-size;
   position: fixed;
-  inset: 0 0 0 50%;
+  z-index: 8;
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border-left: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 44px var(--shadow-strong), 0 0 0 1px var(--border);
+  overflow: hidden;
 }
+.macro-panel[hidden] { display: none; }
+.macro-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--topbar-bg);
+  color: var(--brand);
+  padding: 5px 10px 5px 18px;
+  touch-action: none;
+  cursor: move;
+  user-select: none;
+}
+.macro-title h2 { font-size: 15px; margin: 0; }
+.macro-draft { color: var(--muted); margin-left: 8px; font-size: 12px; }
+.macro-title button:first-of-type { margin-left: auto; }
+.macro-title button.btn { background: transparent; width: 32px; padding: 0; }
+.macro-title button.btn:hover:not(:disabled) { background: var(--surface); }
+.macro-panel .btn { height: 30px; padding-inline: 10px; }
+.macro-resize {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  height: 17px;
+  width: 17px;
+  touch-action: none;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 48%, var(--muted) 49% 54%, transparent 55% 63%, var(--muted) 64% 69%, transparent 70%);
+}
+.macro-restore {
+  position: fixed;
+  z-index: 8;
+  right: 16px;
+  bottom: 38px;
+  box-shadow: var(--menu-shadow);
+  max-width: 70vw;
+}
+.macro-restore span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .macro-panel .modal-body {
   flex: 1;
   display: flex;
   flex-direction: column;
+  padding: 0;
+  min-width: 0;
 }
 .macro-panel .modal-body > * { flex: none; }
-.macro-panel .modal-body > .script-editor { flex: 1 0 160px; }
+.macro-panel .modal-body > .script-editor { flex: 1 0 132px; margin: 0; }
 .macro-panel .script-source { height: 100%; resize: none; }
-
-.macro-tools {
+.macro-panel .modal-footer { padding: 2px 20px 12px; }
+.macro-tools, .macro-file, .macro-file label, .macro-debug strong, .macro-watch strong {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
 }
+.macro-tools {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.macro-tools .btn { padding-inline: 8px; }
+.macro-tools .btn.primary { flex: none; width: 140px; }
+.macro-tools span, .macro-file .btn span { overflow: hidden; text-overflow: ellipsis; }
+.macro-tools .btn:not(.primary), .macro-file .btn { background: transparent; }
+.macro-tools .btn:not(.primary):hover:enabled, .macro-file .btn:hover:enabled { background: var(--hover); }
+.macro-tools kbd { font: 11px var(--mono-font); opacity: 0.85; }
+.macro-tools .macro-stop { color: var(--danger-text); }
+.macro-tools .macro-run-book { margin-left: auto; }
+.macro-tools .macro-run-book, .macro-tools .macro-apply { min-width: 34px; }
+@container (max-width: 710px) { .macro-tools .macro-run-book span, .macro-tools .macro-apply span { display: none; } }
+.macro-tools .macro-apply, .macro-file label { color: var(--accent); }
+.macro-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(180px, 24%, 280px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 2fr) minmax(0, 3fr) auto;
+  grid-template-areas: "list code" "watch code" "output output";
+}
+.macro-workspace .modal-body { grid-area: code; }
+.macro-results { grid-area: output; }
+.macro-explorer {
+  grid-area: list;
+  overflow: auto;
+  background: var(--subtle);
+  font-size: 13px;
+}
+.macro-explorer strong { display: block; padding: 12px 14px; color: var(--muted); font-size: 12px; }
+.macro-explorer button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+}
+.macro-explorer button:enabled:hover { background: var(--hover); cursor: pointer; }
+.macro-explorer button[aria-current] { background: var(--selected); color: var(--accent); }
+.macro-explorer button:disabled:not([aria-current]) { opacity: 0.6; }
+.macro-explorer .icon { flex: none; }
+.macro-explorer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.macro-file { background: var(--subtle); padding-right: 6px; font-size: 13px; }
+.macro-file select { display: none; }
+.macro-file label {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  padding: 4px 12px;
+  background: var(--surface);
+  box-shadow: inset 0 2px var(--accent);
+}
+.macro-file input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  font: inherit;
+}
+.macro-file .btn { margin-left: auto; }
+.macro-panel .script-source { border-radius: 0; border-color: transparent; }
+.macro-panel .script-source:focus { outline-offset: -2px; }
+.macro-panel .script-gutter { border-radius: 0; background: var(--surface); }
+.macro-panel .macro-position { padding: 4px 12px; margin: 0; }
+.macro-panel .script-confirm, .macro-panel .script-output { margin: 6px 12px; }
 
-.macro-tools .btn { white-space: nowrap; }
-.macro-tools kbd { font: inherit; margin-left: 6px; }
-@media (max-width: 1100px) {
+@container (max-width: 730px) {
+  .macro-tools kbd { display: none; }
+  .macro-tools .btn.primary { width: 120px; }
+}
+@container (max-width: 650px) {
+  .macro-explorer { display: none; }
+  .macro-workspace {
+    grid-template-columns: 36% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "code code" "watch output";
+  }
+  .macro-workspace .macro-watch { border-right: 1px solid var(--border); }
+  .macro-watch > div { min-height: 0; flex: 1 1 0; }
+  .macro-file select { display: block; width: 30%; margin-left: 6px; font: inherit; }
+  .macro-tools { gap: 2px; padding-inline: 6px; }
   .macro-tools .btn { padding-inline: 6px; }
+  .macro-file .btn { max-width: 34%; }
+}
+@container (max-width: 575px) {
+  .macro-file .btn span, .macro-tools .macro-apply span, .macro-position kbd { display: none; }
+}
+@container (max-width: 390px) {
+  .macro-tools .btn.primary { width: 32px; }
+  .macro-tools .btn.primary span { display: none; }
+  .macro-tools { flex-wrap: wrap; }
 }
 
 .script-editor {
@@ -162,7 +282,9 @@
 }
 
 .macro-results {
-  padding: 0 20px 8px;
+  border-top: 1px solid var(--border);
+  padding: 6px 12px;
+  background: var(--subtle);
   font-size: 13px;
 }
 
@@ -178,21 +300,34 @@
 
 .macro-debug {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 4px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--border);
 }
 
+.macro-watch {
+  grid-area: watch;
+  border-top: 1px solid var(--border);
+  min-height: 0;
+  font-size: 13px;
+}
+.macro-problems, .macro-stack, .macro-console { height: clamp(92px, 17vh, 162px); }
+.macro-problems,
+.macro-stack,
 .macro-console,
 .macro-watch {
-  height: clamp(90px, 18vh, 200px);
   display: flex;
   flex-direction: column;
-  padding: 8px 12px;
+  padding: 6px 12px;
   background: var(--subtle);
-  border-radius: 6px;
 }
 
+.macro-console header { display: flex; align-items: center; justify-content: space-between; }
+.macro-console button.btn { height: 18px; padding-inline: 4px; }
+.macro-stack ol { overflow: auto; margin: 4px 0 0; padding: 0; font: 12px/1.6 var(--mono-font); }
+.macro-stack li { display: flex; justify-content: space-between; gap: 4px; overflow-wrap: anywhere; }
+.macro-stack li:first-child { color: var(--accent); }
 .macro-watch > div,
 .macro-console > div { overflow: auto; }
 
@@ -202,12 +337,69 @@
   font: 12px/1.6 var(--mono-font);
 }
 
-.macro-watch dl div {
+.macro-watch header, .macro-watch button, .watch-row dt, .watch-form, .watch-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.macro-watch header { justify-content: space-between; }
+.macro-watch strong { display: flex; align-items: center; gap: 5px; }
+.macro-watch button {
+  flex: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 3px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+.macro-watch button:hover { background: var(--hover); color: var(--accent); }
+.macro-watch button:disabled { opacity: .5; }
+.watch-scroll { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
+.watch-scroll > strong { margin: 10px 0 4px; }
+.watch-form { flex-wrap: wrap; margin-top: 4px; }
+.watch-form input {
+  min-width: 0;
+  flex: 1;
+  background: var(--surface);
+  color: var(--text);
+  padding: 4px;
+  border: none;
+  font: 12px var(--mono-font);
+}
+.watch-form small { width: 100%; }
+.watch-row {
   display: grid;
-  grid-template-columns: 28% 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2px 6px;
+  padding: 2px 0;
   overflow-wrap: anywhere;
 }
-
+.watch-row dt { align-self: start; }
+.watch-row dt span { min-width: 0; }
+.watch-row dd[data-changed] {
+  color: var(--accent);
+  background: var(--selected);
+  font-weight: 700;
+  box-shadow: -2px 0 var(--accent);
+}
+.watch-row:has(> dt button) > dd:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.watch-row:has(> .watch-actions) { grid-template-columns: minmax(0, 1fr) auto; }
+.watch-row:has(> .watch-actions) > dt { grid-column: 1 / -1; }
+.watch-actions { justify-content: end; }
+.watch-row .watch-children { grid-column: 1 / -1; padding-left: 10px; border-left: 1px solid var(--border); }
+.macro-panel .watch-context {
+  position: absolute;
+  z-index: 3;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
 .macro-watch dt { color: var(--formula-column); }
 .macro-watch dd { margin: 0; }
 .macro-console div,

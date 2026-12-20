@@ -152,6 +152,7 @@ it("変数ウォッチは配列とオブジェクトの中身を示し、getter 
   }`, undefined, {
     lines: [5],
     pause: async (state) => {
+      expect(state.variables.find(v => v.name === "data")?.children?.[1]).toMatchObject({ kind: "opaque", value: "[Getter]" });
       variables = Object.fromEntries(state.variables.map(v => [v.name, v.value]));
       return true;
     },
@@ -160,4 +161,88 @@ it("変数ウォッチは配列とオブジェクトの中身を示し、getter 
   expect(variables.data).toContain("value: 123");
   expect(variables.data).toContain("[Getter]");
   expect(variables.list).toBe("[1, 2, 3]");
+});
+
+it("ステップアウトは呼び出した行をたどり、直近の呼び出し元の次の文で止まる", async () => {
+  const { wb } = sample();
+  const stacks: string[][] = [];
+  const output = await runMacro(wb, `function main(book: Book) {
+    const answer =
+      outer(5);
+    console.log(answer);
+    console.log("done");
+  }
+  function outer(n: number) {
+    const result = inner(n);
+    return result + 1;
+  }
+  function inner(n: number) {
+    console.log(n);
+    return n * 2;
+  }`, undefined, {
+    lines: [12],
+    pause: async ({ stack }) => {
+      stacks.push(stack!.map(f => f.name + ":" + f.line));
+      return "out" as const;
+    },
+  });
+  expect(stacks).toEqual([
+    ["inner:12", "outer:8", "main:3"],
+    ["outer:9", "main:3"],
+    ["main:4"],
+  ]);
+  expect(output).toBe("5\n11\ndone");
+});
+
+it("ステップアウトでも指定行で停止し、例外を捕捉した時点で呼び出し履歴を戻す", async () => {
+  const { wb } = sample();
+  const stacks: string[][] = [];
+  const output = await runMacro(wb, `function main(book: Book) {
+    try {
+      fail();
+    } catch {
+      console.log("caught");
+    }
+  }
+  function fail(): void {
+    console.log("start");
+    throw new Error("oops");
+  }`, undefined, {
+    lines: [9, 10],
+    pause: async ({ stack }) => {
+      stacks.push(stack!.map(f => f.name + ":" + f.line));
+      return "out" as const;
+    },
+  });
+  expect(stacks).toEqual([["fail:9", "main:3"], ["fail:10", "main:3"], ["main:5"]]);
+  expect(output).toBe("start\ncaught");
+});
+
+it("ウォッチは配列の全長を保ち、展開する項目と文字列を制限する", async () => {
+  const { wb } = sample();
+  const stops: number[] = [];
+  await runMacro(wb, `function main(book: Book) {
+    const data = [{ n: 42, label: "123", valid: false }];
+    const long = "${"x".repeat(513)}";
+    const list = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+    console.log(list.length);
+  }`, undefined, {
+    lines: [5],
+    pause: async ({ variables, line }) => {
+      stops.push(line);
+      const entry = (name: string) => variables.find(v => v.name === name);
+      expect(entry("data")).toMatchObject({ kind: "array", length: 1, children: [
+        { name: "0", kind: "object", children: [
+          { name: "n", kind: "number", value: "42" },
+          { name: "label", kind: "string", value: "123" },
+          { name: "valid", kind: "boolean", value: "false" },
+        ] },
+      ] });
+      expect(entry("long")).toMatchObject({ value: "x".repeat(512), truncated: true });
+      expect(entry("list")).toMatchObject({ length: 21, truncated: true });
+      expect(entry("list")?.children).toHaveLength(20);
+      return true;
+    },
+  });
+  expect(stops).toEqual([5]);
 });

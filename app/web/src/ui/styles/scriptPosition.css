@@ -1,0 +1,33 @@
+.macro-position {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.macro-position button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.macro-position button:enabled:hover {
+  cursor: pointer;
+  background: var(--hover);
+  color: var(--text);
+}
+
+.macro-position span { margin-left: auto; }
+.macro-find { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.macro-find input { flex: 1; min-width: 0; }
+.macro-find .btn { padding: 0 8px; }
+.script-highlight mark { color: var(--on-accent); background: var(--accent); }

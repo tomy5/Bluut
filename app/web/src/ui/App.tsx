@@ -216,6 +216,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./dialogs/ScriptsDialog").ScriptsDialog>();
   const [functionsOpen, setFunctionsOpen] = useState(false);
   const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean } | null>(null);
+  const [macroMinimized, setMacroMinimized] = useState(false);
   const [macroBusy, setMacroBusy] = useState(false);
   const macroBook = useRef(0);
   useEffect(() => {
@@ -495,7 +496,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") return;
       e.preventDefault();
       // ダイアログ（名前の入力など）が出ているあいだは保存しない
-      if (workbookBlocked()) return;
+      if (workbookBlocked() || (e.target instanceof Element && e.target.closest(".macro-panel[data-draft]"))) return;
       void saveNow();
     };
     window.addEventListener("keydown", onKey, true);
@@ -601,7 +602,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.isComposing || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]") || workbookBlocked()) return;
+      if (target?.closest(".macro-panel, input, textarea, select, [contenteditable]") || workbookBlocked()) return;
       const k = e.key.toLowerCase();
       if (k === "z") {
         e.preventDefault();
@@ -626,6 +627,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!workbookBlocked()) setPaletteOpen(true);
         return;
       }
+      if (e.target instanceof Element && e.target.closest(".macro-panel")) return;
       const insert = matchesInsertShortcut(e);
       const axis = grid.current?.isEditing ? undefined : grid.current?.selection.axis;
       const command = insert
@@ -963,7 +965,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       if (expectedMacros) setMacroPanel({ scripts, offline: false });
       apply(result.workbook);
     },
-    onRun: async (target, lines, pause, step, expectedMacros) => {
+    onRun: async (target, lines, pause, step, mode, expectedMacros) => {
       const channel = step || lines.length ? new MessageChannel() : undefined;
       if (channel) {
         channel.port1.onmessage = async (event: MessageEvent<MacroPause>) => {
@@ -976,10 +978,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         };
       }
       try {
-        const result = await engine.request({ type: "runMacro", ...target, ...(expectedMacros && { expectedMacros }),
+        const result = await engine.request({ type: "runMacro", mode, ...target, ...(expectedMacros && { expectedMacros }),
           ...(channel && { debug: { lines, step, port: channel.port2 } }) });
         if (!result.ok) return { log: result.log ?? "", error: result.message };
-        apply(result.workbook);
+        if (mode === "workbook") apply(result.workbook);
         return { log: result.log };
       } finally {
         channel?.port1.close();
@@ -1051,8 +1053,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (grid.current && !(await grid.current.commitEdit())) return;
         if (!(await commitTextPanel()) || switching.current || busyRef.current || bookId !== macroBook.current) return;
         if (mode === "functions") setFunctionsOpen(true);
-        else if (macroPanel) document.querySelector<HTMLTextAreaElement>(".macro-panel textarea")?.focus();
-        else setMacroPanel({ scripts: workbook.scripts ?? { functions: "", macros: [] }, offline: false });
+        else if (macroPanel) {
+          setMacroMinimized(false);
+          document.querySelector<HTMLTextAreaElement>(".macro-panel textarea")?.focus();
+        } else setMacroPanel({ scripts: workbook.scripts ?? { functions: "", macros: [] }, offline: false });
       },
       setSnapshotDialog,
       setHelp,
@@ -1083,7 +1087,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   return (
     <ShowReason value={showReason}>
-    <div className={macroPanel ? "app split" : "app"} inert={macroBusy}>
+    <div className="app" inert={macroBusy}>
       <header className="app-header">
         <TopBar
           book={book}
@@ -1528,7 +1532,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     {macroPanel && scriptActions && ScriptsDialog && (
       <ScriptsDialog mode="macros" tables={workbook.tables} scripts={macroPanel.scripts} offline={macroPanel.offline}
         {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
-        onClose={() => { setMacroPanel(null); grid.current?.focus(); }} />
+        windowState={{
+          minimized: macroMinimized,
+          minimize: () => { setMacroMinimized(true); grid.current?.focus(); },
+          restore: () => setMacroMinimized(false),
+        }}
+        onClose={() => { setMacroMinimized(false); setMacroPanel(null); grid.current?.focus(); }} />
     )}
     </ShowReason>
   );

@@ -1,5 +1,5 @@
 // TypeScript は型検査と変換だけに使う。利用者のコードが動くのは、実行ごとに破棄する QuickJS の中だけ。
-import type { MacroPause, MacroResume } from "../shared/protocol";
+import type { MacroPause, MacroResume, MacroVariable } from "../shared/protocol";
 import type { Workbook } from "../engine/workbook";
 import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { COLUMN_TYPES } from "../shared/schema";
@@ -58,42 +58,90 @@ const guest = `
   };
 })(globalThis.send)`;
 
-// Watch の展開は VM 内で完結させ、getter やオブジェクトの文字列化を呼ばない。
-// 配列は全要素のキーを列挙せず、先頭だけを見る。再帰と文字数も制限する。
-const watchPreview = `
+// 停止中の VM に式を渡さず、値のコピーだけを画面に送る。
+// 再帰する構造でも、停止ごとに子の総数と深さを制限する。
+const maxWatchChildren = 256;
+const maxWatchDepth = 3;
+const maxWatchFields = 20;
+const watchSnapshot = `
   const describe = Object.getOwnPropertyDescriptor, own = Object.hasOwn;
   const array = Array.isArray, prototype = Object.getPrototypeOf, plain = Object.prototype;
-  function preview(value, depth = 0) {
-    if (typeof value === "function") return "[Function]";
-    if (value === null || typeof value !== "object") {
-      if (depth && typeof value === "string") return stringify(value.slice(0, 80));
-      return str(value).slice(0, depth ? 80 : 512);
+  function snapshot(locals) {
+    let remaining = ${maxWatchChildren};
+    function read(name, value, depth) {
+      if (typeof value === "function") return { name, kind: "opaque", value: "[Function]" };
+      if (value === null || typeof value !== "object") {
+        const type = typeof value;
+        const kind = value === null ? "null" : type === "bigint" || type === "symbol" ? "opaque" : type;
+        const text = str(value);
+        return { name, kind, value: text.slice(0, 512), truncated: text.length > 512 || undefined };
+      }
+      try {
+        const list = array(value);
+        if (!list && prototype(value) !== plain && prototype(value) !== null)
+          return { name, kind: "opaque", value: "[Object]" };
+        const children = [];
+        const length = list ? describe(value, "length").value : undefined;
+        const node = { name, kind: list ? "array" : "object", length, children };
+        if (depth === ${maxWatchDepth}) return { ...node, truncated: true };
+        function add(key) {
+          if (!remaining || children.length >= ${maxWatchFields} || key.length > 128) {
+            node.truncated = true;
+            return false;
+          }
+          remaining--;
+          const d = describe(value, key);
+          children.push(d && own(d, "value") ? read(key, d.value, depth + 1)
+            : { name: key, kind: "opaque", value: d ? "[Getter]" : "…" });
+          return true;
+        }
+        if (list) {
+          for (let i = 0; i < length; i++) if (!add(str(i))) break;
+        } else {
+          for (const key in value) if (own(value, key) && !add(key)) break;
+        }
+        return node;
+      } catch { return { name, kind: "opaque", value: "[Object]" }; }
     }
-    try {
-      const list = array(value);
-      if (depth >= 2 || (!list && prototype(value) !== plain && prototype(value) !== null))
-        return list ? "[Array]" : "[Object]";
-      const fields = [];
-      function read(key) {
-        const d = describe(value, key);
-        if (!d) return "…";
-        return own(d, "value") ? preview(d.value, depth + 1) : "[Getter]";
-      }
-      if (list) {
-        const length = describe(value, "length").value;
-        for (let i = 0; i < length && i < 5; i++) fields.push(read(i));
-        if (length > 5) fields.push("…");
-        return "[" + fields.join(", ") + "]";
-      }
-      for (const key in value) {
-        if (!own(value, key)) continue;
-        if (fields.length === 5) { fields.push("…"); break; }
-        fields.push(key.slice(0, 64) + ": " + read(key));
-      }
-      return "{" + fields.join(", ") + "}";
-    } catch { return "[Object]"; }
+    return locals.map(([name, value]) => read(name, value, 0));
   }
 `;
+
+// VM の JSON は信用せず、許可した項目だけでツリーと従来の要約表示を組み立て直す。
+function decodeVariables(input: unknown, invalid: string): MacroVariable[] {
+  let remaining = maxWatchChildren;
+  function decode(raw: unknown, depth: number): MacroVariable {
+    if (!raw || typeof raw !== "object" || depth > maxWatchDepth) throw new MacroError(invalid);
+    const { name, kind, value, length, children, truncated } = raw as Record<string, unknown>;
+    if (typeof name !== "string" || (depth && name.length > 128)) throw new MacroError(invalid);
+    const base = { name, ...(truncated === true && { truncated: true }) };
+    if (kind !== "array" && kind !== "object") {
+      if (typeof value !== "string" || value.length > 512 ||
+          (kind !== "number" && kind !== "string" && kind !== "boolean" && kind !== "null" &&
+           kind !== "undefined" && kind !== "opaque")) throw new MacroError(invalid);
+      return { ...base, value, kind };
+    }
+    if (!Array.isArray(children) || children.length > maxWatchFields || children.length > remaining)
+      throw new MacroError(invalid);
+    remaining -= children.length;
+    const items = children.map(child => decode(child, depth + 1));
+    const list = kind === "array";
+    const fields = items.slice(0, 5).map(child => {
+      const text = child.kind === "string" ? JSON.stringify(child.value.slice(0, 80))
+        : depth && child.kind === "array" ? "[Array]" : depth && child.kind === "object" ? "[Object]"
+        : child.value.slice(0, 80);
+      return list ? text : child.name.slice(0, 64) + ": " + text;
+    });
+    if (items.length > 5 || truncated) fields.push("…");
+    const summary = (list ? "[" + fields.join(", ") + "]" : "{" + fields.join(", ") + "}").slice(0, 512);
+    const result = { ...base, children: items, value: summary };
+    if (!list) return { ...result, kind };
+    if (typeof length !== "number" || !Number.isSafeInteger(length) || length < items.length) throw new MacroError(invalid);
+    return { ...result, kind, length };
+  }
+  if (!Array.isArray(input) || input.length > 100) throw new MacroError(invalid);
+  return input.map(item => decode(item, 0));
+}
 
 type Columns = Parameters<MacroBook["addTable"]>[1];
 type Keys = Parameters<MacroTable["sort"]>[0];
@@ -207,7 +255,7 @@ export async function runMacro(
       const exports = {};
       const step = (() => {
         const stringify = JSON.stringify, str = String;
-        ${debug ? watchPreview : ""}
+        ${debug ? watchSnapshot : ""}
         (function(exports) {\n${code}\n})(exports);
         const run = exports.default(book);
         if (!${!!(debug?.lines.length || debug?.step)}) {
@@ -220,10 +268,11 @@ export async function runMacro(
             if (next.value !== undefined) throw new Error(${JSON.stringify(m.invalid)});
             return "";
           }
-          const [line, locals] = next.value;
-          return stringify({line, variables: locals.map(([name, v]) => ({
-            name, value: preview(v).slice(0, 512)
-          }))});
+          const [line, locals, name, callers] = next.value;
+          const stack = [{name, line}];
+          for (let i = callers.length - 1; i >= 0 && stack.length < 100; i--)
+            stack[stack.length] = callers[i];
+          return stringify({line, stack, variables: snapshot(locals)});
         };
       })();
       step();`;
@@ -242,15 +291,19 @@ export async function runMacro(
       const json = result.value.consume((v) => vm.getString(v));
       if (stop()) throw failure;
       if (!json || !debug) break;
+      if (json.length > 2_000_000) throw new MacroError(m.invalid);
       const state: MacroPause = JSON.parse(json);
-      if (!Number.isInteger(state.line) || state.line < 1 || state.line > lineCount || !Array.isArray(state.variables) ||
-          state.variables.length > 100 || !state.variables.every((v) =>
-            typeof v?.name === "string" && typeof v.value === "string" && v.value.length <= 512)) throw new MacroError(m.invalid);
+      if (!Array.isArray(state.stack) || !state.stack.length || state.stack.length > 100 ||
+          !state.stack.every((frame) => typeof frame?.name === "string" && frame.name.length <= 128 &&
+            Number.isInteger(frame.line) && frame.line >= 1 && frame.line <= lineCount) ||
+          state.stack[0]?.line !== state.line) throw new MacroError(m.invalid);
+      const variables = decodeVariables(state.variables, m.invalid);
+      const stack = state.stack.map(({ name, line }) => ({ name, line }));
       const start = performance.now();
-      const mode = await debug.pause({ line: state.line, variables: state.variables, log: api.output() });
+      const mode = await debug.pause({ line: state.line, stack, variables, log: api.output() });
       if (!mode) throw new MacroError(m.cancelled);
       deadline += performance.now() - start;
-      program = mode === "into" ? 'step("into")' : mode === "over" ? 'step("over")' : "step()";
+      program = mode === "into" || mode === "over" || mode === "out" ? `step("${mode}")` : "step()";
     }
     return api.output();
   } catch (error) {

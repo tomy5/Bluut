@@ -11,7 +11,8 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
   const prefix = "__bluut" + suffix + "_";
   // 長い識別子と多数の文が組み合わさっても、VM に渡す前の変換でメモリを使い切らない。
   let remaining = 2 * 1024 * 1024;
-  const depth = prefix + "Depth";
+  const callers = prefix + "Callers";
+  const depth = callers + ".length";
   const limit = prefix + "Limit";
   const call = prefix + "Call";
   const resume = prefix + "Resume";
@@ -20,6 +21,7 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
   // 同じ関数を map などに渡す場合、元の関数の戻り値は変えない。
   const functions = new Map<ts.FunctionDeclaration, string>([[entry, ""]]);
   function instrument(fn: ts.FunctionDeclaration, name: string) {
+    const label = JSON.stringify((fn.name?.text ?? "default").slice(0, 128));
     const keyword = fn.getChildren().find((n) => n.kind === ts.SyntaxKind.FunctionKeyword)!;
     const edits: { at: number; end: number; text: string }[] = [];
     function insert(at: number, text: string, end = at) {
@@ -45,10 +47,11 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
           })
           .map((s) => s.name).slice(0, 100);
         const values = names.map((key) => '[' + JSON.stringify(key) + ',' + key + ']');
-        // F5 は指定行のみ、F10 は現在の深さまで、F11 は呼び出し先も対象にする。
+        // F5 は指定行のみ、F10 は現在の深さまで、F11 は呼び出し先も、Shift+F11 は呼び出し元まで。
         const guard = breakpoint ? "" : `if (${depth} <= ${limit})`;
-        insert(at, `;${guard}{const ${resume} = yield [${line},[${values.join(",")}]];
-          ${limit} = ${resume} === "into" ? 1/0 : ${resume} === "over" ? ${depth} : -1;}`);
+        insert(at, `;${guard}{const ${resume} = yield [${line},[${values.join(",")}],${label},${callers}];
+          ${limit} = ${resume} === "into" ? 1/0 : ${resume} === "over" ? ${depth}
+            : ${resume} === "out" ? ${depth} - 1 : -1;}`);
       }
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
         const target = checker.getSymbolAtLocation(node.expression)?.valueDeclaration;
@@ -56,7 +59,9 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
             !target.asteriskToken && !target.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) {
           if (!functions.has(target)) functions.set(target, prefix + functions.size);
           const callee = functions.get(target) || node.expression.text;
-          insert(node.getStart(file), `(yield* ${call}(${callee}`, node.expression.end);
+          const at = node.getStart(file);
+          const line = file.getLineAndCharacterOfPosition(at).line + 1;
+          insert(at, `(yield* ${call}(${label}, ${line}, ${callee}`, node.expression.end);
           insert(node.end, "))");
         }
       }
@@ -78,9 +83,10 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
     if (name) body += "\n" + instrument(fn, name);
   }
   if (wanted.size) throw new MacroError(runtimeMessages().breakpoint + " " + [...wanted].join(", "));
-  return `let ${depth} = 0, ${limit} = ${step ? 0 : -1};
-    function* ${call}(generator) {
-      ${depth}++;
+  return `const ${callers} = [];
+    let ${limit} = ${step ? 0 : -1};
+    function* ${call}(name, line, generator) {
+      ${callers}[${depth}] = {name, line};
       try { return yield* generator; } finally { ${depth}--; }
     }
     ${body}`;

@@ -79,7 +79,7 @@ it("ブレークポイントの待機を無応答と扱わず、障害時は遅�
   const worker = mockWorker();
   const waiting = vi.fn();
   const client = new EngineClient(() => {}, undefined, waiting);
-  const pending = client.request({ type: "runMacro", name: "test" });
+  const pending = client.request({ type: "runMacro", mode: "workbook", name: "test" });
   client.setDebugPaused(true);
   vi.advanceTimersByTime(60_000);
   expect(waiting).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ it("マクロ一時停止中は後続の編集も待機し、独立した検索�
   const waiting = vi.fn();
   const client = new EngineClient(() => {}, undefined, waiting);
   const pending = Promise.allSettled([
-    client.request({ type: "runMacro", name: "test" }),
+    client.request({ type: "runMacro", mode: "workbook", name: "test" }),
     client.request({ type: "undo" }),
     client.request({ type: "find", tableId: "a", query: { query: "a", regex: false } }),
   ]);
