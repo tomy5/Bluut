@@ -6,6 +6,19 @@ import type { Table } from "../store/table";
 type DuplicateStatus = { version: number; order: number; count: number; complete: boolean };
 const duplicateCache = new WeakMap<Table, WeakMap<Column, DuplicateStatus>>();
 
+function validDuplicateStatus(table: Table, data: Column) {
+  const cached = duplicateCache.get(table)?.get(data);
+  return cached && cached.version === data.version && cached.order === table.orderVersion ? cached : undefined;
+}
+
+export function cachedDuplicateColumns(table: Table): number[] {
+  const columns: number[] = [];
+  for (const [index, { data }] of table.columns.entries()) {
+    if (validDuplicateStatus(table, data)?.count) columns.push(index);
+  }
+  return columns;
+}
+
 /** 見出し用は最初の重複で打ち切り、削除の候補は入力列だけを最後まで調べる。空行は別に扱う。 */
 async function scanDuplicates(table: Table, control: JobControl, mode: "first" | "counts"): Promise<number[] | null> {
   if (control.shouldStop()) return null;
@@ -15,8 +28,8 @@ async function scanDuplicates(table: Table, control: JobControl, mode: "first" |
   let deadline = performance.now() + 5;
   for (const [index, { data, meta }] of table.columns.entries()) {
     if (mode === "counts" && meta.formula !== undefined) continue;
-    const cached = cache.get(data);
-    if (cached && cached.version === data.version && cached.order === table.orderVersion && (cached.complete || mode === "first")) {
+    const cached = validDuplicateStatus(table, data);
+    if (cached && (cached.complete || mode === "first")) {
       counts[index] = cached.count;
       continue;
     }

@@ -9,7 +9,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 64;
+export const ENGINE_PROTOCOL_VERSION = 65;
 
 // ---- 絞り込み ----
 
@@ -144,6 +144,8 @@ export type TableInfo = {
   undecided: string[];
   /** 各列に値があるか。絞り込みで隠れた行も含め、列名は含めない */
   columnHasValues: boolean[];
+  /** セル編集・貼り付け直後に、再検査を待たず表示できる診断結果。 */
+  cachedChecks?: { issues: DataCheckStatusResult["columns"]; duplicates: number[] };
   /**
    * 見えている行のうち、値の入っている最後の行まで（その下は空の行だけ）。これより下の行は、
    * 表の下の空の行と同じに見えるので消せない

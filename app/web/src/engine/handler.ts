@@ -37,8 +37,8 @@ import { inputError, inspectColumn, refreshViolations, ruleError } from "./valid
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
 import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
 import type { WorkerGroup } from "./parallel";
-import { duplicateColumns, duplicateCounts } from "./query/duplicates";
-import { checkTable, checkStatus } from "./query/dataCheck";
+import { cachedDuplicateColumns, duplicateColumns, duplicateCounts } from "./query/duplicates";
+import { cachedColumnIssues, checkTable, checkStatus } from "./query/dataCheck";
 import type { ColumnFilter, DataCheckResult, FilterCondition } from "../shared/protocol";
 import { msg } from "../shared/i18n";
 
@@ -793,7 +793,13 @@ export function createEngine(options: EngineOptions = {}) {
             if (await refreshViolations(table, validationRunner)) {
               result.workbook.tables[i] = wb.tableInfo(table.id);
             }
-            const columns = editedWidths.track(table, result.workbook.tables[i]!);
+            const info = result.workbook.tables[i]!;
+            if ((request.type === "setCell" || request.type === "pasteCells") && request.tableId === table.id && info.dataRows) {
+              const issues = cachedColumnIssues(table);
+              const duplicates = cachedDuplicateColumns(table);
+              if (duplicates.length || Object.keys(issues).length) info.cachedChecks = { issues, duplicates };
+            }
+            const columns = editedWidths.track(table, info);
             if (columns.length) fitSamples.push({ tableIndex: i, columns });
           }
           if (fitSamples.length) return { id: request.id, kind: "result", result, fitSamples };

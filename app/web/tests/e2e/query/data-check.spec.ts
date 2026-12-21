@@ -138,27 +138,62 @@ test("不可視文字の削除で警告が消え、元に戻すと末尾の空�
   await expect.poll(() => headerDots(page, 3)).toEqual(["yellow", null, null]);
 });
 
-test("編集前の不可視文字の印を再検査中に残さず、元に戻すと再表示する", async ({ page }) => {
-  await hoverIssue(page, 0, "invisible", 8);
-  // 再検査を一時停止し、古い印が消えていることを確認する。
+// 編集直後の表示を確認するため、両方の検査要求を送信直前で止める。
+async function pauseChecks(page: Page) {
   await page.evaluate(() => {
-    Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+    const original = Worker.prototype.postMessage;
+    const pending: Array<() => void> = [];
+    Worker.prototype.postMessage = new Proxy(original, {
       apply(post, worker, args) {
-        if (args[0]?.type === "dataCheckStatus") {
-          Worker.prototype.postMessage = post;
-          window.addEventListener("resumeCheck", () => Reflect.apply(post, worker, args), { once: true });
-          document.body.dataset.checkPaused = "yes";
+        if (args[0]?.type === "dataCheckStatus" || args[0]?.type === "duplicateColumns") {
+          pending.push(() => Reflect.apply(post, worker, args));
+          document.body.dataset.checkPaused = String(pending.length);
           return;
         }
         return Reflect.apply(post, worker, args);
       },
     });
+    window.addEventListener("resumeCheck", () => {
+      Worker.prototype.postMessage = original;
+      for (const send of pending) send();
+    }, { once: true });
   });
+}
+
+async function waitForChecks(page: Page) {
+  await expect(page.locator("body")).toHaveAttribute("data-check-paused", "2");
+}
+
+for (const edit of ["セル編集", "貼り付け"]) {
+  test(edit + "の再検査中も別の列の不可視文字と重複の点を残す", async ({ page }) => {
+    await hoverIssue(page, 0, "invisible", 8);
+    await hoverIssue(page, 2, "duplicate", -8);
+    await pauseChecks(page);
+    await clickCell(page, 0, 2);
+    if (edit === "セル編集") {
+      await page.keyboard.type("101");
+      await page.keyboard.press("Enter");
+    } else {
+      await page.evaluate(() => window.__bluut!.grid!.pasteText("101\n102"));
+    }
+    await expect.poll(() => cellText(page, 0, 2)).toBe("101");
+    await waitForChecks(page);
+    await hoverIssue(page, 0, "duplicate", -8);
+    await hoverIssue(page, 0, "invisible", 8);
+    await hoverIssue(page, 1, "duplicate");
+    await page.evaluate(() => window.dispatchEvent(new Event("resumeCheck")));
+    await hoverIssue(page, 2, "duplicate", edit === "セル編集" ? -8 : 0);
+  });
+}
+
+test("編集前の不可視文字の印を再検査中に残さず、元に戻すと再表示する", async ({ page }) => {
+  await hoverIssue(page, 0, "invisible", 8);
+  await pauseChecks(page);
   await clickCell(page, 2, 0);
   await page.keyboard.type("B");
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 2, 0)).toBe("B");
-  await expect(page.locator("body")).toHaveAttribute("data-check-paused", "yes");
+  await waitForChecks(page);
   await expect.poll(() => headerDots(page, 3)).toEqual([null, null, null]);
   await page.evaluate(() => window.dispatchEvent(new Event("resumeCheck")));
   await hoverIssue(page, 0, "duplicate");
@@ -175,10 +210,14 @@ test("計算元の値を直すと数式エラーの印だけ消え、別の列�
   await input.press("ControlOrMeta+Enter");
   await expect.poll(() => headerDots(page, 4)).toEqual(["yellow", null, null, "red"]);
   await hoverIssue(page, 3, "formula", 16);
+  await pauseChecks(page);
   await clickCell(page, 0, 2);
   await page.keyboard.type("101");
   await page.keyboard.press("Enter");
+  await waitForChecks(page);
   await expect.poll(() => headerDots(page, 4)).toEqual(["yellow", null, null, null]);
+  await page.evaluate(() => window.dispatchEvent(new Event("resumeCheck")));
+  await hoverIssue(page, 2, "blank", 8);
 });
 
 test("行と列を入れ替えた表示では診断を無効化し、元に戻すと状態も復帰する", async ({ page }) => {

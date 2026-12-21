@@ -298,7 +298,10 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
   const index = new Map<string, number>();
   let at: Uint32Array | undefined;
   let count = 0;
+  // 一括貼り付けで全列を再計算しても、エラーの位置と内容が同じ列の診断は引き継ぐ。
+  let sameErrors = column.errors !== undefined;
   const fail = (slot: number, message: string) => {
+    if (sameErrors && errorAt(column, slot) !== message) sameErrors = false;
     let i = index.get(message);
     if (i === undefined) {
       messages.push(message);
@@ -382,6 +385,8 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
     const before = data.isNull(slot) ? null : data.get(slot);
     if (before !== raw) data.set(slot, raw);
   }
-  column.errors = at ? { at, messages, count } : undefined;
+  if (!sameErrors || column.errors?.count !== count) {
+    column.errors = at ? { at, messages, count } : undefined;
+  }
   return scope;
 }

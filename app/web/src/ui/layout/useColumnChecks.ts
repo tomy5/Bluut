@@ -8,7 +8,12 @@ export function useColumnChecks(ctx: ActionContext, enabled: boolean) {
   const tableId = activeTable?.id;
   const revision = activeTable?.revision;
   useEffect(() => {
-    if (!enabled || !engine || tableId === undefined || revision === undefined) return;
+    if (tableId === undefined || revision === undefined) return;
+    if (!enabled || !engine) {
+      grid.current?.setColumnIssues(tableId, revision, {});
+      grid.current?.setDuplicateColumns(tableId, revision, new Set());
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
     const timers = new Set<number>();
@@ -40,8 +45,6 @@ export function useColumnChecks(ctx: ActionContext, enabled: boolean) {
     return () => {
       controller.abort();
       timers.forEach((timer) => window.clearTimeout(timer));
-      grid.current?.setColumnIssues(tableId, revision, {});
-      grid.current?.setDuplicateColumns(tableId, revision, new Set());
     };
   }, [grid, engine, enabled, tableId, revision, setNotice]);
 }

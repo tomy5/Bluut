@@ -182,8 +182,10 @@ export class GridView {
     // 使うと、増えた行が減ったように見え、選んだセルが上へ戻されて次の入力が上の行に入ってしまう
     if (sameTable && table.revision < prev.revision) return;
     if (!sameTable || table.revision !== prev.revision) {
-      this.view.columnIssues = {};
-      this.view.duplicateColumns = new Set();
+      const checks = sameTable && prev.rowCount === table.rowCount && prev.filter?.version === table.filter?.version
+        ? table.cachedChecks : undefined;
+      this.view.columnIssues = checks?.issues ?? {};
+      this.view.duplicateColumns = new Set(checks?.duplicates);
       if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
     }
     if (!sameTable || (this.view.dataCheckMarks && table.revision > this.view.dataCheckMarks.revision)) this.view.dataCheckMarks = null;

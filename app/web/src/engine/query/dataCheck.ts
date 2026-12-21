@@ -297,6 +297,24 @@ type ColumnStatus = {
 };
 const statusCache = new WeakMap<Table, WeakMap<TableColumn, ColumnStatus>>();
 
+function validStatus(table: Table, column: TableColumn) {
+  const cached = statusCache.get(table)?.get(column);
+  if (!cached || cached.data !== column.data || cached.version !== column.data.version ||
+      cached.order !== table.orderVersion || cached.shown !== table.shownVersion) return;
+  const errors = column.meta.formula === undefined ? undefined : column.errors;
+  const violations = column.meta.validation ? column.violations : undefined;
+  if (cached.errors === errors && cached.violations === violations) return cached.issues;
+}
+
+export function cachedColumnIssues(table: Table): DataCheckStatusResult["columns"] {
+  const columns: DataCheckStatusResult["columns"] = {};
+  for (const [index, column] of table.columns.entries()) {
+    const issues = validStatus(table, column);
+    if (issues?.length) columns[index] = issues;
+  }
+  return columns;
+}
+
 /** 表示行を列ごとに一度ずつ調べる。空欄は列の情報として返すが、警告には含めない。 */
 export async function checkStatus(table: Table, control: JobControl): Promise<DataCheckStatusResult> {
   if (control.shouldStop()) return { status: "stopped", columns: {} };
@@ -311,11 +329,9 @@ export async function checkStatus(table: Table, control: JobControl): Promise<Da
     const errors = meta.formula === undefined ? undefined : column.errors;
     const violations = meta.validation ? column.violations : undefined;
     if (meta.validation && !violations) incomplete = true;
-    const cached = cache.get(column);
-    if (cached && cached.data === data && cached.version === data.version &&
-        cached.order === table.orderVersion && cached.shown === table.shownVersion &&
-        cached.errors === errors && cached.violations === violations) {
-      if (cached.issues.length) columns[index] = cached.issues;
+    const cached = validStatus(table, column);
+    if (cached) {
+      if (cached.length) columns[index] = cached;
       continue;
     }
     const text = data instanceof TextColumn ? data : undefined;

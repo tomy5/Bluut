@@ -82,22 +82,6 @@ export function paintGrid(ctx: CanvasRenderingContext2D, v: Readonly<PaintState>
   paintHeaders(ctx, v, scrollCols, frozenRight, left + bodyW, range, allRows);
   if (v.layout.frozen > 0) paintHeaders(ctx, v, frozenCols, left, frozenRight, range, allRows);
 
-  // 健康診断の行を示す脈波。左上の全選択領域に重ねる。
-  ctx.save();
-  ctx.translate(Math.round(left / 2), theme.healthRowHeight / 2);
-  ctx.strokeStyle = c.muted;
-  ctx.lineWidth = 1.5;
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(-7, 0);
-  ctx.lineTo(-3, 0);
-  ctx.lineTo(-1, -4);
-  ctx.lineTo(2, 4);
-  ctx.lineTo(4, 0);
-  ctx.lineTo(7, 0);
-  ctx.stroke();
-  ctx.restore();
-
   // 見出しと行番号の境界線、固定した列の境界線
   ctx.strokeStyle = c.headerLine;
   ctx.lineWidth = 1;

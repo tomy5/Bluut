@@ -61,6 +61,21 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
 }
 
 describe("createEngine", () => {
+  it("貼り付けで変わらない計算列の点を残し、同じ件数でもエラーの行が移れば引き継がない", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "支店,数量,金額\n東京,0,10\n大阪,1,20\n");
+    const added = await send({ type: "addColumns", tableId, at: 3 });
+    const columnId = added.columnIds[0]!;
+    expect(await send({ type: "setFormula", tableId, columnId, formula: "1 / [数量]" })).toMatchObject({ ok: true });
+    const check = () => send({ type: "dataCheckStatus", tableId });
+    expect((await check()).columns[3]).toContain("formula");
+    const paste = async (col: number, values: string[][]) =>
+      (await send({ type: "pasteCells", tableId, row: 0, col, values })).workbook.tables[0]!.cachedChecks;
+    expect((await paste(2, [["11"], ["22"]]))?.issues[3]).toContain("formula");
+    expect((await paste(1, [["1"], ["0"]]))?.issues[3]).toBeUndefined();
+    expect((await check()).columns[3]).toContain("formula");
+  });
+
   it("コピー後に編集した表や別ブックの同じ座標を切り取りで消さない", async () => {
     const { send } = setup();
     const { tableId } = await importSales(send);
