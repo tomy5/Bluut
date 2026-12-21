@@ -157,6 +157,8 @@ export type ColumnMeta = {
   format: ColumnFormat;
   /** 選択肢の列のときだけ使う */
   options: ChoiceOption[];
+  /** 読み込み時に選択肢と判定した値の件数（空欄を除く）と種類数。ファイルには保存しない */
+  choiceInference?: { count: number; distinct: number };
   /** 列幅（px） */
   width: number;
   /**

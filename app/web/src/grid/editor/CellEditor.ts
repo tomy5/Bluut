@@ -20,6 +20,8 @@ export type AfterCommit = "down" | "up" | "right" | "left" | "none";
 export interface EditorHost {
   /** 選択中のセルの位置（入れ物の中の座標）。見えていなければ null */
   activeRect(): Rect | null;
+  singleCell(): boolean;
+  choiceButtonVisible(x: number, y: number): boolean;
   activeColumn(): ColumnMeta | null;
   /**
    * 選択中のセルの列で「=」から打つと計算列になるなら（型がまだ決まっていない空の列）、数式の候補に出す列名（その列は除く）。
@@ -62,6 +64,9 @@ export class CellEditor {
   private readonly counter: TextCounter;
   /** 選択肢の列で出す一覧 */
   private readonly choices: ChoiceList;
+  private readonly choiceButton = document.createElement("button");
+  /** プルダウンを開いただけなら、フォーカスを外しても書き込まない */
+  private browsing = false;
   /** 「=」から数式を打っているときの手助け */
   private readonly formula: FormulaAssist;
   private editing = false;
@@ -92,7 +97,21 @@ export class CellEditor {
     this.errorTip.addEventListener("mousedown", (e) => e.preventDefault());
 
     this.counter = new TextCounter(ta, () => this.reposition());
-    this.choices = new ChoiceList((label) => void this.commit("down", false, label));
+    this.choices = new ChoiceList((label) => this.pickChoice(label, "down"));
+    const button = this.choiceButton;
+    button.type = "button";
+    button.className = "choice-toggle";
+    button.hidden = true;
+    button.tabIndex = -1;
+    button.textContent = "▼";
+    button.setAttribute("aria-haspopup", "listbox");
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    button.addEventListener("click", () => {
+      if (!this.canOpenChoices()) return;
+      this.focus();
+      void this.begin(undefined, true);
+    });
+    container.append(button);
     this.formula = new FormulaAssist(ta, {
       textChanged: () => this.onInput(),
       showError: (message) => this.showError(message, null),
@@ -121,6 +140,8 @@ export class CellEditor {
   /** 読み上げの名前などの言葉を、今の画面の言語で入れ直す（作ったときと、言語を変えたとき） */
   applyLabels(): void {
     this.textarea.setAttribute("aria-label", msg.cellEditor.input);
+    this.choiceButton.setAttribute("aria-label", msg.cellEditor.choices);
+    this.choiceButton.title = msg.cellEditor.choices;
     this.choices.applyLabels();
     this.formula.applyLabels();
   }
@@ -140,10 +161,28 @@ export class CellEditor {
     if (document.activeElement !== this.textarea) this.textarea.focus({ preventScroll: true });
   }
 
+  private canOpenChoices(): boolean {
+    const meta = this.host.activeColumn();
+    return !this.editing && meta?.type === "choice" && meta.options.length > 0 &&
+      !this.host.readOnly() && !this.host.formulaColumn() && this.host.singleCell();
+  }
+
   /** グリッドが描き直されたときに、位置を合わせる */
   reposition(): void {
     const rect = this.host.activeRect();
     const ta = this.textarea;
+    const button = this.choiceButton;
+    if (rect && this.canOpenChoices()) {
+      const x = rect.x + rect.w - 23;
+      const y = rect.y + (rect.h - 18) / 2;
+      button.hidden = !this.host.choiceButtonVisible(x, y);
+      button.style.transform = `translate(${x}px, ${y}px)`;
+    } else button.hidden = true;
+    if (!rect && this.browsing) {
+      // プルダウンだけ開いたセルが画面外へ移ったら、入力待ちも解除する。
+      this.cancel();
+      return;
+    }
     if (!rect) {
       // 見えないところでも入力は受けられるよう、左上に置いておく
       ta.style.transform = "translate(-10000px, 0)";
@@ -166,14 +205,24 @@ export class CellEditor {
     counter.style.width = `${ta.offsetWidth}px`;
     const below = `translate(${rect.x}px, ${bottom + (counter.hidden ? 0 : counter.offsetHeight)}px)`;
     this.errorTip.style.transform = below;
-    this.choices.element.style.transform = below;
+    if (this.choices.isShown) {
+      const list = this.choices.element;
+      const width = this.container.clientWidth;
+      const space = this.container.clientHeight - bottom - 8;
+      const above = space < 240 && rect.y - 8 > space;
+      list.style.minWidth = `${Math.min(rect.w, width)}px`;
+      list.style.maxWidth = `${Math.min(420, width)}px`;
+      list.style.maxHeight = `${Math.max(0, Math.min(240, above ? rect.y - 8 : space))}px`;
+      const x = Math.max(0, Math.min(rect.x, width - list.offsetWidth));
+      const y = above ? rect.y - list.offsetHeight - 8 : bottom;
+      list.style.transform = `translate(${x}px, ${y}px)`;
+    }
     // 理由を出しているときは、その下に出す
     this.formula.panel.style.transform = this.errorTip.hidden ? below : `translate(${rect.x}px, ${bottom + this.errorTip.offsetHeight + 4}px)`;
-    this.choices.element.style.minWidth = `${rect.w}px`;
   }
 
   /** 入力を始める。text を渡せばその文字列で、なければセルの今の値で始める */
-  async begin(text?: string): Promise<void> {
+  async begin(text?: string, browse = false): Promise<void> {
     if (this.editing) return;
     if (this.host.readOnly()) {
       if (!this.composing) this.textarea.value = "";
@@ -191,21 +240,23 @@ export class CellEditor {
     if (!meta) return;
     this.host.revealActive();
     this.editing = true;
+    this.browsing = browse;
+    this.choiceButton.hidden = true;
     this.textarea.classList.remove("idle");
     this.choices.setChoices(meta.type === "choice" ? meta.options : []);
     const columns = this.host.formulaColumns();
     this.formula.begin(columns, columns === null ? [] : this.host.formulaConstants(), columns === null ? [] : this.host.formulaTables());
     const value = text ?? (await this.host.loadText());
-    if (!this.editing) return;
+    if (!this.editing || (browse && !this.browsing)) return;
     // 改行を含む値は、セルの中では1行に縮めて見せているので、右のパネルで編集する
-    if (text === undefined && !formula && (value.includes("\n") || value.includes("\r"))) {
+    if (!browse && text === undefined && !formula && (value.includes("\n") || value.includes("\r"))) {
       this.cancel();
       this.host.editInTextPanel(null);
       return;
     }
     if (text === undefined) this.textarea.value = value;
     const end = this.textarea.value.length;
-    this.textarea.setSelectionRange(end, end);
+    this.textarea.setSelectionRange(browse ? 0 : end, end);
     this.updateChoices();
     this.formula.update();
     this.counter.update();
@@ -215,6 +266,7 @@ export class CellEditor {
   /** 入力をやめる（確定しない） */
   cancel(): void {
     this.editing = false;
+    this.browsing = false;
     this.busy = false;
     this.queue = [];
     this.textarea.value = "";
@@ -230,6 +282,11 @@ export class CellEditor {
   /** 入力中なら確定する。型に合わなければ入力を続ける（false を返す） */
   async commit(move: AfterCommit, addChoice = false, text = this.textarea.value): Promise<boolean> {
     if (!this.editing) return true;
+    if (this.browsing) {
+      this.cancel();
+      this.host.afterCommit(move);
+      return true;
+    }
     if (this.busy) {
       // 確定を待っているあいだに頼まれた「確定だけ」（保存や操作の前の確定）は、今の確定（そのあいだに打った文字と
       // Enter・Tab も含めて）が終わるのを待ってから、残りを確定する。待たずに false を返すと、型に合わないのと
@@ -303,6 +360,7 @@ export class CellEditor {
     this.formula.highlight.remove();
     this.counter.element.remove();
     this.errorTip.remove();
+    this.choiceButton.remove();
     this.choices.element.remove();
     this.formula.panel.remove();
   }
@@ -341,8 +399,16 @@ export class CellEditor {
     return this.editing && this.formula.pickColumn(name, self);
   }
 
+  private pickChoice(label: string, move: AfterCommit): void {
+    if (!this.editing || this.busy) return;
+    this.browsing = false;
+    // 確定前の文字列の末尾を、次のセルに打った文字として扱わないようにする。
+    this.textarea.value = label;
+    void this.commit(move);
+  }
+
   private updateChoices(): void {
-    this.choices.update(this.textarea.value, !this.errorTip.hidden);
+    this.choices.update(this.browsing ? null : this.textarea.value, !this.errorTip.hidden);
   }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
@@ -355,6 +421,11 @@ export class CellEditor {
       return;
     }
     if (!this.editing) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === "ArrowDown" && this.canOpenChoices()) {
+        e.preventDefault();
+        void this.begin(undefined, true);
+        return;
+      }
       if (this.host.idleKey(e)) {
         e.preventDefault();
         return;
@@ -395,7 +466,9 @@ export class CellEditor {
         }
         e.preventDefault();
         const label = this.choices.highlightedLabel();
-        void this.commit(e.shiftKey ? "up" : "down", false, label ?? this.textarea.value);
+        const move = e.shiftKey ? "up" : "down";
+        if (label !== null) this.pickChoice(label, move);
+        else void this.commit(move);
         return;
       }
       case "Tab":
@@ -418,6 +491,7 @@ export class CellEditor {
       void this.begin(this.textarea.value);
       return;
     }
+    this.browsing = false;
     this.errorTip.hidden = true;
     this.updateChoices();
     this.formula.textInput();

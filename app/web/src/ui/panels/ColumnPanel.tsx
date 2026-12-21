@@ -21,6 +21,7 @@ import {
   type DatetimePattern,
   type TimePattern,
 } from "../../shared/schema";
+import { InfoIcon } from "../components/icons";
 import { ActionButton } from "../components/ActionButton";
 import type { ConfirmRequest } from "../components/Modal";
 import { renderFormulaHighlight } from "../../grid/editor/formulaHighlightDom";
@@ -731,6 +732,8 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
 
 function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
   const [error, setError] = useState<string | null>(null);
+  const [showRules, setShowRules] = useState(false);
+  const reason = column.choiceInference;
   const save = async (options: ChoiceOption[]) => setError(await ops.update(column.id, { options }));
 
   const add = () => {
@@ -764,7 +767,20 @@ function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
   const full = column.options.length >= MAX_CHOICES ? msg.workbook.tooManyChoices(MAX_CHOICES.toLocaleString("ja-JP")) : null;
   return (
     <section className="panel-section">
-      <h3>{msg.columnPanel.choices}</h3>
+      <div className="choice-heading">
+        <h3>{msg.columnPanel.choices}</h3>
+        <button type="button" className="btn icon" aria-label={msg.columnPanel.choiceHelp}
+          title={msg.columnPanel.choiceHelp} aria-expanded={showRules}
+          onClick={() => setShowRules(!showRules)}>
+          <InfoIcon size={16} />
+        </button>
+      </div>
+      {showRules && (
+        <div className="choice-rules">
+          {reason && <strong>{msg.columnPanel.inferenceCount(reason.count, reason.distinct)}</strong>}
+          <p className="panel-note">{msg.columnPanel.choiceRules}</p>
+        </div>
+      )}
       <ul className="choice-editor">
         {column.options.map((o) => (
           <ChoiceRow

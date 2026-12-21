@@ -36,8 +36,9 @@ function isNumeric(type: ColumnType): boolean {
 
 /** 新しい型の列の定義。書式と幅は、型が変わっても意味のあるものだけ引き継ぐ */
 export function retypedMeta(meta: ColumnMeta, type: ColumnType, options: ChoiceOption[] = []): ColumnMeta {
+  const { choiceInference: _inference, ...rest } = meta;
   return {
-    ...meta,
+    ...rest,
     type,
     format: isNumeric(meta.type) && isNumeric(type) ? meta.format : { ...DEFAULT_FORMAT },
     options,

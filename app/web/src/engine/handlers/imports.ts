@@ -11,7 +11,7 @@ import type { Table } from "../store/table";
 import { defaultContext, fileContext } from "../types/values";
 import type { WorkerGroup } from "../parallel";
 import { msg } from "../../shared/i18n";
-import type { EngineResult, EngineResultMap, ImportColumnSpec } from "../../shared/protocol";
+import type { EngineResult, EngineResultMap } from "../../shared/protocol";
 import { FileFormatError, readBluutInto } from "../io/bluut/codec";
 import { ZipError } from "../io/zip";
 import { widestTexts } from "../query/widest";
@@ -71,7 +71,7 @@ async function loadDelimited(
   const ctx = fileContext();
   {
     const preview = await previewCsv(file, ctx, delimiter, source);
-    const specs: ImportColumnSpec[] = preview.columns.map((c) => ({ type: c.type, format: c.format, options: c.options }));
+    const specs = preview.columns;
     const options = { id: "t1", name, ctx, delimiter, truncateLongText, ...(onProgress && { onProgress }) };
     let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
     if (failures.length > 0) {

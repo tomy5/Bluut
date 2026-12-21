@@ -1,10 +1,11 @@
-// CSV の先頭の値から列の型を推定する。推定した型は読み込む前にユーザーへ見せ、確認してもらう。
+// ファイルの先頭や貼り付ける値から列の型を推定する。選択肢は読み込み時に全件で確かめる。
 
 import {
   CHOICE_COLOR_ORDER,
   DEFAULT_FORMAT,
   type ChoiceOption,
   type ColumnFormat,
+  type ColumnMeta,
   type ColumnType,
   type CurrencyCode,
 } from "../../shared/schema";
@@ -13,7 +14,7 @@ import { parseBoolean, parseCurrency, parseDate, parseDatetime, parseTime, type 
 
 /** yearless：年のない日付（12/5）があるため、日付にせずテキストにした列（ファイルを開くとき。知らせに使う） */
 /** assumedCurrency：「¥」（円と人民元）・「$」（米ドルとほかの国のドル）のように通貨が1つに決まらない記号から、円・米ドルとして読んだ列（知らせに使う） */
-export type Inferred = { type: ColumnType; format: ColumnFormat; options: ChoiceOption[]; yearless?: true; assumedCurrency?: true };
+export type Inferred = Pick<ColumnMeta, "type" | "format" | "options" | "choiceInference"> & { yearless?: true; assumedCurrency?: true };
 
 /** 通貨が1つに決まらない記号。読むときは円・米ドルとし、そう読んだことを知らせる */
 const AMBIGUOUS_SYMBOLS = new Set(["¥", "$"]);
@@ -25,6 +26,15 @@ const ANY_YEAR: ParseContext = { currentYear: 2000 };
 export const CHOICE_MAX_DISTINCT = 20;
 /** 選択肢とみなす値の長さの上限 */
 const CHOICE_MAX_LENGTH = 30;
+
+/** 選択肢名として読み込むと前後の空白が失われる値は、テキストで残す。 */
+export function isChoiceLabel(value: string): boolean {
+  return value.length <= CHOICE_MAX_LENGTH && value === value.trim() && !/[\r\n]/.test(value);
+}
+
+export function isChoiceDistribution(count: number, distinct: number): boolean {
+  return count >= 4 && distinct <= CHOICE_MAX_DISTINCT && distinct * 2 <= count;
+}
 
 function isStrictNumber(s: string): boolean {
   const t = s.trim();
@@ -48,7 +58,7 @@ export function makeOptions(labels: Iterable<string>): ChoiceOption[] {
 
 /**
  * 値（空欄は含めない）から型を推定する。判定の順：
- * 真偽値 → 数値 → 通貨 → 日付 → 日時 → 時刻 → 選択肢 → テキスト
+ * 真偽値に読める文字（ファイルはテキスト） → 数値 → 通貨 → 日付 → 日時 → 時刻 → 選択肢 → テキスト
  */
 export function inferType(values: readonly string[], ctx: ParseContext, source: "file" | "clipboard" = "file"): Inferred {
   const result = (type: ColumnType, format: Partial<ColumnFormat> = {}, options: ChoiceOption[] = []): Inferred => ({
@@ -58,9 +68,11 @@ export function inferType(values: readonly string[], ctx: ParseContext, source: 
   });
   if (values.length === 0) return result("text");
 
-  // 0 と 1 だけの列は数値とみなす（真偽値にするのは、はい／✓ などの言葉があるとき）
+  // 0 と 1 だけなら数値。ファイルの「はい」「○」などは選択肢にも変えず、元の表記を残す。
   const allBoolean = values.every((v) => parseBoolean(v) !== null);
-  if (allBoolean && values.some((v) => !/^\s*[01]\s*$/.test(v))) return result("boolean");
+  if (allBoolean && values.some((v) => !/^\s*[01]\s*$/.test(v))) {
+    return result(source === "clipboard" ? "boolean" : "text");
+  }
 
   if (values.every(isStrictNumber)) return result("number");
   // どの値も「12.5%」の形なら、% で見せる数値の列（値は 0.125）
@@ -107,22 +119,14 @@ export function inferType(values: readonly string[], ctx: ParseContext, source: 
   if (source === "clipboard") return result("text");
 
   const distinct = new Set<string>();
-  let choiceLike = true;
   for (const v of values) {
-    const label = v.trim();
-    if (label.length > CHOICE_MAX_LENGTH || /[\r\n]/.test(label)) {
-      choiceLike = false;
-      break;
-    }
-    distinct.add(label);
-    if (distinct.size > CHOICE_MAX_DISTINCT) {
-      choiceLike = false;
-      break;
-    }
+    if (!isChoiceLabel(v)) return result("text");
+    distinct.add(v);
+    if (distinct.size > CHOICE_MAX_DISTINCT) return result("text");
   }
-  // 同じ値がくり返し出てくる列だけを選択肢にする（値の種類が件数の半分以下）
-  if (choiceLike && values.length >= 4 && distinct.size * 2 <= values.length) {
-    return result("choice", {}, makeOptions(distinct));
+  // 先頭の値で仮判定し、読み込み終了時に全件の分布を確かめる。
+  if (isChoiceDistribution(values.length, distinct.size)) {
+    return { ...result("choice", {}, makeOptions(distinct)), choiceInference: { count: values.length, distinct: distinct.size } };
   }
   return result("text");
 }

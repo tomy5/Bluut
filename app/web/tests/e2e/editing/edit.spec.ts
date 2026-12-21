@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, ribbonButton } from "../helpers";
+import { HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, chooseColumnType, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, ribbonButton } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -246,6 +246,8 @@ test("見出しの境目をドラッグして列幅を変える", async ({ page 
 
 test("真偽値はチェックボックスで表示し、クリックやスペースで切り替える", async ({ page }) => {
   await importCsv(page, csv("タスク.csv", "作業,済\n見積,TRUE\n発注,FALSE\n納品,FALSE\n請求,TRUE\n"));
+  await waitForGridDrawn(page);
+  await chooseColumnType(page, 1, "真偽値");
   await expect.poll(() => cellText(page, 1, 1)).toBe("FALSE");
   const cell = await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)!);
   await page.getByRole("grid", { name: "表" }).click({ position: { x: cell.x + 10 + 7, y: cell.y + cell.height / 2 } });

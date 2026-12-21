@@ -119,7 +119,7 @@ describe("CSV の書き出し", () => {
     expect(progress.length).toBeGreaterThan(1);
   });
 
-  it("書き出した CSV を読み込み直すと、同じ型と値に戻る", async () => {
+  it("CSV を読み直すと真偽値は文字として残り、他の列の型と値は変わらない", async () => {
     const { wb, tableId } = tableOf([
       ["店舗", "数量", "日付", "済み", "メモ"],
       ["東京", "1,200", "2026/12/01", "TRUE", "a,b"],
@@ -133,8 +133,11 @@ describe("CSV の書き出し", () => {
     const { table, failures } = await importCsv(blob, specs, { id: "t9", name: "戻し", ctx });
     expect(failures).toEqual([]);
     const original = wb.table(tableId);
-    expect(table.columns.map((c) => [c.meta.name, c.meta.type])).toEqual(original.columns.map((c) => [c.meta.name, c.meta.type]));
+    expect(table.columns.map((c) => c.meta.name)).toEqual(original.columns.map((c) => c.meta.name));
+    expect(table.columns.map((c) => c.meta.type)).toEqual(["text", "number", "date", "text", "text"]);
+    expect(table.readRows(0, 3)[3]).toEqual(["TRUE", "FALSE", "TRUE"]);
     for (let c = 0; c < original.columns.length; c++) {
+      if (c === 3) continue; // 真偽値は上で文字として確認
       for (let r = 0; r < original.rowCount; r++) {
         expect(table.columns[c]!.data.get(table.slot(r))).toBe(original.columns[c]!.data.get(original.slot(r)));
       }

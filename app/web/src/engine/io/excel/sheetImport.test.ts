@@ -107,6 +107,55 @@ describe("値を文字にする", () => {
     expect(numberText(-2.5e-30)).toBe("-2.5e-30");
   });
 
+  it("Excel の文字から選択肢を判定した件数と種類数に空欄を含めない", () => {
+    const grid = new SheetGrid("支店", [], false);
+    ["地域", "東", "西", "", "東", "西"].forEach((value, row) => grid.setText(row, 0, value));
+    const [table] = tablesOf([grid]);
+    expect(table!.columns[0]!.meta.choiceInference).toEqual({ count: 4, distinct: 2 });
+  });
+
+  it("空欄と異なり、全角空白だけのセルはテキストとして残す", () => {
+    const grid = new SheetGrid("支店", [], false);
+    ["地域", "東", "西", "　", "東", "西"].forEach((value, row) => grid.setText(row, 0, value));
+    const [table] = tablesOf([grid]);
+    expect(table!.columns[0]!.meta.type).toBe("text");
+    expect(table!.readRows(2, 1)).toEqual([["　"]]);
+  });
+
+  it("Excel の選択肢の判定理由に1,001行目の新しい値も含める", () => {
+    const grid = new SheetGrid("支店", [], false);
+    grid.setText(0, 0, "地域");
+    for (let row = 1; row <= 1000; row++) grid.setText(row, 0, row % 2 ? "東京" : "大阪");
+    grid.setText(1001, 0, "京都");
+    const [table] = tablesOf([grid]);
+    expect(table!.columns[0]!.meta.choiceInference).toEqual({ count: 1001, distinct: 3 });
+    expect(table!.readRows(1000, 1)).toEqual([["京都"]]);
+  });
+
+  it("Excel の1,001行目で選択肢の条件を外れた列は元の文字を保ち、入力規則のリストは選択肢のままにする", () => {
+    const grid = new SheetGrid("支店", [], false);
+    const headers = ["種類数", "長さ", "改行", "先頭の空白", "末尾の空白", "入力規則"];
+    const last = ["支店21", "あ".repeat(31), "東\n京", " 東京", "東京　", "支店21"];
+    headers.forEach((header, col) => {
+      grid.setText(0, col, header);
+      for (let row = 1; row <= 1000; row++) grid.setText(row, col, `支店${(row - 1) % 20 + 1}`);
+      grid.setText(1001, col, last[col]!);
+    });
+    grid.choiceLists.push({ box: parseRange("F2:F1002")!, values: ["支店1", "支店2"] });
+    const [table] = tablesOf([grid]);
+    expect(table!.columns.map((c) => c.meta.type)).toEqual(["text", "text", "text", "text", "text", "choice"]);
+    for (const column of table!.columns) expect(column.meta.choiceInference).toBeUndefined();
+    expect(table!.readRows(999, 2)).toEqual(last.map((value) => ["支店20", value]));
+  });
+
+  it("Excel の文字セルに入った丸やバツを真偽値に変えない", () => {
+    const grid = new SheetGrid("出欠", [], false);
+    ["出席", "○", "✗", "○", "✗"].forEach((value, row) => grid.setText(row, 0, value));
+    const [table] = tablesOf([grid]);
+    expect(table!.columns[0]!.meta.type).toBe("text");
+    expect(table!.readRows(0, 4)[0]).toEqual(["○", "✗", "○", "✗"]);
+  });
+
   it("整数と日付を直接読み込んでも、型に収まらない値があれば列全体を文字に戻す", () => {
     const grid = new SheetGrid("境界", [], false);
     grid.setText(0, 0, "番号");
@@ -183,6 +232,7 @@ describe("Bluut が書き出した .xlsx を読み戻す", () => {
     const blob = new Blob([csv]);
     const preview = await previewCsv(blob, ctx);
     const specs = preview.columns.map((c) => ({ type: c.type, format: c.format, options: c.options }));
+    specs[4]!.type = "boolean"; // CSV の文字から推定せず、Excel に書き出す列の型を指定する
     const { table } = await importCsv(blob, specs, { id: "t1", name: "売上", ctx });
     const { file } = await writeXlsx([table]);
     const { sheets, hiddenSheets, font } = await readXlsx(file);
@@ -212,6 +262,7 @@ describe("Bluut が書き出した .xlsx を読み戻す", () => {
     const [back] = tablesOf(sheets);
     expect(back!.columns[0]!.meta.type).toBe("choice");
     expect(back!.columns[0]!.meta.options.map((o) => o.label)).toEqual(labels);
+    expect(back!.columns[0]!.meta.choiceInference).toBeUndefined();
   });
 });
 

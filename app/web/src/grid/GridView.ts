@@ -1294,7 +1294,10 @@ export class GridView {
       return;
     }
     if (meta && button === "type") {
-      this.canvas.title = msg.grid.typeButton(this.typeIconTitle(col));
+      const reason = meta.type === "choice" && !meta.formula && meta.choiceInference;
+      this.canvas.title = msg.grid.typeButton(reason
+        ? msg.columnPanel.inferredChoice + "\n" + msg.columnPanel.inferenceCount(reason.count, reason.distinct)
+        : this.typeIconTitle(col));
     } else if (meta && button === "filter") {
       this.canvas.title = isFiltered(this.view, col) ? msg.grid.filterChange(meta.name) : msg.grid.filterBy(meta.name);
     } else this.canvas.removeAttribute("title");
@@ -1459,6 +1462,16 @@ export class GridView {
   }
 
   private readonly editorHost = {
+    singleCell: () => {
+      const { anchor, focus, axis } = this.view.sel;
+      return !this.view.headerFocused && !axis && anchor.row === focus.row && anchor.col === focus.col;
+    },
+    choiceButtonVisible: (x: number, y: number) => {
+      const layout = this.layout;
+      const left = this.view.sel.anchor.col < layout.frozen ? layout.rowNumberWidth : layout.frozenRight();
+      return x >= left && x + 20 <= layout.rowNumberWidth + layout.bodyWidth() &&
+        y >= layout.topHeight() && y + 18 <= layout.topHeight() + layout.bodyHeight();
+    },
     activeRect: () => this.layout.cellRect(this.view.sel.anchor.row, this.view.sel.anchor.col),
     activeColumn: () => {
       const table = this.table;

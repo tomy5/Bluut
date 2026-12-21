@@ -62,6 +62,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
     targetRef.current = next;
   };
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const choiceRef = useRef<HTMLSelectElement>(null);
   const saving = useRef<Promise<boolean> | null>(null);
   const loadSeq = useRef(0);
 
@@ -110,7 +111,7 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
     setExpanded(true);
     requestAnimationFrame(() => {
       const ta = textareaRef.current;
-      if (!ta) return;
+      if (!ta) return choiceRef.current?.focus();
       ta.focus();
       ta.setSelectionRange(ta.value.length, ta.value.length);
     });
@@ -172,6 +173,39 @@ export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
       onDone();
     }
   };
+
+  if (column?.type === "choice" && editable && !dirty) {
+    const choose = (text: string) => {
+      if (saving.current) return;
+      const target = { tableId: table.id, row, columnId: column.id };
+      const seq = ++loadSeq.current;
+      saving.current = save(target, text).then((result) => {
+        if (seq === loadSeq.current) {
+          if (result.ok) {
+            setValue(text);
+            setError(null);
+          } else setError(result.message);
+        }
+        if (result.ok && choiceRef.current === document.activeElement) onDone();
+        return result.ok;
+      }).catch((e: unknown) => {
+        if (seq === loadSeq.current) setError(e instanceof Error ? e.message : String(e));
+        return false;
+      }).finally(() => { saving.current = null; });
+    };
+    return (
+      <aside data-testid="text-panel" className="text-panel has-choices" aria-label={msg.textPanel.panel}>
+        <h2 className="text-panel-heading">{msg.textPanel.panel}</h2>
+        <select ref={choiceRef} className="text-panel-input" aria-label={msg.textPanel.text}
+          value={value} onChange={(e) => choose(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Escape") onDone(); }}>
+          <option value="">{msg.filter.kinds.empty}</option>
+          {column.options.map((o) => <option key={o.id} value={o.label}>{o.label}</option>)}
+        </select>
+        {error && <p className="text-panel-error" role="alert">{error}</p>}
+      </aside>
+    );
+  }
 
   const over = count > MAX_TEXT_LENGTH;
 

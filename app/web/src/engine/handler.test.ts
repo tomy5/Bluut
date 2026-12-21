@@ -6,7 +6,7 @@ import { meta, testTable } from "../../tests/unit/engine/tableFixtures";
 import { writeXlsx } from "./io/excel/xlsx";
 import { readXlsx } from "./io/excel/xlsxReader";
 import { writeBluut } from "./io/bluut/codec";
-import { writeZip } from "./io/zip";
+import { ZipReader, writeZip } from "./io/zip";
 import { defaultContext } from "./types/values";
 import { LOCALES, msg, setLocale, type Locale } from "../shared/i18n";
 import {
@@ -167,6 +167,46 @@ describe("createEngine", () => {
       start: 1,
       columns: [["大阪"], ["300"]],
     });
+  });
+
+  it.each([["csv", ","], ["tsv", "\t"]])("%s の選択肢の判定理由には全行の空欄以外の件数と種類数を残す", async (ext, separator) => {
+    const { send, engine } = setup();
+    await send({ type: "open" });
+    const rows = Array.from({ length: 1000 }, (_, i) => [i, i % 2 ? "東京" : "大阪"]);
+    rows[1]![1] = "";
+    rows.push([1000, "京都"]);
+    const input = [["番号", "支店"], ...rows].map((row) => row.join(separator)).join("\n");
+    const { result, tableId } = await importSales(send, input, "支店." + ext);
+    const [number, branch] = result.workbook.tables[0]!.columns;
+    expect(number!.choiceInference).toBeUndefined();
+    expect(branch!.options).toHaveLength(3);
+    const inference = { count: 1000, distinct: 3 };
+    expect(branch!.choiceInference).toEqual(inference);
+    const zip = await ZipReader.open(await writeBluut(engine.workbook));
+    expect(new TextDecoder().decode(await zip.read("manifest.json"))).not.toContain("choiceInference");
+
+    const request = { type: "changeType", tableId, columnId: branch!.id } as const;
+    const text = await send({ ...request, columnType: "text" });
+    expect(text.workbook.tables[0]!.columns[1]!.choiceInference).toBeUndefined();
+    const choice = await send({ ...request, columnType: "choice" });
+    expect(choice.workbook.tables[0]!.columns[1]!.choiceInference).toBeUndefined();
+    await send({ type: "undo" });
+    expect((await send({ type: "undo" })).workbook.tables[0]!.columns[1]!.choiceInference).toEqual(inference);
+  });
+
+  it.each([["csv", ","], ["tsv", "\t"]])("%s の1,001行目で選択肢の条件を外れた列は元の文字を保つ", async (ext, separator) => {
+    const { send } = setup();
+    const headers = ["種類数", "長さ", "改行", "先頭の空白", "末尾の空白"];
+    const last = ["支店21", "あ".repeat(31), "東\n京", " 東京", "東京　"];
+    const rows = Array.from({ length: 1000 }, (_, i) => headers.map(() => `支店${i % 20 + 1}`));
+    const input = [headers, ...rows, last.map((value) => `"${value}"`)].map((row) => row.join(separator)).join("\n");
+    const { result, tableId } = await importSales(send, input, "支店." + ext);
+    for (const column of result.workbook.tables[0]!.columns) {
+      expect(column.type).toBe("text");
+      expect(column.choiceInference).toBeUndefined();
+    }
+    const { columns } = await send({ type: "getRows", tableId, start: 999, count: 2 });
+    expect(columns).toEqual(last.map((value) => ["支店20", value]));
   });
 
   it("推測した型に合わない値が後ろの行にあれば、値を消さないようテキストの列にして知らせる", async () => {

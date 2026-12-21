@@ -39,15 +39,17 @@ export class ChoiceList {
   }
 
   /** 打った文字 text を含む選択肢を出し直す。covered なら（理由を出しているあいだ）隠しておく */
-  update(text: string, covered: boolean): void {
+  update(text: string | null, covered: boolean): void {
     const list = this.element;
     if (this.choices.length === 0) {
       list.hidden = true;
       return;
     }
-    const q = text.trim().toLowerCase();
-    const matches = this.choices.filter((o) => o.label.toLowerCase().includes(q)).slice(0, CHOICE_LIST_MAX);
+    // プルダウンから開いたとき（null）は、入力候補の件数制限をかけない。
+    const q = text?.trim().toLowerCase() ?? "";
+    const matches = text === null ? this.choices : this.choices.filter((o) => o.label.toLowerCase().includes(q)).slice(0, CHOICE_LIST_MAX);
     list.replaceChildren();
+    list.scrollTop = 0;
     this.highlighted = matches.length > 0 && q !== "" ? 0 : -1;
     matches.forEach((o, i) => {
       const item = document.createElement("div");
@@ -70,10 +72,10 @@ export class ChoiceList {
 
   /** 選んでいる選択肢を上下に動かす（端まで行ったら反対の端へ） */
   move(delta: number): void {
-    const items = [...this.element.children] as HTMLElement[];
+    const items = this.element.children;
     if (items.length === 0) return;
-    this.highlighted = (this.highlighted + delta + items.length) % items.length;
-    items.forEach((el, i) => el.toggleAttribute("aria-selected", i === this.highlighted));
+    items[this.highlighted]?.removeAttribute("aria-selected");
+    this.highlighted = this.highlighted < 0 && delta < 0 ? items.length - 1 : (this.highlighted + delta + items.length) % items.length;
     items[this.highlighted]!.setAttribute("aria-selected", "true");
     items[this.highlighted]!.scrollIntoView({ block: "nearest" });
   }

@@ -22,10 +22,12 @@ describe("inferType", () => {
     expect(typeOf(["1", "-2.5", "1,200"])).toBe("number");
   });
 
-  it("0 と 1 だけなら数値、はい／✓ などがあれば真偽値", () => {
+  it("ファイルの真偽値に読める文字はテキスト、0 と 1 だけなら数値", () => {
     expect(typeOf(["0", "1", "1"])).toBe("number");
-    expect(typeOf(["TRUE", "FALSE", "true"])).toBe("boolean");
-    expect(typeOf(["はい", "いいえ", "✓"])).toBe("boolean");
+    for (const values of [["TRUE", "FALSE", "true"], ["はい", "いいえ", "✓"], ["○", "✗", "○", "✗"]]) {
+      expect(typeOf(values)).toBe("text");
+      expect(inferType(values, ctx, "clipboard").type).toBe("boolean");
+    }
   });
 
   it("先頭が0のコードはテキスト", () => {

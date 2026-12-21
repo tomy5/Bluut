@@ -23,7 +23,7 @@ import {
 } from "../types/values";
 import { CsvSyntaxError, type CsvSink } from "../../shared/csvTokenizer";
 import { MAX_INTEGER_DIGITS, numberParse, parseExponent, parseNumber } from "./parseNumber";
-import { SYMBOL_TO_CURRENCY } from "../types/infer";
+import { CHOICE_MAX_DISTINCT, isChoiceDistribution, isChoiceLabel, SYMBOL_TO_CURRENCY } from "../types/infer";
 import { defaultColumnName, msg } from "../../shared/i18n";
 
 /** 半角空白・タブ・全角空白 */
@@ -156,7 +156,22 @@ export class CsvImportSink implements CsvSink {
       if (hasContent(text, start, end)) throw tooManyFields(this.columns.length, this.rowCount + 1);
       return;
     }
-    const kind = this.kinds[col]!;
+    let kind = this.kinds[col]!;
+    const inference = kind === KIND_CHOICE && this.metas[col]!.choiceInference;
+    if (inference) {
+      if (start === end) {
+        this.stagedState[col] = NULL;
+        return;
+      }
+      // 仮判定の列だけ、空白を除く前の値で照合する。Excel の入力規則は対象外。
+      const id = this.choiceId(col, text.slice(start, end));
+      if (id !== null) {
+        inference.count++;
+        return this.numberField(col, id);
+      }
+      this.restoreText(col);
+      kind = KIND_TEXT;
+    }
     if (kind === KIND_TEXT) {
       if (start === end) this.stagedState[col] = NULL;
       else {
@@ -267,6 +282,12 @@ export class CsvImportSink implements CsvSink {
   /** 読み込んだテーブルと、型に合わなかった値の一覧と、桁が多いため丸めた値の数（列ごと。0 の列は除く） */
   finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] } {
     if (!this.headerDone) throw new CsvSyntaxError(msg.io.csvEmpty, 0);
+    // 種類の割合は後続の行で下がり得るので、最後まで読んでから判定する。
+    this.metas.forEach((meta, col) => {
+      if (!meta.choiceInference) return;
+      meta.choiceInference.distinct = meta.options.length;
+      if (!isChoiceDistribution(meta.choiceInference.count, meta.options.length)) this.restoreText(col);
+    });
     const table = new Table(id, name);
     table.columns = this.columns.map((data, i) => ({ meta: this.metas[i]!, data }));
     table.nextColumnId = this.columns.length + 1;
@@ -303,7 +324,8 @@ export class CsvImportSink implements CsvSink {
         name,
         type: spec.type,
         format: { ...DEFAULT_FORMAT, ...spec.format },
-        options: spec.type === "choice" ? [...(spec.options ?? [])] : [],
+        options: spec.type === "choice" && !spec.choiceInference ? [...(spec.options ?? [])] : [],
+        ...(spec.type === "choice" && spec.choiceInference && { choiceInference: { count: 0, distinct: 0 } }),
         width: defaultWidth(spec.type),
       };
     });
@@ -330,12 +352,31 @@ export class CsvImportSink implements CsvSink {
     return Number.isNaN(n) ? null : n;
   }
 
+  /** 自動判定の ID は出現順に 1 から付けている。元のファイルを読み直さず、この列だけを復元する。 */
+  private restoreText(col: number): void {
+    const meta = this.metas[col]!;
+    const old = this.columns[col]!;
+    const text = createColumn("text");
+    for (let row = 0; row < this.rowCount; row++) {
+      const id = old.value(row) as number | null;
+      text.push(id === null ? null : meta.options[id - 1]!.label);
+    }
+    this.columns[col] = text;
+    this.kinds[col] = KIND_TEXT;
+    this.choiceLookup[col] = null;
+    meta.type = "text";
+    meta.options = [];
+    meta.width = defaultWidth("text");
+    delete meta.choiceInference;
+  }
+
   /** 選択肢の ID。まだない値は選択肢に足す（上限を超えたら読めない値とする） */
   private choiceId(col: number, raw: string): number | null {
     const lookup = this.choiceLookup[col]!;
     const found = lookup.get(raw);
     if (found !== undefined) return found;
     const meta = this.metas[col]!;
+    if (meta.choiceInference && (lookup.size >= CHOICE_MAX_DISTINCT || !isChoiceLabel(raw))) return null;
     if (meta.options.length >= MAX_CHOICES) return null;
     const id = meta.options.reduce((max, o) => Math.max(max, o.id), 0) + 1;
     const color = CHOICE_COLOR_ORDER[meta.options.length % CHOICE_COLOR_ORDER.length]!;

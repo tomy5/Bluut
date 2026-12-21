@@ -35,7 +35,7 @@ async function load(input: string | Uint8Array | Blob, override: Partial<Record<
   const preview = await previewCsv(blob, ctx);
   const specs: ImportColumnSpec[] = preview.columns.map((c, i) => {
     const type = override[i] ?? c.type;
-    return type === c.type ? { type, format: c.format, options: c.options } : { type };
+    return type === c.type ? c : { type };
   });
   return importCsv(blob, specs, { id: "t1", name: "テスト", ctx });
 }
@@ -63,7 +63,7 @@ describe("previewCsv", () => {
       ["日付", "date"],
       ["支店", "choice"],
       ["金額", "currency"],
-      ["済", "boolean"],
+      ["済", "text"],
     ]);
     expect(preview.columns[1]!.options.map((o) => o.label)).toEqual(["東京", "大阪"]);
     expect(preview.columns[2]!.samples).toEqual(["¥1,200", "¥300", "¥80"]);
@@ -93,13 +93,13 @@ describe("importCsv", () => {
       "日付,支店,金額,済,メモ\n2026/12/01,東京,\"¥1,200\",はい,急ぎ\n2026/12/02,大阪,¥300,いいえ,\n2026/12/03,東京,¥80,はい,\n2026/12/04,東京,¥10,はい,\n",
     );
     expect(failures).toEqual([]);
-    expect(types(table)).toEqual(["date", "choice", "currency", "boolean", "text"]);
+    expect(types(table)).toEqual(["date", "choice", "currency", "text", "text"]);
     expect(table.rowCount).toBe(4);
     expect(table.readRows(0, 2)).toEqual([
       ["2026-12-01", "2026-12-02"],
       ["東京", "大阪"],
       ["¥1,200", "¥300"],
-      ["TRUE", "FALSE"],
+      ["はい", "いいえ"],
       ["急ぎ", ""],
     ]);
   });
@@ -122,6 +122,16 @@ describe("importCsv", () => {
       },
     ]);
     expect(table.readRows(PREVIEW_ROWS + 10, 1)).toEqual([[""], [""]]);
+  });
+
+  it("仮判定後に種類が半数を超えても、最終行で半数に戻れば選択肢にする", async () => {
+    const rows = Array.from({ length: PREVIEW_ROWS }, (_, i) => `${i},${["東", "西", "東", "西"][i] ?? ""}`);
+    const input = ["番号,地域", ...rows, "1000,南"].join("\n");
+    const { table } = await load(input);
+    expect(table.columns[1]!.meta.type).toBe("text");
+    expect(table.readRows(998, 3)[1]).toEqual(["", "", "南"]);
+    const again = await load(input + "\n1001,南");
+    expect(again.table.columns[1]!.meta).toMatchObject({ type: "choice", choiceInference: { count: 6, distinct: 3 } });
   });
 
   it("選択肢にない値は、選択肢に足して読む", async () => {

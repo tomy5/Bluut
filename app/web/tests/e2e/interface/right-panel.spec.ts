@@ -87,8 +87,10 @@ test("セルの値から日付・日時・時刻・通貨・真偽値・選択�
     "2026-12-02,2026-12-01 10:20:30,12:30:15,900,TRUE,大阪",
   ].join("\n")));
   await waitForGridDrawn(page);
-  await chooseColumnType(page, 3, "通貨 ¥");
-  await chooseColumnType(page, 5, "選択肢");
+  for (const [i, type] of ["通貨 ¥", "真偽値", "選択肢"].entries()) {
+    await chooseColumnType(page, i + 3, type);
+    await expect.poll(() => iconName(page, i + 3)).toBe(type);
+  }
   await clickHeader(page, 0);
   await clickCell(page, 0, 0);
   const edits = [
@@ -102,10 +104,17 @@ test("セルの値から日付・日時・時刻・通貨・真偽値・選択�
   for (const [col, [type, value, expected]] of edits.entries()) {
     if (col > 0) await page.keyboard.press("ArrowRight");
     await expect.poll(async () => (await selection(page)).anchor.col).toBe(col);
-    await expect(textInput(page)).toBeEditable();
-    await textInput(page).fill(value);
-    await textInput(page).press("ControlOrMeta+Enter");
-    await expect(page.getByTestId("cell-editor")).toBeFocused();
+    if (type === "選択肢") {
+      const choices = textPanel(page).getByRole("combobox");
+      await expect(choices.locator("option:checked")).toHaveText("東京");
+      await choices.focus();
+      await choices.selectOption({ label: value });
+    } else {
+      await expect(textInput(page)).toBeEditable();
+      await textInput(page).fill(value);
+      await textInput(page).press("ControlOrMeta+Enter");
+    }
+    await expect(page.getByTestId("cell-editor"), type).toBeFocused();
     await expect.poll(() => cellText(page, 0, col)).toBe(expected);
     expect(await iconName(page, col)).toBe(type);
   }

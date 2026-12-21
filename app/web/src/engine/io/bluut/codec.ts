@@ -215,7 +215,7 @@ function describeBook(
     ...(t.columnStripes && { columnStripes: true }),
     ...(t.readOnly && { readOnly: true }),
     nextColumnId: t.nextColumnId,
-    columns: t.columns.map(({ meta, data }): FileColumn => {
+    columns: t.columns.map(({ meta: { choiceInference: _inference, ...meta }, data }): FileColumn => {
       // 計算列は式だけを書き、値は開いたときに再計算する。
       if (meta.formula !== undefined) return { ...meta, encoding: "formula" };
       const saved = reuse && savedColumns.get(t)?.get(data);

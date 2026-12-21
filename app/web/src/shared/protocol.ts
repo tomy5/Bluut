@@ -253,7 +253,7 @@ export const CLIPBOARD_CONFIRM_CELLS = 2_500_000;
 
 // ---- CSV の読み込み ----
 
-export type PreviewColumn = {
+export type PreviewColumn = Pick<ColumnMeta, "choiceInference"> & {
   name: string;
   type: ColumnType;
   format: ColumnFormat;
@@ -266,7 +266,7 @@ export type PreviewColumn = {
   assumedCurrency?: true;
 };
 
-export type ImportColumnSpec = { type: ColumnType; format?: ColumnFormat; options?: ChoiceOption[] };
+export type ImportColumnSpec = Pick<ColumnMeta, "type" | "choiceInference"> & { format?: ColumnFormat; options?: ChoiceOption[] };
 
 export type ImportFailure = {
   columnName: string;

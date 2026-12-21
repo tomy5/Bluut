@@ -433,7 +433,7 @@ function decideSpecs(
         if (text.trim() !== "") samples.push(text);
       }
       const inferred = inferType(samples, ctx);
-      spec = { type: inferred.type, format: inferred.format, options: inferred.options };
+      spec = inferred;
       if (inferred.yearless) yearless.push(names[c - region.colStart]!);
       if (inferred.assumedCurrency) assumedCurrency.push({ name: names[c - region.colStart]!, currency: inferred.format.currency });
     }
