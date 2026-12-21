@@ -49,10 +49,10 @@ function checkDates(report) {
   assert.ok(report.column >= report.required);
 }
 
-async function open(executablePath, profile, input, output) {
+async function open(executablePath, profile, input, output, scale) {
   const instance = await _electron.launch({
     executablePath, timeout,
-    args: ["--user-data-dir=" + profile, "--host-resolver-rules=MAP * ~NOTFOUND"],
+    args: ["--force-device-scale-factor=" + scale, "--user-data-dir=" + profile, "--host-resolver-rules=MAP * ~NOTFOUND"],
   });
   try {
     // ファイル選択画面だけを代替し、通常のメニュー操作と IPC・ディスク読み書きを通す。
@@ -75,6 +75,7 @@ async function open(executablePath, profile, input, output) {
     await expect(page.getByTestId("table-size")).toHaveText(/2\D+2/, { timeout });
     await expect(editor).toBeFocused({ timeout });
     const initial = await dateReport(page, output ? "CSV" : "reopen");
+    assert.equal(initial.scale, scale);
     if (output) {
       await page.keyboard.press(modifier + "+Alt+7");
       await expect(page.getByTestId("notice")).toHaveText(/Fitted|幅を値にあわせました/, { timeout });
@@ -110,7 +111,8 @@ async function smoke() {
   // Windows はインストールせず、それぞれの配布用に構築された実行ファイルを起動する。
   const paths = mac ? ["mac/build.noindex/Bluut.app/Contents/MacOS/Bluut"]
     : ["nsis", "portable"].map(target => "win-x64/" + target + "/win-unpacked/Bluut.exe");
-  for (const file of paths) {
+  const failures = [];
+  for (const file of paths) for (const scale of mac ? [1] : [1, 1.25, 1.5]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bluut-smoke-"));
     try {
       const csv = path.join(dir, "source.csv");
@@ -118,14 +120,18 @@ async function smoke() {
       const exe = path.join(out, file);
       const text = "\uFEFFItem,\u65e5\u4ed8\r\nBluut-123,2026/01/08\r\nBluut-456,2026/12/31\r\n";
       fs.writeFileSync(csv, text);
-      await open(exe, path.join(dir, "import"), csv, book);
+      await open(exe, path.join(dir, "import"), csv, book, scale);
       assert.equal(fs.readFileSync(csv, "utf8"), text);
-      await open(exe, path.join(dir, "reopen"), book);
+      await open(exe, path.join(dir, "reopen"), book, undefined, scale);
       console.log(file, version, "CSV → .bluut → reopen OK");
+    } catch (error) {
+      console.error(file, scale, error);
+      failures.push(error);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
     }
   }
+  if (failures.length) throw new AggregateError(failures);
 }
 
 smoke().catch(error => { console.error(error); process.exitCode = 1; });
