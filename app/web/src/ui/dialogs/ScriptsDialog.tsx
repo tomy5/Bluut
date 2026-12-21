@@ -24,6 +24,13 @@ function summary(name: string, rows: number): string {
   return name + ": " + rows;
 }`;
 
+function nextModuleName(modules: BookScripts["macros"]): string {
+  const names = new Set(modules.map(item => item.name.toLowerCase()));
+  let n = 1;
+  while (names.has("module" + n)) n++;
+  return "Module" + n;
+}
+
 type Props = {
   offline?: boolean;
   prepare?: () => Promise<void>;
@@ -51,8 +58,17 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const current = scripts.macros[index];
   const saved = macro ? current?.source : scripts.functions;
   const initial = saved || (macro ? MACRO_TEMPLATE : FUNCTION_TEMPLATE);
+  const [entries, setEntries] = useState<string[]>([]);
+  const [selectedEntry, setSelectedEntry] = useState("");
+  // 選択した関数を削除・改名したときに別の関数を黙って実行しない。
+  const missingEntry = entries.length > 0 && !!selectedEntry && !entries.includes(selectedEntry);
+  // 編集直後は候補の解析を待たず、選択欄がなければ実行側が最新コードから入口を決める。
+  const entry = entries.length > 1 ? selectedEntry || entries[0] : undefined;
   const [source, setSource] = useState(initial);
-  const [name, setName] = useState(current?.name ?? "");
+  const nameInput = useRef<HTMLInputElement>(null);
+  const initialName = current?.name ?? (macro ? nextModuleName(scripts.macros) : "");
+  const [editedName, setEditedName] = useState<string | null>(null);
+  const name = editedName ?? initialName;
   const [error, setError] = useState("");
   const [output, setOutput] = useState("");
   const [log, setLog] = useState<string | null>(null);
@@ -71,10 +87,10 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const cancel = useRef<HTMLButtonElement>(null);
   const formatRef = useRef<(() => Promise<string>) | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
-  const dirty = source !== initial || name !== (current?.name ?? "");
+  const dirty = source !== initial || name !== initialName;
   const locked = pending || !!prompt || offline || library;
   const draft = !current || dirty;
-  const canRun = macro && !minimized && !locked && !!source.trim();
+  const canRun = macro && !minimized && !locked && !missingEntry && !!source.trim();
 
   function requestRun(key: string) {
     if (waiting.current) answer(key === "F10" ? "over" : key === "F11" ? "into" : true);
@@ -171,7 +187,9 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
     setLog(null);
     setBreakpoints([]);
     setIndex(next);
-    setName(item?.name ?? "");
+    setSelectedEntry("");
+    if ((item?.source ?? MACRO_TEMPLATE) !== source) setEntries([]);
+    setEditedName(null);
     setSource(item?.source ?? MACRO_TEMPLATE);
     clearFeedback();
   }
@@ -197,7 +215,9 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
         lastPause.current = null;
         setPrevious(null);
         setLog(null);
-        const result = await onRun(draft ? { source } : { name: current.name }, breakpoints, pause, step, mode, scripts.macros);
+        const target: MacroTarget = draft ? { source } : { name: current.name };
+        if (entry) target.entry = entry;
+        const result = await onRun(target, breakpoints, pause, step, mode, scripts.macros);
         setLog(result.log);
         if (result.error) setError(result.error);
         else setOutput(mode === "test" ? t.done + " " + debug.unchanged : t.done);
@@ -218,7 +238,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
         else {
           setSource(macros[target]!.source);
           setIndex(target);
-          setName(nextName);
+          setEditedName(null);
         }
       }
       setOutput(remove ? t.removed : t.applied);
@@ -302,15 +322,21 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const explorer = (
     <>
       <aside className="macro-explorer" aria-label={t.choose}>
-        <strong>{t.choose}</strong>
-        <button disabled={locked || dirty} aria-current={index === -1 || undefined} onClick={() => select(-1)}>
-          <PlusIcon /><span>{t.create}</span>
-        </button>
-        {scripts.macros.map((m, i) => (
-          <button key={m.name} title={m.name} disabled={locked || dirty} aria-current={index === i || undefined} onClick={() => select(i)}>
-            <MacroIcon kind="code" /><span>{m.name}</span>
+        <div className="sidebar-heading">
+          <h2><MacroIcon kind="code" />{t.moduleHeading}</h2>
+          <button className="btn icon" title={t.create} aria-label={t.create} disabled={locked || dirty}
+            onClick={() => { select(-1); nameInput.current?.focus(); }}>
+            <PlusIcon size={14} />
           </button>
-        ))}
+        </div>
+        <div className="macro-list">
+          {scripts.macros.map((m, i) => (
+            <button key={m.name} className={index === i ? "macro-item active" : "macro-item"}
+              title={m.name} disabled={locked || dirty} aria-current={index === i || undefined} onClick={() => select(i)}>
+              <span>{m.name}</span>
+            </button>
+          ))}
+        </div>
       </aside>
       <MacroWatch paused={paused} previous={previous} expressions={expressions} update={setExpressions} />
     </>
@@ -318,15 +344,21 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const body = (<>
       {!macro && <p className="modal-lead">{t.functionHint}</p>}
       {macro && <div className="macro-file">
-        <select aria-label={t.choose} value={index} disabled={locked || dirty} onChange={e => select(Number(e.target.value))}>
+        <select className="module-select" aria-label={t.choose} value={index} disabled={locked || dirty} onChange={e => select(Number(e.target.value))}>
           <option value={-1}>{t.create}</option>
           {scripts.macros.map((m, i) => <option key={m.name} value={i}>{m.name}</option>)}
         </select>
         <label>
           <MacroIcon kind="code" />
-          <input data-testid="macro-name" aria-label={t.name} placeholder={t.name} value={name} readOnly={locked}
-            onChange={e => { setName(e.target.value); clearFeedback(); }} />
+          <input ref={nameInput} data-testid="macro-name" aria-label={t.name} placeholder={t.name} value={name} readOnly={locked}
+            onChange={e => { setEditedName(e.target.value); clearFeedback(); }} />
         </label>
+        {(entries.length > 1 || missingEntry) && <select className="macro-entry" aria-label={t.runEntry}
+          title={t.runEntry} value={missingEntry ? "" : entry} disabled={locked}
+          onChange={e => { setSelectedEntry(e.target.value); clearFeedback(); setLog(null); }}>
+          {missingEntry && <option value="" disabled>{t.runEntry}</option>}
+          {entries.map(fn => <option key={fn} value={fn}>{fn}</option>)}
+        </select>}
         <button className="btn" aria-label={debug.library} title={debug.library} disabled={locked} onClick={() => setLibrary(true)}>
           <MacroIcon kind="library" /><span>{debug.library}</span>
         </button>
@@ -334,6 +366,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
       {macro && offline && <span role="alert" className="field-error">{debug.offline}</span>}
       <ScriptEditor
         formatRef={formatRef}
+        onEntries={setEntries}
         addWatch={expression => setExpressions(items => items.includes(expression) ? items : [expression, ...items])}
         diagnostics={diagnostics}
         tables={tables}
@@ -356,7 +389,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
       {!macro && <p className="modal-note">{t.saveFormat}</p>}
       {!macro && output && !prompt && <div ref={feedback} role="status">{output}</div>}
       {prompt && <div ref={feedback} role="alert" className="script-confirm">
-        {prompt === "run" ? t.runWarning(name.trim() || t.create, draft) : prompt === "remove" ? (macro ? t.removeMacro(name) : t.removeFunctions) : t.discardWarning}
+        {prompt === "run" ? t.runWarning([name.trim() || t.create, entry].filter(Boolean).join(" · "), draft) : prompt === "remove" ? (macro ? t.removeMacro(name) : t.removeFunctions) : t.discardWarning}
       </div>}
       {!macro && pending && <div role="status">{t.pending}</div>}
       {error && !prompt && <div ref={feedback} role="alert" className="script-output field-error">{error}</div>}
@@ -371,7 +404,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
       onClose={() => setLibrary(false)}
       onLoad={item => {
         select(-1);
-        setName(scripts.macros.some(m => m.name === item.name) ? "" : item.name);
+        if (!scripts.macros.some(m => m.name === item.name)) setEditedName(item.name);
         setSource(item.source);
         setLibrary(false);
       }} />}

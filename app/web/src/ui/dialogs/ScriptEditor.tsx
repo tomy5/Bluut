@@ -43,6 +43,7 @@ function highlight(text: string, startMatch: number, size: number) {
 
 type Props = {
   formatRef: MacroFormatter;
+  onEntries: (entries: string[]) => void;
   addWatch: (expression: string) => void;
   diagnostics: HTMLElement | null;
   tables?: TableInfo[] | undefined;
@@ -57,13 +58,13 @@ type Props = {
 const lineHeight = 21;
 const padding = 12;
 
-export function ScriptEditor({ formatRef, addWatch, diagnostics, tables, source, locked, onChange, breakpoints, pausedLine, onToggle }: Props) {
+export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tables, source, locked, onChange, breakpoints, pausedLine, onToggle }: Props) {
   const debug = debugMessages();
   const [watchMenu, setWatchMenu] = useState<{ expression: string; x: number; y: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const [composing, setComposing] = useState(false);
-  const hints = useMacroHints(formatRef, input, overlay, tables, source, locked || composing, onChange);
+  const hints = useMacroHints(formatRef, input, overlay, tables, source, locked || composing, onChange, onEntries);
   const [completeLabel, diagnosticsLabel] = macroHintLabels();
   const [query, setQuery] = useState<string | null>(null);
   const [match, setMatch] = useState(-1);

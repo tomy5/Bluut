@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, waitForGridDrawn, withoutFilePickers } from "../helpers";
+import { cellText, clickCell, waitForGridDrawn, withoutFilePickers } from "../helpers";
 
 // 紹介ページの「アプリで開く」（?sample=）。本物の10万行は大きいので、取ってくる先を小さな CSV に置き換えて確かめる
 
@@ -47,6 +47,26 @@ test(".bluut のサンプルも開ける。表がいくつあっても、その�
   expect(requested).toEqual(["/samples/15_数式.bluut"]);
   expect(new URL(page.url()).search).toBe("?debug");
 });
+
+for (const [col, issue, products] of [
+  [1, "重複する値", ["ボールペン 黒", "ボールペン 赤"]],
+  [2, "空", ["クリアファイル"]],
+  [3, "不可視文字", ["ボールペン 黒", "ホッチキス"]],
+  [6, "数式エラー", ["電卓"]],
+] as const) {
+  test(`健康診断のサンプルで「${issue}」の行だけに絞り込める`, async ({ page }) => {
+    await page.goto("/?debug&sample=health");
+    await expect(page.getByTestId("table-size")).toHaveText("6行 × 7列");
+    await waitForGridDrawn(page);
+    await clickCell(page, 0, col);
+    await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyH");
+    await page.getByTestId("data-check-menu").getByRole("button", { name: new RegExp(issue + "の " + products.length + " 行を見る") }).click();
+    await expect(page.getByTestId("table-size")).toContainText(products.length + " / 6行を表示");
+    for (const [row, product] of products.entries()) {
+      await expect.poll(() => cellText(page, row, 0)).toBe(product);
+    }
+  });
+}
 
 test("一覧にない名前なら何も取ってこず、空のブックで始める。?sample= はアドレスから消す", async ({ page }) => {
   const requested = await openWithSample(page, "sample=../../secret.csv");

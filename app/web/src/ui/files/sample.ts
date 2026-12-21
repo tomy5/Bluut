@@ -8,7 +8,7 @@ export const SAMPLES = {
   sales: "01_売上_基本.csv",
   "sales-100k": "large/売上_10万行.csv",
   formulas: "15_数式.bluut",
-  health: "03_空欄と空行.csv",
+  health: "24_データの健康診断.bluut",
   "long-text": "14_長い文章.csv",
 } as const;
 export type SampleName = keyof typeof SAMPLES;

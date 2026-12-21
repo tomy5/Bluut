@@ -31,15 +31,13 @@
   color: var(--muted);
 }
 
-.btn.add-table,
-.btn.add-constant {
+.sidebar-heading .btn.icon {
   border-color: transparent;
   background: transparent;
   color: var(--muted);
 }
 
-.btn.add-table:hover:not(:disabled, [aria-disabled="true"]),
-.btn.add-constant:hover:not(:disabled, [aria-disabled="true"]) {
+.sidebar-heading .btn.icon:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--surface);
   color: var(--accent);
 }
@@ -70,7 +68,7 @@
 }
 
 /* 選択中の項目は、ポインターを重ねても選択色を保つ。 */
-:is(.table-item.active, .constant-item.active, .quick-access-button.pressed, .ribbon-button.pressed, .btn.pressed, .locale-button.pressed):hover:not(:disabled, [aria-disabled="true"]) {
+:is(.table-item.active, .macro-item.active, .constant-item.active, .quick-access-button.pressed, .ribbon-button.pressed, .btn.pressed, .locale-button.pressed):hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--accent) 12%, var(--selected));
 }
 

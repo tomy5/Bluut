@@ -29,6 +29,7 @@ export function useMacroHints(
   formatRef: MacroFormatter,
   input: RefObject<HTMLTextAreaElement | null>, overlay: RefObject<HTMLDivElement | null>,
   tables: TableInfo[] | undefined, text: string, disabled: boolean, onChange: (text: string) => void,
+  onEntries: (entries: string[]) => void,
 ) {
   // textarea の選択範囲は CRLF でも改行を 1 文字として数える。
   const source = text.replace(/\r\n?/g, "\n");
@@ -105,6 +106,7 @@ export function useMacroHints(
       const caret = suggest.current && field && field.selectionStart === field.selectionEnd ? field.selectionStart : null;
       service.onmessage = ({ data }: MessageEvent<MacroHintResult>) => {
         if (data.id !== id || id !== generation.current || field?.value !== source) return;
+        if (!data.issues.length) onEntries(data.entries);
         if (data.issues.length) {
           diagnosticTimer = window.setTimeout(() => {
             if (id === generation.current && field.value === source) setIssues(data.issues);
@@ -124,7 +126,7 @@ export function useMacroHints(
       clearTimeout(diagnosticTimer);
       generation.current++;
     };
-  }, [source, tables, manual, disabled, input, overlay]);
+  }, [source, tables, manual, disabled, input, overlay, onEntries]);
 
   useEffect(() => { option.current?.scrollIntoView({ block: "nearest" }); }, [menu, index]);
 

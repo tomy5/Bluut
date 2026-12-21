@@ -52,6 +52,7 @@ const INTRO_SAMPLES: readonly [string, string][] = [
   ["csv/03_空欄と空行.csv", "03_空欄と空行.csv"],
   ["csv/14_長い文章.csv", "14_長い文章.csv"],
   ["bluut/15_数式.bluut", "15_数式.bluut"],
+  ["bluut/24_データの健康診断.bluut", "24_データの健康診断.bluut"],
   ["large/売上_10万行.csv", "large/売上_10万行.csv"],
 ];
 

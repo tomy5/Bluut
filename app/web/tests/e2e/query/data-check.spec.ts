@@ -345,6 +345,19 @@ test("空の件数を押すと、空のセルがある行に絞り込む。絞�
   await expect(size(page)).toContainText("1 / 5行を表示");
 });
 
+test("複数の値がそれぞれ重複し、全行に該当するときは全件と表示する", async ({ page }) => {
+  await clickIssue(page, 1, "duplicate");
+  await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*全件/);
+});
+
+test("空欄以外がすべて重複しても件数を表示する", async ({ page }) => {
+  await importCsv(page, csv("空欄.csv", "コード,番号\nA,1\nA,2\n,3\n"));
+  await waitForGridDrawn(page);
+  await clickCell(page, 0, 0);
+  await openCheck(page);
+  await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*2/);
+});
+
 test("「重複する値」は、ほかの列の絞り込みを通った行の中で比べ、メニューの件数と行の数が合う", async ({ page }) => {
   // 金額の「重複する値」で 300 の2行に絞ってから、ほかの列を数える
   await clickCell(page, 0, 2);
@@ -360,7 +373,7 @@ test("「重複する値」は、ほかの列の絞り込みを通った行の�
   await page.keyboard.press("Escape");
   await clickIssue(page, 1, "duplicate");
   await expect(menu(page)).toHaveAccessibleName("健康診断：支店");
-  await expect(menu(page).getByRole("button")).toHaveText([/重複する値\s*2/]);
+  await expect(menu(page).getByRole("button")).toHaveText([/重複する値\s*表示中の全件/]);
   await menu(page).getByRole("button", { name: /重複する値/ }).click();
   await expect(size(page)).toContainText("2 / 5行を表示");
 });

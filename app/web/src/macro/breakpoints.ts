@@ -3,7 +3,7 @@ import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { MacroError } from "./valueConversion";
 
 // 型検査済みのコードにだけ停止点を挿入する。待機中も呼び出しスタックは QuickJS に残す。
-export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeChecker, lines: number[], step: boolean): string {
+export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeChecker, lines: number[], step: boolean, entries: readonly ts.FunctionDeclaration[]): string {
   const file = entry.getSourceFile();
   const wanted = new Set(lines);
   let suffix = 0;
@@ -81,6 +81,15 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
   let body = file.text.slice(0, entry.getStart(file)) + instrument(entry, "") + file.text.slice(entry.end);
   for (const [fn, name] of functions) {
     if (name) body += "\n" + instrument(fn, name);
+  }
+  // 同じモジュールの別のマクロに置いた停止点は、そのマクロを呼ばない実行では使わない。
+  if (wanted.size) {
+    for (const fn of entries) {
+      if (functions.has(fn)) continue;
+      const first = file.getLineAndCharacterOfPosition(fn.getStart(file)).line + 1;
+      const last = file.getLineAndCharacterOfPosition(fn.end).line + 1;
+      for (let line = first; line <= last; line++) wanted.delete(line);
+    }
   }
   if (wanted.size) throw new MacroError(runtimeMessages().breakpoint + " " + [...wanted].join(", "));
   return `const ${callers} = [];

@@ -44,6 +44,7 @@ test("サンプルのショートカットでファイルタブを開き、キ�
   await expect(page.getByRole("menuitem", { name: "データの健康診断" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 0)).toBe("コピー用紙 A4");
+  await expect.poll(() => cellText(page, 0, 6)).toBe("480");
   await expect(page.getByTestId("save-status")).toBeEmpty();
   const saved = await saveBook(page);
   expect(saved.name).toMatch(/\.bluut$/);

@@ -7,16 +7,17 @@ import { createColumn } from "../../../src/engine/store/column";
 import { Table } from "../../../src/engine/store/table";
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
-import { FORMULA_SAMPLE, FORMULA_SAMPLE_FILE } from "../../../scripts/formulaSample";
+import { checkColumn, visibleSlots } from "../../../src/engine/query/dataCheck";
+import { FORMULA_SAMPLE, FORMULA_SAMPLE_FILE, HEALTH_SAMPLE, HEALTH_SAMPLE_FILE } from "../../../scripts/formulaSample";
 
 // 計算列のサンプル（site/samples/bluut/15_数式.bluut）が、現行バージョンで開けて、思ったとおりに計算されるかを確かめる
 // WRITE_SAMPLES=1 のとき（npm run samples）は、scripts/formulaSample.ts から作り直して書き出す
 
 const path = fileURLToPath(new URL(`../../../../../site/samples/bluut/${FORMULA_SAMPLE_FILE}`, import.meta.url));
 
-function build(): Workbook {
+function build(tables = FORMULA_SAMPLE): Workbook {
   const wb = new Workbook(defaultContext);
-  for (const spec of FORMULA_SAMPLE) {
+  for (const spec of tables) {
     const t = new Table(wb.newTableId(), spec.name);
     spec.columns.forEach((c, i) => {
       // 選択肢は、出てくる順に色を付けて先に用意する
@@ -44,6 +45,28 @@ const summary = (wb: Workbook) =>
     rows: t.rowCount,
     columns: t.columns.map((c) => ({ name: c.meta.name, type: c.meta.type, formula: c.meta.formula, errors: c.errors?.count ?? 0 })),
   }));
+
+describe("健康診断のサンプル", () => {
+  const healthPath = fileURLToPath(new URL(`../../../../../site/samples/bluut/${HEALTH_SAMPLE_FILE}`, import.meta.url));
+  it.runIf(process.env.WRITE_SAMPLES)("仕入台帳を書き出す", async () => {
+    const blob = await writeBluut(build([HEALTH_SAMPLE]), { now: new Date("2026-12-21T00:00:00Z") });
+    await writeFile(healthPath, new Uint8Array(await blob.arrayBuffer()));
+  });
+
+  it("配布するブックを開くと商品は正常で、重複・空欄・前後の余白・数式エラーを診断できる", async () => {
+    const wb = new Workbook(defaultContext);
+    await readBluutInto(wb, new Blob([await readFile(healthPath)]));
+    wb.recalc();
+    const table = wb.tables[0]!;
+    const slots = visibleSlots(table);
+    const checks = table.columns.map(c => checkColumn(table, c, slots));
+    expect(checks.map(c => c.duplicated)).toEqual([0, 2, 0, 0, 0, 0, 0]);
+    expect(checks.slice(0, 6).map(c => c.empty)).toEqual([0, 0, 1, 0, 0, 0]);
+    expect(checks.map(c => c.edgeSpace ?? 0)).toEqual([0, 0, 0, 2, 0, 0, 0]);
+    expect(checks[6]?.errors).toBe(1);
+    expect(table.readRows(0, 6)[3]).toEqual(["青葉製紙", " 北町文具", "中央事務用品", "桜台商事", "東山文具　", "若葉電機"]);
+  });
+});
 
 describe(`計算列のサンプル（${FORMULA_SAMPLE_FILE}）`, () => {
   it.runIf(process.env.WRITE_SAMPLES)("作り直して書き出す", async () => {

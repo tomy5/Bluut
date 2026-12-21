@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import ts from "typescript-browser";
+import { macroEntries } from "./entries";
 import { macroLibraries, macroOptions } from "./language";
 import type { MacroHintRequest, MacroHintResult, MacroCandidate } from "../shared/macroHints";
 
@@ -90,5 +91,8 @@ self.onmessage = ({ data }: MessageEvent<MacroHintRequest>) => {
       message: "TS" + d.code + " " + ts.flattenDiagnosticMessageText(d.messageText, "\n") };
   });
   const items = caret === null ? [] : candidates(source, caret);
-  self.postMessage({ id, issues, items } satisfies MacroHintResult);
+  const program = service.getProgram();
+  const file = program?.getSourceFile(entry);
+  const entries = program && file ? macroEntries(file, program.getTypeChecker()) : [];
+  self.postMessage({ id, entries, issues, items } satisfies MacroHintResult);
 };

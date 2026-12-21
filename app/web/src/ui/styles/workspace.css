@@ -81,7 +81,8 @@
   font-weight: 600;
 }
 
-.table-list {
+.table-list,
+.macro-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -94,7 +95,8 @@
 }
 
 /* 名前を変える入力欄（.table-item-input）と高さ・文字の位置を揃える。変えるときに一覧が動かないように */
-.table-item {
+.table-item,
+.macro-item {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -111,11 +113,13 @@
   cursor: pointer;
 }
 
-.table-item:hover {
+.table-item:hover,
+.macro-item:enabled:hover {
   background: var(--hover);
 }
 
-.table-item.active {
+.table-item.active,
+.macro-item.active {
   background: var(--selected);
   font-weight: 600;
 }

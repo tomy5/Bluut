@@ -221,7 +221,7 @@ export type MacroPause = {
   stack?: { name: string; line: number }[];
 };
 // 下書きは実行時だけ渡し、保存済みの同名マクロと区別する。
-export type MacroTarget = { name: string } | { source: string };
+export type MacroTarget = ({ name: string } | { source: string }) & { entry?: string };
 export type BookScripts = { functions: string; macros: { name: string; source: string }[] };
 
 export type WorkbookInfo = {

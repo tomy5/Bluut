@@ -24,6 +24,34 @@ describe("ブック内のマクロ", () => {
     expect(await runMacro(wb, source)).toBe("3");
   });
 
+  it("別のマクロの停止点を無視し、選んだ関数だけで停止する", async () => {
+    const { wb } = sample();
+    const source = `function main() {
+  console.log("main");
+}
+function report(book: Book) {
+  console.log(book.table("sales").rowCount);
+}`;
+    const stopped: number[] = [];
+    const log = await runMacro(wb, source, undefined, {
+      lines: [2, 5], pause: async state => { stopped.push(state.line); return true; },
+    }, undefined, "report");
+    expect(stopped).toEqual([5]);
+    expect(log).toBe("3");
+  });
+
+  it("実行できない名前を指定しても既定の関数には切り替えない", async () => {
+    const { wb, table } = sample();
+    const source = `function main(book: Book) { book.table("sales").addRows(1); }
+      function helper(n: number) { console.log(n); }
+      function result() { return 1; }
+      async function later() {}`;
+    for (const entry of ["missing", "helper", "result", "later", "main();"]) {
+      await expect(runMacro(wb, source, undefined, undefined, undefined, entry)).rejects.toThrow();
+    }
+    expect(table.rowCount).toBe(3);
+  });
+
   it("main の宣言と同じ行の型エラーも入力した行・列で示す", async () => {
     const { wb } = sample();
     const source = '// 注文数\nfunction main(book: Book): void { const n: number = "x"; }';

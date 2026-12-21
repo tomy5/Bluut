@@ -13,6 +13,29 @@ export type SampleTable = { name: string; columns: SampleColumn[]; rows: string[
 
 export const FORMULA_SAMPLE_FILE = "15_数式.bluut";
 
+export const HEALTH_SAMPLE_FILE = "24_データの健康診断.bluut";
+export const HEALTH_SAMPLE: SampleTable = {
+  name: "仕入台帳",
+  columns: [
+    { name: "商品", type: "text", width: 144 },
+    { name: "商品コード", type: "text", width: 150 },
+    { name: "棚番号", type: "text", width: 126 },
+    { name: "仕入先", type: "text", width: 132 },
+    { name: "数量", type: "number", width: 88 },
+    { name: "仕入額", type: "number", width: 100 },
+  ],
+  // 商品コードの重複、棚番号の空欄、仕入先の前後の空白、数量ゼロを別々に確認する。
+  rows: [
+    ["コピー用紙 A4", "P-101", "A-01", "青葉製紙", "10", "4800"],
+    ["ボールペン 黒", "P-102", "B-01", " 北町文具", "20", "2400"],
+    ["クリアファイル", "P-103", "", "中央事務用品", "15", "525"],
+    ["ボールペン 赤", "P-102", "B-02", "桜台商事", "12", "1560"],
+    ["ホッチキス", "P-105", "C-01", "東山文具　", "3", "2340"],
+    ["電卓", "P-106", "C-02", "若葉電機", "0", "4960"],
+  ],
+  formulas: [{ name: "単価", formula: "[仕入額] / [数量]", width: 100, errors: 1 }],
+};
+
 export const FORMULA_SAMPLE: SampleTable[] = [
   {
     name: "見積の明細",

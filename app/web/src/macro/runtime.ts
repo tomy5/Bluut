@@ -220,9 +220,10 @@ export async function runMacro(
   wb: Workbook, source: string, onChange?: () => void,
   debug?: { lines: number[]; step?: boolean; pause: (state: MacroPause) => Promise<MacroResume> },
   onFailureLog?: (log: string) => void,
+  entry?: string,
 ): Promise<string> {
   const { compileMacro } = await import("./checkMacro");
-  const code = compileMacro(source, wb, debug?.lines, debug?.step);
+  const code = compileMacro(source, wb, debug?.lines, debug?.step, entry);
   const lineCount = source.split(/\r\n?|\n|\u2028|\u2029/).length;
   const { newQuickJSWASMModuleFromVariant } = await import("quickjs-emscripten-core");
   const wasm = await newQuickJSWASMModuleFromVariant(import("@jitl/quickjs-wasmfile-release-sync"));

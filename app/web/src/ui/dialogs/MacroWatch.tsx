@@ -49,9 +49,10 @@ export function MacroWatch({ paused, previous, expressions, update }: Props) {
   }
 
   return <section className="macro-watch" data-testid="macro-variables" aria-label={t.watch}>
-    <header><strong><MacroIcon kind="watch" />{t.watch}</strong>
-      <button title={t.addWatch} aria-label={t.addWatch} onClick={() => setEdit({ text: "" })}><PlusIcon /></button>
-    </header>
+    <div className="sidebar-heading">
+      <h2><MacroIcon kind="watch" />{t.watch}</h2>
+      <button className="btn icon" title={t.addWatch} aria-label={t.addWatch} onClick={() => setEdit({ text: "" })}><PlusIcon size={14} /></button>
+    </div>
     <div className="watch-scroll">
       {edit && <form className="watch-form" key={edit.original ?? ""} onSubmit={event => {
         event.preventDefault();

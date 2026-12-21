@@ -79,11 +79,15 @@ export function DataCheckMenu({ anchor, column, check, onFilter, onTrim, onClose
         </div>
       )}
       {data && checks.map((c) => {
-        const count = fmt(c.count(data)!);
+        const rows = c.count(data)!;
+        const count = fmt(rows);
+        const all = c.key === "duplicated" && done && rows > 0 && rows === done.rows
+          ? (done.filtered ? msg.dataCheck.allVisibleRows : msg.dataCheck.allRows)
+          : null;
         const label = msg.dataCheck.showRows(count, column.name, c.label());
         return (
           <div key={c.key} className="data-check-row">
-            <button className="menu-item" type="button" aria-label={label}
+            <button className="menu-item" type="button" aria-label={all ? undefined : label}
               title={c.key === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : label}
               data-testid={`data-check-${c.key}-${column.id}`}
               onClick={() => {
@@ -91,7 +95,7 @@ export function DataCheckMenu({ anchor, column, check, onFilter, onTrim, onClose
                 onClose();
                 onFilter(column.id, { kind: c.key });
               }}>
-              <span>{c.label()}</span><strong>{count}</strong>
+              <span>{c.label()}</span><strong>{all ?? count}</strong>
             </button>
             {c.key === "edgeSpace" && onTrim && column.formula === undefined && (
               <button className="btn small" type="button" aria-label={msg.dataCheck.trimLabel(column.name, count)}

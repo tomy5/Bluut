@@ -684,7 +684,7 @@ export function createEngine(options: EngineOptions = {}) {
             debug!.port.postMessage(state);
           });
           const log = await runMacro(copy, source, () => { changed = true; }, debug && { ...debug, pause },
-            (text) => { failureLog = text; });
+            (text) => { failureLog = text; }, request.entry);
           if (changed && request.mode === "workbook") wb.applyMacro(copy);
           return { ok: true, workbook: wb.info(), log };
         } catch (e) {

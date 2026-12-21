@@ -12,8 +12,9 @@ describe("readSampleParam", () => {
     expect(readSampleParam("https://example.com/bluut/?x=%ZZ&sample=a").cleaned).toBe("/bluut/?x=%ZZ");
   });
 
-  it("紹介ページの4つのサンプルを開ける。.bluut もそのまま開く", () => {
+  it("アプリの5つのサンプルを開ける。.bluut もそのまま開く", () => {
     const path = (name: string) => readSampleParam(`https://example.com/bluut/?sample=${name}`).path;
+    expect(path("health")).toBe("samples/24_データの健康診断.bluut");
     expect(path("sales")).toBe("samples/01_売上_基本.csv");
     expect(path("long-text")).toBe("samples/14_長い文章.csv");
     expect(path("formulas")).toBe("samples/15_数式.bluut");

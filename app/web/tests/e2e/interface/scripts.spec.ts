@@ -78,6 +78,7 @@ test("名前のない下書きは F5 で確認なしに試せる。ブックで�
   const dialog = await macroEditor(page);
   const source = dialog.getByTestId("script-source");
   const run = dialog.getByRole("button", { name: "テスト実行", exact: true });
+  await dialog.getByTestId("macro-name").fill("");
   await source.fill("   ");
   await expect(run).toBeDisabled();
   await source.fill(double);
@@ -151,6 +152,86 @@ test("保存したマクロはブックを開いた時や確認を取り消し�
   await closeMacro(dialog);
   await expect.poll(() => cellText(page, 0, 0)).toBe("258");
   await expect.poll(() => cellText(page, 1, 0)).toBe("-40");
+});
+
+test("main がないモジュールを保存して開き直し、選択したマクロだけを試してからブックで実行する", async ({ page }) => {
+  const editor = await macroEditor(page);
+  await editor.getByRole("textbox", { name: "モジュール名", exact: true }).fill("集計");
+  await apply(editor, `function twice(n: number): number { return n * 2; }
+
+function 確認(): void {
+  console.log("確認のみ");
+}
+
+function 倍額(book: Book): void {
+  const amounts = book.table("売上").column("金額");
+  amounts.setValues(amounts.values().map(n => typeof n === "number" ? twice(n) : n));
+  console.log("倍額を計算");
+}`);
+  await closeMacro(editor);
+  await reopen(page);
+  const reopened = await macroEditor(page);
+  const run = reopened.getByRole("combobox", { name: "実行するマクロ" });
+  const source = reopened.getByTestId("script-source");
+  const log = reopened.getByTestId("macro-console");
+  await expect(run.getByRole("option")).toHaveText(["確認", "倍額"]);
+  await expect(run).toHaveValue("確認");
+  await source.press("F5");
+  await expect(log).toContainText("確認のみ");
+  await expect(log).not.toContainText("倍額を計算");
+  await run.selectOption("倍額");
+  await source.press("F5");
+  await expect(log).toContainText("倍額を計算");
+  await expect(log).not.toContainText("確認のみ");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("129");
+  await runOnBook(reopened);
+  await expect.poll(() => cellText(page, 0, 0)).toBe("258");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("-40");
+});
+
+test("main を優先し、別のマクロを選んでステップ実行するとその先頭で停止する", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const source = editor.getByTestId("script-source");
+  await source.fill(`function report(): void {
+  console.log("report only");
+}
+function main(): void {
+  console.log("main only");
+}`);
+  const run = editor.getByRole("combobox", { name: "実行するマクロ" });
+  await expect(run).toHaveValue("main");
+  await run.selectOption("report");
+  await source.press("F10");
+  await expect(editor.getByTestId("breakpoint-2")).toHaveAttribute("aria-current", "step");
+  await page.keyboard.press("F5");
+  await expect(editor.getByTestId("macro-console")).toContainText("report only");
+  await expect(editor.getByTestId("macro-console")).not.toContainText("main only");
+});
+
+test("単一の関数を書き換えた直後の F5 で以前の名前を使わない", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const source = editor.getByTestId("script-source");
+  await source.press("F5");
+  await expect(editor.getByTestId("macro-console")).toContainText("売上");
+  await source.fill('function report() { console.log("new entry"); }');
+  await source.press("F5");
+  await expect(editor.getByTestId("macro-console")).toContainText("new entry");
+});
+
+test("選択したマクロの改名後は実行先を選び直すまで別の関数を動かさない", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const source = editor.getByTestId("script-source");
+  const run = editor.getByRole("combobox", { name: "実行するマクロ" });
+  const code = 'function main() { console.log("main"); }\nfunction report() { console.log("report"); }';
+  await source.fill(code);
+  await run.selectOption("report");
+  await source.fill(code.replace("function report", "function summary"));
+  await expect(run).toHaveValue("");
+  await expect(editor.getByRole("button", { name: "テスト実行", exact: true })).toBeDisabled();
+  await expect(editor.getByRole("button", { name: "ブックで実行", exact: true })).toBeDisabled();
+  await run.selectOption("summary");
+  await source.press("F5");
+  await expect(editor.getByTestId("macro-console")).toContainText("report");
 });
 
 test("マクロが途中で失敗した場合は書き換えを反映しない", async ({ page }) => {
@@ -653,7 +734,30 @@ test("実行前も停止中も上部のツールバーから操作でき、変�
   await expect(editor.getByRole("alert")).toContainText("中止");
 });
 
-test("左の一覧でマクロを新規作成し、狭い画面では選択欄から同じマクロを開ける", async ({ page }) => {
+test("未使用のモジュール名を自動で付け、名前を入力せずに反映できる", async ({ page }) => {
+  const editor = await macroEditor(page);
+  const name = editor.getByTestId("macro-name");
+  const save = editor.getByRole("button", { name: "ブックに反映" });
+  const create = editor.getByRole("button", { name: "新しいモジュール" });
+  await expect(name).toHaveValue("Module1");
+  await expect(create).toBeEnabled();
+  await save.click();
+  await editor.getByRole("button", { name: "Module1", exact: true }).waitFor();
+  await create.click();
+  await expect(name).toHaveValue("Module2");
+  await name.fill("module3");
+  await save.click();
+  await editor.getByRole("button", { name: "module3", exact: true }).waitFor();
+  await create.click();
+  await expect(name).toHaveValue("Module2");
+  await save.click();
+  await editor.getByRole("button", { name: "Module2", exact: true }).waitFor();
+  await create.click();
+  await expect(name).toHaveValue("Module4");
+  await closeMacro(editor);
+});
+
+test("左の一覧でモジュールを新規作成し、狭い画面では選択欄から同じモジュールを開ける", async ({ page }) => {
   const editor = await macroEditor(page);
   const explorer = editor.locator(".macro-explorer");
   const source = editor.getByTestId("script-source");
@@ -661,15 +765,27 @@ test("左の一覧でマクロを新規作成し、狭い画面では選択欄�
   const first = "金額を倍にする";
   const second = "金額を3倍にする";
   const triple = double.replace("n * 2", "n * 3");
-  const create = explorer.getByRole("button", { name: "新しいマクロ" });
-  await expect(create).toBeVisible();
+  const create = explorer.getByRole("button", { name: "新しいモジュール" });
+  const watch = editor.getByTestId("macro-variables");
+  for (const [panel, label, add] of [
+    [explorer, "モジュール", create],
+    [watch, "変数ウォッチ", watch.getByRole("button", { name: "ウォッチに追加", exact: true })],
+  ] as const) {
+    const heading = panel.getByRole("heading", { name: label, exact: true });
+    await expect(add).toBeInViewport();
+    const title = (await heading.boundingBox())!;
+    const plus = (await add.boundingBox())!;
+    expect(plus.x).toBeGreaterThanOrEqual(title.x + title.width);
+    expect(Math.abs(plus.y + plus.height / 2 - title.y - title.height / 2)).toBeLessThan(1);
+  }
   const left = (await explorer.boundingBox())!;
   expect(left.x + left.width).toBeLessThanOrEqual((await source.boundingBox())!.x);
 
   await name.fill(first);
   await apply(editor, double);
   await create.click();
-  await expect(name).toHaveValue("");
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue("Module1");
   const saved = explorer.getByRole("button", { name: first });
   await name.fill(second);
   await source.fill(triple);
@@ -683,7 +799,7 @@ test("左の一覧でマクロを新規作成し、狭い画面では選択欄�
   await page.setViewportSize({ width: 560, height: 720 });
   await expect(explorer).toBeHidden();
   await expect(editor.getByTestId("macro-variables")).toBeInViewport();
-  const select = editor.getByRole("combobox", { name: "マクロを選択" });
+  const select = editor.getByRole("combobox", { name: "モジュールを選択" });
   await expect(select).toBeVisible();
   await select.selectOption({ label: second });
   await expect(name).toHaveValue(second);

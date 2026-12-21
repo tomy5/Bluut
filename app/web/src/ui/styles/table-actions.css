@@ -91,7 +91,7 @@
 .data-check-title, .data-check-status { padding: 6px 10px; color: var(--muted); }
 .data-check-title { font-weight: 600; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .data-check-row { display: flex; align-items: center; gap: 4px; }
-.data-check-row .menu-item { flex: 1; min-width: 0; gap: 8px; cursor: pointer; }
+.data-check-row .menu-item { white-space: normal; flex: 1; min-width: 0; gap: 8px; cursor: pointer; }
 .data-check-row strong { font-variant-numeric: tabular-nums; color: var(--accent); }
 .data-check-row .btn { flex-shrink: 0; }
 

@@ -8,4 +8,4 @@ export type MacroHintRequest =
 
 export type MacroIssue = { line: number; column: number; start: number; length: number; message: string };
 export type MacroCandidate = { name: string; text: string; start: number; end: number };
-export type MacroHintResult = { id: number; issues: MacroIssue[]; items: MacroCandidate[] };
+export type MacroHintResult = { id: number; entries: string[]; issues: MacroIssue[]; items: MacroCandidate[] };
