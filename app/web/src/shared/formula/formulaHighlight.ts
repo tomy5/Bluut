@@ -7,8 +7,8 @@ export type FormulaPartKind = "column" | "constant" | "function" | "string" | "n
 export type FormulaPart = { kind: FormulaPartKind; text: string };
 
 const DIGIT = /[0-9.０-９．]/;
-const WORD_START = /[A-Za-zＡ-Ｚａ-ｚ_]/;
-const WORD = /[A-Za-z0-9_.Ａ-Ｚａ-ｚ０-９]/;
+const WORD_START = /[A-Za-zＡ-Ｚａ-ｚ_＿]/;
+const WORD = /[A-Za-z0-9_.Ａ-Ｚａ-ｚ０-９＿]/;
 
 /** 言葉（テーブル名）に使える文字（engine/formula/parse.ts と同じ） */
 const NAME_CHAR = /[\p{L}\p{N}\p{M}_.・]/u;
@@ -133,7 +133,7 @@ export function highlightFormula(text: string): FormulaPart[] {
       while (j < n && WORD.test(text[j]!)) j++;
       const word = text.slice(i, j);
       let k = j;
-      while (k < n && (text[k] === " " || text[k] === "　")) k++;
+      while (k < n && /\s/.test(text[k]!)) k++;
       const call = text[k] === "(" || text[k] === "（";
       const upper = word.replace(/[Ａ-Ｚａ-ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0)).toUpperCase();
       push(call ? "function" : upper === "TRUE" || upper === "FALSE" ? "number" : "plain", word);

@@ -1,0 +1,16 @@
+.modal.wide:has(.function-workspace) { width: min(1120px, 96vw); max-height: 95vh; }
+.function-workspace { display: grid; grid-template-columns: 218px minmax(0, 1fr); gap: 14px; }
+.function-code { min-width: 0; }
+.function-trial { margin-block: 8px; font-size: 13px; }
+.function-args, .function-args label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.function-args { max-height: 112px; overflow: auto; }
+.function-args label { overflow-wrap: anywhere; }
+.function-args select, .function-args input { color: var(--text); background: var(--subtle); border: none; padding: 5px 8px; border-radius: 4px; height: 30px; font: 13px var(--mono-font); max-width: 180px; }
+.function-args input { width: 112px; }
+.function-args .btn { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); height: 30px; }
+.trial-result { min-height: 22px; max-height: 74px; overflow: auto; overflow-wrap: anywhere; margin-top: 6px; }
+.trial-result code { user-select: text; white-space: pre-wrap; }
+@media (max-width: 740px) {
+  .function-workspace { grid-template-columns: minmax(0, 1fr); }
+  .function-args kbd { display: none; }
+}

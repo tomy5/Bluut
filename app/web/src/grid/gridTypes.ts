@@ -1,3 +1,4 @@
+import { type FunctionSignature } from "../shared/functionInfo";
 // 表（GridView）の型と寸法の定数。表を描くファイル・位置を計算するファイル・画面（React）の側が、どれもここから使う
 
 import type { ConstantHint, TableHint } from "../shared/formula/formulaComplete";
@@ -105,6 +106,7 @@ export interface GridActions {
   formulaConstants?(): ConstantHint[];
   /** 数式の候補に出すテーブル（ブックのテーブルと列名） */
   formulaTables?(): TableHint[];
+  functionSignatures?(): FunctionSignature[];
 }
 
 export type Drag =

@@ -24,10 +24,12 @@ export function Modal({ title, children, footer, onClose, wide = false, closeOnO
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     // 確認時は先頭の「やめる」、ヘルプでは本文のリンクを飛ばして「閉じる」に合わせる。
-    const first = ref.current?.querySelector<HTMLElement>(":is([data-autofocus], button, select, input, textarea):not(:disabled)");
+    const first = ref.current?.querySelector<HTMLElement>(".function-code [data-autofocus]")
+      ?? ref.current?.querySelector<HTMLElement>(":is([data-autofocus], button, select, input, textarea):not(:disabled)");
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (e.isComposing || (e.target instanceof Element && e.target.hasAttribute("data-local-escape"))) return;
         e.stopPropagation();
         onCloseRef.current();
       }

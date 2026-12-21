@@ -1,0 +1,39 @@
+.function-explorer {
+  min-width: 0;
+  max-height: min(56vh, 560px);
+  padding: 8px;
+  overflow: auto;
+  background: var(--subtle);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.function-explorer header, .function-tools {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.function-explorer header { font-weight: bold; margin: 4px 0; }
+.function-explorer header > button { margin-left: auto; }
+.function-tools input { min-width: 0; width: 100%; }
+.function-explorer .btn { min-height: 26px; padding: 3px 6px; font-size: inherit; }
+.function-explorer .btn.icon { width: 26px; height: 26px; flex: none; }
+.function-explorer .function-link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  padding: 5px;
+  border: 0;
+  border-radius: 4px;
+  font: 13px var(--mono-font);
+  color: var(--text);
+}
+.function-link:hover { background: var(--hover); }
+.function-link[aria-current] { background: var(--selected); color: var(--accent); }
+.function-explorer .function-tools span { min-width: 0; flex: 1; }
+.function-explorer section { margin-top: 10px; }
+.function-explorer .function-list { max-height: 180px; overflow: auto; margin-bottom: 6px; }
+@media (max-width: 720px) {
+  .function-explorer { max-height: 180px; }
+  .function-explorer .function-list { max-height: 78px; }
+}

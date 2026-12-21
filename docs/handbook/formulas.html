@@ -188,6 +188,21 @@
 }</code></pre>
         <p>数式では <code>DISCOUNT([単価] * [数量])</code> と書きます。引数と戻り値には <code>number</code>、<code>string</code>、<code>boolean</code> を指定します。ブックを変更する処理にはマクロを使います。</p>
 
+        <p>引数を入力して <kbd>F5</kbd> を押すと、ブックに反映する前に結果を試せます。たとえば <code>total</code> に <code>12000</code> を指定すると、結果は <code>10800</code> です。</p>
+        <p>次の例は上の <code>DISCOUNT</code> を呼び出します。関数の説明と <code>@param</code> に書いた引数の説明は、数式の入力中に表示されます。</p>
+        <pre><code>/** 割引後の金額を表示する
+ * @param total 割引前の金額
+ */
+function PRICE_LABEL(total: number): string {
+  return `お支払い：${DISCOUNT(total)}円`;
+}</code></pre>
+        <ul>
+          <li>文字列の加工には <code>trim()</code>、<code>slice()</code>、<code>padStart()</code>、<code>toUpperCase()</code>、<code>toLowerCase()</code> が使えます。<code>replace("旧", "新")</code> は最初に一致した箇所だけを置き換えます。検索と置換には文字列をそのまま使います。</li>
+          <li>文字列の判定には <code>includes()</code>、<code>startsWith()</code>、<code>endsWith()</code>、長さには <code>length</code> を使います。長さと位置は UTF-16 単位で数えます。</li>
+          <li><code>Number("12")</code> は数値の 12、<code>String(12)</code> は文字列の「12」を返します。数値に変換できない場合はその行が計算エラーになります。空文字や空白だけの文字列は 0 になります。</li>
+          <li><code>Math</code> では abs、ceil、exp、floor、log、max、min、pow、round、sign、sqrt、trunc を使えます。</li>
+        </ul>
+
         <h2 id="errors">計算できないとき</h2>
         <ul>
           <li>文字の加工や日付・時刻の取り出しでも、値のない定数を直接渡したり、エラーのあるセルを参照したりするとエラーになります。文字の開始位置や文字数の指定も確認してください。</li>

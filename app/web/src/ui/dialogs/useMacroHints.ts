@@ -1,7 +1,10 @@
+import type { FunctionInfo } from "../../shared/functionInfo";
 import { useImperativeHandle, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { editCode, replaceCode } from "./scriptEditing";
+import { editCode, replaceCode, pairCode } from "./scriptEditing";
 import type { TableInfo } from "../../shared/protocol";
 import type { MacroIssue, MacroHintRequest, MacroHintResult, MacroCandidate } from "../../shared/macroHints";
+import { locale } from "../../shared/i18n";
+import { functionErrors } from "../../shared/i18n/custom";
 import { macroHintLabels } from "../../shared/i18n/macroHints";
 import { runtimeMessages } from "../../shared/i18n/macroRuntime";
 
@@ -29,10 +32,12 @@ export function useMacroHints(
   formatRef: MacroFormatter,
   input: RefObject<HTMLTextAreaElement | null>, overlay: RefObject<HTMLDivElement | null>,
   tables: TableInfo[] | undefined, text: string, disabled: boolean, onChange: (text: string) => void,
-  onEntries: (entries: string[]) => void,
+  onEntries: (entries: string[]) => void, onFunctions?: (list: FunctionInfo[], source: string) => void,
 ) {
   // textarea の選択範囲は CRLF でも改行を 1 文字として数える。
   const source = text.replace(/\r\n?/g, "\n");
+  const macro = tables !== undefined;
+  const limit = macro ? 64_000 : 32_768;
   const worker = useRef<Worker | null>(null);
   const generation = useRef(0);
   const suggest = useRef<"automatic" | "manual" | null>(null);
@@ -40,6 +45,9 @@ export function useMacroHints(
   const [issues, setIssues] = useState<MacroIssue[]>([]);
   const [menu, setMenu] = useState<{ items: MacroCandidate[]; x: number; y: number } | null>(null);
   const [index, setIndex] = useState(0);
+  const [assistance, setAssistance] = useState<Pick<MacroHintResult, "braces" | "signature" | "folds">>({
+    braces: [], signature: "", folds: [],
+  });
   const [manual, setManual] = useState(0);
   const option = useRef<HTMLLIElement>(null);
   const moveFocus = useRef(false);
@@ -53,13 +61,13 @@ export function useMacroHints(
   // 補完・診断と同じ Worker を使い、保存専用の返信先で結果を受け取る。
   useImperativeHandle(formatRef, () => () => {
     const service = worker.current;
-    if (!service || error || text.length > 64_000) return Promise.resolve(text);
+    if (!service || error || text.length > limit) return Promise.resolve(text);
     return new Promise<string>(resolve => {
       const { port1, port2 } = new MessageChannel();
       const finish = (value: string) => {
         clearTimeout(timer);
         port1.close();
-        resolve(value);
+        resolve(value.length > limit ? text : value);
       };
       const timer = setTimeout(() => finish(text), 2000);
       port1.onmessage = ({ data }: MessageEvent<string>) => finish(data);
@@ -69,11 +77,9 @@ export function useMacroHints(
         finish(text);
       }
     });
-  }, [text, error]);
+  }, [text, error, limit]);
 
-  const enabled = !!tables;
   useEffect(() => {
-    if (!enabled) return;
     let service: Worker;
     try {
       service = new Worker(new URL("../../macro/hintsWorker.ts", import.meta.url), { type: "module" });
@@ -81,11 +87,12 @@ export function useMacroHints(
       setError(true);
       return;
     }
+    if (!macro) service.postMessage({ functions: true, locale } satisfies MacroHintRequest);
     worker.current = service;
     setError(false);
     service.onerror = () => setError(true);
     return () => { service.terminate(); worker.current = null; };
-  }, [enabled]);
+  }, [macro]);
 
   useEffect(() => {
     if (!tables) return;
@@ -96,17 +103,26 @@ export function useMacroHints(
     const service = worker.current;
     setMenu(null);
     setIssues([]);
-    if (!service || disabled || !tables || source.length > 64_000) return;
+    setAssistance({ braces: [], signature: "", folds: [] });
+    if (!service || disabled || source.length > limit) return;
     const id = ++generation.current;
     // 補完はすぐに返し、書きかけのコードの診断だけ入力が落ち着くまで待つ。
     const showAfter = performance.now() + 500;
     let diagnosticTimer: number | undefined;
     const timer = setTimeout(() => {
       const field = input.current;
+      const cursor = field?.selectionStart ?? 0;
       const caret = suggest.current && field && field.selectionStart === field.selectionEnd ? field.selectionStart : null;
       service.onmessage = ({ data }: MessageEvent<MacroHintResult>) => {
         if (data.id !== id || id !== generation.current || field?.value !== source) return;
-        if (!data.issues.length) onEntries(data.entries);
+        if (field.selectionStart === cursor) {
+          setAssistance({ braces: data.braces, folds: data.folds, signature: data.signature });
+        } else {
+          setAssistance(old => ({ ...old, folds: data.folds }));
+          field.dispatchEvent(new Event("selectionchange"));
+        }
+        if (data.functions) onFunctions?.(data.functions, source);
+        if (tables && !data.issues.length) onEntries(data.entries);
         if (data.issues.length) {
           diagnosticTimer = window.setTimeout(() => {
             if (id === generation.current && field.value === source) setIssues(data.issues);
@@ -119,16 +135,42 @@ export function useMacroHints(
         setIndex(0);
         setMenu({ items: data.items, ...caretPosition(overlay.current, caret) });
       };
-      service.postMessage({ id, source, caret } satisfies MacroHintRequest);
+      service.postMessage({ id, source, caret, cursor } satisfies MacroHintRequest);
     }, suggest.current ? 90 : 250);
     return () => {
       clearTimeout(timer);
       clearTimeout(diagnosticTimer);
       generation.current++;
     };
-  }, [source, tables, manual, disabled, input, overlay, onEntries]);
+  }, [source, tables, limit, manual, disabled, input, overlay, onEntries]);
 
   useEffect(() => { option.current?.scrollIntoView({ block: "nearest" }); }, [menu, index]);
+
+  // カーソルだけを動かしたときは診断や候補を消さずに括弧と引数を更新。
+  useEffect(() => {
+    const field = input.current;
+    const service = worker.current;
+    if (!field || !service || disabled || source.length > limit) return;
+    let timer: number | undefined;
+    let reply: MessagePort | undefined;
+    function moved() {
+      clearTimeout(timer);
+      reply?.close();
+      timer = window.setTimeout(() => {
+        if (!field || field.value !== source || document.activeElement !== field) return;
+        const { port1, port2 } = new MessageChannel();
+        reply = port1;
+        const cursor = field.selectionStart;
+        port1.onmessage = ({ data }: MessageEvent<Pick<MacroHintResult, "signature" | "braces">>) => {
+          port1.close();
+          if (data && field.selectionStart === cursor && field.value === source) setAssistance(old => ({ ...old, ...data }));
+        };
+        service?.postMessage({ source, cursor, assist: port2 } satisfies MacroHintRequest, [port2]);
+      }, 100);
+    }
+    field.addEventListener("selectionchange", moved);
+    return () => { field.removeEventListener("selectionchange", moved); clearTimeout(timer); reply?.close(); };
+  }, [input, source, limit, disabled]);
 
   function insert(item: MacroCandidate) {
     const field = input.current;
@@ -139,14 +181,14 @@ export function useMacroHints(
   }
 
   function complete() {
-    if (!enabled || disabled || !input.current) return;
+    if (disabled || !input.current) return;
     input.current.focus();
     suggest.current = "manual";
     setManual(n => n + 1);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (!enabled || disabled || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    if (disabled || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
     const comment = (event.ctrlKey || event.metaKey) && !event.altKey && event.key === "/";
     // 次の Tab だけブラウザに戻し、キーボードだけでも入力欄から離れられるようにする。
@@ -166,6 +208,8 @@ export function useMacroHints(
     } else if (comment || (plain && (event.key === "Enter" || event.key === "Tab"))) {
       editCode(event.currentTarget, comment ? "comment" : event.key === "Enter" ? "enter" : event.shiftKey ? "outdent" : "indent");
       dismiss();
+    } else if (plain && pairCode(event.currentTarget, event.key)) {
+      setMenu(null);
     } else if (menu && event.key === "Escape") {
       dismiss();
     } else {
@@ -179,10 +223,11 @@ export function useMacroHints(
   function edit(field: HTMLTextAreaElement) {
     moveFocus.current = false;
     const prefix = field.value.slice(0, field.selectionStart);
-    suggest.current = enabled && !disabled && /[.\p{ID_Continue}$"']$/u.test(prefix) ? "automatic" : null;
+    suggest.current = !disabled && /[.\p{ID_Continue}$"']$/u.test(prefix) ? "automatic" : null;
     setMenu(null);
     onChange(field.value);
   }
-  const warning = !enabled ? "" : source.length > 64_000 ? runtimeMessages().source : error ? macroHintLabels()[2] : "";
-  return { issues, menu, warning, index, option, dismiss, insert, complete, onKeyDown, edit };
+  const warning = text.length > limit ? (macro ? runtimeMessages().source : functionErrors().limit)
+    : error ? macroHintLabels()[2] : "";
+  return { ...assistance, issues, menu, warning, index, option, dismiss, insert, complete, onKeyDown, edit };
 }

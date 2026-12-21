@@ -175,6 +175,10 @@ export class Workbook {
       tables: this.tables.map((t) => t.info(this.staleCounter, this.summaryContext())),
       constants: this.constants.map((c) => constantInfo(this.tables, c)),
       ...(this.scripts && { scripts: this.scripts }),
+      ...(this.functions?.size && { functionSignatures: Array.from(this.functions.values(), ({ info }) => {
+        const { name, usage, description, params, result } = info;
+        return { name, usage, description, params, result };
+      }) }),
       ...(this.hasScripts && { hasScripts: true }),
       snapshots: this.snapshots.map(snapshotInfo),
       snapshotBytes: snapshotBytes(this.snapshots, this.blobs),

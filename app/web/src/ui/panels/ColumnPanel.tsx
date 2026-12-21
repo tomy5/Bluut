@@ -1,3 +1,4 @@
+import { type FunctionSignature } from "../../shared/functionInfo";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import type { ColumnChanges, FormulaPreview, TableInfo, TypeChangePreview } from "../../shared/protocol";
@@ -95,10 +96,11 @@ type Props = {
   constants?: readonly ConstantHint[];
   /** 数式の候補に出すテーブル（LOOKUP・EXISTS のため） */
   tables?: readonly TableHint[];
+  signatures?: readonly FunctionSignature[];
 };
 
 /** 右の列の設定：数式・書式・選択肢 */
-export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [] }: Props) {
+export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [], signatures = [] }: Props) {
   const column = table.columns[colIndex];
   const ref = useRef<HTMLElement>(null);
   /** 数式の欄を出している（まだ計算列でない）列の id */
@@ -146,6 +148,7 @@ export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, f
           tableColumns={table.columns}
           constants={constants}
           tables={tables}
+          signatures={signatures}
           errorCount={table.formulaErrors?.[column.id] ?? 0}
           ops={ops}
           focusRequest={formulaFocus}
@@ -164,6 +167,7 @@ export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, f
           tableColumns={table.columns}
           constants={constants}
           tables={tables}
+          signatures={signatures}
           errorCount={0}
           ops={ops}
           focusRequest={summaryFocus}
@@ -191,6 +195,7 @@ function FormulaField({
   tableColumns,
   constants,
   tables,
+  signatures,
   errorCount,
   ops,
   focusRequest,
@@ -208,6 +213,7 @@ function FormulaField({
   constants: readonly ConstantHint[];
   /** 候補に出すテーブル（LOOKUP・EXISTS のため） */
   tables: readonly TableHint[];
+  signatures: readonly FunctionSignature[];
   onColumnPicker?: (picker: ((col: number) => boolean) | null) => void;
   errorCount: number;
   ops: PanelOps;
@@ -233,9 +239,9 @@ function FormulaField({
   const [hint, setHint] = useState<ArgumentHint | null>(null);
   /** カーソルの位置の言葉から候補を出し直す */
   const refreshSuggestions = (value = input.current?.value ?? "", caret = input.current?.selectionStart ?? 0) => {
-    const at = formulaSuggestions(value, caret, columns, constants, tables);
+    const at = formulaSuggestions(value, caret, columns, constants, tables, signatures);
     setSuggest(at ? { at, index: 0 } : null);
-    setHint(argumentHint(value, caret));
+    setHint(argumentHint(value, caret, signatures));
   };
   const acceptSuggestion = (index: number) => {
     const ta = input.current;

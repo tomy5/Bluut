@@ -1,3 +1,4 @@
+import { type FunctionSignature } from "./functionInfo";
 // 画面側と Worker のあいだでやり取りするメッセージの型。
 // 両側から import されるので、DOM にも Worker 固有の API にも依存しない。
 
@@ -226,6 +227,8 @@ export type BookScripts = { functions: string; macros: { name: string; source: s
 
 export type WorkbookInfo = {
   scripts?: BookScripts;
+  /** 現在のブックで検査を通った関数の呼び出し例。 */
+  functionSignatures?: FunctionSignature[];
   /** 履歴の時点だけに残るコードも含む */
   hasScripts?: boolean;
   tables: TableInfo[];

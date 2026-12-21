@@ -61,7 +61,12 @@ test("ユーザー定義関数の分岐を計算列に適用し、保存後も�
   const panel = page.getByRole("complementary", { name: "列の設定" });
   const input = panel.getByRole("textbox", { name: "数式" });
   await expect(input).toBeFocused();
-  await input.fill("TAX([金額])");
+  await input.fill("ta");
+  await expect(panel.getByRole("option", { name: /TAX\(amount: number\): number/ })).toBeVisible();
+  await input.press("Tab");
+  await expect(input).toHaveValue("TAX(");
+  await expect(panel.getByTestId("formula-hint").locator("strong")).toHaveText("amount");
+  await page.keyboard.insertText("[金額])");
   await expect(panel.getByTestId("formula-type")).toHaveText("結果の型：数値");
   await input.press("ControlOrMeta+Enter");
   await expect.poll(() => cellText(page, 0, 1)).toBe("10");
@@ -72,6 +77,203 @@ test("ユーザー定義関数の分岐を計算列に適用し、保存後も�
   await expect.poll(() => cellText(page, 1, 1)).toBe("0");
   await functionEditor(page);
   await expect(dialog.getByTestId("script-source")).toHaveValue(tax);
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await clickCell(page, 0, 3);
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
+  await page.keyboard.type("=tax");
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("formula-assist").getByTestId("formula-hint").locator("strong")).toHaveText("amount");
+});
+
+test("テンプレート文字列で列の値と計算結果を組み合わせる", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  await apply(dialog, 'function LABEL(item: string, n: number): string { return `${item}：${n * 2}円`; }');
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await startFormulaColumn(page);
+  const input = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "数式" });
+  await input.fill("LABEL([商品], [金額])");
+  await input.press("ControlOrMeta+Enter");
+  await expect.poll(() => cellText(page, 0, 1)).toBe("A：258円");
+});
+
+test("ユーザー定義関数では許可された Math の演算だけを提案し、引数とローカル変数も補完する", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  const source = dialog.getByTestId("script-source");
+  const list = dialog.getByRole("listbox");
+  const start = "function TAX(amount: number): number {\n  const amountTax = amount * 0.08;\n  return Math";
+  await source.fill(start);
+  await source.press(".");
+  await expect.poll(async () => (await list.getByRole("option").allTextContents()).sort()).toEqual([
+    "abs", "ceil", "exp", "floor", "log", "max", "min", "pow", "round", "sign", "sqrt", "trunc",
+  ]);
+  await list.getByRole("option", { name: "floor", exact: true }).click();
+  await expect(source).toHaveValue(start + ".floor");
+  await source.fill(start + ".floor(amo");
+  await source.press("Control+Space");
+  await expect(list.getByRole("option", { name: "amount", exact: true })).toBeVisible();
+  await source.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await source.press("Control+Space");
+  await list.getByRole("option", { name: "amountTax", exact: true }).click();
+  await expect(source).toHaveValue(start + ".floor(amountTax");
+  await source.fill(start + ".random();\n}");
+  await expect(dialog.getByTestId("macro-diagnostics").getByRole("button")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "ブックで実行" })).toHaveCount(0);
+  await expect(dialog.getByTestId("macro-watch")).toHaveCount(0);
+});
+
+test("ユーザー定義関数の診断から未定義の変数に移動し、修正して反映したコードは整形される", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  const source = dialog.getByTestId("script-source");
+  const problems = dialog.getByTestId("macro-diagnostics");
+  await source.fill("function TAX(amount:number):number{\nreturn Math.floor(amunt*0.08);\n}");
+  await problems.getByRole("button", { name: /amunt/ }).click();
+  await expect(source).toBeFocused();
+  expect(await source.evaluate((field: HTMLTextAreaElement) =>
+    field.value.slice(field.selectionStart, field.selectionEnd))).toBe("amunt");
+  await page.keyboard.insertText("amount");
+  await expect(problems).toBeHidden();
+  await dialog.getByRole("button", { name: "ブックに反映" }).click();
+  await expect(dialog.getByRole("status")).toContainText("ブックに反映しました。");
+  const formatted = "function TAX(amount: number): number {\n  return Math.floor(amount * 0.08);\n}";
+  await expect(source).toHaveValue(formatted);
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await functionEditor(page);
+  await expect(source).toHaveValue(formatted);
+});
+
+test("ユーザー定義関数で改行・Tab・コメント切替を使い、コード内を検索できる", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  const source = dialog.getByTestId("script-source");
+  const header = "function TAX(amount: number): number {";
+  await source.fill(header + "}");
+  await source.press("ArrowLeft");
+  await source.press("Enter");
+  await expect(source).toHaveValue(header + "\n  \n}");
+  await source.press("Tab");
+  await page.keyboard.insertText("return amount;");
+  await expect(source).toHaveValue(header + "\n    return amount;\n}");
+  await source.press("Control+Slash");
+  await expect(source).toHaveValue(header + "\n    // return amount;\n}");
+  await source.press("ControlOrMeta+f");
+  const find = dialog.getByTestId("macro-find");
+  await expect(find).toBeFocused();
+  await find.fill("return");
+  await find.press("Enter");
+  await expect(dialog.locator("mark")).toHaveText("return");
+  await find.press("Escape");
+  await expect(source).toBeFocused();
+  await expect(page.locator(".find-bar")).toHaveCount(0);
+});
+
+test("ユーザー定義関数の下書きをF5でテストし、引数変更で結果を消し、ブックを変更しない", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  const source = dialog.getByTestId("script-source");
+  await source.fill('function SHOW(x: string, n: number, upper: boolean): string { return upper ? x.trim().toUpperCase() + String(DOUBLE(n)) : x; }\nfunction DOUBLE(n: number): number { return n * 2; }');
+  const trial = dialog.locator(".function-trial");
+  await trial.getByLabel("テストする関数").selectOption("SHOW");
+  await trial.getByLabel("x", { exact: true }).fill("  abc ");
+  await trial.getByLabel("upper").selectOption("true");
+  await trial.getByLabel("n", { exact: true }).press("F5");
+  const result = trial.getByTestId("function-result");
+  await expect(result).toContainText("数値を入力");
+  await trial.getByLabel("n", { exact: true }).fill("12");
+  await page.keyboard.press("F5");
+  await expect(result.locator("code")).toHaveText('"ABC24"');
+  await trial.getByLabel("n", { exact: true }).fill("14");
+  await expect(result).toBeEmpty();
+  await dialog.getByRole("button", { name: "テスト実行" }).click();
+  await expect(result.locator("code")).toHaveText('"ABC28"');
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await dialog.getByRole("button", { name: "破棄して閉じる" }).click();
+  await functionEditor(page);
+  await expect(source).toHaveValue(/^function TAX/);
+});
+
+test("関数管理で追加・改名・単独削除し、ライブラリから依存関数ごと戻せる", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  const source = dialog.getByTestId("script-source");
+  await dialog.getByTestId("function-add").click();
+  await expect(source).toHaveValue(/function FUNC1/);
+  await dialog.getByTestId("function-rename").click();
+  await dialog.getByTestId("function-name").fill("SUM");
+  await dialog.getByTestId("function-name").press("Enter");
+  await expect(dialog.locator(".function-explorer").getByRole("alert")).toContainText("既存の名前");
+  await expect(source).toHaveValue(/function FUNC1/);
+  await dialog.getByTestId("function-name").fill("NET");
+  await dialog.getByTestId("function-name").press("Enter");
+  await expect(source).toHaveValue(/function NET/);
+  await source.fill(tax + "\nfunction NET(value: number): number { return value + TAX(value); }");
+  const list = dialog.locator(".function-list");
+  await list.getByText("TAX").click();
+  await expect(dialog.getByTestId("function-delete")).toBeDisabled();
+  await dialog.getByTestId("function-rename").click();
+  await dialog.getByTestId("function-name").fill("FEE");
+  await dialog.getByTestId("function-name").press("Enter");
+  await expect(source).toHaveValue(/value \+ FEE\(value\)/);
+  await list.getByText("NET").click();
+  await dialog.getByTestId("function-library-save").click();
+  await dialog.getByTestId("function-delete").click();
+  await dialog.getByRole("button", { name: "削除する", exact: true }).click();
+  await expect(source).not.toHaveValue(/NET/);
+  await expect(source).toHaveValue(/function FEE/);
+  await source.fill("");
+  await dialog.getByTestId("function-library-load").click();
+  await expect(source).toHaveValue(/function FEE[\s\S]+function NET/);
+  await expect(list.getByText("NET")).toBeVisible();
+});
+
+test("JSDocを関数一覧・数式入力に表示し、使用中の関数を保護する", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  await apply(dialog, "/** 消費税額\n * @param amount 税抜金額\n */\n" + tax);
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await (await ribbonButton(page, "関数一覧")).click();
+  const guide = page.getByTestId("formula-guide");
+  await expect(guide).toContainText("消費税額");
+  await expect(guide).toContainText("TAX(amount: number): number");
+  await page.keyboard.press("Escape");
+  await startFormulaColumn(page);
+  const panel = page.getByRole("complementary", { name: "列の設定" });
+  const input = panel.getByRole("textbox", { name: "数式" });
+  await input.fill("TAX(");
+  await expect(panel.getByTestId("formula-hint")).toContainText("税抜金額");
+  await input.fill("TAX([金額])");
+  await input.press("ControlOrMeta+Enter");
+  await expect.poll(() => cellText(page, 0, 1)).toBe("10");
+  await functionEditor(page);
+  await expect(dialog.locator(".function-explorer")).toContainText("売上 [");
+  await expect(dialog.getByTestId("function-delete")).toBeDisabled();
+  await expect(dialog.getByTestId("function-rename")).toBeDisabled();
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await reopen(page);
+  await (await ribbonButton(page, "関数一覧")).click();
+  await expect(guide).toContainText("消費税額");
+});
+
+test("共通エディタで括弧と引用符を補い、診断・整形・折りたたみを使う", async ({ page }) => {
+  const dialog = await functionEditor(page);
+  const source = dialog.getByTestId("script-source");
+  await source.fill("");
+  await page.keyboard.type('("');
+  await expect(source).toHaveValue('("")');
+  await source.fill("function F(x:number):number{\nreturn Math.pow(x,2);\n}");
+  await dialog.getByRole("button", { name: "整形", exact: true }).click();
+  await expect(source).toHaveValue(/Math.pow\(x, 2\)/);
+  await dialog.getByRole("button", { name: "折りたたむ" }).click();
+  await expect(dialog.locator(".script-folded")).toContainText("…");
+  await dialog.locator(".script-folded").click();
+  await source.fill("function F(x:number):number { return Math.pow(x, 2); }");
+  await source.evaluate((field: HTMLTextAreaElement) => {
+    const open = field.value.indexOf("(x,");
+    field.setSelectionRange(open, open);
+  });
+  await expect(dialog.locator(".script-brace")).toHaveText(["(", ")"]);
+  await source.fill("function F(x:number):number { return a + b; }");
+  await expect(dialog.getByTestId("macro-diagnostics").getByRole("button")).toHaveCount(2);
+  await expect(dialog.locator(".script-highlight .script-issue").first()).toBeVisible();
+  await source.fill("function F(x:number):number { return Math.pow(");
+  await expect(dialog.getByTestId("script-signature")).toContainText("number");
 });
 
 test("名前のない下書きは F5 で確認なしに試せる。ブックで実行して確認したときだけ表を更新する", async ({ page }) => {
@@ -571,12 +773,12 @@ test("コード補完はブックのテーブル名と列名を提案し、Esc �
   await source.press("Control+Space");
   await expect(list.getByRole("option", { name: "売上" })).toBeVisible();
   await source.press("Enter");
-  await expect(source).toHaveValue(start + 'table("売上');
+  await expect(source).toHaveValue(start + 'table("売上")');
   await page.keyboard.type('").column("金');
   await source.press("Control+Space");
   await expect(list.getByRole("option", { name: "金額" })).toBeVisible();
   await source.press("Tab");
-  await expect(source).toHaveValue(start + 'table("売上").column("金額');
+  await expect(source).toHaveValue(start + 'table("売上").column("金額")');
 });
 
 test("実行前に構文と型を検査し、修正するとエラーが消える。診断で表は更新しない", async ({ page }) => {

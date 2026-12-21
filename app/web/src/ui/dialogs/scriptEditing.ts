@@ -52,3 +52,25 @@ export function editCode(field: HTMLTextAreaElement, action: "enter" | "indent" 
   replaceCode(field, from, to, block);
   field.setSelectionRange(left, right, selectionDirection);
 }
+
+const pairs = new Map([["(", ")"], ["[", "]"], ["{", "}"], ['"', '"'], ["'", "'"], ["`", "`"]]);
+
+export function pairCode(field: HTMLTextAreaElement, key: string): boolean {
+  const { value, selectionStart: start, selectionEnd: end } = field;
+  const next = value[end];
+  if (start === end && key === "Backspace" && next && pairs.get(value[start - 1]!) === next) {
+    replaceCode(field, start - 1, end + 1, "");
+    return true;
+  }
+  if (key.length !== 1 || value[start - 1] === "\\") return false;
+  if (start === end && key === next && ")]}'\"`".includes(key)) {
+    field.setSelectionRange(end + 1, end + 1);
+    return true;
+  }
+  const close = pairs.get(key);
+  if (!close || (start === end && next && !/[\s)\]};,]/.test(next))) return false;
+  if (start === end && key === close && /[\w$]/.test(value[start - 1] ?? "")) return false;
+  replaceCode(field, start, end, key + value.slice(start, end) + close);
+  field.setSelectionRange(start + 1, end + 1);
+  return true;
+}

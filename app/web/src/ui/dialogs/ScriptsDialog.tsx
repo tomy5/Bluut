@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
 import type { BookScripts, MacroPause, MacroResume, MacroRunMode, MacroTarget, TableInfo } from "../../shared/protocol";
@@ -8,6 +8,9 @@ import { MacroWatch } from "./MacroWatch";
 import { MacroWindow } from "./MacroWindow";
 import { TrashIcon, PlusIcon, MacroIcon, UndoIcon, SaveIcon, CloseIcon } from "../components/icons";
 import { MacroLibrary } from "./MacroLibrary";
+import type { FunctionInfo } from "../../shared/functionInfo";
+import { FunctionExplorer } from "./FunctionExplorer";
+import { FunctionTrialPanel, removeAllLabel } from "./FunctionTrialPanel";
 import { ScriptEditor } from "./ScriptEditor";
 
 const FUNCTION_TEMPLATE = `function TAX(amount: number): number {
@@ -40,7 +43,7 @@ type Props = {
   onRun: (target: MacroTarget, breakpoints: number[], pause: (state: MacroPause) => Promise<MacroResume>, step: boolean, mode: MacroRunMode, expectedMacros?: BookScripts["macros"]) => Promise<{ log: string; error?: string }>;
   onClose: () => void;
 } & (
-  | { mode: "functions"; tables?: never; windowState?: never }
+  | { mode: "functions"; tables: TableInfo[]; windowState?: never }
   | { mode: "macros"; tables: TableInfo[]; windowState: { minimized: boolean; minimize: () => void; restore: () => void } }
 );
 
@@ -65,6 +68,13 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   // 編集直後は候補の解析を待たず、選択欄がなければ実行側が最新コードから入口を決める。
   const entry = entries.length > 1 ? selectedEntry || entries[0] : undefined;
   const [source, setSource] = useState(initial);
+  const code = macro ? "" : source.replace(/\r\n?/g, "\n");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [analysis, setAnalysis] = useState<{ functions: FunctionInfo[]; code: string }>();
+  const analyze = useCallback((functions: FunctionInfo[], code: string) => setAnalysis({ functions, code }), []);
+  const [selected, setSelected] = useState("");
+  const functions = analysis?.functions ?? [];
+  const ready = analysis?.code === code;
   const nameInput = useRef<HTMLInputElement>(null);
   const initialName = current?.name ?? (macro ? nextModuleName(scripts.macros) : "");
   const [editedName, setEditedName] = useState<string | null>(null);
@@ -139,7 +149,8 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
     return () => window.removeEventListener("keydown", onKey, true);
   }, [macro, minimized]);
 
-  const canApply = !offline && !!source.trim() && (!saved || dirty) && (!macro || !!name.trim());
+  const clearing = !macro && !!saved && !source.trim();
+  const canApply = !offline && (clearing || (!!source.trim() && (!saved || dirty) && (!macro || !!name.trim())));
 
   useEffect(() => {
     if (!dirty && !pending) return;
@@ -194,7 +205,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
     clearFeedback();
   }
 
-  async function formatMacro() {
+  async function formatSource() {
     return formatRef.current ? formatRef.current() : source;
   }
 
@@ -225,14 +236,15 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
       }
       const remove = action === "remove";
       if (!macro) {
-        await onApply({ ...scripts, functions: remove ? "" : source });
-        if (remove) setSource(FUNCTION_TEMPLATE);
+        const functions = remove ? "" : await formatSource();
+        await onApply({ ...scripts, functions });
+        setSource(functions || FUNCTION_TEMPLATE);
       } else {
         const macros = [...scripts.macros];
         const target = index === -1 ? macros.length : index;
         const nextName = name.trim();
         if (remove) macros.splice(target, 1);
-        else macros[target] = { name: nextName, source: await formatMacro() };
+        else macros[target] = { name: nextName, source: await formatSource() };
         await onApply({ ...scripts, macros }, scripts.macros);
         if (remove) select(-1);
         else {
@@ -287,9 +299,9 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
         </>
       ) : macro ? null : (
         <>
-          {saved && <button className="btn danger-outline modal-left" disabled={offline || pending || dirty} onClick={() => setPrompt("remove")}>{t.remove}</button>}
+          {saved && <button className="btn danger-outline modal-left" disabled={offline || pending || dirty} onClick={() => setPrompt("remove")}>{removeAllLabel()}</button>}
           <button className="btn" disabled={pending} onClick={close}>{msg.common.close}</button>
-          <button className="btn primary" disabled={pending || !canApply} onClick={() => void submit("apply")}>{t.apply}</button>
+          <button className="btn primary" disabled={pending || !canApply} onClick={() => clearing ? setPrompt("remove") : void submit("apply")}>{t.apply}</button>
         </>
       );
   const runLabel = paused ? debug.resume : t.run;
@@ -342,7 +354,6 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
     </>
   );
   const body = (<>
-      {!macro && <p className="modal-lead">{t.functionHint}</p>}
       {macro && <div className="macro-file">
         <select className="module-select" aria-label={t.choose} value={index} disabled={locked || dirty} onChange={e => select(Number(e.target.value))}>
           <option value={-1}>{t.create}</option>
@@ -369,7 +380,9 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
         onEntries={setEntries}
         addWatch={expression => setExpressions(items => items.includes(expression) ? items : [expression, ...items])}
         diagnostics={diagnostics}
-        tables={tables}
+        tables={macro ? tables : undefined}
+        inputRef={input}
+        onFunctions={analyze}
         source={source}
         locked={locked}
         breakpoints={macro ? breakpoints : undefined}
@@ -386,7 +399,9 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
           clearFeedback();
         }}
       />
-      {!macro && <p className="modal-note">{t.saveFormat}</p>}
+      {!macro && <section className="macro-problems function-problems" ref={setDiagnostics} />}
+      {!macro && <FunctionTrialPanel input={input} functions={functions} source={code} locked={locked}
+        ready={ready} selected={selected} setSelected={setSelected} />}
       {!macro && output && !prompt && <div ref={feedback} role="status">{output}</div>}
       {prompt && <div ref={feedback} role="alert" className="script-confirm">
         {prompt === "run" ? t.runWarning([name.trim() || t.create, entry].filter(Boolean).join(" · "), draft) : prompt === "remove" ? (macro ? t.removeMacro(name) : t.removeFunctions) : t.discardWarning}
@@ -394,13 +409,22 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
       {!macro && pending && <div role="status">{t.pending}</div>}
       {error && !prompt && <div ref={feedback} role="alert" className="script-output field-error">{error}</div>}
   </>);
-  if (!macro) return <Modal wide title={t.functions} onClose={close} footer={footer}>{body}</Modal>;
+  if (!macro) return <Modal wide title={t.functions} onClose={close} footer={footer}>
+    <p className="modal-lead">{t.functionHint}</p>
+    <div className="function-workspace">
+      <FunctionExplorer source={code} functions={functions} tables={tables} input={input}
+        locked={locked || !ready} selected={selected} setSelected={setSelected}
+        change={value => { setSource(value); clearFeedback(); }} />
+      <div className="function-code">{body}</div>
+    </div>
+    <p className="modal-note">{t.saveFormat}</p>
+  </Modal>;
   return (<>
     <MacroWindow title={t.macros} onClose={close} footer={footer} bottom={bottom} toolbar={toolbar} explorer={explorer}
       busy={pending} confirming={!!prompt} dirty={dirty} name={name} {...windowState}>
       {body}
     </MacroWindow>
-    {library && <MacroLibrary name={name} source={source} dirty={dirty} format={formatMacro} onSaved={setSource}
+    {library && <MacroLibrary name={name} source={source} dirty={dirty} format={formatSource} onSaved={setSource}
       onClose={() => setLibrary(false)}
       onLoad={item => {
         select(-1);

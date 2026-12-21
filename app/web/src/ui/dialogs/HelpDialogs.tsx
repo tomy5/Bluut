@@ -1,3 +1,4 @@
+import { typedUsage, type FunctionSignature } from "../../shared/functionInfo";
 import { Modal } from "../components/Modal";
 import { INSERT_SHORTCUT, IS_MAC, SHORTCUTS, formatShortcut, type ShortcutId } from "../commands/shortcuts";
 import { canSaveToFiles } from "../files/localFile";
@@ -159,13 +160,15 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** 書き方・説明・例と結果の表（計算の記号と、関数の分類ごと） */
-export function FormulaGuideDialog({ onClose }: { onClose: () => void }) {
+export function FormulaGuideDialog({ onClose, signatures }: { onClose: () => void; signatures: FunctionSignature[] }) {
+  const groups = guideFunctions();
+  const custom = signatures.map(fn => ({ name: fn.name, usage: typedUsage(fn), description: fn.description }));
   const h = msg.help;
   return (
     <Modal title={msg.commands.formulaGuide} wide closeOnOutside onClose={onClose} footer={<CloseFooter onClose={onClose} />}>
       <div className="help" data-testid="formula-guide">
         <p><a href={`${import.meta.env.BASE_URL}docs/formulas.html`} target="_blank" rel="noopener noreferrer">{h.formulaReference}</a></p>
-        {guideFunctions().map((group) => (
+        {(custom.length ? [{ title: msg.scripts.functions, entries: custom }, ...groups] : groups).map((group) => (
           <table key={group.title} className="help-table formula-guide">
             <caption>{group.title}</caption>
             <thead>

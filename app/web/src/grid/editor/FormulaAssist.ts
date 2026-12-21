@@ -1,3 +1,4 @@
+import { type FunctionSignature } from "../../shared/functionInfo";
 // セルで「=」から数式を打っているときの手助け：「すべての行にかかります」の一言、関数の引数の説明、
 // 列名・関数名の候補、文字の色分け、表の列を押して列名を入れる操作。
 // 入力欄の文字は書き換えるが、確定はしない（確定・取り消し・置く場所は CellEditor が決める）。
@@ -36,6 +37,7 @@ export class FormulaAssist {
   private columns: string[] | null = null;
   private constants: ConstantHint[] = [];
   private tables: TableHint[] = [];
+  private signatures: FunctionSignature[] = [];
   private suggestions: FormulaSuggestions | null = null;
   private suggestionIndex = 0;
   /** Esc で候補を閉じた（次に打つまで出さない） */
@@ -78,10 +80,11 @@ export class FormulaAssist {
   }
 
   /** 入力を始めた。columns は、計算列になる列なら候補に出す列名（ならなければ null） */
-  begin(columns: string[] | null, constants: ConstantHint[], tables: TableHint[]): void {
+  begin(columns: string[] | null, constants: ConstantHint[], tables: TableHint[], signatures: FunctionSignature[]): void {
     this.columns = columns;
     this.constants = constants;
     this.tables = tables;
+    this.signatures = signatures;
     this.dismissed = false;
     this.lastPick = null;
   }
@@ -117,10 +120,10 @@ export class FormulaAssist {
     const on = this.isFormula;
     this.updateHighlight(on);
     this.panel.hidden = !on;
-    this.suggestions = on && !this.dismissed ? formulaSuggestions(ta.value, ta.selectionStart, this.columns!, this.constants, this.tables) : null;
+    this.suggestions = on && !this.dismissed ? formulaSuggestions(ta.value, ta.selectionStart, this.columns!, this.constants, this.tables, this.signatures) : null;
     this.suggestionIndex = 0;
     this.renderSuggestions();
-    this.renderHint(on ? argumentHint(ta.value, ta.selectionStart) : null);
+    this.renderHint(on ? argumentHint(ta.value, ta.selectionStart, this.signatures) : null);
   }
 
   /** 候補を出しているあいだのキー（↑↓ で選び、Enter・Tab で入れ、Esc で閉じる）。使ったら true */

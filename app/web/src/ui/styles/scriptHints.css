@@ -43,3 +43,25 @@
   cursor: pointer;
 }
 .macro-diagnostics button:hover { background: var(--hover); }
+
+.script-highlight .script-brace { background: var(--selected); color: var(--accent); }
+.script-highlight .script-issue { text-decoration: wavy underline var(--danger-text); text-underline-offset: 3px; }
+.macro-position { min-width: 0; overflow-x: auto; white-space: nowrap; }
+.macro-position button { flex: none; }
+.macro-position code { overflow: hidden; text-overflow: ellipsis; color: var(--accent); }
+.script-folded {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  overflow: auto;
+  padding: 12px;
+  white-space: pre;
+  text-align: left;
+  font: 13px/21px var(--mono-font);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+}

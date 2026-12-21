@@ -1,3 +1,4 @@
+import { type FunctionSignature } from "../shared/functionInfo";
 import { useLeaveGuard } from "./files/useLeaveGuard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import type { TableHint } from "../shared/formula/formulaComplete";
@@ -194,6 +195,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const formulaTables = useMemo<TableHint[]>(() => workbook.tables.map((t) => ({ name: t.name, columns: t.columns.map((c) => c.name) })), [workbook.tables]);
   const formulaTablesRef = useRef<TableHint[]>([]);
   formulaTablesRef.current = formulaTables;
+  const signaturesRef = useRef<FunctionSignature[]>([]);
+  signaturesRef.current = workbook.functionSignatures ?? [];
   /** 見出しの「グループ化」のボタン（その列だけを切り替える） */
   const filterClicked = useRef<(col: number) => void>(() => {});
   const typeIconClicked = useRef<(col: number) => void>(() => {});
@@ -627,7 +630,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!workbookBlocked()) setPaletteOpen(true);
         return;
       }
-      if (e.target instanceof Element && e.target.closest(".macro-panel")) return;
+      if (e.target instanceof Element && e.target.closest(".macro-panel, .script-editor, .macro-find")) return;
       const insert = matchesInsertShortcut(e);
       const axis = grid.current?.isEditing ? undefined : grid.current?.selection.axis;
       const command = insert
@@ -784,6 +787,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       summaryClicked: (col) => summaryClicked.current(col),
       formulaConstants: () => constantsRef.current,
       formulaTables: () => formulaTablesRef.current,
+      functionSignatures: () => signaturesRef.current,
       moveColumns: (_tableId, start, count, to) => columnsDropped.current(start, count, to),
       checkColumn: (col) => checkColumn.current(col),
       contextMenu: (kind, x, y) => setMenu({ kind, x, y }),
@@ -1313,6 +1317,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     onColumnPicker={setColumnPicker}
                     constants={workbook.constants}
                     tables={formulaTables}
+                    signatures={workbook.functionSignatures ?? []}
                     onLeave={() => grid.current?.focus()}
                   />
                 )}
@@ -1380,7 +1385,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         />
       )}
       {functionsOpen && scriptActions && ScriptsDialog && (
-        <ScriptsDialog mode="functions" scripts={workbook.scripts} {...scriptActions} onClose={() => setFunctionsOpen(false)} />
+        <ScriptsDialog mode="functions" tables={workbook.tables} scripts={workbook.scripts} {...scriptActions} onClose={() => setFunctionsOpen(false)} />
       )}
       {checkMenu && checkedColumn && activeTable && engine && (
         <DataCheckMenu
@@ -1466,7 +1471,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       {help === "about" && <AboutDialog onClose={closeHelp} />}
       {help === "version" && <VersionDialog onClose={closeHelp} />}
       {help === "shortcuts" && <ShortcutsDialog onClose={closeHelp} />}
-      {help === "formula" && <FormulaGuideDialog onClose={closeHelp} />}
+      {help === "formula" && <FormulaGuideDialog signatures={workbook.functionSignatures ?? []} onClose={closeHelp} />}
       {paletteOpen && (
         <CommandPalette
           commands={commands.filter((c) => c.id !== "commandPalette")}

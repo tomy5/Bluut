@@ -1,6 +1,7 @@
 // 数式の入力の候補（予測変換）。セルの入力欄と、列の設定の「数式」の欄の両方が使う。
 // 打っている途中の言葉（カーソルの前）から、列名と関数名の候補を作る。DOM を使わない（単体テストで確かめる）。
 
+import { type FunctionSignature, typedUsage } from "../functionInfo";
 import { guideFunctions } from "./formulaGuide";
 import { msg } from "../i18n";
 
@@ -126,6 +127,7 @@ export function formulaSuggestions(
   columns: readonly string[],
   constants: readonly ConstantHint[] = [],
   tables: readonly TableHint[] = [],
+  signatures: readonly FunctionSignature[] = [],
 ): FormulaSuggestions | null {
   const before = text.slice(0, caret);
   const { inString, bracketAt, braceAt } = scan(before);
@@ -149,18 +151,24 @@ export function formulaSuggestions(
     return items.length > 0 ? { from: bracketAt, to: caret + closeAfter, items } : null;
   }
 
-  // カーソルの前の言葉（記号・空白・数で区切る）
-  const word = /[^\s+\-*/^&=<>(),"“”[\]［］{}０-９0-9.．＋－＊／＾＆＝＜＞（）、，]+$/.exec(before);
+  // カーソルの前の言葉（数字は関数名の途中にも使える）
+  const word = /[^\s+\-*/^&=<>(),"“”[\]［］{}.．＋－＊／＾＆＝＜＞（）、，]+$/.exec(before);
   if (!word) return null;
   const from = caret - word[0].length;
   // 数の続き（1.5E3 の E など）は言葉にしない
-  if (from > 0 && /[0-9.０-９．]/.test(before[from - 1]!)) return null;
+  if (/^[0-9０-９]/.test(word[0]) || (from > 0 && /[.．]/.test(before[from - 1]!))) return null;
   const query = halfWidth(word[0]);
   const items: FormulaSuggestion[] = [];
   if (/^[A-Za-z_]/.test(query)) {
     const q = query.toUpperCase();
-    for (const f of formulaFunctions()) {
-      if (f.name.startsWith(q)) items.push({ kind: "function", label: f.name, detail: `${f.usage}　${f.description}`, text: `${f.name}(`, caret: f.name.length + 1 });
+    const functions: (FunctionSignature | FunctionInfo)[] = [...signatures, ...formulaFunctions()];
+    for (const f of functions) {
+      if (!f.name.startsWith(q)) continue;
+      const detail = "params" in f ? typedUsage(f) + "　" + (f.description || msg.scripts.functions) : f.usage + "　" + f.description;
+      const item = { kind: "function" as const, label: f.name, detail, text: f.name + "(", caret: f.name.length + 1 };
+      // 件数を制限する前に完全一致を先頭にする。SUM_TAX があっても SUM を確定できる。
+      if (f.name === q) items.unshift(item);
+      else items.push(item);
     }
   }
   for (const name of rank(columns, (c) => c, query)) {
@@ -245,7 +253,7 @@ export type ArgumentHint = { name: string; description: string; parts: HintPart[
  * text の caret の位置が関数の括弧の中なら、その関数の書き方を、今打っている引数に印を付けて返す。そうでなければ null。
  * 入れ子なら、いちばん内側の関数。" " の中・[ ] の中・{ } の中の記号は数えない
  */
-export function argumentHint(text: string, caret: number): ArgumentHint | null {
+export function argumentHint(text: string, caret: number, signatures: readonly FunctionSignature[] = []): ArgumentHint | null {
   const before = text.slice(0, caret);
   const stack: { name: string | null; arg: number }[] = [];
   let inString = false;
@@ -268,7 +276,7 @@ export function argumentHint(text: string, caret: number): ArgumentHint | null {
       }
       i = j;
     } else if (c === "(") {
-      const word = /([A-Za-zＡ-Ｚａ-ｚ][A-Za-z0-9_.Ａ-Ｚａ-ｚ０-９]*)\s*$/.exec(before.slice(0, i));
+      const word = /([A-Za-z_Ａ-Ｚａ-ｚ＿][A-Za-z0-9_.Ａ-Ｚａ-ｚ０-９＿]*)\s*$/.exec(before.slice(0, i));
       stack.push({ name: word ? halfWidth(word[1]!).toUpperCase() : null, arg: 0 });
     } else if (c === ")") stack.pop();
     else if ((c === "," || raw === "、") && stack.length > 0) stack[stack.length - 1]!.arg++;
@@ -276,6 +284,18 @@ export function argumentHint(text: string, caret: number): ArgumentHint | null {
   if (inString && stack.length === 0) return null;
   const top = stack.at(-1);
   if (!top?.name) return null;
+  const custom = signatures.find(f => f.name === top.name);
+  if (custom) {
+    const parts: HintPart[] = [{ text: custom.name + "(", active: false }];
+    custom.params.forEach((p, i) => {
+      if (i) parts.push({ text: ", ", active: false });
+      parts.push({ text: p.name, active: i === top.arg }, { text: ": " + p.type, active: false });
+    });
+    parts.push({ text: "): " + custom.result, active: false });
+    const param = custom.params[top.arg];
+    const description = [custom.description || msg.scripts.functions, param?.description && param.name + " — " + param.description].filter(Boolean).join("　");
+    return { name: custom.name, description, parts };
+  }
   const fn = formulaFunctions().find((f) => f.name === top.name);
   if (!fn) return null;
   const m = /^([A-Z0-9_.]+)\((.*)\)$/.exec(fn.usage);

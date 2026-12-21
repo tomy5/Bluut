@@ -1489,6 +1489,7 @@ export class GridView {
     },
     formulaConstants: () => this.actions.formulaConstants?.() ?? [],
     formulaTables: () => this.actions.formulaTables?.() ?? [],
+    functionSignatures: () => this.actions.functionSignatures?.() ?? [],
     revealActive: () => this.reveal(this.view.sel.anchor),
     loadText: async () => {
       const table = this.table;

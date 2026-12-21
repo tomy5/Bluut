@@ -231,6 +231,7 @@
   border-radius: 6px 0 0 6px;
 }
 
+.script-gutter span,
 .script-gutter button {
   position: absolute;
   left: 0;
@@ -243,6 +244,10 @@
   background: none;
   cursor: pointer;
 }
+
+.script-gutter span { cursor: default; user-select: none; }
+.macro-problems.function-problems { height: 78px; font-size: 12px; }
+.function-problems > strong { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 
 .script-gutter button:focus-visible {
   outline-offset: -2px;

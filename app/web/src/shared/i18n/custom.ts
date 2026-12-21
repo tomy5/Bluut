@@ -2,6 +2,7 @@ import { locale } from ".";
 
 const errors = {
   ja: {
+    cycle: "関数を直接または間接的に再帰呼び出しすることはできません。",
     location: (line: number, column: number) => `${line}行${column}列`,
     syntax: "TypeScript の構文を確認してください。",
     declaration: "名前付きの関数を function で定義してください。",
@@ -14,6 +15,7 @@ const errors = {
     limit: "関数の定義が長すぎるか複雑すぎます。定義や引数を減らしてください。",
   },
   en: {
+    cycle: "Direct and indirect recursion are not allowed.",
     location: (line: number, column: number) => `Line ${line}, column ${column}`,
     syntax: "Check the TypeScript syntax.",
     declaration: "Use function to define a named function.",
@@ -26,6 +28,7 @@ const errors = {
     limit: "Function definitions are too long or complex. Reduce the number of definitions or parameters.",
   },
   zh: {
+    cycle: "不允许直接或间接递归调用。",
     location: (line: number, column: number) => `第 ${line} 行第 ${column} 列`,
     syntax: "请检查 TypeScript 语法。",
     declaration: "请用 function 定义具名函数。",
@@ -38,6 +41,7 @@ const errors = {
     limit: "函数定义过长或过于复杂。请减少定义或参数的数量。",
   },
   fr: {
+    cycle: "Les appels récursifs directs ou indirects sont interdits.",
     location: (line: number, column: number) => `Ligne ${line}, colonne ${column}`,
     syntax: "Vérifiez la syntaxe TypeScript.",
     declaration: "Utilisez function pour définir une fonction nommée.",
@@ -50,6 +54,7 @@ const errors = {
     limit: "Les définitions sont trop longues ou complexes. Réduisez le nombre de définitions ou de paramètres.",
   },
   de: {
+    cycle: "Direkte und indirekte Rekursion sind nicht zulässig.",
     location: (line: number, column: number) => `Zeile ${line}, Spalte ${column}`,
     syntax: "Prüfen Sie die TypeScript-Syntax.",
     declaration: "Definieren Sie mit function eine Funktion mit Namen.",
@@ -62,6 +67,7 @@ const errors = {
     limit: "Die Funktionsdefinitionen sind zu lang oder zu komplex. Verwenden Sie weniger Definitionen oder Parameter.",
   },
   it: {
+    cycle: "La ricorsione diretta o indiretta non è consentita.",
     location: (line: number, column: number) => `Riga ${line}, colonna ${column}`,
     syntax: "Controlla la sintassi TypeScript.",
     declaration: "Usa function per definire una funzione con nome.",
@@ -74,6 +80,7 @@ const errors = {
     limit: "Le definizioni delle funzioni sono troppo lunghe o complesse. Riduci il numero di definizioni o di parametri.",
   },
   ko: {
+    cycle: "직접 또는 간접 재귀 호출은 허용되지 않습니다.",
     location: (line: number, column: number) => `${line}행 ${column}열`,
     syntax: "TypeScript 구문을 확인하세요.",
     declaration: "function 키워드로 이름이 있는 함수를 정의하세요.",
@@ -86,6 +93,7 @@ const errors = {
     limit: "함수 정의가 너무 길거나 복잡합니다. 함수 정의나 매개 변수의 수를 줄이세요.",
   },
   es: {
+    cycle: "No se permite la recursión directa ni indirecta.",
     location: (line: number, column: number) => `Línea ${line}, columna ${column}`,
     syntax: "Revisa la sintaxis de TypeScript.",
     declaration: "Usa function para definir una función con nombre.",

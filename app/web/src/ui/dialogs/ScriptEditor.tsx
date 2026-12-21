@@ -1,10 +1,13 @@
+import { replaceCode } from "./scriptEditing";
+import type { MacroIssue } from "../../shared/macroHints";
+import type { FunctionInfo } from "../../shared/functionInfo";
 import { createPortal } from "react-dom";
 import { MacroFind } from "./MacroFind";
 import { SearchIcon, MacroIcon } from "../components/icons";
 import type { TableInfo } from "../../shared/protocol";
 import { macroHintLabels } from "../../shared/i18n/macroHints";
 import { useMacroHints, type MacroFormatter } from "./useMacroHints";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject, type ReactNode } from "react";
 import { msg } from "../../shared/i18n";
 import { debugMessages } from "../../shared/i18n/debug";
 
@@ -13,12 +16,33 @@ const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\r\n])*"?|
 const keywords = new Set("as async await break case catch class const continue default do else export extends finally for from function if import in instanceof interface let new of return switch this throw try type typeof var while".split(" "));
 const types = new Set("any boolean number string null undefined void true false unknown never Book Table Array Math console".split(" "));
 
-function highlight(text: string, startMatch: number, size: number) {
+function highlight(text: string, startMatch: number, size: number, braces: number[], issues: MacroIssue[]) {
+  const marks = [
+    ...braces.map(start => ({ start, end: start + 1, kind: "script-brace" })),
+    ...issues.map(issue => ({ start: Math.min(issue.start, text.length - 1), end: issue.start + Math.max(issue.length, 1), kind: "script-issue" })),
+  ].sort((a, b) => a.start - b.start);
+  let index = 0;
+  // 入力欄と一文字ずつ重ねるため、装飾で文字を増減させない。
+  function decorate(start: number, end: number) {
+    if (!marks.length) return text.slice(start, end);
+    const runs: ReactNode[] = [];
+    while (index < marks.length && start < end) {
+      const mark = marks[index]!;
+      if (mark.start >= end) break;
+      if (mark.end <= start) { index++; continue; }
+      if (mark.start > start) runs.push(text.slice(start, mark.start));
+      const to = Math.min(mark.end, end);
+      runs.push(<span key={index} className={mark.kind}>{text.slice(Math.max(start, mark.start), to)}</span>);
+      start = to;
+    }
+    runs.push(text.slice(start, end));
+    return runs;
+  }
   function paint(start: number, end: number) {
     const left = Math.max(start, startMatch);
     const right = Math.min(end, startMatch + size);
-    if (startMatch < 0 || left >= right) return text.slice(start, end);
-    return <span key={start}>{text.slice(start, left)}<mark>{text.slice(left, right)}</mark>{text.slice(right, end)}</span>;
+    if (startMatch < 0 || left >= right) return decorate(start, end);
+    return <span key={start}>{decorate(start, left)}<mark>{decorate(left, right)}</mark>{decorate(right, end)}</span>;
   }
   const parts: ReactNode[] = [];
   let end = 0;
@@ -42,6 +66,8 @@ function highlight(text: string, startMatch: number, size: number) {
 }
 
 type Props = {
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
+  onFunctions?: (list: FunctionInfo[], source: string) => void;
   formatRef: MacroFormatter;
   onEntries: (entries: string[]) => void;
   addWatch: (expression: string) => void;
@@ -58,18 +84,49 @@ type Props = {
 const lineHeight = 21;
 const padding = 12;
 
-export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tables, source, locked, onChange, breakpoints, pausedLine, onToggle }: Props) {
+export function ScriptEditor({ inputRef, onFunctions, formatRef, onEntries, addWatch, diagnostics, tables, source, locked, onChange, breakpoints, pausedLine, onToggle }: Props) {
   const debug = debugMessages();
   const [watchMenu, setWatchMenu] = useState<{ expression: string; x: number; y: number } | null>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
+  const local = useRef<HTMLTextAreaElement>(null);
+  const input = inputRef ?? local;
   const overlay = useRef<HTMLDivElement>(null);
   const [composing, setComposing] = useState(false);
-  const hints = useMacroHints(formatRef, input, overlay, tables, source, locked || composing, onChange, onEntries);
-  const [completeLabel, diagnosticsLabel] = macroHintLabels();
+  const hints = useMacroHints(formatRef, input, overlay, tables, source, locked || composing, onChange, onEntries, onFunctions);
+  const [completeLabel, diagnosticsLabel, , formatLabel, foldLabel, expandLabel] = macroHintLabels();
   const [query, setQuery] = useState<string | null>(null);
   const [match, setMatch] = useState(-1);
-  const parts = useMemo(() => highlight(source.replace(/\r\n?/g, "\n"), match, query?.length ?? 0), [source, query, match]);
+  const parts = useMemo(() => highlight(source.replace(/\r\n?/g, "\n"), match, query?.length ?? 0, hints.braces, hints.issues),
+    [source, query, match, hints.braces, hints.issues]);
+  const [folded, setFolded] = useState(false);
+  // 折りたたみは閲覧用。入力欄は全文を保持し、編集・検索・デバッグ時に展開する。
+  const overview = useMemo(() => {
+    if (!folded) return "";
+    const text = source.replace(/\r\n?/g, "\n");
+    let offset = 0;
+    const pieces: string[] = [];
+    for (const fold of hints.folds) {
+      if (fold.start < offset) continue;
+      pieces.push(text.slice(offset, fold.start), " … ");
+      offset = fold.end;
+    }
+    return pieces.join("") + text.slice(offset);
+  }, [source, folded, hints.folds]);
+  useLayoutEffect(() => setFolded(false), [source, locked, pausedLine]);
+
+  async function format() {
+    const field = input.current;
+    if (!field || !formatRef.current || locked || composing) return;
+    const before = field.value;
+    const result = (await formatRef.current()).replace(/\r\n?/g, "\n");
+    if (!field.isConnected || field.readOnly || field.value !== before || result === before) return;
+    const cursor = field.selectionStart;
+    field.focus();
+    replaceCode(field, 0, before.length, result);
+    field.setSelectionRange(cursor, cursor);
+    hints.dismiss();
+  }
   function find() {
+    setFolded(false);
     const field = input.current;
     if (!field) return;
     hints.dismiss();
@@ -89,13 +146,12 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
   }, [match]);
 
   const [view, setView] = useState({ top: 0, height: 0 });
-  const numbered = breakpoints !== undefined;
-  const lineCount = useMemo(() => numbered ? source.split(/\r\n?|\n/).length : 0, [source, numbered]);
+  const lineCount = useMemo(() => source.split(/\r\n?|\n/).length, [source]);
 
   const [position, setPosition] = useState("1:1");
   function syncPosition() {
     const field = input.current;
-    if (!tables || !field) return;
+    if (!field) return;
     const caret = field.selectionDirection === "backward" ? field.selectionStart : field.selectionEnd;
     const before = field.value.slice(0, caret);
     setPosition(before.split("\n").length + ":" + (caret - before.lastIndexOf("\n")));
@@ -144,13 +200,14 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
 
   return (
     <>
-    {tables && query !== null && <MacroFind source={source} input={input} query={query} cursor={match} mark={setMatch}
+    {query !== null && <MacroFind source={source} input={input} query={query} cursor={match} mark={setMatch}
       change={value => { setQuery(value); setMatch(-1); }} />}
-    <div className={`script-editor${composing ? " composing" : ""}${numbered ? " numbered" : ""}`}>
-      {breakpoints && (
+    <div className={`script-editor numbered${composing ? " composing" : ""}`}>
         <div className="script-gutter" style={{ height: view.height }}>
           {Array.from({ length: last - first + 1 }, (_, i) => {
             const line = first + i;
+            if (!breakpoints) return <span key={line} aria-hidden="true"
+              style={{ top: top(line), lineHeight: lineHeight + "px" }}>{line}</span>;
             return (
               <button
                 key={line}
@@ -167,10 +224,9 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
             );
           })}
         </div>
-      )}
       <textarea
         ref={input}
-        wrap={numbered ? "off" : "soft"}
+        wrap="off"
         style={{ lineHeight: lineHeight + "px", padding }}
         className="script-source"
         aria-label={msg.scripts.source}
@@ -181,12 +237,13 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
         autoCorrect="off"
         readOnly={locked}
         value={source}
-        aria-autocomplete={tables ? "list" : undefined}
+        aria-autocomplete="list"
+        data-local-escape={hints.menu ? "" : undefined}
         aria-controls={hints.menu ? "macro-completions" : undefined}
         aria-activedescendant={hints.menu ? "macro-option-" + hints.index : undefined}
-        aria-keyshortcuts={tables ? "Control+Space Control+M" : undefined}
+        aria-keyshortcuts="Control+Space Control+M"
         onKeyDown={event => {
-          if (tables && !event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) && !event.altKey && event.code === "KeyF") {
+          if (!event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) && !event.altKey && event.code === "KeyF") {
             event.preventDefault();
             find();
           } else hints.onKeyDown(event);
@@ -204,6 +261,7 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
           const box = field.parentElement!.getBoundingClientRect();
           setWatchMenu({ expression, x: e.clientX - box.left, y: e.clientY - box.top });
         }}
+        onFocus={() => setFolded(false)}
         onSelect={syncPosition}
         onClick={hints.dismiss}
         onBlur={hints.dismiss}
@@ -212,6 +270,8 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
         onCompositionStart={() => setComposing(true)}
         onCompositionEnd={() => setComposing(false)}
       />
+      {folded && <button className="script-folded" type="button" title={expandLabel}
+        onClick={() => { setFolded(false); input.current?.focus(); }}>{overview}</button>}
       {watchMenu && <button autoFocus type="button" className="btn watch-context" aria-label={debug.addWatch}
         style={{ left: `clamp(0px, ${watchMenu.x}px, 100% - 224px)`, top: `clamp(0px, ${watchMenu.y}px, 100% - 34px)` }}
         onBlur={() => setWatchMenu(null)}
@@ -241,14 +301,18 @@ export function ScriptEditor({ formatRef, onEntries, addWatch, diagnostics, tabl
         </ul>
       )}
     </div>
-    {tables && (
       <div className="macro-position">
         <button type="button" disabled={locked || composing} aria-label={completeLabel} title="Ctrl+Space"
           onMouseDown={e => e.preventDefault()} onClick={hints.complete}><MacroIcon kind="complete" size={14} />{completeLabel} <kbd>Ctrl+Space</kbd></button>
         <button type="button" onClick={find} aria-label={msg.find.placeholder} title={msg.find.placeholder}><SearchIcon size={14}/>{msg.find.placeholder}</button>
+        <button type="button" disabled={locked || composing} onClick={() => void format()}>
+          <MacroIcon kind="code" size={14} />{formatLabel}</button>
+        <button type="button" disabled={!hints.folds.length || locked || composing}
+          onClick={() => { hints.dismiss(); setFolded(!folded); }}>
+          <MacroIcon kind="stack" size={14} />{folded ? expandLabel : foldLabel}</button>
+        {!folded && hints.signature && <code data-testid="script-signature" title={hints.signature}>{hints.signature}</code>}
         <span data-testid="macro-position">{position}</span>
       </div>
-    )}
     {diagnostics && createPortal(<>
       <strong><MacroIcon kind="issue" />{diagnosticsLabel}</strong>
       {!locked && (hints.warning || hints.issues.length > 0) && (

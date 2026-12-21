@@ -1166,7 +1166,7 @@ export default {
     wantExact: (n: number) => `${n}`,
     wantAtLeast: (n: number) => `${n} or more`,
     wantRange: (min: number, max: number) => `${min} to ${max}`,
-    argCount: (name: string, want: string, n: number, usage: string) => `${name} takes ${want} arguments, but there are ${n}. Usage: ${usage}`,
+    argCount: (name: string, want: string, n: number, usage: string) => `${name} expects ${want} ${want === "1" ? "argument" : "arguments"} but received ${n}. Usage: ${usage}`,
     nestedAggregate: (name: string) => `The aggregate function ${name} can’t be used inside another aggregate function`,
     notHere: (name: string) => `${name} can’t be used here`,
     aggregateCondition: (name: string, type: string, usage: string) => `The second argument of ${name} must be a condition such as [Branch] = \"Tokyo\", but got ${type}. Usage: ${usage}`,

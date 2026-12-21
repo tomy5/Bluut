@@ -56,6 +56,29 @@ describe("数式の入力の候補", () => {
     expect(at("=[単価]")).toBeNull();
   });
 
+  it("ブック内の関数名は数字と下線を含めて補完し、入力中の引数を示す", () => {
+    const signatures = [{ name: "_TAX2", usage: "_TAX2(price, rate)", result: "number", description: "税額",
+      params: ["price", "rate"].map(name => ({ name, type: "number", description: name === "rate" ? "税率" : "価格" })) }];
+    const text = "=_tax2";
+    const result = formulaSuggestions(text, text.length, [], [], [], signatures)!;
+    expect(applySuggestion(text, result, result.items[0]!)).toEqual({ text: "=_TAX2(", caret: 7 });
+    const call = "=_TAX2(ROUND(1, 2), ";
+    expect(argumentHint(call, call.length, signatures)?.parts.filter(p => p.active)).toEqual([{ text: "rate", active: true }]);
+    expect(argumentHint(call, call.length, signatures)?.description).toContain("税率");
+    expect(at(text)).toBeNull();
+  });
+
+  it("候補が8件を超えても組み込み・ユーザー定義の完全一致を優先する", () => {
+    for (const name of ["SUM", "TAX"]) {
+      const names = Array.from({ length: 9 }, (_, i) => name + i);
+      if (name === "TAX") names.push(name);
+      const functions = names.map(n => ({ name: n, usage: n + "()", result: "number", description: "", params: [] }));
+      const matches = formulaSuggestions("=" + name, 4, [], [], [], functions)!;
+      expect(matches.items).toHaveLength(8);
+      expect(matches.items[0]!.text).toBe(name + "(");
+    }
+  });
+
   it("候補は8つまで", () => {
     const many = Array.from({ length: 20 }, (_, i) => `列${i + 1}`);
     expect(at("=[", many)!.items).toHaveLength(8);

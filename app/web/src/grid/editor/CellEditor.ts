@@ -1,3 +1,4 @@
+import { type FunctionSignature } from "../../shared/functionInfo";
 // セルの入力欄。透明な textarea をいつも選択中のセルの上に置き、キーボードの入力先にしておく。
 // こうすると日本語入力（IME）の変換中の文字が最初からセルの位置に出る。
 // 文字を打ち始めたら見える入力欄に切り替え、Enter で確定、Esc で取り消す。
@@ -32,6 +33,7 @@ export interface EditorHost {
   formulaConstants(): ConstantHint[];
   /** 数式の候補に出すテーブル */
   formulaTables(): TableHint[];
+  functionSignatures(): FunctionSignature[];
   /** 選択中のセルを見える位置までスクロールする */
   revealActive(): void;
   loadText(): Promise<string>;
@@ -245,7 +247,8 @@ export class CellEditor {
     this.textarea.classList.remove("idle");
     this.choices.setChoices(meta.type === "choice" ? meta.options : []);
     const columns = this.host.formulaColumns();
-    this.formula.begin(columns, columns === null ? [] : this.host.formulaConstants(), columns === null ? [] : this.host.formulaTables());
+    this.formula.begin(columns, columns === null ? [] : this.host.formulaConstants(), columns === null ? [] : this.host.formulaTables(),
+      columns === null ? [] : this.host.functionSignatures());
     const value = text ?? (await this.host.loadText());
     if (!this.editing || (browse && !this.browsing)) return;
     // 改行を含む値は、セルの中では1行に縮めて見せているので、右のパネルで編集する

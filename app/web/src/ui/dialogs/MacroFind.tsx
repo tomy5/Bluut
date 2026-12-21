@@ -34,7 +34,7 @@ export function MacroFind({ source, input, query, change, cursor, mark }: Props)
     field.setSelectionRange(pos, pos + query.length);
   }
   return <div className="macro-find">
-    <input ref={search} autoFocus data-testid="macro-find" aria-label={t.query} value={query} placeholder={t.placeholder}
+    <input ref={search} data-local-escape="" autoFocus data-testid="macro-find" aria-label={t.query} value={query} placeholder={t.placeholder}
       onFocus={e => e.currentTarget.select()}
       onChange={e => change(e.target.value)}
       onKeyDown={e => {
