@@ -13,6 +13,42 @@ const mac = process.platform === "darwin";
 const timeout = 20_000;
 const modifier = mac ? "Meta" : "Control";
 
+// 列番号に渡した描画幅と、省略処理後に実際に描いた日付を記録する。
+async function watchDates(page) {
+  await page.evaluate(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    const draw = proto.fillText;
+    const report = window.dateReport = { rows: {}, scale: devicePixelRatio };
+    proto.fillText = function(text, x, y, maxWidth) {
+      if (this.canvas.getAttribute("role") === "grid") {
+        if (text === "2" && maxWidth !== undefined && y === 24) report.column = maxWidth + 8;
+        if (/^2026/.test(text)) {
+          report.rows[y] = text;
+          report.required = Math.ceil(this.measureText("2026-12-31").width + 20);
+          report.font = this.font;
+        }
+      }
+      return draw.apply(this, arguments);
+    };
+  });
+}
+
+async function dateReport(page, phase) {
+  await page.waitForFunction(() => Object.keys(window.dateReport.rows).length >= 2, null, { timeout });
+  const report = await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return window.dateReport;
+  });
+  console.log(phase, JSON.stringify(report));
+  return report;
+}
+
+function checkDates(report) {
+  assert.deepEqual(Object.values(report.rows).sort(), ["2026-01-08", "2026-12-31"]);
+  assert.ok(report.column >= report.required);
+}
+
 async function open(executablePath, profile, input, output) {
   const instance = await _electron.launch({
     executablePath, timeout,
@@ -33,13 +69,30 @@ async function open(executablePath, profile, input, output) {
     const name = page.getByTestId("book-name");
     await expect(page.locator('[data-engine-status="ready"]')).toBeAttached({ timeout });
     await expect(editor).toBeFocused({ timeout });
+    await watchDates(page);
     await page.keyboard.press(modifier + "+o");
     await expect(name).toHaveText(path.parse(input).name, { timeout });
     await expect(page.getByTestId("table-size")).toHaveText(/2\D+2/, { timeout });
     await expect(editor).toBeFocused({ timeout });
+    const initial = await dateReport(page, output ? "CSV" : "reopen");
+    if (output) {
+      await page.keyboard.press(modifier + "+Alt+7");
+      await expect(page.getByTestId("notice")).toHaveText(/Fitted|幅を値にあわせました/, { timeout });
+      const fitted = await dateReport(page, "manual fit");
+      checkDates(fitted);
+      assert.equal(initial.column, fitted.column);
+    }
+    checkDates(initial);
     await page.keyboard.press("F2");
-    await expect(editor).toHaveValue("Bluut-123", { timeout });
-    await page.keyboard.press("Escape");
+    await expect(editor).toHaveValue(output ? "Bluut-123" : "Bluut-789", { timeout });
+    if (output) {
+      await page.keyboard.press(modifier + "+a");
+      await page.keyboard.type("Bluut-789");
+      await expect(editor).toHaveValue("Bluut-789", { timeout });
+      await page.keyboard.press("Enter");
+    } else {
+      await page.keyboard.press("Escape");
+    }
     if (output) {
       await page.keyboard.press(modifier + "+Shift+s");
       await expect(name).toHaveText(path.parse(output).name, { timeout });
@@ -63,7 +116,7 @@ async function smoke() {
       const csv = path.join(dir, "source.csv");
       const book = path.join(dir, "saved.bluut");
       const exe = path.join(out, file);
-      const text = "Item,Amount\r\nBluut-123,42\r\nBluut-456,17\r\n";
+      const text = "\uFEFFItem,\u65e5\u4ed8\r\nBluut-123,2026/01/08\r\nBluut-456,2026/12/31\r\n";
       fs.writeFileSync(csv, text);
       await open(exe, path.join(dir, "import"), csv, book);
       assert.equal(fs.readFileSync(csv, "utf8"), text);
