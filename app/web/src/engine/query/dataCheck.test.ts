@@ -90,7 +90,7 @@ describe("健康診断の数", () => {
     const at = new Uint32Array(t.slotCount);
     at[2] = 1;
     at[3] = 1;
-    t.columns[2]!.errors = { at, messages: ["", "計算できません"], count: 2 };
+    t.columns[2]!.errors = { at, messages: ["計算できません"], count: 2, ids: new Map([["計算できません", 1]]), uses: [2], free: [] };
     const columns = await checkTable(t, control);
     expect(columns).toEqual([
       { columnId: "c1", empty: 1, edgeSpace: 1, duplicated: 2, errors: null, filtered: false },
@@ -258,7 +258,7 @@ describe("列見出しの自動診断", () => {
       [meta("b", "B", "number", { formula: "1/0" }), [1, null, 3]],
       [meta("c", "C", "number", { validation: { kind: "number", min: 1 } }), [1, 2, 0]],
     ]);
-    t.columns[1]!.errors = { count: 1, messages: ["error"], at: Uint32Array.of(0, 1, 0) };
+    t.columns[1]!.errors = { count: 1, messages: ["error"], at: Uint32Array.of(0, 1, 0), ids: new Map([["error", 1]]), uses: [1], free: [] };
     const show = (slots: number[]) => t.setFilter([{ columnId: "a", condition: { kind: "notEmpty" } }], Uint8Array.from(slots));
     expect(await checkStatus(t, control)).toEqual({ status: "error", columns: { 0: ["edgeSpace"], 1: ["empty", "formula"] } });
     show([1, 0, 0]);

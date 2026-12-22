@@ -1,3 +1,6 @@
+import { columnSummary } from "../query/summary";
+import { predicateFor } from "../query/filter";
+import { errorAt } from "./recalc";
 import { expect, it, vi } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { Workbook } from "../workbook";
@@ -46,4 +49,52 @@ it("ユーザー定義関数は参照行のみ、定義を変更したときは�
   run.mockClear();
   wb.setCell("t", 2, "y", "31");
   expect(run).toHaveBeenCalledTimes(3);
+});
+
+it("エラーの追加・理由の変化・解消と取り消しでも、表示・絞り込み・集計が全行計算と一致する", () => {
+  const { wb, table } = book();
+  wb.setFormula("t", "z", "1 / SQRT([入力])");
+  wb.updateColumn("t", "z", { summary: "sum" });
+  const result = table.columns[2]!;
+  const matches = predicateFor(result, { kind: "formulaErrors" }, { currentYear: 2026 });
+  const snapshot = () => ({
+    count: result.errors?.count ?? 0,
+    values: [0, 1, 2].map(i => result.data.value(i)),
+    messages: table.errorMessages(0, 3),
+    filtered: [0, 1, 2].filter(matches),
+    sum: columnSummary(table, result, 3),
+  });
+  const check = (rows: number[]) => {
+    const partial = snapshot();
+    expect(partial.filtered).toEqual(rows);
+    expect(partial.count).toBe(rows.length);
+    const full = wb.macroCopy().tables[0]!;
+    const c = full.columns[2]!;
+    expect(partial.messages).toEqual(full.errorMessages(0, 3));
+    expect(partial.values).toEqual([0, 1, 2].map(i => c.data.value(i)));
+    expect(partial.sum).toEqual(columnSummary(full, c, 3));
+  };
+  wb.setCell("t", 0, "x", "0");
+  check([0]);
+  const read = vi.spyOn(table.columns[0]!.data, "get");
+  wb.setCell("t", 1, "x", "0");
+  expect(read.mock.calls.every(([slot]) => slot === 1)).toBe(true);
+  read.mockRestore();
+  check([0, 1]);
+  const first = errorAt(result, 0);
+  wb.setCell("t", 0, "x", "-1");
+  expect(errorAt(result, 0)).not.toBe(first);
+  expect(errorAt(result, 1)).toBe(first);
+  check([0, 1]);
+  wb.setCell("t", 1, "x", "4");
+  check([0]);
+  wb.setCell("t", 0, "x", "9");
+  check([]);
+  wb.undo(); check([0]);
+  wb.undo(); check([0, 1]);
+  wb.undo(); check([0, 1]);
+  expect(errorAt(result, 0)).toBe(first);
+  wb.redo(); check([0, 1]);
+  wb.redo(); check([0]);
+  wb.redo(); check([]);
 });

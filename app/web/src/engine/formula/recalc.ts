@@ -15,7 +15,50 @@ import { FormulaError, columnRefText, formulasOf, referencedColumns, referencedN
 import { msg } from "../../shared/i18n";
 
 /** 計算列の行ごとのエラー。at[スロット] は messages の番号 + 1（0 はエラーなし） */
-export type FormulaErrors = { at: Uint32Array; messages: string[]; count: number };
+export type FormulaErrors = {
+  at: Uint32Array;
+  messages: string[];
+  count: number;
+  ids: Map<string, number>;
+  uses: number[];
+  free: number[];
+};
+
+function recordError(errors: FormulaErrors, slot: number, message: string) {
+  let id = errors.ids.get(message);
+  if (id === undefined) {
+    id = errors.free.pop() ?? errors.messages.length + 1;
+    errors.messages[id - 1] = message;
+    errors.ids.set(message, id);
+    errors.uses[id - 1] = 0;
+  }
+  errors.at[slot] = id;
+  errors.uses[id - 1]!++;
+  errors.count++;
+}
+
+/** 行の配列を共有し、診断・集計が変更を識別するための外側のオブジェクトだけ更新する。 */
+function updateError(column: TableColumn, slot: number, message: string | null) {
+  const previous = errorAt(column, slot);
+  if (previous === message) return;
+  const errors = column.errors ? { ...column.errors } : newErrors(column.data.length);
+  if (previous !== null) {
+    const id = errors.at[slot]!;
+    errors.at[slot] = 0;
+    errors.count--;
+    if (--errors.uses[id - 1]! === 0) {
+      errors.ids.delete(previous);
+      errors.messages[id - 1] = "";
+      errors.free.push(id);
+    }
+  }
+  if (message !== null) recordError(errors, slot, message);
+  column.errors = errors.count ? errors : undefined;
+}
+
+function newErrors(size: number): FormulaErrors {
+  return { at: new Uint32Array(size), messages: [], count: 0, ids: new Map(), uses: [], free: [] };
+}
 
 /** 列のエラーの理由（なければ null） */
 export function errorAt(column: TableColumn, slot: number): string | null {
@@ -294,25 +337,6 @@ export function recalcTable(table: Table, today: number, constants: FormulaConst
 function recalcColumn(table: Table, column: TableColumn, today: number, constants: FormulaConstants, tables: readonly Table[],
   edit: CellEdit | undefined, changes: ReadonlyMap<string, Scope>): Scope | undefined {
   const n = table.rowCount;
-  const messages: string[] = [];
-  const index = new Map<string, number>();
-  let at: Uint32Array | undefined;
-  let count = 0;
-  // 一括貼り付けで全列を再計算しても、エラーの位置と内容が同じ列の診断は引き継ぐ。
-  let sameErrors = column.errors !== undefined;
-  const fail = (slot: number, message: string) => {
-    if (sameErrors && errorAt(column, slot) !== message) sameErrors = false;
-    let i = index.get(message);
-    if (i === undefined) {
-      messages.push(message);
-      i = messages.length;
-      index.set(message, i);
-    }
-    at ??= new Uint32Array(Math.max(table.slotCount, column.data.length, 1));
-    at[slot] = i;
-    count++;
-  };
-
   let compiled: Compiled | null = null;
   let problem: string | null = null;
   try {
@@ -339,9 +363,8 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
   const data = column.data;
   data.ensureLength(table.slotCount);
   const type = column.meta.type;
-  let scope = edit && compiled ? affectedRows(table, compiled, changes, edit) : "all";
+  const scope = edit && compiled ? affectedRows(table, compiled, changes, edit) : "all";
   if (!scope) return undefined;
-  if (column.errors) scope = "all";
   const partial = scope === "row";
   const slots = partial ? Uint32Array.of(edit!.slot) : table.order;
   const rows = partial ? 1 : n;
@@ -358,16 +381,19 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
       return scope;
     }
   }
+  let errors: FormulaErrors | undefined;
+  let sameErrors = true;
   for (let r = 0; r < rows; r++) {
     const slot = slots[r]!;
+    let failure: string | null = null;
     let raw: CellRaw | null;
     if (!compiled) {
-      fail(slot, problem!);
+      failure = problem;
       raw = null;
     } else {
       const v = compiled.evaluate(slot);
       if (v instanceof RowError) {
-        fail(slot, v.message);
+        failure = v.message;
         raw = null;
       } else if (v === null) {
         raw = null;
@@ -376,17 +402,24 @@ function recalcColumn(table: Table, column: TableColumn, today: number, constant
       } else if (typeof v === "string") {
         if (type !== "text") raw = null;
         else if (v.length > MAX_TEXT_LENGTH) {
-          fail(slot, msg.formula.resultTooLong(MAX_TEXT_LENGTH.toLocaleString("ja-JP")));
+          failure = msg.formula.resultTooLong(MAX_TEXT_LENGTH.toLocaleString("ja-JP"));
           raw = null;
         } else raw = v === "" ? null : v;
       } else raw = v;
+    }
+    if (partial) updateError(column, slot, failure);
+    else if (failure !== null) {
+      if (sameErrors && errorAt(column, slot) !== failure) sameErrors = false;
+      errors ??= newErrors(data.length);
+      recordError(errors, slot, failure);
     }
     // 値が変わったときだけ書く（変わらなければ、保存が要る印を付けない）
     const before = data.isNull(slot) ? null : data.get(slot);
     if (before !== raw) data.set(slot, raw);
   }
-  if (!sameErrors || column.errors?.count !== count) {
-    column.errors = at ? { at, messages, count } : undefined;
+  // 行の追加後は、既存エラーが同じでも新しいスロットを記録できる配列が必要。
+  if (!partial && (!sameErrors || column.errors?.count !== errors?.count || column.errors?.at.length !== errors?.at.length)) {
+    column.errors = errors;
   }
   return scope;
 }

@@ -29,7 +29,7 @@ export function columnSummary(table: Table, column: TableColumn, rows: number, c
   const kind = column.meta.summary;
   if (!kind || !summaryKindsFor(column.meta.type).includes(kind)) return null;
   // 値・並び・見せる行・列の設定（書式や選択肢の名前）が変わるまで、前の結果を使う
-  const key = `${column.data.version}/${table.orderVersion}/${table.shownVersion}/${rows}/${column.errors?.count ?? 0}`;
+  const key = `${column.data.version}/${table.orderVersion}/${table.shownVersion}/${rows}/${column.errors ? identity(column.errors) : 0}`;
   const cached = cache.get(column);
   if (cached && cached.key === key && cachedMeta.get(cached) === column.meta) return cached.result;
   const result = compute(table, column, kind, rows);
@@ -55,12 +55,12 @@ function formulaSummary(table: Table, column: TableColumn, rows: number, context
     rows,
     context.today,
     // 選択肢の列は名前で比べるので、選択肢の名前が変わったら計算し直す（名前だけの変更では値の番号は変わらない）
-    ...table.columns.map((c) => `${c.meta.id}:${c.meta.type}:${identity(c.data)}.${c.data.version}:${c.errors?.count ?? 0}:${optionsKey(c.meta)}`),
+    ...table.columns.map((c) => `${c.meta.id}:${c.meta.type}:${identity(c.data)}.${c.data.version}:${c.errors ? identity(c.errors) : 0}:${optionsKey(c.meta)}`),
     ...context.constants.map((c) => `${c.meta.id}:${c.meta.type}:${c.meta.format.currency}:${identity(c.data)}.${c.data.version}`),
     // LOOKUP・EXISTS で使うほかのテーブル（名前・行・列の値）
     ...referencedColumns(column.meta.summaryFormula!).flatMap((r) => {
       const t = r.table === undefined ? null : context.tables?.find((x) => x.name === r.table);
-      return t ? [`${t.id}:${t.name}:${t.rowCount}:${t.orderVersion}`, ...t.columns.map((c) => `${c.meta.id}:${c.meta.name}:${c.meta.type}:${identity(c.data)}.${c.data.version}:${c.errors?.count ?? 0}:${optionsKey(c.meta)}`)] : [];
+      return t ? [`${t.id}:${t.name}:${t.rowCount}:${t.orderVersion}`, ...t.columns.map((c) => `${c.meta.id}:${c.meta.name}:${c.meta.type}:${identity(c.data)}.${c.data.version}:${c.errors ? identity(c.errors) : 0}:${optionsKey(c.meta)}`)] : [];
     }),
   ].join("/");
   const cached = cache.get(column);
