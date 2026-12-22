@@ -26,7 +26,7 @@ it("画面やエディターに全言語の文言表を持たない", () => {
 
 it("文言表の各グループに未使用のキー候補がない", () => {
   const src = join(import.meta.dirname, "../../../src");
-  const dictionary = join(src, "shared/i18n/ja.ts");
+  const dictionary = join(src, "shared/i18n/messages/ja.ts");
   const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(f => /\.tsx?$/.test(f))
     .map(f => join(src, f)).filter(f => f === dictionary || readFileSync(f, "utf8").includes("msg"));
   const program = ts.createProgram(files, {

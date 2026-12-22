@@ -351,7 +351,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 「ヘルプ」タブ・「操作を探す」・数式欄のリンクから「関数一覧」を開く。アプリ内には関数の一覧と、ハンドブックの[数式リファレンス](../../site/handbook/formulas.html)へのリンクを置く。数式の基本ルール、計算記号、例はハンドブックで説明する。
 
-- 説明文は app/web/src/shared/i18n の guide に表示言語ごとに定義する。src/shared/formula/formulaGuide.ts から、今の言語の表を引く
+- 説明文は [各言語の辞書](../../app/web/src/shared/i18n/messages)の `guide` に表示言語ごとに定義する。src/shared/formula/formulaGuide.ts から、今の言語の表を引く
 - 数式の誤りに添える書き方と、入力の候補も、同じものを使う
 - guide.test.ts で、すべての対応言語について、利用可能な関数が漏れなく載り、各例の結果が記載どおりになることを確かめる
 

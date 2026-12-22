@@ -6,8 +6,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { chooseFileToOpen, csv, openApp, waitForGridDrawn } from "../../../tests/e2e/helpers";
-import { ja } from "../../../src/shared/i18n/ja";
-import en from "../../../src/shared/i18n/en";
+import { ja } from "../../../src/shared/i18n/messages/ja";
+import en from "../../../src/shared/i18n/messages/en";
 import { CREDIT, NARRATION, type NarrationKey } from "./narration";
 
 const OUT = "test-results/video";
