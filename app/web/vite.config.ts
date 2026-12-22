@@ -1,11 +1,55 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, cpSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import { build, type Plugin } from "vite";
+import { fileURLToPath } from "node:url";
 import { buildDate } from "./scripts/buildDate.ts";
+
+// Vite は Worker ごとに別々にビルドする。実行環境は分けたまま、コンパイラの配布ファイルだけを共有する。
+function sharedCompiler() {
+  let fileName: string;
+  const resolveCompiler: Plugin = {
+    name: "bluut-resolve-compiler",
+    enforce: "pre",
+    apply: "build",
+    resolveId(id) {
+      if (id === "typescript-browser") {
+        return { id: "./" + fileName, external: "relative" };
+      }
+    },
+  };
+  const emitCompiler: Plugin = {
+    name: "bluut-emit-compiler",
+    apply: "build",
+    async buildStart() {
+      const result = await build({
+        configFile: false,
+        logLevel: "error",
+        build: {
+          write: false,
+          copyPublicDir: false,
+          rolldownOptions: {
+            input: fileURLToPath(import.meta.resolve("typescript-browser")),
+            preserveEntrySignatures: "strict",
+          },
+        },
+      });
+      if (Array.isArray(result) || !("output" in result) || result.output.length !== 1) {
+        throw new Error("TypeScript のビルド結果が単独のファイルになっていません");
+      }
+      const chunk = result.output[0];
+      if (!chunk || chunk.type !== "chunk") throw new Error("TypeScript のコードがありません");
+      fileName = basename(chunk.fileName);
+      this.emitFile({ type: "asset", fileName: chunk.fileName, source: chunk.code });
+    },
+  };
+  return { emitCompiler, resolveCompiler };
+}
+
+const { emitCompiler, resolveCompiler } = sharedCompiler();
 
 /**
  * Service Worker（src/pwa/sw.js）を、そのビルドのファイルの一覧と版を入れて dist/sw.js として書き出す。
@@ -222,9 +266,10 @@ export default defineConfig({
   // /tools/bluut/ のような途中のパスにも、同じビルドをそのまま置ける。2026-12-10）
   base: "./",
   // licenses は serviceWorker より先に置く（licenses.txt も取り置く一覧に入れるため）
-  plugins: [react(), contentSecurityPolicy(), licenses(), serviceWorker(), introSite()],
+  plugins: [emitCompiler, resolveCompiler, react(), contentSecurityPolicy(), licenses(), serviceWorker(), introSite()],
   worker: {
     format: "es",
+    plugins: () => [resolveCompiler],
   },
   test: {
     include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts"],

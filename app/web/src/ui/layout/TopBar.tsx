@@ -81,7 +81,7 @@ export function TopBar({
       )}
       <span className="spacer" />
       {window.bluutUpdates && <UpdateButton />}
-      <button type="button" className="palette-button" onClick={onPalette}>
+      <button type="button" className="palette-button" aria-label={msg.palette.title} onClick={onPalette}>
         <CommandPaletteIcon />
         <span>{msg.palette.title}</span>
         <kbd>{formatShortcut(SHORTCUTS.commandPalette)}</kbd>

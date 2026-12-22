@@ -284,3 +284,17 @@
 .ribbon-button .icon {
   flex: none;
 }
+
+@media (max-width: 720px) {
+  .ribbon-tab-list,
+  .quick-access {
+    overflow-x: auto;
+  }
+
+  .ribbon-tab,
+  .ribbon-collapse,
+  .quick-access-button {
+    flex: none;
+    white-space: nowrap;
+  }
+}

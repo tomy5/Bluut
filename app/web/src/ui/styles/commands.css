@@ -291,3 +291,24 @@
 .dropdown-item:is(:disabled, [aria-disabled="true"]) .dropdown-detail {
   color: var(--strong-line);
 }
+
+/* 狭いウィンドウでは操作検索と言語をアイコンで示し、保存の状態を優先する。 */
+@media (max-width: 720px) {
+  .topbar {
+    gap: 6px;
+    padding: 0 6px;
+  }
+
+  .topbar .palette-button:not(.update-button) > :is(span, kbd),
+  .topbar .locale-button > span {
+    display: none;
+  }
+
+  .topbar .save-target,
+  .topbar .save-status {
+    flex-shrink: 1;
+    margin-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

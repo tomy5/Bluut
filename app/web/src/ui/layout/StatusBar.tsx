@@ -45,7 +45,7 @@ export function StatusBar({
   return (
     <footer className="statusbar">
       {tableName !== null && (
-        <span className="statusbar-table" data-testid="statusbar-table">
+        <span className="statusbar-table" title={tableName} data-testid="statusbar-table">
           {msg.app.currentTable(tableName)}
         </span>
       )}

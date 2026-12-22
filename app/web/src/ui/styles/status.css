@@ -93,3 +93,28 @@
 .statusbar-error-close:hover {
   background: var(--danger-soft);
 }
+
+@media (max-width: 720px) {
+  .statusbar {
+    gap: 8px;
+    padding-inline: 6px;
+    overflow-x: auto;
+  }
+
+  .statusbar .statusbar-table {
+    flex-shrink: 1;
+    min-width: 36px;
+    max-width: 24vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .statusbar .zoom-control input[type="range"] {
+    width: clamp(52px, 14vw, 100px);
+  }
+
+  .statusbar .notice,
+  .statusbar .statusbar-error {
+    min-width: min(50vw, 200px);
+  }
+}

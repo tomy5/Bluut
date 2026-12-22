@@ -161,6 +161,9 @@ export class GridView {
     this.canvas.addEventListener("pointerleave", this.onPointerLeave);
     this.canvas.addEventListener("pointerup", this.onPointerUp);
     this.canvas.addEventListener("pointercancel", this.onPointerUp);
+    this.canvas.addEventListener("lostpointercapture", (event) => {
+      if (event.pointerId === this.touch?.start.pointerId) this.endTouch();
+    });
     this.canvas.addEventListener("dblclick", this.onDoubleClick);
     this.canvas.addEventListener("contextmenu", this.onContextMenu);
     this.resize();
@@ -195,6 +198,7 @@ export class GridView {
     this.layout.setTable(table);
     const fetch: FetchRows = table ? (start, count) => this.actions.fetchRows(table.id, start, count) : noRows;
     if (!sameTable) {
+      this.endTouch();
       this.view.found = null;
       this.layout.resetScroll();
       this.view.sel = single(0, 0);
@@ -360,6 +364,7 @@ export class GridView {
     if (on === this.layout.transposed) return;
     this.editor.cancel();
     if (this.view.headerFocused) this.editor.focus();
+    this.endTouch();
     this.layout.setTransposed(on);
     this.view.drag = null;
     this.view.hoverCol = -1;
@@ -589,6 +594,7 @@ export class GridView {
   }
 
   destroy(): void {
+    this.endTouch();
     document.fonts?.removeEventListener("loadingdone", this.onFontsLoaded);
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
@@ -881,10 +887,48 @@ export class GridView {
     this.scrollTo(this.layout.scrollX + dx, this.layout.scrollY + dy);
   };
 
+  // 指を離すまでタップを確定しない。チェックボックスの上からも値を変えずにスクロールできる。
+  private touch: {
+    start: PointerEvent;
+    mode: "pending" | "pan" | "select";
+    timer: number;
+    x: number;
+    y: number;
+  } | null = null;
+
+  private beginTouch(start: PointerEvent, hit: Hit): void {
+    this.canvas.setPointerCapture(start.pointerId);
+    const timer = window.setTimeout(() => {
+      const touch = this.touch;
+      if (!touch || touch.mode !== "pending" || hit.kind !== "cell" || this.editor.isEditing) return;
+      touch.mode = "select";
+      this.editor.focus();
+      this.selectHit(hit, false);
+      this.view.drag = { kind: "cells" };
+    }, 450);
+    this.touch = { start, mode: "pending", timer, x: start.clientX, y: start.clientY };
+  }
+
+  private endTouch(): void {
+    if (!this.touch) return;
+    clearTimeout(this.touch.timer);
+    if (this.touch.mode === "select") this.view.drag = null;
+    this.touch = null;
+  }
+
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return;
+    if (event.pointerType === "touch" && !event.isPrimary) {
+      this.endTouch();
+      return;
+    }
+    if (event.button !== 0 || this.touch) return;
+    this.press(event, false);
+  };
+
+  private press(event: PointerEvent, tap: boolean): void {
     const { x, y } = this.localPoint(event);
     const size = theme.scrollbarSize;
+    if (tap && (x >= this.layout.width - size || y >= this.layout.height - size)) return;
     // 縦のスクロールバーは表の行の横だけ（集計行の横は含めない）
     if (x >= this.layout.width - size && y >= this.layout.topHeight() && y < this.layout.topHeight() + this.layout.bodyHeight()) {
       this.startScrollDrag(event, "y", y - this.layout.topHeight(), this.layout.verticalThumb());
@@ -897,12 +941,17 @@ export class GridView {
     }
     const table = this.table;
     if (!table) return;
+    const hit = this.hitTest(x, y);
+    if (tap && hit.kind !== "cell") return;
+    if (!tap && event.pointerType === "touch" && (hit.kind === "cell" || hit.kind === "none")) {
+      this.beginTouch(event, hit);
+      return;
+    }
     // 右下のつまみ：選択はそのまま（ダブルクリックで続きを入れる）
     if (this.onFillHandle(x, y) && !this.editor.isEditing) {
       this.editor.focus();
       return;
     }
-    const hit = this.hitTest(x, y);
     if (hit.kind === "none") return;
     // 数式を打っている途中に列を押したら、選択は動かさず、数式にその列名を入れる（入れられない位置なら、ふつうに押したことにする）
     const pickCol = this.layout.transposed ? null : pickableColumn(hit);
@@ -915,7 +964,7 @@ export class GridView {
     }
     // 入力中なら先に確定する（型に合わなければ選択を動かさない）
     if (this.editor.isEditing) {
-      this.commitThen(() => this.onPointerDown(event));
+      this.commitThen(() => this.press(event, tap));
       return;
     }
     this.editor.focus();
@@ -932,7 +981,7 @@ export class GridView {
     // 入れ替えた表示（読み取りのみ）：選ぶだけ。見出しのボタン・列を移す・幅を変える・チェックの切り替えはない
     if (this.layout.transposed) {
       this.selectHit(hit, event.shiftKey);
-      if (hit.kind === "corner") return;
+      if (hit.kind === "corner" || tap) return;
       this.view.drag = hit.kind === "header" ? { kind: "columns" } : hit.kind === "rowHeader" ? { kind: "rows" } : { kind: "cells" };
       this.canvas.setPointerCapture(event.pointerId);
       return;
@@ -992,12 +1041,13 @@ export class GridView {
           else this.toggleBoolean(hit);
           return;
         }
+        if (tap) return;
         this.view.drag = { kind: "cells" };
         break;
       }
     }
     this.canvas.setPointerCapture(event.pointerId);
-  };
+  }
 
   /** 押した場所に合わせて選ぶ（見出しなら列、行番号なら行、左上の角ならすべて） */
   private selectHit(hit: Hit, extend: boolean): void {
@@ -1031,6 +1081,7 @@ export class GridView {
 
   private readonly onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();
+    if (this.touch) return;
     if (this.suppressMenu) {
       this.suppressMenu = false;
       return;
@@ -1107,6 +1158,22 @@ export class GridView {
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
+    const touch = this.touch;
+    if (event.pointerType === "touch" && !event.isPrimary) return;
+    if (touch) {
+      if (event.pointerId !== touch.start.pointerId) return;
+      if (touch.mode !== "select") {
+        const dx = touch.x - event.clientX;
+        const dy = touch.y - event.clientY;
+        if (touch.mode === "pending" && Math.hypot(dx, dy) < 8) return;
+        touch.mode = "pan";
+        touch.x = event.clientX;
+        touch.y = event.clientY;
+        const { scrollX, scrollY, zoom } = this.layout;
+        this.scrollTo(scrollX + dx / zoom, scrollY + dy / zoom);
+        return;
+      }
+    }
     const { x, y } = this.localPoint(event);
     const drag = this.view.drag;
     if (!drag) {
@@ -1198,6 +1265,14 @@ export class GridView {
   }
 
   private readonly onPointerUp = (event: PointerEvent): void => {
+    if (event.pointerType === "touch" && !event.isPrimary) return;
+    const touch = this.touch;
+    if (touch) {
+      if (event.pointerId !== touch.start.pointerId) return;
+      this.endTouch();
+      if (touch.mode === "pending" && event.type === "pointerup") this.press(touch.start, true);
+      return;
+    }
     const drag = this.view.drag;
     if (!drag) return;
     if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);

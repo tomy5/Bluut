@@ -210,5 +210,8 @@ export function paintSummaryLabel(ctx: CanvasRenderingContext2D, v: Readonly<Pai
   ctx.textBaseline = "middle";
   ctx.textAlign = "right";
   ctx.fillStyle = v.layout.table!.filter ? c.filteredRowNumber : c.muted;
-  ctx.fillText(msg.grid.summaryRow, left - theme.cellPaddingX, top + h / 2);
+  // 長い訳語では左右の余白を均等に縮め、行番号の幅は変えない。
+  const label = msg.grid.summaryRow;
+  const padding = Math.max(2, Math.min(theme.cellPaddingX, (left - ctx.measureText(label).width) / 2));
+  ctx.fillText(label, left - padding, top + h / 2, left - 2 * padding);
 }

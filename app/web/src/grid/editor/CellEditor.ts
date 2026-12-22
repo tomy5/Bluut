@@ -130,12 +130,15 @@ export class CellEditor {
     });
     ta.addEventListener("paste", this.onPaste);
     // カーソルを動かしたら、数式の候補をその位置の言葉で出し直す
+    const updateAtCaret = () => {
+      if (!this.editing) return;
+      this.formula.update();
+      if (!this.formula.panel.hidden) this.reposition();
+    };
     ta.addEventListener("keyup", (e) => {
-      if (this.editing && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) this.formula.update();
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) updateAtCaret();
     });
-    ta.addEventListener("mouseup", () => {
-      if (this.editing) this.formula.update();
-    });
+    ta.addEventListener("mouseup", updateAtCaret);
     ta.addEventListener("blur", this.onBlur);
   }
 
@@ -205,8 +208,8 @@ export class CellEditor {
     const counter = this.counter.element;
     counter.style.transform = `translate(${rect.x}px, ${bottom}px)`;
     counter.style.width = `${ta.offsetWidth}px`;
-    const below = `translate(${rect.x}px, ${bottom + (counter.hidden ? 0 : counter.offsetHeight)}px)`;
-    this.errorTip.style.transform = below;
+    const tipTop = bottom + (counter.hidden ? 0 : counter.offsetHeight);
+    this.errorTip.style.transform = `translate(${rect.x}px, ${tipTop}px)`;
     if (this.choices.isShown) {
       const list = this.choices.element;
       const width = this.container.clientWidth;
@@ -219,8 +222,17 @@ export class CellEditor {
       const y = above ? rect.y - list.offsetHeight - 8 : bottom;
       list.style.transform = `translate(${x}px, ${y}px)`;
     }
-    // 理由を出しているときは、その下に出す
-    this.formula.panel.style.transform = this.errorTip.hidden ? below : `translate(${rect.x}px, ${bottom + this.errorTip.offsetHeight + 4}px)`;
+    // 入力中に引数の説明や候補の大きさが変わっても、表の表示領域に収める。
+    const panel = this.formula.panel;
+    if (!panel.hidden) {
+      const below = tipTop + (this.errorTip.hidden ? 0 : this.errorTip.offsetHeight + 4);
+      const space = this.container.clientHeight - below - 8;
+      const above = panel.scrollHeight > space && rect.y - 8 > space;
+      panel.style.maxHeight = `${Math.max(0, above ? rect.y - 8 : space)}px`;
+      const x = Math.max(0, Math.min(rect.x, this.container.clientWidth - panel.offsetWidth));
+      const y = above ? rect.y - panel.offsetHeight - 8 : below;
+      panel.style.transform = `translate(${x}px, ${y}px)`;
+    }
   }
 
   /** 入力を始める。text を渡せばその文字列で、なければセルの今の値で始める */

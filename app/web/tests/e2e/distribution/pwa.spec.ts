@@ -52,11 +52,12 @@ test("一度開けば、ネットにつながっていなくても開いて使�
           page: names.includes("/"),
           app: names.some((n) => /\/assets\/index-.*\.js$/.test(n)),
           engine: names.some((n) => /\/assets\/worker-.*\.js$/.test(n)),
+          compilers: names.filter((n) => /^\/assets\/typescript-.*\.js$/.test(n)).length,
           licenses: names.includes("/licenses.txt"),
         };
       }),
     )
-    .toEqual({ controlled: true, page: true, app: true, engine: true, licenses: true });
+    .toEqual({ controlled: true, page: true, app: true, engine: true, compilers: 1, licenses: true });
 
   await context.setOffline(true);
   const iconsAvailable = await page.evaluate(async () => {

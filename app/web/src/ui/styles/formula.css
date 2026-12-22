@@ -6,13 +6,14 @@
   left: 0;
   z-index: 3;
   width: max-content;
-  max-width: 480px;
+  max-width: min(480px, 100%);
+  overflow-wrap: anywhere;
   margin-top: 4px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   box-shadow: var(--editor-shadow);
-  overflow: hidden;
+  overflow: auto;
 }
 
 .formula-assist[hidden],

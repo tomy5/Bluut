@@ -12,8 +12,17 @@ export function useLayout(grid: RefObject<GridView | null>) {
   useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
   const [activeBands, setActiveBands] = useState(loadActiveBands);
   useEffect(() => saveActiveBands(activeBands), [activeBands]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
-  useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
+  // 狭い画面で自動的に閉じても通常幅での開閉設定は上書きしない。
+  const [narrow] = useState(() => window.matchMedia("(max-width: 600px)"));
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => narrow.matches || loadSidebarCollapsed());
+  useEffect(() => {
+    const resize = () => setSidebarCollapsed(narrow.matches || loadSidebarCollapsed());
+    narrow.addEventListener("change", resize);
+    return () => narrow.removeEventListener("change", resize);
+  }, [narrow]);
+  useEffect(() => {
+    if (!narrow.matches) saveSidebarCollapsed(sidebarCollapsed);
+  }, [narrow, sidebarCollapsed]);
   const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), []);
   /** 表の表示倍率（1 = 100%） */
   const [zoom, setZoom] = useState(1);
