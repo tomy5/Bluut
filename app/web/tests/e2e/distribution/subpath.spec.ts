@@ -1,8 +1,10 @@
+import { build } from "vite";
+import { macroEditor } from "../interface/macroEditor";
 import { createServer, type Server } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, cellText, chooseFileToOpen, waitForGridDrawn, withoutFilePickers } from "../helpers";
+import { SMALL_CSV, cellText, chooseFileToOpen, clickCell, waitForGridDrawn, withoutFilePickers } from "../helpers";
 
 // 社内のサーバーの途中のパス（https://intra.example.co.jp/tools/bluut/ のような所）に、ビルドしたファイル（dist/）を
 // そのまま置いたときに動くことを確かめる。ほかのテストと同じ dist/ を、ここで作る小さな静的ファイルのサーバーで配る
@@ -25,6 +27,8 @@ const MIME: Record<string, string> = {
   ".bluut": "application/octet-stream",
 };
 
+let root = "dist";
+test.afterEach(() => { root = "dist"; });
 let server: Server;
 let origin = "";
 /** サーバーに届いたパス */
@@ -38,15 +42,15 @@ test.beforeAll(async () => {
       res.writeHead(404).end();
       return;
     }
-    let file = normalize(join("dist", path.slice(BASE.length)));
-    if (!file.startsWith("dist")) {
+    let file = normalize(join(root, path.slice(BASE.length)));
+    if (!file.startsWith(root)) {
       res.writeHead(404).end();
       return;
     }
     try {
       if ((await stat(file)).isDirectory()) file = join(file, "index.html");
       const body = await readFile(file);
-      res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" }).end(body);
+      res.writeHead(200, { "Cache-Control": "no-store", "Content-Type": MIME[extname(file)] ?? "application/octet-stream" }).end(body);
     } catch {
       res.writeHead(404).end();
     }
@@ -110,4 +114,56 @@ test("途中のパスに置いても、一度開けばネットにつながっ�
   await chooseFileToOpen(page, SMALL_CSV);
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
   await context.setOffline(false);
+});
+
+test("配信更新後も旧タブで未保存の値と初回のマクロ編集を維持する", async ({ page, context }, info) => {
+  test.setTimeout(90_000);
+  const next = info.outputPath("next");
+  await build({
+    logLevel: "error",
+    build: { outDir: next },
+    plugins: [{
+      name: "change-macro-editor",
+      transform(code, id) {
+        if (id.endsWith("/ScriptsDialog.tsx")) return code + '\nconsole.debug("updated editor");';
+      },
+    }],
+  });
+  const editor = async (dir: string) => (await readdir(join(dir, "assets"))).find(file => /^ScriptsDialog-.*\.js$/.test(file));
+  const oldFile = await editor(root);
+  expect(oldFile).toBeDefined();
+  expect(await editor(next)).not.toBe(oldFile);
+  await openAt(page);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const prefix = `bluut-${origin}${BASE}::`;
+  const oldCache = await page.evaluate(async p => (await caches.keys()).find(k => k.startsWith(p)), prefix);
+  expect(oldCache).toBeDefined();
+  await clickCell(page, 0, 0);
+  await page.keyboard.type("123");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("123");
+
+  await page.evaluate(() => navigator.serviceWorker.addEventListener("controllerchange", () => {
+    document.body.dataset.updated = "true";
+  }, { once: true }));
+  root = next;
+  const fresh = await context.newPage();
+  await openAt(fresh);
+  await fresh.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await page.waitForFunction(async () => document.body.dataset.updated === "true" &&
+    (await navigator.serviceWorker.ready).active?.state === "activated");
+  expect((await context.request.get(origin + BASE + "assets/" + oldFile)).status()).toBe(404);
+  await fresh.reload();
+  await fresh.locator('[data-engine-status="ready"]').waitFor({ state: "attached" });
+  await page.bringToFront();
+  const response = page.waitForResponse(origin + BASE + "assets/" + oldFile);
+  await macroEditor(page);
+  expect((await response).fromServiceWorker()).toBe(true);
+  expect(await cellText(page, 0, 0)).toBe("123");
+  await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
+  await page.close();
+  await fresh.close();
+  const reopened = await context.newPage();
+  await openAt(reopened);
+  await expect.poll(() => reopened.evaluate(() => caches.keys())).not.toContain(oldCache);
 });
