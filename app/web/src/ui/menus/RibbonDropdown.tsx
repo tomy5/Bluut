@@ -10,7 +10,7 @@ export function RibbonDropdown<T extends string>({
   title?: string;
   description?: string;
   disabledReason: string | null;
-  options: readonly { value: T; title: string; detail?: string; disabled?: boolean }[];
+  options: readonly { value: T; title: string; detail?: string; disabled?: boolean; checked?: boolean }[];
   openNow?: boolean;
   onOpened?: () => void;
   onChoose: (value: T) => void;
@@ -37,7 +37,7 @@ export function RibbonDropdown<T extends string>({
     window.clearTimeout(closeTimer.current);
     if (!disabled) setOpen(true);
   };
-  const items = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])];
+  const items = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
   const focusItem = (index: number) => {
     const list = items();
     list[(index + list.length) % list.length]?.focus();
@@ -78,11 +78,6 @@ export function RibbonDropdown<T extends string>({
   useEffect(() => {
     if (disabled) setOpen(false);
   }, [disabled]);
-
-  const choose = (value: T) => {
-    setOpen(false);
-    onChoose(value);
-  };
 
   const onMenuKeyDown = (e: KeyboardEvent) => {
     const list = items();
@@ -137,7 +132,7 @@ export function RibbonDropdown<T extends string>({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onFocus={() => hover && !quietFocus.current && show()}
-        onClick={openAndFocus}
+        onClick={() => open && !hover ? setOpen(false) : openAndFocus()}
         onKeyDown={(e) => {
           // 使えないときの Enter・Space は、ふつうのボタンとして押して理由を出す
           if (disabled) return;
@@ -167,11 +162,17 @@ export function RibbonDropdown<T extends string>({
             <button
               key={o.value}
               type="button"
-              role="menuitem"
+              role={o.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+              aria-checked={o.checked}
+              aria-label={o.checked === undefined ? undefined : o.title}
               className="dropdown-item"
               disabled={o.disabled}
               tabIndex={-1}
-              onClick={() => choose(o.value)}
+              onClick={(e) => {
+                if (o.checked === undefined) setOpen(false);
+                else e.stopPropagation(); // 折り畳んだリボンでも続けて選べるようにする
+                onChoose(o.value);
+              }}
             >
               <span className="dropdown-title">{o.title}</span>
               {o.detail && <span className="dropdown-detail">{o.detail}</span>}

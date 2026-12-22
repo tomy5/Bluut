@@ -1,6 +1,7 @@
 // クイックアクセスツールバー（リボンの下に、よく使う操作のボタンを並べる）と、リボン・左パネルを隠すかどうか。
 // どちらもブックごとではなくブラウザに覚えさせる（テーマと同じく localStorage）
 
+import type { HealthDots } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 
 /** localStorage のキー */
@@ -111,6 +112,25 @@ export function saveSidebarCollapsed(collapsed: boolean, storage: Pick<Storage, 
     storage?.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
   } catch {
     // 覚えられなくても、今の画面では使える
+  }
+}
+
+const HEALTH_DOTS_KEY = "bluut.healthDots";
+
+export function loadHealthDots(storage: Pick<Storage, "getItem"> | null = safeStorage()): HealthDots {
+  try {
+    const saved = JSON.parse(storage?.getItem(HEALTH_DOTS_KEY) ?? "null");
+    return { duplicate: saved?.duplicate === true, empty: saved?.empty === true };
+  } catch {
+    return { duplicate: false, empty: false };
+  }
+}
+
+export function saveHealthDots(dots: HealthDots): void {
+  try {
+    safeStorage()?.setItem(HEALTH_DOTS_KEY, JSON.stringify(dots));
+  } catch {
+    // 保存できない環境でも、この画面では表示を切り替える。
   }
 }
 

@@ -39,7 +39,17 @@ function headerDots(page: Page, count: number) {
   }, { count, height: CHECK_HEIGHT });
 }
 
+const optionalDot = (page: Page, name: string) => page.getByRole("menuitemcheckbox", { name, exact: true });
+
+async function showOptionalDots(page: Page) {
+  await (await ribbonButton(page, "健康診断")).click();
+  await optionalDot(page, "重複する値").click();
+  await optionalDot(page, "空のセル").click();
+  await page.keyboard.press("Escape");
+}
+
 const issueTitles = {
+  details: "健康診断",
   duplicate: "重複する値があります",
   blank: "空のセルがあります",
   invisible: "文字の前後に空白・タブ・改行などがあります",
@@ -64,7 +74,51 @@ async function clickIssue(page: Page, col: number, issue: keyof typeof issueTitl
   await expect(menu(page)).toBeVisible();
 }
 
+test("初期状態では重複と空欄の点を隠し、診断行から両方の件数を確認できる", async ({ page }) => {
+  await hoverIssue(page, 0, "invisible");
+  await clickIssue(page, 2, "details");
+  await expect(menu(page)).toHaveAccessibleName("健康診断：金額");
+  await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*2/);
+  await expect(menu(page).getByRole("button", { name: /空/ })).toHaveText(/空\s*1/);
+});
+
+test("重複と空欄の印は独立して切り替わり、再起動して別の表を開いても設定が残る", async ({ page }) => {
+  const duplicate = optionalDot(page, "重複する値");
+  const blank = optionalDot(page, "空のセル");
+  const state = await page.getByTestId("save-status").getAttribute("data-status");
+  await (await ribbonButton(page, "健康診断")).click();
+  await expect(duplicate).not.toBeChecked();
+  await expect(blank).not.toBeChecked();
+  await duplicate.click();
+  await expect(duplicate).toBeChecked();
+  await expect(blank).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await hoverIssue(page, 2, "duplicate");
+
+  await (await ribbonButton(page, "健康診断")).click();
+  await blank.click();
+  await expect(duplicate).toBeChecked();
+  await expect(blank).toBeChecked();
+  await duplicate.click();
+  await page.keyboard.press("Escape");
+  await hoverIssue(page, 2, "blank");
+  await hoverIssue(page, 0, "invisible");
+  expect(await page.getByTestId("save-status").getAttribute("data-status")).toBe(state);
+
+  await openApp(page);
+  await importCsv(page, csv("別の表.csv", "名前,個数\nA,3\nB,\nC,3\n"));
+  await waitForGridDrawn(page);
+  await hoverIssue(page, 1, "blank");
+  await (await ribbonButton(page, "健康診断")).click();
+  await expect(duplicate).not.toBeChecked();
+  await expect(blank).toBeChecked();
+  await blank.click();
+  await page.keyboard.press("Escape");
+  await hoverIssue(page, 1, "details");
+});
+
 test("列番号の上の専用行で、複数の点を列の中央に並べて個別に説明する", async ({ page }) => {
+  await showOptionalDots(page);
   await expect(page.getByTestId("data-check-indicator")).toHaveCount(0);
   await hoverIssue(page, 2, "duplicate", -8);
   await hoverIssue(page, 2, "blank", 8);
@@ -82,6 +136,7 @@ test("列番号の上の専用行で、複数の点を列の中央に並べて�
 });
 
 test("明暗どちらでも重複は青、空欄はグレーで区別できる", async ({ page }) => {
+  await showOptionalDots(page);
   for (const colorScheme of ["light", "dark"] as const) {
     if (colorScheme === "dark") await page.getByRole("switch", { name: "テーマ" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
@@ -103,6 +158,7 @@ test("明暗どちらでも重複は青、空欄はグレーで区別できる",
 });
 
 test("点の真下の列番号を押すと、診断を開かず列全体を選ぶ", async ({ page }) => {
+  await showOptionalDots(page);
   await hoverIssue(page, 1, "duplicate");
   const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
@@ -128,7 +184,7 @@ test("セルの末尾に連続して入力した空白と明示的なピリオ�
 });
 
 test("不可視文字の削除で警告が消え、元に戻すと末尾の空白も戻る", async ({ page }) => {
-  await clickIssue(page, 0, "invisible", 8);
+  await clickIssue(page, 0, "invisible");
   await menu(page).getByRole("button", { name: /不可視文字を削除/ }).click();
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => cellText(page, 2, 0)).toBe("B");
@@ -166,6 +222,7 @@ async function waitForChecks(page: Page) {
 
 for (const edit of ["セル編集", "貼り付け"]) {
   test(edit + "の再検査中も別の列の不可視文字と重複の点を残す", async ({ page }) => {
+    await showOptionalDots(page);
     await hoverIssue(page, 0, "invisible", 8);
     await hoverIssue(page, 2, "duplicate", -8);
     await pauseChecks(page);
@@ -187,6 +244,7 @@ for (const edit of ["セル編集", "貼り付け"]) {
 }
 
 test("編集前の不可視文字の印を再検査中に残さず、元に戻すと再表示する", async ({ page }) => {
+  await showOptionalDots(page);
   await hoverIssue(page, 0, "invisible", 8);
   await pauseChecks(page);
   await clickCell(page, 2, 0);
@@ -202,6 +260,7 @@ test("編集前の不可視文字の印を再検査中に残さず、元に戻�
 });
 
 test("計算元の値を直すと数式エラーの印だけ消え、別の列の不可視文字の印は残る", async ({ page }) => {
+  await showOptionalDots(page);
   await expect.poll(() => headerDots(page, 3)).toEqual(["yellow", null, null]);
   await clickCell(page, 0, 2);
   await startFormulaColumn(page);
@@ -230,6 +289,7 @@ test("行と列を入れ替えた表示では診断を無効化し、元に戻�
 });
 
 test("印を押した列だけの該当項目が並び、件数を押すとメニューが閉じて絞り込む", async ({ page }) => {
+  await showOptionalDots(page);
   await expect(size(page)).toHaveText("5行 × 3列");
   await clickIssue(page, 0, "duplicate", -8);
   await expect(menu(page)).toHaveRole("dialog");
@@ -311,7 +371,7 @@ test("数式エラーの件数を押すと計算列だけ赤い背景と赤字�
   const input = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "数式" });
   await input.fill("IF(ISBLANK([金額]), 0, 1 / ([金額] - 100))");
   await input.press("ControlOrMeta+Enter");
-  await clickIssue(page, 3, "formula", 16);
+  await clickIssue(page, 3, "formula");
   await menu(page).getByRole("button", { name: /数式エラー/ }).click();
   await expect(size(page)).toContainText("1 / 5行を表示");
   await expect.poll(() => cellPaint(page, 0, 3)).toEqual({ background: "red", redText: true });
@@ -326,7 +386,7 @@ test("入力規則違反の件数を押すと対象列だけ赤い背景と赤�
   await rule.getByRole("textbox", { name: "正規表現" }).fill("[AB] *");
   await expect(rule).toContainText("入力規則違反が1件あります。");
   await rule.getByRole("button", { name: "適用" }).click();
-  await clickIssue(page, 0, "invalid");
+  await clickIssue(page, 0, "invalid", -8);
   await menu(page).getByRole("button", { name: /入力規則違反/ }).click();
   await expect(size(page)).toContainText("1 / 5行を表示");
   await expect.poll(() => cellText(page, 0, 0)).toBe("C");
@@ -367,6 +427,7 @@ test("不可視文字の件数を押すと、末尾の空白を保持したま�
 });
 
 test("空の件数を押すと、空のセルがある行に絞り込む。絞り込み中に開くと見えている行だけを数え、その列の数は押せない", async ({ page }) => {
+  await showOptionalDots(page);
   await clickIssue(page, 2, "blank", 8);
   await expect(menu(page)).toHaveAccessibleName("健康診断：金額");
   await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*2/);
@@ -385,6 +446,7 @@ test("空の件数を押すと、空のセルがある行に絞り込む。絞�
 });
 
 test("複数の値がそれぞれ重複し、全行に該当するときは全件と表示する", async ({ page }) => {
+  await showOptionalDots(page);
   await clickIssue(page, 1, "duplicate");
   await expect(menu(page).getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*全件/);
 });
@@ -398,6 +460,7 @@ test("空欄以外がすべて重複しても件数を表示する", async ({ pa
 });
 
 test("「重複する値」は、ほかの列の絞り込みを通った行の中で比べ、メニューの件数と行の数が合う", async ({ page }) => {
+  await showOptionalDots(page);
   // 金額の「重複する値」で 300 の2行に絞ってから、ほかの列を数える
   await clickCell(page, 0, 2);
   await openCheck(page, "金額");

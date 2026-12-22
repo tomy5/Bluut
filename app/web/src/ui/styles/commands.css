@@ -278,6 +278,29 @@
   cursor: default;
 }
 
+.dropdown-item[role="menuitemcheckbox"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown-item[role="menuitemcheckbox"]::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.dropdown-item[aria-checked="true"]::before {
+  content: "✓";
+  opacity: 1;
+  color: var(--accent);
+}
+
 .dropdown-title {
   font-weight: 600;
 }

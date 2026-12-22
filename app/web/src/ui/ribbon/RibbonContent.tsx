@@ -1,12 +1,16 @@
 // リボンのタブごとの構成（どのまとまりに、どのボタンを並べるか）。ボタンの定義は ribbonItems.ts
 
 import type { ReactNode } from "react";
+import type { HealthDots } from "../../grid/gridTypes";
+import { HealthDotsIcon } from "../components/icons";
+import { RibbonDropdown } from "../menus/RibbonDropdown";
 import { msg } from "../../shared/i18n";
 import { RibbonGroup, type RibbonTab } from "./Ribbon";
 import { RibbonCommand, type QuickAccessMenuOpener, type RibbonItem } from "./RibbonButtons";
 
 export function RibbonContent({
   tab,
+  healthDots, onToggleDot,
   items,
   onMenu,
   canWriteInPlace,
@@ -14,6 +18,8 @@ export function RibbonContent({
   download,
 }: {
   tab: RibbonTab;
+  healthDots: HealthDots;
+  onToggleDot: (key: keyof HealthDots) => void;
   items: Record<string, RibbonItem>;
   onMenu: QuickAccessMenuOpener;
   /** 手元のファイルに直接保存できるか（できれば「名前を付けて保存」、できなければ「ダウンロード」を置く） */
@@ -78,6 +84,17 @@ export function RibbonContent({
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.cells}>
             {R("activeBands")}
+            <RibbonDropdown<keyof HealthDots>
+              icon={<HealthDotsIcon size={22} />}
+              label={msg.dataCheck.name}
+              menuLabel={msg.dataCheck.name}
+              disabledReason={null}
+              options={[
+                { value: "duplicate", title: msg.filter.kinds.duplicated, checked: healthDots.duplicate },
+                { value: "empty", title: msg.filter.kinds.empty, checked: healthDots.empty },
+              ]}
+              onChoose={onToggleDot}
+            />
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.orientation}>
             {R("transpose")}

@@ -6,7 +6,7 @@ import type { CellRange, DataCheckStatusResult } from "../../shared/protocol";
 import { summaryLabel, type ChoiceColor } from "../../shared/schema";
 import { TextFitter } from "./ellipsis";
 import type { FilterButtonRect, GridLayout } from "../layout/GridLayout";
-import type { Drag, FindMarks, HeaderButton } from "../gridTypes";
+import type { Drag, FindMarks, HeaderButton, HealthDots } from "../gridTypes";
 import type { RowCache } from "../rowCache";
 import { rangeOf, single, type Selection } from "../layout/selection";
 import { theme } from "../theme";
@@ -28,6 +28,7 @@ export type PaintState = {
   sel: Selection;
   headerFocused: boolean;
   activeBands: boolean;
+  healthDots: HealthDots;
   /** マウスを乗せている見出しの列（なければ -1）と、どのボタンの上か */
   hoverCol: number;
   hoverButton: HeaderButton | "issue" | null;
@@ -59,6 +60,7 @@ export function createPaintState(layout: Readonly<GridLayout>, cache: RowCache):
     sel: single(0, 0),
     headerFocused: false,
     activeBands: false,
+    healthDots: { duplicate: false, empty: false },
     hoverCol: -1,
     hoverButton: null,
     summaryHoverCol: -1,

@@ -26,6 +26,12 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
 
 type Props = { size?: number };
 
+export const HealthDotsIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 12h4l3-8 4 16 3-8h4" />
+  </Icon>
+);
+
 export function TableIcon({ size = 16 }: Props) {
   return (
     <Icon size={size}>

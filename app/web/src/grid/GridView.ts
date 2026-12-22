@@ -18,6 +18,7 @@ import {
   type FindMarks,
   type FrameInfo,
   type GridActions,
+  type HealthDots,
   type HeaderButton,
   type Hit,
 } from "./gridTypes";
@@ -496,6 +497,12 @@ export class GridView {
 
   get zoomLevel(): number {
     return this.layout.zoom;
+  }
+
+  setHealthDots(dots: HealthDots): void {
+    this.view.healthDots = dots;
+    if (this.view.hoverButton === "issue") this.setHover({ kind: "none" });
+    this.invalidate();
   }
 
   setActiveBands(enabled: boolean): void {
@@ -1341,14 +1348,16 @@ export class GridView {
     return true;
   }
 
-  private issueAt(hit: Hit, x: number, y: number): ColumnIssue | undefined {
+  private issueAt(hit: Hit, x: number, y: number): ColumnIssue | "menu" | undefined {
     if (this.layout.transposed || hit.kind !== "header" || y < 0 || y >= theme.healthRowHeight) return;
+    if (!this.table?.dataRows || !this.table.columns[hit.col]) return;
     const { marks, step } = headerMarks(this.view, hit.col);
+    if (!marks.length) return "menu";
     return marks.find(({ cx }) => x >= cx - step / 2 && x < cx + step / 2)?.kind;
   }
 
   /** マウスを乗せている見出しの列を覚え、変わったら描き直す。ボタンの上なら、押すと何が起きるかを出す */
-  private setHover(hit: Hit, issue?: ColumnIssue): void {
+  private setHover(hit: Hit, issue?: ColumnIssue | "menu"): void {
     const col =
       hit.kind === "header" ||
       hit.kind === "filterButton" ||
@@ -1359,7 +1368,7 @@ export class GridView {
     const button = issue ? "issue" : hit.kind === "filterButton" ? "filter" : hit.kind === "typeIcon" ? "type" : null;
     if (issue) {
       const check = msg.dataCheck;
-      this.canvas.title = { duplicate: check.duplicateHint, empty: check.emptyHint, edgeSpace: check.edgeHint,
+      this.canvas.title = { menu: check.name, duplicate: check.duplicateHint, empty: check.emptyHint, edgeSpace: check.edgeHint,
         formula: check.formulaHint, validation: check.validationHint }[issue];
     }
     if (col === this.view.hoverCol && button === this.view.hoverButton) return;

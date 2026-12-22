@@ -7,6 +7,9 @@ import { DEFAULT_FORMAT, type ColumnMeta } from "../shared/schema";
 import type { RowBlock } from "./rowCache";
 import type { Selection } from "./layout/selection";
 
+/** 健康診断のうち、列に常時表示するかを選べる点。 */
+export type HealthDots = { duplicate: boolean; empty: boolean };
+
 export type FrameInfo = {
   /** 描いた範囲のうち、まだ値が届いていないセルの数 */
   missingCells: number;

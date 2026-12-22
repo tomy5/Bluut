@@ -1,20 +1,21 @@
 import { useEffect, useRef } from "react";
 import type { TableInfo } from "../shared/protocol";
 import { GridView } from "../grid/GridView";
-import type { FrameInfo, GridActions } from "../grid/gridTypes";
+import type { FrameInfo, GridActions, HealthDots } from "../grid/gridTypes";
 
 type Props = {
   table: TableInfo | null;
   /** 行と列を入れ替えて表示する（読み取りのみ） */
   transposed?: boolean;
   activeBands: boolean;
+  healthDots: HealthDots;
   actions: GridActions;
   onFrame?: (info: FrameInfo, table: TableInfo | null) => void;
   onReady?: (grid: GridView | null) => void;
 };
 
 /** Canvas グリッドを React の画面に置くための薄い入れ物。描画と操作は GridView に任せる */
-export function GridHost({ table, transposed = false, activeBands, actions, onFrame, onReady }: Props) {
+export function GridHost({ table, transposed = false, activeBands, healthDots, actions, onFrame, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<GridView | null>(null);
   const tableRef = useRef(table);
@@ -83,6 +84,10 @@ export function GridHost({ table, transposed = false, activeBands, actions, onFr
   useEffect(() => {
     gridRef.current?.setActiveBands(activeBands);
   }, [activeBands]);
+
+  useEffect(() => {
+    gridRef.current?.setHealthDots(healthDots);
+  }, [healthDots]);
 
   return <div ref={containerRef} className="grid-host" />;
 }

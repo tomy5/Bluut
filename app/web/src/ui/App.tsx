@@ -124,7 +124,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   } = usePanels(grid, engine);
   const {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
-    activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
     zoom, setZoom, colorScheme, toggleColorScheme,
   } = useLayout(grid);
   const {
@@ -1121,6 +1121,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         >
           <RibbonContent
             tab={ribbonTab}
+            healthDots={healthDots}
+            onToggleDot={key => setHealthDots(prev => ({ ...prev, [key]: !prev[key] }))}
             items={ribbonItems}
             onMenu={openQuickMenu}
             canWriteInPlace={FILE_SAVE}
@@ -1207,7 +1209,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         >
           <div className="table-body">
             <div className="grid-area">
-              <GridHost table={activeTable} activeBands={activeBands} transposed={transposed} actions={gridActions} onFrame={onFrame} onReady={onReady} />
+              <GridHost table={activeTable} healthDots={healthDots} activeBands={activeBands} transposed={transposed} actions={gridActions} onFrame={onFrame} onReady={onReady} />
               {findBar && activeTable && engine && (
                 <FindBar
                   key="find"

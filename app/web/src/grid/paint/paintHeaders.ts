@@ -12,8 +12,9 @@ export function headerMarks(v: Readonly<PaintState>, col: number) {
   const w = v.layout.widths[col]!;
   const issues = v.columnIssues[col] ?? [];
   const kinds: ColumnIssue[] = [];
-  if (v.duplicateColumns.has(col)) kinds.push("duplicate");
-  for (const kind of ["empty", "formula", "validation", "edgeSpace"] as const) {
+  if (v.healthDots.duplicate && v.duplicateColumns.has(col)) kinds.push("duplicate");
+  if (v.healthDots.empty && issues.includes("empty")) kinds.push("empty");
+  for (const kind of ["formula", "validation", "edgeSpace"] as const) {
     if (issues.includes(kind)) kinds.push(kind);
   }
   const step = Math.min(16, (w - 2 * theme.resizeHandle) / Math.max(1, kinds.length));
@@ -80,6 +81,9 @@ export function paintHeaders(
     ctx.textAlign = "center";
     ctx.fillText((col + 1).toLocaleString("ja-JP"), x + w / 2, theme.healthRowHeight + theme.columnNumberHeight / 2, w - 8);
     const { marks, step } = headerMarks(v, col);
+    if (!marks.length && v.hoverCol === col && v.hoverButton === "issue") {
+      ctx.fillText("…", x + w / 2, theme.healthRowHeight / 2, w - 8);
+    }
     for (const mark of marks) drawMark(ctx, mark.kind, mark.cx, theme.healthRowHeight / 2, step);
     const filterButton = v.layout.headerButtonRect(col);
     if (filterButton && headerButtonShown(v, col, filterButton)) {

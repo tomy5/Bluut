@@ -4,6 +4,7 @@ import {
   MAX_QUICK_ACCESS,
   QUICK_ACCESS_KEY,
   addQuickAccess,
+  loadHealthDots,
   loadQuickAccess,
   loadRibbonCollapsed,
   moveQuickAccess,
@@ -15,6 +16,11 @@ import {
   RIBBON_COLLAPSED_KEY,
   SIDEBAR_COLLAPSED_KEY,
 } from "./quickAccess";
+
+it("健康診断の表示設定が壊れていても、明示的に有効な点だけを表示する", () => {
+  expect(loadHealthDots({ getItem: () => "{" })).toEqual({ duplicate: false, empty: false });
+  expect(loadHealthDots({ getItem: () => '{"duplicate":"false","empty":true}' })).toEqual({ duplicate: false, empty: true });
+});
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

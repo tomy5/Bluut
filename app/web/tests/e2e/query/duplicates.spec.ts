@@ -72,6 +72,9 @@ test("空行も件数に含め、一番上の空行だけを残す。元に戻�
 });
 
 test("重複がある列でも右クリックには重複削除を出さず、リボンで削除すると印が消える", async ({ page }) => {
+  await (await ribbonButton(page, "健康診断")).click();
+  await page.getByRole("menuitemcheckbox", { name: "重複する値" }).click();
+  await page.keyboard.press("Escape");
   const grid = page.getByRole("grid");
   const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
   const hoverMark = async () => {

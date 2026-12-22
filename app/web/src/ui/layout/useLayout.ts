@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import type { GridView } from "../../grid/GridView";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "../preferences/colorScheme";
-import { loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../ribbon/quickAccess";
+import { loadHealthDots, saveHealthDots, loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../ribbon/quickAccess";
 import type { RibbonTab } from "../ribbon/Ribbon";
 
 export function useLayout(grid: RefObject<GridView | null>) {
@@ -10,6 +10,8 @@ export function useLayout(grid: RefObject<GridView | null>) {
   const [ribbonCollapsed, setRibbonCollapsed] = useState(() => loadRibbonCollapsed());
   const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
   useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
+  const [healthDots, setHealthDots] = useState(loadHealthDots);
+  useEffect(() => saveHealthDots(healthDots), [healthDots]);
   const [activeBands, setActiveBands] = useState(loadActiveBands);
   useEffect(() => saveActiveBands(activeBands), [activeBands]);
   // 狭い画面で自動的に閉じても通常幅での開閉設定は上書きしない。
@@ -41,7 +43,7 @@ export function useLayout(grid: RefObject<GridView | null>) {
 
   return {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
-    activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
     zoom, setZoom, colorScheme, toggleColorScheme,
   };
 }
