@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 const rowsOf = (page: import("@playwright/test").Page) => page.getByTestId("table-size");
 
-test("全タブのボタンにマウスを当てると、使えない場合もショートカットキーだけが出る", async ({ page }) => {
+test("リボンのボタンには割り当てたキーだけを表示し、ヘルプでは「操作を探す」だけに表示する", async ({ page }) => {
   const isMac = await page.evaluate(() => /Mac/.test(navigator.platform));
   const mod = isMac ? "⌘" : "Ctrl+";
   const shift = isMac ? "⇧⌘" : "Ctrl+Shift+";
@@ -35,8 +35,8 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
     },
     開発: { ユーザー定義関数: both + "F", マクロ: both + "M" },
     ヘルプ: {
-      "Bluut について": both + "4", 関数一覧: both + "5", ショートカットキー: both + "6",
-      操作を探す: mod + "K", GitHub: both + "7", 不具合を報告: both + "8", バージョン: both + "9",
+      "Bluut について": null, 関数一覧: null, ショートカットキー: null,
+      操作を探す: mod + "K", GitHub: null, 不具合を報告: null, バージョン: null,
     },
   };
   const menu = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
@@ -46,11 +46,29 @@ test("全タブのボタンにマウスを当てると、使えない場合も�
     for (const [name, key] of Object.entries(shortcuts)) {
       const button = menu.getByRole("button", { name, exact: true });
       await button.hover();
-      await expect(button, name).toHaveAttribute("title", key);
+      if (key === null) await expect(button, name).not.toHaveAttribute("title");
+      else await expect(button, name).toHaveAttribute("title", key);
     }
   }
   await expect(await ribbonButton(page, "保存")).toHaveAttribute("aria-description", "Bluut 形式のファイルをダウンロード");
   await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
+});
+
+test("ヘルプの旧キーを処理せず、一覧にも表示しない", async ({ page }) => {
+  const open = await page.evaluateHandle(() => {
+    const urls: string[] = [];
+    window.open = (url) => { urls.push(String(url)); return null; };
+    return urls;
+  });
+  for (const digit of "456789") {
+    await page.keyboard.press("ControlOrMeta+Alt+Shift+Digit" + digit);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  expect(await open.jsonValue()).toEqual([]);
+  await (await ribbonButton(page, "ショートカットキー")).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("row", { name: /操作を探す/ })).toBeVisible();
+  await expect(dialog.locator("kbd").filter({ hasText: /^(⇧⌥⌘|Ctrl\+Alt\+Shift\+)[4-9]$/ })).toHaveCount(0);
 });
 
 test("左サイドパネルの追加ボタンにキーだけが出て、定数のキーで設定画面が開く", async ({ page }) => {

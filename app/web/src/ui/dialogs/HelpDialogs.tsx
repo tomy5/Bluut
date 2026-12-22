@@ -76,7 +76,6 @@ const SHORTCUT_ORDER: ShortcutId[] = [
   "thousands", "percent", "fitColumns", "freezeColumns", "hideRepeatsAll",
   "toggleSidebar", "togglePanelCollapsed", "rowStripes", "columnStripes", "activeBands", "newTable", "newConstant", "previousTable", "nextTable",
   "moveTableUp", "moveTableDown", "zoomIn", "zoomOut", "zoomReset",
-  "about", "formulaGuide", "shortcutList", "github", "reportBug", "version",
 ];
 
 /** キーと説明の表（表の上・左のテーブルの一覧） */
@@ -113,12 +112,6 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     freezeColumns: msg.ribbon.freezeColumns,
     hideRepeatsAll: msg.ribbon.hideRepeatsAll,
     newConstant: msg.app.newConstant,
-    about: msg.commands.about,
-    formulaGuide: msg.commands.formulaGuide,
-    shortcutList: msg.ribbon.shortcutList,
-    github: msg.commands.github,
-    reportBug: msg.commands.reportBug,
-    version: msg.commands.version,
     addRowsAbove: msg.commands.addRowsAbove,
     addColumnsLeft: msg.commands.addColumnsLeft,
     removeDuplicates: msg.ribbon.removeDuplicates,
