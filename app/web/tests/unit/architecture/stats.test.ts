@@ -1,75 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { chartDays, chartGroup, classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../../scripts/stats";
+import { chartDays, classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../../scripts/stats";
 
 // コードの量の推移（npm run stats）の数え方
 describe("stats", () => {
-  it("分類：テストは置き場所によらず単体テスト。docs は docs/・site/ と旧 app/docs/。どれにも入らなければ null", () => {
-    expect(classify("app/web/src/engine/handler.ts")).toBe("engine");
-    expect(classify("app/web/src/engine/io/excel/xlsx.ts")).toBe("engine");
-    expect(classify("app/web/src/engine/handler.test.ts")).toBe("unit");
-    expect(classify("app/web/src/app/App.tsx")).toBe("app");
-    expect(classify("app/web/src/ui/App.tsx")).toBe("app");
-    expect(classify("app/web/src/grid/theme.ts")).toBe("grid");
-    expect(classify("app/web/src/shared/i18n/ja.ts")).toBe("shared");
-    expect(classify("app/web/src/cli/bluut.ts")).toBe("cli");
-    expect(classify("app/web/src/vscode/extension.ts")).toBe("vscode");
-    expect(classify("app/web/src/macro/x.ts")).toBe("macro");
-    expect(classify("app/web/src/macro/x.test.ts")).toBe("unit");
-    expect(classify("app/web/tests/unit/architecture/fonts.test.ts")).toBe("unit");
-    expect(classify("app/web/tests/e2e/helpers.ts")).toBe("e2e");
-    expect(classify("docs/handbook/index.html")).toBe("docs");
-    expect(classify("docs/design/README.md")).toBe("docs");
-    expect(classify("docs/design/files.md")).toBe("docs");
-    expect(classify("site/about/index.html")).toBe("docs");
-    expect(classify("site/about/site.css")).toBe("docs");
-    expect(classify("app/docs/DESIGN.md")).toBe("docs");
-    expect(classify("app/web/src/main.tsx")).toBeNull();
-    expect(classify("app/web/src/pwa/sw.js")).toBeNull();
-    expect(classify("app/web/tests/perf/scroll.spec.ts")).toBeNull();
-    expect(classify("site/samples/csv/sample.csv")).toBeNull();
-    expect(classify("site/samples/macros/example.ts")).toBeNull();
-    expect(classify("README.md")).toBeNull();
-    // SVG は絵なので数えない
-    expect(classify("docs/images/icon.svg")).toBeNull();
-  });
-
-  it("移動前のコミットでもソースとテストを同じ分類で数える", () => {
-    expect(classify("app/src/engine/handler.ts")).toBe("engine");
-    expect(classify("app/src/engine/handler.test.ts")).toBe("unit");
-    expect(classify("app/tests/unit/architecture/fonts.test.ts")).toBe("unit");
-    expect(classify("app/tests/e2e/helpers.ts")).toBe("e2e");
-  });
-
-  it("日別グラフでは移動前後の実装とテストを同じ基準で分類する", () => {
+  it("詳細 CSV の分類をグラフの5区分にまとめ、移動前のソースも同じ基準で数える", () => {
+    const group = (path: string) => CATEGORIES.find(c => c.id === classify(path))?.group;
     for (const root of ["", "app/", "app/web/"]) {
-      expect(chartGroup(root + "src/main.tsx")).toBe("app");
-      expect(chartGroup(root + "src/engine/handler.test.ts")).toBe("tests");
-      expect(chartGroup(root + "tests/e2e/helpers.ts")).toBe("tests");
-      expect(chartGroup(root + "bench/csv.bench.ts")).toBe("tests");
+      for (const dir of ["engine", "grid", "shared", "cli", "vscode", "macro"]) {
+        expect(classify(root + "src/" + dir + "/file.ts")).toBe(dir);
+      }
+      for (const file of ["src/main.tsx", "src/pwa/sw.js", "src/app/App.tsx", "src/ui/App.tsx"]) {
+        expect(group(root + file)).toBe("app");
+      }
+      expect(classify(root + "src/macro/x.test.ts")).toBe("unit");
+      expect(classify(root + "tests/unit/architecture/fonts.test.ts")).toBe("unit");
+      expect(classify(root + "tests/e2e/helpers.ts")).toBe("e2e");
+      for (const file of ["bench/csv.bench.ts", "tests/perf/search.spec.ts", "tests/fixtures/sales.csv"]) {
+        expect(group(root + file)).toBe("tests");
+      }
+      for (const dir of ["videos", "video-production", "tests/docs", "tests/screenshots"]) {
+        expect(group(root + dir + "/intro.spec.ts")).toBe("media");
+      }
     }
     for (const root of ["desktop/", "app/desktop/"]) {
-      expect(chartGroup(root + "main.cjs")).toBe("app");
-      expect(chartGroup(root + "display.test.cjs")).toBe("tests");
-      expect(chartGroup(root + "package-win.cjs")).toBe("other");
+      expect(group(root + "main.cjs")).toBe("app");
+      expect(group(root + "display.test.cjs")).toBe("tests");
+      expect(group(root + "package-win.cjs")).toBe("tools");
+    }
+    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "docs/design/files.md"]) {
+      expect(group(path)).toBe("docs");
+    }
+    for (const path of ["site/about/site.css", "docs/about/index.html", "docs/marketing/intro-ja.md", "samples/csv/a.csv", "site/samples/macros/example.ts"]) {
+      expect(group(path)).toBe("media");
+    }
+    for (const path of ["app/web/scripts/licenses.ts", ".github/workflows/ci.yml", "app/web/package.json"]) {
+      expect(group(path)).toBe("tools");
     }
   });
 
-  it("日別グラフでは性能計測とテストデータをテストに含め、撮影用スクリプトや配布用サンプルを分ける", () => {
-    expect(chartGroup("app/web/tests/perf/search.spec.ts")).toBe("tests");
-    expect(chartGroup("app/web/tests/fixtures/sales-small.csv")).toBe("tests");
-    expect(chartGroup("app/web/tests/docs/screenshots.spec.ts")).toBe("other");
-    expect(chartGroup("app/web/tests/screenshots/screenshots.spec.ts")).toBe("other");
-    expect(chartGroup("app/web/videos/intro.spec.ts")).toBe("other");
-    expect(chartGroup("app/web/video-production/intro.spec.ts")).toBe("other");
-    expect(chartGroup("site/samples/macros/example.ts")).toBe("other");
-  });
-
-  it("日別グラフでは README・設計書・ハンドブック・紹介ページを文書として数え、画像や設定を分ける", () => {
-    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "site/about/site.css"]) {
-      expect(chartGroup(path)).toBe("docs");
+  it("自動生成のロックファイル・画像・フォント・ライセンスを除外する", () => {
+    for (const path of ["app/web/package-lock.json", "app/desktop/package-lock.json", "docs/images/icon.svg",
+      "docs/images/overview.png", "app/web/public/fonts/test.woff2", "site/videos/intro.jpg", "LICENSE", "NOTICE",
+      "app/web/public/fonts/Outfit-OFL.txt", "app/web/src/ui/components/octicons-LICENSE.txt"]) {
+      expect(classify(path), path).toBeNull();
     }
-    expect(chartGroup("docs/images/overview.png")).toBe("other");
-    expect(chartGroup("app/web/package-lock.json")).toBe("other");
   });
 
   it("言語は拡張子で見分ける。.ts と .tsx は TypeScript、表にない拡張子は「その他」", () => {
@@ -182,9 +156,14 @@ describe("stats", () => {
       `${at},cli,4,40`,
       `${at},vscode,5,50`,
       `${at},macro,6,60`,
-      `${at},単体テスト,7,70`,
-      `${at},E2E,8,80`,
-      `${at},docs,9,90`,
+      `${at},desktop,7,70`,
+      `${at},単体テスト,8,80`,
+      `${at},E2E,9,90`,
+      `${at},性能テスト,10,100`,
+      `${at},テストデータ,11,110`,
+      `${at},docs,12,120`,
+      `${at},開発・配布ツール,13,130`,
+      `${at},広報・サンプル,14,140`,
       `${at},言語：CSS,1,100`,
       `${at},言語：HTML,2,200`,
       `${at},言語：Markdown,3,300`,

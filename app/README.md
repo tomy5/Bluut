@@ -45,7 +45,7 @@ npm run dev
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../docs/marketing/site.md#動画)を確認する |
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
-| `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
+| `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に5区分の日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
 | `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG を作り、アプリの SVG を紹介ページと文書にコピーする |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |

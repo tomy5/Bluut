@@ -50,22 +50,22 @@ input { min-width:100% }
     <div class="caption">
       <strong id="date"></strong>
       <input aria-label="集計日" type="range" min="0" step="1">
+      <span id="total"></span>
       <span id="commit"></span>
     </div>
     <div id="graphs"></div>
     <footer>
       縦軸はグラフごとに異なります。行数は空行を除き、コメントを含みます。<br>
-      アプリ本体には Web・デスクトップ・マクロ・VS Code 拡張、テストには性能計測とテスト用データも含みます。<br>
-      ドキュメントは Markdown、ハンドブック、紹介ページの HTML・CSS です。設定ファイル、画像、配布スクリプトなどは対象外です。
+      開発・配布ツールには設定や CI、広報・サンプルには紹介ページ、動画制作コード、サンプル CSV を含みます。<br>
+      依存関係のロックファイル、画像、フォント本体、ライセンス、バイナリは集計から除いています。
     </footer>
   </div>
   <details><summary>日別の数値を見る</summary><table id="numbers"></table></details>
 </main>
 <script>
   // 日付、コミット、分類別のファイル数と行数を stats.ts で埋め込む。
-  const rows = /*DATA*/;
-  const labels = ["アプリ本体", "テスト", "ドキュメント"];
-  const colors = ["#4059c2", "#007d76", "#a6500d"];
+  const { rows, labels } = /*DATA*/;
+  const colors = ["#4059c2", "#007d76", "#a6500d", "#7845ad", "#b02f59"];
   const fmt = n => n.toLocaleString("ja-JP");
   const slider = document.querySelector("input");
   const graphs = document.querySelector("#graphs");
@@ -147,12 +147,14 @@ input { min-width:100% }
     const i = slider.valueAsNumber;
     document.querySelector("#date").textContent = rows[i][0];
     document.querySelector("#commit").textContent = rows[i][1];
+    const sum = offset => labels.reduce((n, _, j) => n + rows[i][offset + j * 2], 0);
+    document.querySelector("#total").textContent = fmt(sum(2)) + " ファイル　" + fmt(sum(3)) + " 行";
     for (const chart of plots) chart.select(i);
   }
   slider.oninput = render;
   render();
   document.querySelector("#numbers").innerHTML =
-    "<tr><th>日付</th>" + labels.map(l => `<th>${l}（件）</th><th>行数</th>`).join("") + "</tr>" +
-    rows.map(r => `<tr><td>${r[0]}</td>` + r.slice(2, 8).map(n => `<td>${fmt(n)}</td>`).join("") + "</tr>").join("");
+    "<tr><th>日付</th>" + labels.map(l => `<th>${l}（ファイル数）</th><th>行数</th>`).join("") + "</tr>" +
+    rows.map(r => `<tr><td>${r[0]}</td>` + r.slice(2).map(n => `<td>${fmt(n)}</td>`).join("") + "</tr>").join("");
 </script>
 </html>

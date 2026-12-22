@@ -1,25 +1,5 @@
-// コードの量の推移を数える。git の履歴から、その時点のファイル数と行数を分類ごとに数え、既存の CSV と日別グラフを out/ に出力する。
-//   out/stats.csv        1日ごと（その日の最後のコミット）
-//   out/stats-today.csv  今日の1時間ごと（0時から今の時間まで。それぞれの時間の終わりの時点）。打つたびに、その日の分で上書きする
-// 作業中のファイルには触れず、git から直接読む（取り出し・ブランチの切り替えはしない）。
-//
-//   npm run stats
-//
-// 集計の範囲と出力形式
-// - 列は 日時・コミット・種類・ファイル数・行数 の5つだけにし、1つの種類を1行にして縦に並べる。種類ごとに列を分けると、横に長くて読めないため
-// - stats.csv の日時は、数えたコミットの実際の時刻。ファイルが1つもない種類の行は作らない
-// - 行数は空行（空白だけの行も）を数えない
-// - *.test.ts(x) は置き場所によらず「単体テスト」に数え、engine などには入れない
-// - docs は docs/・site/（site/samples/ を除く）と、前の置き場の app/docs/ をまとめる。写真などの文字でないファイルは、どの分類でも数えない
-// - どの分類にも入らないファイル（app/web/src/main.tsx、app/web/src/pwa/、app/web/tests/perf など）は数えない
-// - 日付と時間はコミットした時刻（committer date）を、この PC の時刻で区切る。stats.csv では、コミットのない日の行は作らない
-// - 1コミットを1行にすると行が多すぎるので、日ごとと、今日の1時間ごとに分ける
-// - stats-today.csv は、0時から今の時間まで、どの時間も行を作る（2026-12-13）。日時は「2026-12-13 09:00」の形で、
-//   その時間の終わりの時点を数える。コミットのない時間は、前の状態を引き継ぐ（今日の最初のコミットより前は、昨日の最後の状態）。
-//   まだ来ていない時間の行は作らない。来ていない時間に数を入れると、まだない数に見えるため
-// - 言語別の数も「言語：TypeScript」のような種類で入れる（拡張子で見分ける。.ts と .tsx はまとめて TypeScript）。数えるのは分類に入るファイルだけ。
-//   分類と言語は同じファイルを別の分け方で数えたもので、合計は同じになる。両方を足すと2倍になるので、合計するときは種類で絞り込む
-// - SVG は絵なので、分類でも言語でも数えない
+// Git の履歴から日別グラフと日別・時間別の詳細 CSV を out/ に出力する。
+// 集計時点と対象は docs/design/architecture.md を参照。
 
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,18 +7,29 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDate } from "./buildDate.ts";
 
-/** 分類。CSV の行もこの順 */
+const groups = {
+  app: "アプリ本体", tests: "テスト", docs: "ドキュメント",
+  tools: "開発・配布ツール", media: "広報・サンプル",
+};
+type Group = keyof typeof groups;
+
+/** 詳細 CSV の分類とグラフの対応。 */
 export const CATEGORIES = [
-  { id: "engine", label: "engine" },
-  { id: "grid", label: "grid" },
-  { id: "app", label: "app" },
-  { id: "shared", label: "shared" },
-  { id: "cli", label: "cli" },
-  { id: "vscode", label: "vscode" },
-  { id: "macro", label: "macro" },
-  { id: "unit", label: "単体テスト" },
-  { id: "e2e", label: "E2E" },
-  { id: "docs", label: "docs" },
+  { id: "engine", label: "engine", group: "app" },
+  { id: "grid", label: "grid", group: "app" },
+  { id: "app", label: "app", group: "app" },
+  { id: "shared", label: "shared", group: "app" },
+  { id: "cli", label: "cli", group: "app" },
+  { id: "vscode", label: "vscode", group: "app" },
+  { id: "macro", label: "macro", group: "app" },
+  { id: "desktop", label: "desktop", group: "app" },
+  { id: "unit", label: "単体テスト", group: "tests" },
+  { id: "e2e", label: "E2E", group: "tests" },
+  { id: "perf", label: "性能テスト", group: "tests" },
+  { id: "fixtures", label: "テストデータ", group: "tests" },
+  { id: "docs", label: "docs", group: "docs" },
+  { id: "tools", label: groups.tools, group: "tools" },
+  { id: "media", label: groups.media, group: "media" },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number]["id"];
@@ -60,32 +51,24 @@ export function languageOf(path: string): Language {
   return LANGUAGES.find((l) => (l.extensions as readonly string[]).includes(extension))?.id ?? "other";
 }
 
-/** リポジトリの一番上から見たパスの分類。どれにも入らなければ null（SVG は絵なので数えない） */
+/** 初期の src/、旧 app/src/、現在の app/web/src/ を同じ基準で数える。 */
 export function classify(path: string): Category | null {
-  if (/\.svg$/i.test(path) || path.startsWith("site/samples/")) return null;
-  // 過去のコミットと比較できるように、画面側の ui/ は従来の app 区分に集計する。
-  path = path.replace(/^app\/web\//, "app/").replace(/^app\/src\/ui\//, "app/src/app/");
-  if (path.startsWith("app/tests/unit/") || (path.startsWith("app/src/") && /\.test\.tsx?$/.test(path))) return "unit";
-  if (path.startsWith("app/tests/e2e/")) return "e2e";
-  for (const dir of ["engine", "grid", "app", "shared", "cli", "vscode", "macro"] as const) {
-    if (path.startsWith(`app/src/${dir}/`)) return dir;
-  }
-  if (path.startsWith("docs/") || path.startsWith("site/") || path.startsWith("app/docs/")) return "docs";
-  return null;
-}
-
-// グラフでは、詳細 CSV の対象外の Electron、性能テスト、開発文書も含める。
-const groups = { app: "アプリ本体", tests: "テスト", docs: "ドキュメント", other: "その他" };
-type Group = keyof typeof groups;
-
-export function chartGroup(path: string): Group {
-  // 初期の src/、旧 app/src/、現在の app/web/src/ を同じ基準で数える。
   const file = path.replace(/^app\/(?:web\/)?/, "");
-  if (/\.md$/i.test(file) || /^(docs|site\/about)\/.*\.(html|css)$/.test(file)) return "docs";
-  if (/^(tests\/(unit|e2e|perf|fixtures)|bench)\//.test(file) || /^(src|desktop)\/.*\.(test|spec)\.[cm]?[jt]sx?$/.test(file)) return "tests";
-  if (/^src\/.*\.(?:[cm]?[jt]sx?|css)$/.test(file) || /^(index\.html|public\/(theme\.js|manifest\.webmanifest))$/.test(file)) return "app";
-  if (/^desktop\/(main|display|files|help|preload|updates)\.cjs$/.test(file)) return "app";
-  return "other";
+  if (/(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/i.test(file)
+    || /(^|\/)([^/]*[-_.])?(licen[cs]e|notice|ofl)(\.(txt|md|html))?$/i.test(file)
+    || /\.(svgz?|png|jpe?g|gif|webp|avif|ico|icns|woff2?|ttf|otf|mp4|webm|bluut)$/i.test(file)) return null;
+  if (/^(site|samples|docs\/(about|videos|marketing)|videos|video-production|tests\/(docs|screenshots))\//.test(file)) return "media";
+  if (/\.md$/i.test(file) || file.startsWith("docs/")) return "docs";
+  if (file.startsWith("tests/e2e/")) return "e2e";
+  if (/^(tests\/perf|bench)\//.test(file)) return "perf";
+  if (file.startsWith("tests/fixtures/")) return "fixtures";
+  if (file.startsWith("tests/unit/") || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file)) return "unit";
+  if (/^desktop\/(main|display|files|help|preload|updates)\.cjs$/.test(file)) return "desktop";
+  for (const dir of ["engine", "grid", "shared", "cli", "vscode", "macro"] as const) {
+    if (file.startsWith("src/" + dir + "/")) return dir;
+  }
+  if (/^(src|public)\//.test(file) || file === "index.html") return "app";
+  return "tools";
 }
 
 /** 文字のファイルなら空行を除いた行数、文字でない（先頭 8000 バイトに 0 のバイトがある）なら null */
@@ -221,7 +204,7 @@ async function writeCharts(prefix: string, days: Snapshot[]) {
   ]);
   writeFileSync(prefix + ".csv", "\uFEFF" + [header, ...rows].map(row => row.join(",")).join("\r\n") + "\r\n");
   const template = readFileSync(new URL("./stats.html", import.meta.url), "utf8");
-  const html = template.replace("/*DATA*/", JSON.stringify(rows));
+  const html = template.replace("/*DATA*/", JSON.stringify({ labels: Object.values(groups), rows }));
   writeFileSync(prefix + ".html", html);
   console.log(`日別グラフと集計データを出力しました：${prefix}.html / .csv`);
 
@@ -251,7 +234,7 @@ async function main(): Promise<void> {
     const known = counted.get(commit);
     if (known) return { time, commit, ...known };
     process.stdout.write(`\r${time} を数えています…`);
-    const files: { blob: string; category: Category | null; language: Language; group: Group }[] = [];
+    const files: { blob: string; category: Category; language: Language }[] = [];
     for (const entry of git("ls-tree", "-r", "-z", commit).split("\0")) {
       // 「<mode> <type> <sha>\t<path>」
       const tab = entry.indexOf("\t");
@@ -259,7 +242,7 @@ async function main(): Promise<void> {
       const [, type, blob] = entry.slice(0, tab).split(" ");
       const path = entry.slice(tab + 1);
       const category = classify(path);
-      if (type === "blob" && blob) files.push({ blob, category, language: languageOf(path), group: chartGroup(path) });
+      if (type === "blob" && blob && category) files.push({ blob, category, language: languageOf(path) });
     }
     const unread = [...new Set(files.map((f) => f.blob))].filter((b) => !lineCounts.has(b));
     for (const [blob, lines] of await readLineCounts(root, unread)) lineCounts.set(blob, lines);
@@ -268,14 +251,15 @@ async function main(): Promise<void> {
     const totals = Object.fromEntries(Object.keys(groups).map(k => [k, { files: 0, lines: 0 }])) as Snapshot["totals"];
     for (const f of files) {
       const lines = lineCounts.get(f.blob);
-      // バイナリはファイル数だけに含める。詳細 CSV の除外条件は変えない。
-      totals[f.group].files++;
-      totals[f.group].lines += lines ?? 0;
-      if (!f.category || lines == null) continue;
+      if (lines == null) continue;
       for (const count of [categories[f.category], languages[f.language]]) {
         count.files++;
         count.lines += lines;
       }
+    }
+    for (const { id, group } of CATEGORIES) {
+      totals[group].files += categories[id].files;
+      totals[group].lines += categories[id].lines;
     }
     counted.set(commit, { categories, languages, totals });
     return { time, commit, categories, languages, totals };
@@ -296,7 +280,7 @@ async function main(): Promise<void> {
   const last = days.at(-1);
   if (last) {
     const show = (label: string, c: Count) => `${label} ${c.files}ファイル・${c.lines}行`;
-    console.log(`${last.time}：` + CATEGORIES.filter((c) => last.categories[c.id].files > 0).map((c) => show(c.label, last.categories[c.id])).join("、"));
+    console.log(`${last.time}：` + (Object.keys(groups) as Group[]).map(k => show(groups[k], last.totals[k])).join("、"));
     console.log(`言語別：` + LANGUAGES.filter((l) => last.languages[l.id].files > 0).map((l) => show(l.label, last.languages[l.id])).join("、"));
   }
   // マージ前の別ブランチの作業を、その日の本体の状態として表示しない。
