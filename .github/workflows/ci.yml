@@ -1,6 +1,8 @@
 name: テスト
 
 on:
+  push:
+    branches: [integration/nightly]
   workflow_dispatch:
 
 permissions:
@@ -11,9 +13,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  dependencies:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      # workflow_dispatch の結果は保護ルールの必須チェックにならない。
+      # 登録時は必須ジョブを生成せず、同じ push の全ジョブ再実行時に初めて生成する。
+      - id: plan
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
+            echo "午前3時の検査対象に登録しました。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "full=true" >> "$GITHUB_OUTPUT"
+          echo 'matrix<<END' >> "$GITHUB_OUTPUT"
+          cat >> "$GITHUB_OUTPUT" <<'END'
+          {"include":[
+            {"name":"dependencies","os":"ubuntu-latest","minutes":5},
+            {"name":"desktop (macos-latest)","os":"macos-latest","minutes":10},
+            {"name":"desktop (windows-latest)","os":"windows-latest","minutes":10},
+            {"name":"test","os":"ubuntu-latest","minutes":30}
+          ]}
+          END
+          echo END >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.minutes }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,48 +55,25 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: npm audit
-        working-directory: app/web
-      - run: npm run check:deps
-        working-directory: app/desktop
-
-  desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      # Node 標準のテストだけを使うので Electron のインストールは不要。
-      - run: npm test
-        working-directory: app/desktop
-
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: app/web
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
+          cache: ${{ matrix.name == 'test' && 'npm' || '' }}
           cache-dependency-path: app/web/package-lock.json
-      - run: npm ci
-      # 型チェックと単体テスト
-      - run: npm test
-      # E2E（本番ビルドを vite preview で開いて Chromium で確かめる）
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      # 失敗したときは、画面の写真と記録を取っておく（Actions の実行のページからダウンロードできる）
-      - if: failure()
+      - if: matrix.name == 'dependencies'
+        run: npm audit
+        working-directory: app/web
+      - if: matrix.name == 'dependencies'
+        run: npm run check:deps
+        working-directory: app/desktop
+      - if: startsWith(matrix.name, 'desktop')
+        run: npm test
+        working-directory: app/desktop
+      - if: matrix.name == 'test'
+        working-directory: app/web
+        run: |
+          npm ci
+          npm test
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - if: failure() && matrix.name == 'test'
         uses: actions/upload-artifact@v7
         with:
           name: e2e-results
@@ -70,6 +81,8 @@ jobs:
           retention-days: 7
 
   windows-exe:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
     uses: ./.github/workflows/release-check.yml
     with:
       windows_only: true

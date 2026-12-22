@@ -45,13 +45,22 @@ jobs:
 
           # 候補のブランチで実行し、保護ルールの必須チェックを候補の SHA に付ける。
           echo "検査対象 $ref $sha"
-          run=$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$repo/actions/workflows/ci.yml/dispatches" -f ref="$ref" --jq .workflow_run_id)
+          attempt=1
+          if [[ "$ref" == main ]]; then
+            run=$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$repo/actions/workflows/ci.yml/dispatches" -f ref=main --jq .workflow_run_id)
+          else
+            registration=$(gh api "$repo/actions/workflows/ci.yml/runs?branch=$queue&event=push&head_sha=$sha&per_page=1" --jq '.workflow_runs[0]')
+            run=$(jq -er .id <<< "$registration")
+            attempt=$(jq -er '.run_attempt + 1' <<< "$registration")
+            gh api -X POST "$repo/actions/runs/$run/rerun" --silent
+          fi
           [[ "$run" =~ ^[0-9]+$ ]] || stop "テストの実行番号を取得できません。"
           echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
           while true; do
             result=$(gh api "$repo/actions/runs/$run")
             [[ "$(jq -r .head_sha <<< "$result")" == "$sha" ]] || stop "テスト対象の SHA が変わりました。"
-            if [[ "$(jq -r .status <<< "$result")" == completed ]]; then
+            # 再実行直後に前回の成功が返っても、今回の結果が届くまで待つ。
+            if [[ "$(jq -r .run_attempt <<< "$result")" == "$attempt" && "$(jq -r .status <<< "$result")" == completed ]]; then
               [[ "$(jq -r .conclusion <<< "$result")" == success ]] || stop "全件テストが成功していません。"
               break
             fi
@@ -59,6 +68,11 @@ jobs:
           done
 
           if [[ "$ref" == main ]]; then exit 0; fi
+          # 登録だけの実行や、一部だけの成功では統合しない。
+          gh api "$repo/actions/runs/$run/attempts/$attempt/jobs" | jq -e '
+            [.jobs[] | select(.conclusion == "success") | .name] |
+            contains(["dependencies", "test", "desktop (macos-latest)", "desktop (windows-latest)", "windows-exe / package (win)"])
+          ' || stop "必要な検査結果が揃っていません。"
           quick=$(gh api "$repo/actions/workflows/quick.yml/runs?branch=$queue&event=push&head_sha=$sha&per_page=1" --jq '.workflow_runs[0].conclusion')
           [[ "$quick" == success ]] || stop "軽量チェックが成功していません。"
           [[ "$(candidate)" == "$sha" ]] || stop "統合候補が変わりました。"

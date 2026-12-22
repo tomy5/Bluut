@@ -63,7 +63,7 @@ jobs:
             quick=$(gh api "$runs/quick.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
               --jq '[.workflow_runs[] | select(.head_branch == "main" or .head_branch == "integration/nightly")][0] | .conclusion // .status')
             full=$(gh api "$runs/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=1" \
-              --jq '.workflow_runs[0] | select(.event == "schedule" or .event == "workflow_dispatch") | .conclusion // .status')
+              --jq '.workflow_runs[0] | select(.event == "workflow_dispatch" or (.event == "push" and .head_branch == "integration/nightly" and .run_attempt > 1)) | .conclusion // .status')
             echo "軽量チェック=$quick 全件テスト=$full"
             for result in "$quick" "$full"; do
               case "$result" in
