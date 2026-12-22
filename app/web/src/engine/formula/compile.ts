@@ -89,6 +89,7 @@ export type AggregateRows = {
 };
 
 export type Compiled = {
+  readonly tree: Node;
   type: ValueType;
   /** 1行を計算する */
   evaluate: Eval;
@@ -235,7 +236,7 @@ export function todayDays(now = new Date()): number {
 }
 
 /** 計算列の数式を読み、型を確かめて、行を計算する関数にする。正しくなければ FormulaError */
-export function compileFormula(source: string, env: FormulaEnv): Compiled {
+export function compileFormula(source: Parameters<typeof parse>[0], env: FormulaEnv): Compiled {
   const tree = parse(source);
   const refs = new Set<string>();
   const constRefs = new Set<string>();
@@ -777,7 +778,7 @@ export function compileFormula(source: string, env: FormulaEnv): Compiled {
           return typeof v === "number" ? roundResult(v) : v;
         }
       : root;
-  return { type: result.type, evaluate, refs, constRefs, tableRefs, volatile, lookupTargets, hasAggregate, aggregateOnly, hasCustom };
+  return { tree, type: result.type, evaluate, refs, constRefs, tableRefs, volatile, lookupTargets, hasAggregate, aggregateOnly, hasCustom };
 }
 
 // ---- LOOKUP・EXISTS の値から行への表 ----

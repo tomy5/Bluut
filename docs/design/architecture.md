@@ -172,7 +172,6 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 ## 今後の検討事項
 
-- [計算列の依存関係の解析](https://github.com/tomy5/bluut/discussions/77)にかかる処理量は計算列数の3乗に比例する。計算列が100本を超えるブックが使われるようになったら、解析方法を見直す。
 - [入力欄の位置や選択肢の文字幅の測定](https://github.com/tomy5/bluut/discussions/79)は、スクロール性能への影響を実測してから最適化する。
 - 現状では、スクリーンリーダーで表の内容を読み取れない。[対応方針は別途検討する](https://github.com/tomy5/bluut/discussions/76)。
 

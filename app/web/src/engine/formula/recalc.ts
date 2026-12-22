@@ -11,7 +11,7 @@ import { createColumn, type Column } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import type { CellRaw } from "../types/values";
 import { RowError, columnShapeOf, compileFormula, tableRefKey, type AggregateRows, type Compiled, type FormulaColumn, type FormulaEnv, type FormulaTable } from "./compile";
-import { FormulaError, columnRefText, formulasOf, referencedColumns, referencedNames } from "./parse";
+import { FormulaError, columnRefText, formulasOf, referencedColumns, referencedNames, tokenize } from "./parse";
 import { msg } from "../../shared/i18n";
 
 /** 計算列の行ごとのエラー。at[スロット] は messages の番号 + 1（0 はエラーなし） */
@@ -137,20 +137,40 @@ export function envFor(table: Table, today: number, constants: FormulaConstants,
 /** ブックの中の列を表す文字（テーブルの id と列の id） */
 const keyOf = (table: Table, column: TableColumn) => tableRefKey(table.id, column.meta.id);
 
-/** 計算列ごとに、数式が使っている列（ブックの中。型までは見ず、名前だけで拾う） */
-function bookRefs(tables: readonly Table[]): Map<string, { table: Table; column: TableColumn; refs: Set<string> }> {
-  const out = new Map<string, { table: Table; column: TableColumn; refs: Set<string> }>();
+type FormulaSource = string | ReturnType<typeof tokenize>;
+type Dependency = { table: Table; column: TableColumn; source: FormulaSource; refs: Set<string> };
+
+/** 参照先の抽出とコンパイルに同じトークン列を使う。型は参照先の計算後に確定する。 */
+function bookRefs(tables: readonly Table[]) {
+  const out = new Map<string, Dependency>();
   for (const table of tables) {
     for (const column of table.columns) {
       if (column.meta.formula === undefined) continue;
-      out.set(keyOf(table, column), { table, column, refs: refsOfFormula(tables, table, column.meta.formula) });
+      let source: FormulaSource = column.meta.formula;
+      try {
+        source = tokenize(source);
+      } catch (e) {
+        if (!(e instanceof FormulaError)) throw e;
+        // 読めない式は元の文字列を残し、列の評価時に通常のエラーを表示する。
+      }
+      out.set(keyOf(table, column), { table, column, source, refs: refsOfFormula(tables, table, source) });
     }
   }
   return out;
 }
 
+function reverseRefs(graph: Map<string, Dependency>) {
+  const users = new Map<string, string[]>();
+  for (const [key, { refs }] of graph) for (const ref of refs) {
+    const list = users.get(ref);
+    if (list) list.push(key);
+    else users.set(ref, [key]);
+  }
+  return users;
+}
+
 /** 数式が使っている列（ブックの中で見つかったものだけ。読めなければ空） */
-function columnsOfFormula(tables: readonly Table[], table: Table, source: string): { table: Table; column: TableColumn }[] {
+function columnsOfFormula(tables: readonly Table[], table: Table, source: FormulaSource): { table: Table; column: TableColumn }[] {
   const out: { table: Table; column: TableColumn }[] = [];
   for (const ref of referencedColumns(source)) {
     const t = ref.table === undefined ? table : (tables.find((x) => x.name === ref.table) ?? (table.name === ref.table ? table : null));
@@ -161,7 +181,7 @@ function columnsOfFormula(tables: readonly Table[], table: Table, source: string
 }
 
 /** 数式が使っている列（ブックの中の列を表す文字。読めなければ空） */
-function refsOfFormula(tables: readonly Table[], table: Table, source: string): Set<string> {
+function refsOfFormula(tables: readonly Table[], table: Table, source: FormulaSource): Set<string> {
   return new Set(columnsOfFormula(tables, table, source).map((r) => keyOf(r.table, r.column)));
 }
 
@@ -177,13 +197,13 @@ export function columnsUsedByFormulas(tables: readonly Table[]): Set<TableColumn
 }
 
 /** ブックの中の列 key を（計算列を通して）使っている計算列（ブックの中の列を表す文字） */
-function usersOf(graph: ReturnType<typeof bookRefs>, key: string): Set<string> {
+function usersOf(users: Map<string, string[]>, key: string): Set<string> {
   const found = new Set<string>();
   const queue = [key];
   while (queue.length > 0) {
     const id = queue.pop()!;
-    for (const [user, { refs }] of graph) {
-      if (refs.has(id) && !found.has(user)) {
+    for (const user of users.get(id) ?? []) {
+      if (!found.has(user)) {
         found.add(user);
         queue.push(user);
       }
@@ -201,7 +221,11 @@ export function checkFormula(table: Table, column: TableColumn, source: string, 
   const compiled = compileFormula(source, envFor(table, today, constants, false, tables));
   const self = keyOf(table, column);
   // この列を（計算列を通して）使っている列を参照していれば循環になる
-  const users = usersOf(bookRefs(tables.includes(table) ? tables : [...tables, table]), self);
+  const graph = bookRefs(tables.includes(table) ? tables : [...tables, table]);
+  return checkCycle(table, column, compiled, tables, usersOf(reverseRefs(graph), self));
+}
+
+function checkCycle(table: Table, column: TableColumn, compiled: Compiled, tables: readonly Table[], users: Set<string>) {
   for (const id of compiled.refs) {
     if (id === column.meta.id) throw new FormulaError(msg.formula.selfReference);
     if (users.has(tableRefKey(table.id, id))) {
@@ -226,7 +250,7 @@ export function checkSummaryFormula(table: Table, source: string, today: number,
 
 /** この列を（計算列を通して）使っている、同じテーブルの計算列の id */
 export function dependentsOf(table: Table, columnId: string): Set<string> {
-  const users = usersOf(bookRefs([table]), tableRefKey(table.id, columnId));
+  const users = usersOf(reverseRefs(bookRefs([table])), tableRefKey(table.id, columnId));
   return new Set([...users].map((key) => key.split("\u0000")[1]!));
 }
 
@@ -257,25 +281,46 @@ export function tableUsersOf(tables: readonly Table[], table: Table): { table: T
   return out;
 }
 
-/** 計算列を、使われる方が先になるように並べる（ブックの中のすべて。循環していれば、残りは最後に回す） */
-function order(tables: readonly Table[]): { table: Table; column: TableColumn }[] {
+type Calculation = { table: Table; column: TableColumn; compiled: Compiled | null; problem: string | null };
+
+/** 参照先がそろった列を順に渡す。循環に巻き込まれた列だけは従来と同じ順で理由を調べる。 */
+function* calculationPlan(tables: readonly Table[], today: number, constants: FormulaConstants): Generator<Calculation> {
   const graph = bookRefs(tables);
-  const done = new Set<string>();
-  const out: { table: Table; column: TableColumn }[] = [];
-  let progress = true;
-  while (out.length < graph.size && progress) {
-    progress = false;
-    for (const [key, item] of graph) {
-      if (done.has(key)) continue;
-      const waiting = [...item.refs].some((id) => id !== key && graph.has(id) && !done.has(id));
-      if (waiting) continue;
-      done.add(key);
-      out.push(item);
-      progress = true;
+  const users = reverseRefs(graph);
+  const waiting = new Map<string, number>();
+  const ready: string[] = [];
+  for (const [key, { refs }] of graph) {
+    let count = 0;
+    for (const ref of refs) if (graph.has(ref)) count++;
+    if (count) waiting.set(key, count);
+    else ready.push(key);
+  }
+  for (let i = 0; i < ready.length; i++) {
+    for (const user of users.get(ready[i]!) ?? []) {
+      const count = waiting.get(user)! - 1;
+      if (count) waiting.set(user, count);
+      else {
+        waiting.delete(user);
+        ready.push(user);
+      }
     }
   }
-  for (const [key, item] of graph) if (!done.has(key)) out.push(item);
-  return out;
+  for (const key of [...ready, ...waiting.keys()]) {
+    const { table, column, source } = graph.get(key)!;
+    let compiled: Compiled | null = null;
+    let problem: string | null = null;
+    try {
+      if (waiting.has(key) && referencedNames(column.meta.formula!).includes(column.meta.name)) {
+        throw new FormulaError(msg.formula.selfReference);
+      }
+      const result = compileFormula(source, envFor(table, today, constants, false, tables));
+      compiled = waiting.has(key) ? checkCycle(table, column, result, tables, usersOf(users, key)) : result;
+    } catch (e) {
+      if (!(e instanceof FormulaError)) throw e;
+      problem = msg.formula.invalid(e.message);
+    }
+    yield { table, column, compiled, problem };
+  }
 }
 
 type CellEdit = { table: Table; columnId: string; slot: number; blankChanged: boolean };
@@ -286,8 +331,9 @@ export function recalcBook(tables: readonly Table[], today: number, constants: F
   if (!tables.some((t) => t.columns.some((c) => c.meta.formula !== undefined))) return;
   const changes = new Map<string, Scope>();
   if (edit) changes.set(tableRefKey(edit.table.id, edit.columnId), "row");
-  for (const { table, column } of order(tables)) {
-    const scope = recalcColumn(table, column, today, constants, tables, edit, changes);
+  for (const item of calculationPlan(tables, today, constants)) {
+    const { table, column } = item;
+    const scope = recalcColumn(item, edit, changes);
     if (edit && scope) changes.set(keyOf(table, column), scope);
   }
 }
@@ -296,18 +342,15 @@ export function recalcBook(tables: readonly Table[], today: number, constants: F
 export async function recalcBookParallel(tables: readonly Table[], today: number, constants: FormulaConstants, group: WorkerGroup) {
   const workers: Worker[] = [];
   try {
-    for (const { table, column } of order(tables)) {
-      if (table.rowCount >= 300_000 && group.concurrency >= 2) {
-        try {
-          const compiled = checkFormula(table, column, column.meta.formula!, today, constants, tables);
-          const shape = columnShapeOf(compiled.type);
-          if (shape.type === column.meta.type && (!shape.currency || shape.currency === column.meta.format.currency)
-            && await parallelFormula(table, column, compiled, today, group, workers)) continue;
-        } catch (e) {
-          if (!(e instanceof FormulaError)) throw e;
-        }
+    const changes = new Map<string, Scope>();
+    for (const item of calculationPlan(tables, today, constants)) {
+      const { table, column, compiled } = item;
+      if (compiled && table.rowCount >= 300_000 && group.concurrency >= 2) {
+        const shape = columnShapeOf(compiled.type);
+        if (shape.type === column.meta.type && (!shape.currency || shape.currency === column.meta.format.currency)
+          && await parallelFormula(table, column, compiled, today, group, workers)) continue;
       }
-      recalcColumn(table, column, today, constants, tables, undefined, new Map());
+      recalcColumn(item, undefined, changes);
     }
   } finally {
     terminateWorkers(workers);
@@ -334,18 +377,9 @@ export function recalcTable(table: Table, today: number, constants: FormulaConst
   recalcBook([table], today, constants);
 }
 
-function recalcColumn(table: Table, column: TableColumn, today: number, constants: FormulaConstants, tables: readonly Table[],
+function recalcColumn({ table, column, compiled, problem }: Calculation,
   edit: CellEdit | undefined, changes: ReadonlyMap<string, Scope>): Scope | undefined {
   const n = table.rowCount;
-  let compiled: Compiled | null = null;
-  let problem: string | null = null;
-  try {
-    compiled = checkFormula(table, column, column.meta.formula!, today, constants, tables);
-  } catch (e) {
-    if (!(e instanceof FormulaError)) throw e;
-    problem = msg.formula.invalid(e.message);
-  }
-
   // 式の結果の型が変わったら（使っている列の型を変えたときなど）、列をその型で作り直す
   if (compiled) {
     const shape = columnShapeOf(compiled.type);

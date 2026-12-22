@@ -1,6 +1,6 @@
 import { columnSummary } from "../query/summary";
 import { predicateFor } from "../query/filter";
-import { errorAt } from "./recalc";
+import { errorAt, recalcTable } from "./recalc";
 import { expect, it, vi } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { Workbook } from "../workbook";
@@ -97,4 +97,20 @@ it("エラーの追加・理由の変化・解消と取り消しでも、表示�
   wb.redo(); check([0, 1]);
   wb.redo(); check([0]);
   wb.redo(); check([]);
+});
+
+it("逆順に並ぶ計算列を参照先から評価し、循環があっても独立した列は計算する", () => {
+  const { table } = book();
+  const [x, y, z] = table.columns;
+  x!.meta.formula = "[別]+1";
+  y!.meta.formula = "[計]+1";
+  z!.meta.formula = "4";
+  recalcTable(table, 0);
+  expect(table.columns.map(c => c.data.get(0))).toEqual([6, 5, 4]);
+  y!.meta.formula = "[入力]+1";
+  z!.meta.formula = "7";
+  recalcTable(table, 0);
+  expect(errorAt(x!, 0)).toContain("別");
+  expect(errorAt(y!, 0)).toContain("入力");
+  expect(z!.data.get(0)).toBe(7);
 });
