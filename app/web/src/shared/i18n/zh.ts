@@ -244,6 +244,8 @@ export default {
     csv: "逗号分隔的 CSV",
     tsv: "制表符分隔的 TSV",
     openable: "Bluut、Excel、CSV、TSV",
+    invalidLink: "无法打开链接目标。请确认目标文件存在且格式受支持。",
+    saveLink: "另存为时不能选择符号链接。请选择实际文件。",
     noPermission: (file: string) => `没有写入“${file}”的权限。请再次保存，并在浏览器询问时选择“允许”`,
     notFound: (file: string) => `找不到“${file}”。可能已被移动或删除。请用“另存为”重新保存`,
     diskFull: (file: string) => `磁盘空间不足，无法保存到“${file}”`,

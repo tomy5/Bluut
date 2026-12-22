@@ -244,6 +244,8 @@ export default {
     csv: "CSV, séparateur virgule",
     tsv: "TSV, séparateur tabulation",
     openable: "Bluut, Excel, CSV, TSV",
+    invalidLink: "Impossible d’ouvrir la cible du lien. Vérifiez que le fichier existe et que son format est pris en charge.",
+    saveLink: "Enregistrer sous ne permet pas de choisir un lien symbolique. Sélectionnez le fichier cible.",
     noPermission: (file: string) => `Pas d’autorisation d’écrire dans « ${file} ». Enregistrez à nouveau et choisissez « Autoriser » quand le navigateur le demande`,
     notFound: (file: string) => `« ${file} » est introuvable. Il a peut-être été déplacé ou supprimé. Enregistrez-le à nouveau avec Enregistrer sous`,
     diskFull: (file: string) => `Impossible d’enregistrer dans « ${file} » : le disque est plein`,

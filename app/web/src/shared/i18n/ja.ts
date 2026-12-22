@@ -261,6 +261,8 @@ export const ja = {
     csv: "カンマ区切りの CSV",
     tsv: "タブ区切りの TSV",
     openable: "Bluut・Excel・CSV・TSV",
+    invalidLink: "リンク先を開けません。対応形式のファイルがリンク先にあるか確認してください",
+    saveLink: "リンクは別名保存の保存先に指定できません。実際のファイルを選んでください",
     noPermission: (file: string) => `「${file}」に書き込む許可がありませんでした。もう一度保存して、ブラウザの確認で「許可」を選んでください`,
     notFound: (file: string) => `「${file}」が見つかりません。移動または削除された可能性があります。「名前を付けて保存」で保存し直してください`,
     diskFull: (file: string) => `ディスクの空きが足りないため、「${file}」に保存できませんでした`,

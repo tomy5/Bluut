@@ -165,7 +165,9 @@ ipcMain.handle("bluut:file", async (event, action, ...args) => {
         return await files[action](...args);
       default: throw new Error();
     }
-  } catch {
+  } catch (error) {
+    // ファイルのパスや OS のエラー文は画面へ渡さない。
+    if (error?.code === "BLUUT_BAD_LINK" || error?.code === "BLUUT_SAVE_LINK") return { error: error.code };
     throw new Error("Bluut: file operation failed");
   }
 });

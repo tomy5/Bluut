@@ -4,11 +4,17 @@ import { type FileVersion, FileWriteError, sameVersion } from "./localFile";
 
 export type DesktopHandle = { name: string; id: string; selectedVersion?: FileVersion | null };
 type FileInfo = FileVersion & { identity: string };
+type Selection = DesktopHandle | { error: "BLUUT_BAD_LINK" | "BLUUT_SAVE_LINK" } | null;
+function selectedFile(result: Selection): DesktopHandle | null {
+  if (result && "error" in result) throw new Error(result.error === "BLUUT_SAVE_LINK" ? msg.files.saveLink : msg.files.invalidLink);
+  return result;
+}
+
 type Bridge = {
-  open(): Promise<DesktopHandle | null>;
-  drop(): Promise<DesktopHandle | null>;
-  launch(): Promise<DesktopHandle | null>;
-  save(name: string): Promise<DesktopHandle | null>;
+  open(): Promise<Selection>;
+  drop(): Promise<Selection>;
+  launch(): Promise<Selection>;
+  save(name: string): Promise<Selection>;
   stat(id: string): Promise<FileInfo>;
   stat(id: string, forSave: true): Promise<FileInfo | null>;
   read(id: string, offset: number, length: number): Promise<Uint8Array<ArrayBuffer>>;
@@ -62,7 +68,8 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
     if (!sameVersion(end, info)) throw new Error(msg.app.cannotOpen(name));
     return Object.assign(new File(parts, name, { lastModified: info.lastModified }), { identity: info.identity });
   }
-  async function open(handle: DesktopHandle | null): Promise<OpenedFile | null> {
+  async function open(result: Selection): Promise<OpenedFile | null> {
+    const handle = selectedFile(result);
     if (!handle) return null;
     try {
       const file = await getFile(handle);
@@ -77,7 +84,7 @@ export function desktopAccess(api: Bridge, download: LocalFileAccess["download"]
     release,
     download,
     pickToOpen: async () => open(await api.open()),
-    pickToSave: (name) => api.save(name),
+    pickToSave: async (name) => selectedFile(await api.save(name)),
     async fromDrop(data) {
       const file = data.files[0];
       const handle = await api.drop();

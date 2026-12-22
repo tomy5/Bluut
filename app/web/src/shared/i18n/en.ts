@@ -244,6 +244,8 @@ export default {
     csv: "CSV, comma-separated",
     tsv: "TSV, tab-separated",
     openable: "Bluut, Excel, CSV, TSV",
+    invalidLink: "Cannot open the link target. Check that it points to an existing file in a supported format.",
+    saveLink: "Save As cannot target a symbolic link. Choose the actual file.",
     noPermission: (file: string) => `No permission to write to “${file}”. Save again and choose “Allow” when the browser asks`,
     notFound: (file: string) => `“${file}” can’t be found. It may have been moved or deleted. Save it again with Save As`,
     diskFull: (file: string) => `Couldn’t save to “${file}” because the disk is full`,

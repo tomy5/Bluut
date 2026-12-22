@@ -300,3 +300,70 @@ test("同じ更新日時・サイズで入れ替わった保存先を選択時�
   await assert.rejects(files.finish(target.id));
   assert.equal(await readFile(path, "utf8"), "new");
 });
+
+async function linkFile(t, target, link) {
+  try {
+    await require("node:fs/promises").symlink(target, link, "file");
+    return true;
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+    t.skip("シンボリックリンクの作成権限がありません");
+    return false;
+  }
+}
+
+test("リンク選択時の実ファイルに名前・形式・読み書き・変更検出を固定する", async t => {
+  const { dir, files } = await setup(t);
+  const { readlink } = require("node:fs/promises");
+  const target = join(dir, "data.tsv");
+  const alias = join(dir, "alias.csv");
+  const other = join(dir, "other.csv");
+  await writeFile(target, "one");
+  await writeFile(other, "two");
+  if (!await linkFile(t, "data.tsv", alias)) return;
+  const { id, name } = await openHistory(dir).open(files, alias);
+  assert.equal(name, "data.tsv");
+  const original = await files.stat(id);
+  const direct = await files.grant(target);
+  await files.begin(id);
+  await assert.rejects(files.begin(direct.id));
+  await files.append(id, Buffer.from("saved"));
+  const saved = await files.finish(id);
+  assert.notEqual(saved.identity, original.identity);
+  assert.equal(await readlink(alias), "data.tsv");
+  assert.equal(await readFile(target, "utf8"), "saved");
+  await rm(alias);
+  await linkFile(t, "other.csv", alias);
+  assert.deepEqual(await files.stat(id), saved);
+  assert.equal(Buffer.from(await files.read(id, 0, 5)).toString(), "saved");
+  await files.begin(id);
+  await files.append(id, Buffer.from("final"));
+  const final = await files.finish(id);
+  assert.equal(await readFile(target, "utf8"), "final");
+  assert.equal(await readFile(alias, "utf8"), "two");
+  await writeFile(target, "changed");
+  assert.notDeepEqual(await files.stat(id), final);
+  await assert.rejects(files.begin(id));
+  await rm(target);
+  await linkFile(t, "other.csv", target);
+  await assert.rejects(files.stat(id, true));
+  await assert.rejects(files.read(id, 0, 1));
+  await assert.rejects(files.begin(id));
+  assert.equal(await readFile(other, "utf8"), "two");
+});
+
+test("無効なリンク・非対応の実ファイル・リンクを指定した別名保存を拒否する", async t => {
+  const { dir, files } = await setup(t);
+  await writeFile(join(dir, "data.exe"), "bad");
+  const alias = join(dir, "link.csv");
+  for (const dest of ["missing.csv", "data.exe", "link.csv", "."]) {
+    if (!await linkFile(t, dest, alias)) return;
+    await assert.rejects(files.grant(alias), { code: "BLUUT_BAD_LINK" });
+    await rm(alias);
+  }
+  await writeFile(join(dir, "source.xls"), "xls");
+  await linkFile(t, "source.xls", alias);
+  const handle = await files.grant(alias);
+  await assert.rejects(files.begin(handle.id));
+  await assert.rejects(files.grant(alias, true), { code: "BLUUT_SAVE_LINK" });
+});
