@@ -255,6 +255,38 @@ test("選択肢を足し、使われている選択肢は確かめてから消�
   await expect.poll(() => cellText(page, 1, 1)).toBe("大阪");
 });
 
+test("自動配色とリセットは選択した列だけを一括で変更し、1回で戻せる", async ({ page }) => {
+  await clickHeader(page, 1);
+  await chooseColumnType(page, 1, "選択肢");
+  const panel = page.getByRole("complementary", { name: "列の設定" });
+  const auto = panel.getByRole("button", { name: "自動配色" });
+  const reset = panel.getByRole("button", { name: "配色をリセット" });
+  const colors = () => panel.locator(".color-swatch-button").evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label")));
+  const gray = ["「東京」の色：灰", "「大阪」の色：灰", "「名古屋」の色：灰"];
+  const palette = ["「東京」の色：青", "「大阪」の色：緑", "「名古屋」の色：橙"];
+  await expect.poll(colors).toEqual(palette);
+  await page.getByRole("tab", { name: "ファイル", exact: true }).click();
+  await page.getByRole("button", { name: "自動判定", exact: true }).click();
+  const setting = page.getByRole("menuitemcheckbox", { name: "選択肢を自動配色" });
+  await expect(setting).toBeChecked();
+  await setting.click();
+  await page.keyboard.press("Escape");
+  await expect.poll(colors).toEqual(palette);
+  await reset.click();
+  await expect.poll(colors).toEqual(gray);
+  await expect(reset).toBeDisabled();
+  await auto.click();
+  await expect.poll(colors).toEqual(palette);
+  await expect(auto).toBeDisabled();
+  await reset.click();
+  await expect.poll(colors).toEqual(gray);
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect.poll(colors).toEqual(palette);
+  await expect.poll(() => cellText(page, 1, 1)).toBe("大阪");
+  await panel.getByRole("button", { name: "選択肢を追加" }).click();
+  await expect.poll(colors).toEqual([...palette, "「選択肢4」の色：灰"]);
+});
+
 test("選択肢の色は、色の見本を押して選ぶ。キーボードでも選べ、Esc や外を押すと何も変えずに閉じる", async ({ page }) => {
   await clickHeader(page, 1);
   const panel = page.getByRole("complementary", { name: "列の設定" });

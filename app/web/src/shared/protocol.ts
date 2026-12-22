@@ -9,7 +9,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 66;
+export const ENGINE_PROTOCOL_VERSION = 67;
 
 // ---- 絞り込み ----
 
@@ -398,19 +398,20 @@ export type ReplaceResult =
 export type EngineRequestBody =
   | { type: "ping" }
   /** 表示言語を変える（エラーなどの文言。src/shared/i18n） */
+  | { type: "setAutoColors"; enabled: boolean }
   | { type: "setLocale"; locale: Locale }
   | { type: "open" }
   /** CSV を新しいブックとして開く（型は値から推測する） */
   /** truncateLongText：10万字を超えるセルを切り詰めて開く（needTruncate が返ってきて、利用者が選んだとき） */
-  | { type: "openCsv"; file: Blob; fileName: string; truncateLongText?: boolean }
+  | { type: "openCsv"; inferChoices?: boolean; file: Blob; fileName: string; truncateLongText?: boolean }
   /** Excel 形式（.xlsx・.xlsm・.xls）を新しいブックとして開く。シートごとにテーブルにする（truncateLongText は openCsv と同じ） */
-  | { type: "openExcel"; file: Blob; fileName: string; truncateLongText?: boolean }
+  | { type: "openExcel"; inferChoices?: boolean; file: Blob; fileName: string; truncateLongText?: boolean }
   | { type: "getRows"; tableId: string; start: number; count: number }
   | { type: "getEditText"; tableId: string; row: number; columnId: string }
   | { type: "createTable" }
   /** row が行数と同じなら新しい行に、columnId が null なら右端の新しい列に入力する */
   | { type: "setCell"; tableId: string; row: number; columnId: string | null; input: string; addChoice?: boolean }
-  | { type: "pasteCells"; confirmed?: boolean; tableId: string; row: number; col: number; values: string[][] }
+  | { type: "pasteCells"; inferChoices?: boolean; confirmed?: boolean; tableId: string; row: number; col: number; values: string[][] }
   /** 範囲に今日の日付か今の日時を入れる。値は画面側の時計で作る（date：2026-12-06、datetime：2026-12-06 14:30:05） */
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
   | { type: "clearCells"; cutVersion?: number; tableId: string; range: CellRange }
@@ -480,7 +481,7 @@ export type EngineRequestBody =
    * クリップボードの内容をテーブルとして、afterTableId のすぐ下に貼る。
    * html に Bluut のテーブルが入っていればそれを、なければ text を表（1行目は列名、型は値から決める）として読む
    */
-  | { type: "pasteTable"; afterTableId: string | null; html: string; text: string; truncateLongText?: boolean }
+  | { type: "pasteTable"; inferChoices?: boolean; afterTableId: string | null; html: string; text: string; truncateLongText?: boolean }
   | { type: "newBook" }
   /** 今のブックをBluut 形式（.bluut）に変換する */
   | { type: "saveFile" }
@@ -554,6 +555,7 @@ export type EngineCommand = (EngineRequest & { cancellable?: true }) | { type: "
 
 export type EngineResultMap = {
   ping: { protocolVersion: number };
+  setAutoColors: { enabled: boolean };
   setLocale: { locale: Locale };
   /** 起動したときは、いつも新しいブック。activeTableId はその空の表 */
   open: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo };

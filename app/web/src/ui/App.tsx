@@ -124,9 +124,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   } = usePanels(grid, engine);
   const {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
-    healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
     zoom, setZoom, colorScheme, toggleColorScheme,
   } = useLayout(grid);
+  const choiceDetectionRef = useRef(choiceDetection);
+  choiceDetectionRef.current = choiceDetection;
   const {
     menu, setMenu, closeMenu, tableMenu, setTableMenu, closeTableMenu,
     summaryMenu, setSummaryMenu, summaryPreview, setSummaryPreview,
@@ -304,6 +306,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       await client.request({ type: "ping" });
       // エンジンのエラーなどの文言も、画面と同じ言語にする
       if (locale !== "ja") await client.request({ type: "setLocale", locale });
+      if (!choiceDetectionRef.current.colors) await client.request({ type: "setAutoColors", enabled: false });
       const opened = await client.request({ type: "open" });
       if (!active) return;
       apply(opened.workbook, opened.activeTableId ?? undefined);
@@ -403,6 +406,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   } = useBookFiles(status.kind === "ready", () => ({
       saveStatus: () => saveStatusRef.current,
       engine: () => engineRef.current,
+      inferFileChoices: () => choiceDetectionRef.current.file,
       book: () => bookRef.current,
       setBook: (b) => {
         bookRef.current = b;
@@ -750,7 +754,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         const confirmed = cells > CLIPBOARD_CONFIRM_CELLS;
         if (confirmed && !(await confirmClipboard(msg.commands.paste, cells))) return;
         need()
-          .request({ type: "pasteCells", tableId, row, col, values, confirmed })
+          .request({ type: "pasteCells", tableId, row, col, values, confirmed, inferChoices: choiceDetectionRef.current.paste })
           .then((r) => {
             onPaste();
             apply(r.workbook);
@@ -833,6 +837,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   });
   const { addConstant, openConstant, constantOps } = constantActions(ctx, { setSidePanel: openSidePanel, setConstantId, setConstantFocus });
   const tableListOps = tableActions(ctx, {
+    inferChoices: choiceDetection.paste,
     activeId,
     pickedTables,
     suppressTableClick,
@@ -1122,6 +1127,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         >
           <RibbonContent
             tab={ribbonTab}
+            choiceDetection={choiceDetection}
+            onToggleDetection={key => {
+              const enabled = !choiceDetection[key];
+              if (key === "colors") void engine?.request({ type: "setAutoColors", enabled }).catch(fail);
+              setChoiceDetection(prev => ({ ...prev, [key]: enabled }));
+            }}
             healthDots={healthDots}
             onToggleDot={key => setHealthDots(prev => ({ ...prev, [key]: !prev[key] }))}
             items={ribbonItems}
@@ -1310,6 +1321,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                 )}
                 {panelOpen && lockMessage === null && activeTable && panelOps && (
                   <ColumnPanel
+                    autoColors={choiceDetection.colors}
                     table={activeTable}
                     colIndex={activeCol}
                     ops={panelOps}

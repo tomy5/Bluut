@@ -26,6 +26,14 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
 
 type Props = { size?: number };
 
+export const DetectChoicesIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 5h15M3 11h5M3 17h5" />
+    <circle cx="15" cy="15" r="4" />
+    <path d="m18 18 4 4" />
+  </Icon>
+);
+
 export const HealthDotsIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M3 12h4l3-8 4 16 3-8h4" />

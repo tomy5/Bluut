@@ -10,7 +10,7 @@ import { insertColumnsStep, insertRowsStep } from "./structure";
 import { combine, EditError, type Step } from "./steps";
 
 export function pasteRange(
-  table: Table, row: number, col: number, values: string[][], confirmed: boolean, context: () => ParseContext,
+  table: Table, row: number, col: number, values: string[][], confirmed: boolean, context: () => ParseContext, inferChoices = false,
 ): { step: Step | null; summary: Omit<PasteResult, "workbook"> } {
   // 短い行の不足分も空欄として書き込むため、実際に処理する矩形で判定する。
   const width = values.reduce((w, r) => Math.max(w, r.length), 0);
@@ -32,7 +32,7 @@ export function pasteRange(
   for (let j = 0; j < width; j++) {
     const column = table.columns[col + j]!;
     if (!column.meta.autoType) continue;
-    const d = decideTypeStep(table, column, values.map((line) => line[j] ?? ""), context);
+    const d = decideTypeStep(table, column, values.map((line) => line[j] ?? ""), context, inferChoices);
     if (!d) continue;
     if (d.step) steps.push(d.step);
     decided.push(d.decided);

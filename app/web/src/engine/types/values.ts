@@ -20,7 +20,7 @@ export type ParseResult =
  * 値を読むときの前提。currentYear は年のない日付（12/5）に補う年。
  * null なら年のない日付は読まない（ファイルを開くときなど。開いた年でデータが変わらないように）
  */
-export type ParseContext = { currentYear: number | null };
+export type ParseContext = { currentYear: number | null; autoColors?: boolean };
 
 /** セルへの入力・貼り付け・型の変更：年のない日付は今年とみなす（結果がその場で見えるため） */
 export function defaultContext(): ParseContext {

@@ -18,6 +18,7 @@ export function tableActions(
   ctx: ActionContext,
   {
     activeId,
+    inferChoices,
     pickedTables,
     suppressTableClick,
     askTruncate,
@@ -30,6 +31,7 @@ export function tableActions(
     setTableDrop,
   }: {
     activeId: string | null;
+    inferChoices: boolean;
     pickedTables: PickedTables | null;
     suppressTableClick: RefObject<boolean>;
     askTruncate: (title: string, message: string, confirmLabel: string) => Promise<boolean>;
@@ -199,7 +201,7 @@ export function tableActions(
     }
     const label = msg.app.pasting;
     const { signal, progress } = clipboardTask(label);
-    const request = { type: "pasteTable", afterTableId: after, html, text } as const;
+    const request = { type: "pasteTable", afterTableId: after, html, text, inferChoices } as const;
     engine
       .request(request, progress, undefined, signal)
       .then(async (first) => {

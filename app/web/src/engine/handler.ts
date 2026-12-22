@@ -125,6 +125,7 @@ export function createEngine(options: EngineOptions = {}) {
     next.markSaved();
     const workbook = next.info();
     lastContent = null;
+    next.autoColors = wb.autoColors;
     wb = next;
     cutVersion++;
     saveCache = new Map();
@@ -398,6 +399,9 @@ export function createEngine(options: EngineOptions = {}) {
     switch (request.type) {
       case "ping":
         return { protocolVersion: ENGINE_PROTOCOL_VERSION };
+      case "setAutoColors":
+        wb.autoColors = request.enabled;
+        return { enabled: wb.autoColors };
       case "setLocale":
         await setLocale(request.locale);
         return { locale: request.locale };
@@ -434,9 +438,9 @@ export function createEngine(options: EngineOptions = {}) {
         return openFile(activateImport, options.formulaWorkers, request.file, request.fileName, onProgress, signal);
 
       case "openCsv":
-        return openCsv(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal);
+        return openCsv(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal, { inferChoices: request.inferChoices ?? true, autoColors: wb.autoColors });
       case "openExcel":
-        return openExcel(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal);
+        return openExcel(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal, { inferChoices: request.inferChoices ?? true, autoColors: wb.autoColors });
 
       case "getRows": {
         const table = wb.table(request.tableId);
@@ -480,7 +484,7 @@ export function createEngine(options: EngineOptions = {}) {
         await validateColumns(tableId, col, col + width, function* (c) {
           for (const line of values) yield line[c - col] ?? "";
         });
-        const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values, undefined, request.confirmed);
+        const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values, undefined, request.confirmed, request.inferChoices);
         return { ...summary, workbook: wb.info() };
       }
       case "insertNow": {
@@ -714,7 +718,7 @@ export function createEngine(options: EngineOptions = {}) {
       case "copyTable":
         return copyTable(wb, request.tableId, onProgress);
       case "pasteTable":
-        return pasteTable(wb, request.afterTableId, request.html, request.text, request.truncateLongText, onProgress, signal);
+        return pasteTable(wb, request.afterTableId, request.html, request.text, request.truncateLongText, onProgress, signal, request.inferChoices);
       case "moveTable":
         wb.moveTable(request.tableId, request.to);
         return { workbook: wb.info() };

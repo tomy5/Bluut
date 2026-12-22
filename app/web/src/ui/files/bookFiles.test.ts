@@ -115,6 +115,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
   const nameAnswers = [...(answers.bookName ?? [])];
   const ui: BookFilesUi = {
     engine: () => engine,
+    inferFileChoices: () => true,
     book: () => book,
     setBook: (b) => (book = b),
     applyWorkbook: () => {},

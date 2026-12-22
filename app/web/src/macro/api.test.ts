@@ -231,6 +231,7 @@ describe("テーブルを足す", () => {
     t.column("売上").setValues([1.5, 2]);
     expect(t.column("支店").values()).toEqual(["東京", "大阪"]);
     const added = wb.tables[2]!;
+    expect(added.columns[0]!.meta.options.map(o => o.color)).toEqual(["blue", "green"]);
     expect(added.columns[1]!.meta.format.currency).toBe("USD");
     expect(stats.tablesAdded).toBe(1);
   });

@@ -4,6 +4,7 @@ import {
   MAX_QUICK_ACCESS,
   QUICK_ACCESS_KEY,
   addQuickAccess,
+  loadChoiceDetection,
   loadHealthDots,
   loadQuickAccess,
   loadRibbonCollapsed,
@@ -20,6 +21,10 @@ import {
 it("健康診断の表示設定が壊れていても、明示的に有効な点だけを表示する", () => {
   expect(loadHealthDots({ getItem: () => "{" })).toEqual({ duplicate: false, empty: false });
   expect(loadHealthDots({ getItem: () => '{"duplicate":"false","empty":true}' })).toEqual({ duplicate: false, empty: true });
+});
+
+it("自動配色の設定がない場合は既存の判定設定を保ち、配色だけオンにする", () => {
+  expect(loadChoiceDetection({ getItem: () => '{"file":false,"paste":true}' })).toEqual({ file: false, paste: true, colors: true });
 });
 
 function memory(initial: Record<string, string> = {}) {

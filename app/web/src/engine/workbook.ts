@@ -18,7 +18,6 @@ import type { FileSnapshot, PackedBook } from "./io/bluut/codec";
 import type { PackedBlob } from "./io/zip";
 import { MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
 import {
-  CHOICE_COLOR_ORDER,
   COLUMN_TYPES,
   CURRENCIES,
   DEFAULT_FORMAT,
@@ -46,7 +45,7 @@ import { Table, type SortKey, type TableColumn } from "./store/table";
 import { sortLabel } from "../shared/sortKeys";
 import { convertColumn } from "./types/convert";
 import { countStale } from "./query/filter";
-import { inferType } from "./types/infer";
+import { inferType, makeOptions } from "./types/infer";
 import { FormulaError, columnShapeOf, todayDays, typeName } from "./formula/compile";
 import { closeParens, referencedNames, renameColumnInFormula, renameColumnsInFormula, renameTableInFormula, rewriteFormulas } from "./formula/parse";
 import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, recalcBookParallel, tableUsersOf } from "./formula/recalc";
@@ -117,6 +116,7 @@ export class Workbook {
   /** 実行前の表には触れず、全操作に成功した場合にだけ作業用の表へ切り替える。 */
   macroCopy(): Workbook {
     const copy = new Workbook(this.context);
+    copy.autoColors = this.autoColors;
     copy.tables = this.tables.map((source) => {
       const table = copyTableData(source, source.id, source.name);
       table.readOnly = source.readOnly;
@@ -160,6 +160,10 @@ export class Workbook {
   private saved: ContentStamp = { mark: 0, readOnly: "", view: 0 };
   /** 見た目の設定を変えた回数。元の設定に戻しても減らさない（数え直すと、テーブルや列を足し消しするたびに比べ直すことになるため） */
   private viewMark = 0;
+
+  /** 端末ごとの設定。ブックの保存内容や編集履歴には含めない。 */
+  autoColors = true;
+  private readonly choiceContext = (): ParseContext => ({ ...this.context(), autoColors: this.autoColors });
 
   constructor(private readonly context: () => ParseContext) {}
 
@@ -730,7 +734,7 @@ export class Workbook {
       let parsed = parseInput(column.meta, input, this.context());
       if (!parsed.ok && parsed.notInChoices && addChoice) {
         const metaBefore = column.meta;
-        const metaAfter = withNewChoice(column.meta, input.trim());
+        const metaAfter = withNewChoice(column.meta, input.trim(), this.autoColors);
         column.meta = metaAfter;
         steps.push({ undo: () => (column.meta = metaBefore), redo: () => (column.meta = metaAfter) });
         parsed = parseInput(column.meta, input, this.context());
@@ -757,9 +761,9 @@ export class Workbook {
    * 貼り付け。表の下や右にはみ出した分は行や列を足す。型に合わない値は入力せず数える。
    * 型がまだ決まっていない列は、貼り付ける値から型を決める
    */
-  pasteCells(tableId: string, row: number, col: number, values: string[][], label: string = msg.history.paste, confirmed = false): PasteSummary {
+  pasteCells(tableId: string, row: number, col: number, values: string[][], label: string = msg.history.paste, confirmed = false, inferChoices = false): PasteSummary {
     const table = this.editable(tableId);
-    const { step, summary } = pasteRange(table, row, col, values, confirmed, this.context);
+    const { step, summary } = pasteRange(table, row, col, values, confirmed, this.choiceContext, inferChoices);
     if (step) this.commit({ label, ...step }, table);
     return summary;
   }
@@ -1447,7 +1451,7 @@ export class Workbook {
   previewTypeChange(tableId: string, columnId: string, type: ColumnType): TypeChangePreview {
     const table = this.table(tableId);
     const { index } = this.column(table, columnId);
-    const { failures, examples, timesDropped, datesDropped, rounded } = convertColumn(table, index, type, this.context());
+    const { failures, examples, timesDropped, datesDropped, rounded } = convertColumn(table, index, type, this.choiceContext());
     return { failures, examples, timesDropped, datesDropped, rounded };
   }
 
@@ -1470,7 +1474,7 @@ export class Workbook {
     if (column.meta.validation?.kind === "number" && type !== "number" && type !== "currency") {
       throw new EditError(msg.validation.removeFirst);
     }
-    const conversion = convertColumn(table, index, type, this.context());
+    const conversion = convertColumn(table, index, type, this.choiceContext());
     // 利用者が選んだ型なので、これからは値から決め直さない
     const step = this.changeTypeStep(table, column, { ...conversion.meta, autoType: false }, conversion.data);
     this.commit({ label: msg.history.changeType, ...step }, table);
@@ -1904,7 +1908,7 @@ export class Workbook {
         name: columnName,
         type: spec.type,
         format: { ...DEFAULT_FORMAT, ...(spec.currency && { currency: spec.currency }) },
-        options: labels.map((l, i) => ({ id: i + 1, label: l, color: CHOICE_COLOR_ORDER[i % CHOICE_COLOR_ORDER.length]! })),
+        options: makeOptions(labels, this.autoColors),
         width: Math.max(defaultWidth(spec.type), headerFitWidth(columnName, MIN_COLUMN_WIDTH)),
       };
       table.columns.push({ meta, data: createColumn(spec.type) });

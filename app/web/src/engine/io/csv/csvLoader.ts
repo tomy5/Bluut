@@ -233,6 +233,7 @@ export async function previewCsv(
   ctx: ParseContext,
   delimiter: DelimiterChoice = ",",
   source: "file" | "clipboard" = "file",
+  inferChoices = source === "file",
 ): Promise<{ encoding: string; rowsScanned: number; columns: PreviewColumn[] }> {
   const { sink, encoding } = await readCsvWithRetry(blob, () => new CsvPreviewSink(PREVIEW_ROWS), { shouldStop: (s) => s.done, delimiter });
   if (!sink.hasHeader) throw new CsvLoadError(msg.io.csvEmpty);
@@ -241,7 +242,7 @@ export async function previewCsv(
     rowsScanned: sink.rows,
     columns: sink.header.map((name, i) => {
       const values = sink.values[i]!;
-      const inferred = inferType(values, ctx, source);
+      const inferred = inferType(values, ctx, source, inferChoices);
       return { name, ...inferred, samples: values.slice(0, SAMPLES_PER_COLUMN).map((v) => v.trim()) };
     }),
   };

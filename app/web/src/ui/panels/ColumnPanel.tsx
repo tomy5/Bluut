@@ -4,6 +4,8 @@ import { flushSync } from "react-dom";
 import type { ColumnChanges, FormulaPreview, TableInfo, TypeChangePreview } from "../../shared/protocol";
 import {
   CHOICE_COLOR_ORDER,
+  DEFAULT_CHOICE_COLOR,
+  initialChoiceColor,
   CHOICE_COLORS,
   CURRENCIES,
   DATE_PATTERN_GROUPS,
@@ -74,6 +76,7 @@ export type PanelOps = {
 };
 
 type Props = {
+  autoColors: boolean;
   table: TableInfo;
   colIndex: number;
   ops: PanelOps;
@@ -100,7 +103,7 @@ type Props = {
 };
 
 /** 右の列の設定：数式・書式・選択肢 */
-export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [], signatures = [] }: Props) {
+export function ColumnPanel({ autoColors, table, colIndex, ops, onLeave, focusRequest = 0, formulaRequest = 0, summaryFormulaRequest = null, onFormulaGuide, onColumnPicker, constants = [], tables = [], signatures = [] }: Props) {
   const column = table.columns[colIndex];
   const ref = useRef<HTMLElement>(null);
   /** 数式の欄を出している（まだ計算列でない）列の id */
@@ -176,7 +179,7 @@ export function ColumnPanel({ table, colIndex, ops, onLeave, focusRequest = 0, f
           {...(onColumnPicker && { onColumnPicker })}
         />
       )}
-      {column.type === "choice" && <ChoiceEditor key={`choices-${column.id}`} column={column} ops={ops} />}
+      {column.type === "choice" && <ChoiceEditor autoColors={autoColors} key={`choices-${column.id}`} column={column} ops={ops} />}
     </aside>
   );
 }
@@ -736,7 +739,7 @@ function FormatFields({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
   }
 }
 
-function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
+function ChoiceEditor({ column, ops, autoColors }: { column: ColumnMeta; ops: PanelOps; autoColors: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
   const reason = column.choiceInference;
@@ -746,9 +749,17 @@ function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
     const id = column.options.reduce((m, o) => Math.max(m, o.id), 0) + 1;
     let n = column.options.length + 1;
     while (column.options.some((o) => o.label === msg.columnPanel.newChoice(n))) n++;
-    const color = CHOICE_COLOR_ORDER[column.options.length % CHOICE_COLOR_ORDER.length]!;
-    void save([...column.options, { id, label: msg.columnPanel.newChoice(n), color }]);
+    void save([...column.options, { id, label: msg.columnPanel.newChoice(n), color: initialChoiceColor(column.options.length, autoColors) }]);
   };
+
+  const reset = () => DEFAULT_CHOICE_COLOR;
+  const colorAction = (label: string, colorAt: (index: number) => ChoiceColor) => (
+    <button type="button" className="btn"
+      disabled={column.options.every((o, i) => o.color === colorAt(i))}
+      onClick={() => void save(column.options.map((o, i) => ({ ...o, color: colorAt(i) })))}>
+      {label}
+    </button>
+  );
 
   const remove = async (option: ChoiceOption) => {
     const count = await ops.countChoiceUse(column.id, option.id);
@@ -787,6 +798,10 @@ function ChoiceEditor({ column, ops }: { column: ColumnMeta; ops: PanelOps }) {
           <p className="panel-note">{msg.columnPanel.choiceRules}</p>
         </div>
       )}
+      <div className="choice-colors">
+        {colorAction(msg.columnPanel.autoColors, initialChoiceColor)}
+        {colorAction(msg.columnPanel.resetColors, reset)}
+      </div>
       <ul className="choice-editor">
         {column.options.map((o) => (
           <ChoiceRow

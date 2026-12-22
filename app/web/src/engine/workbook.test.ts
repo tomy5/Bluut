@@ -64,6 +64,7 @@ describe("セルの入力", () => {
     }
     wb.setCell("t1", 0, "c3", "保留", true);
     expect(wb.tableInfo("t1").columns[2]!.options.map((o) => o.label)).toEqual(["未着手", "完了", "保留"]);
+    expect(wb.tableInfo("t1").columns[2]!.options.map(o => o.color)).toEqual(["gray", "green", "orange"]);
     expect(cells(wb)[2]![0]).toBe("保留");
     wb.undo();
     expect(wb.tableInfo("t1").columns[2]!.options).toHaveLength(2);
@@ -199,6 +200,18 @@ describe("貼り付け", () => {
     expect(cells(wb)[0]).toEqual(["りんご", "みかん", "ぶどう"]);
   });
 
+  it("貼り付けは前後に空白のある文字を保ち、空欄を除いて選択肢を判定する", () => {
+    const values = ["東京", "大阪", "東京", "大阪"].map(v => [v, v, v]);
+    values.push(["東京　", " 大阪", "　"]);
+    wb.pasteCells("t1", 0, 3, values, undefined, false, true);
+    expect(wb.tableInfo("t1").columns.slice(3).map(c => c.type)).toEqual(["text", "text", "choice"]);
+    expect(cells(wb).slice(3).map(col => col[4])).toEqual(["東京　", " 大阪", ""]);
+    wb.undo();
+    expect(wb.tableInfo("t1").columns).toHaveLength(3);
+    wb.redo();
+    expect(cells(wb)[5]![1]).toBe("大阪");
+  });
+
   it("自動判定された選択肢だけは未知の値の貼り付けでテキストに戻し、既存値と履歴を保つ", () => {
     const status = wb.table("t1").columns[2]!;
     status.meta.autoType = true;
@@ -214,6 +227,7 @@ describe("貼り付け", () => {
 
   it("手動で設定した選択肢は貼り付けで変更しない", () => {
     expect(wb.pasteCells("t1", 0, 2, [["保留"]]).rejected).toBe(1);
+    expect(wb.pasteCells("t1", 0, 2, [["保留"]], undefined, false, true).rejected).toBe(1);
     expect(wb.tableInfo("t1").columns[2]!.type).toBe("choice");
     expect(cells(wb)[2]![0]).toBe("未着手");
   });

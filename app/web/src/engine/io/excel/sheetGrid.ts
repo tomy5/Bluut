@@ -330,9 +330,9 @@ export type GridTableResult = {
 export function regionToTable(
   grid: SheetGrid,
   region: SheetRegion,
-  options: { id: string; ctx: ParseContext; truncateLongText?: boolean },
+  options: { id: string; ctx: ParseContext; truncateLongText?: boolean; inferChoices?: boolean },
 ): GridTableResult {
-  const { specs, yearless, assumedCurrency, droppedCurrency, mixedUnits, shownColumns } = decideSpecs(grid, region, options.ctx);
+  const { specs, yearless, assumedCurrency, droppedCurrency, mixedUnits, shownColumns } = decideSpecs(grid, region, options.ctx, options.inferChoices);
   let result: GridTableResult = { ...fill(grid, region, specs, shownColumns, options), yearless, assumedCurrency, droppedCurrency, mixedUnits };
   if (result.failures.length > 0) {
     const failed = new Set(result.failures.map((f) => f.columnName));
@@ -376,6 +376,7 @@ function decideSpecs(
   grid: SheetGrid,
   region: SheetRegion,
   ctx: ParseContext,
+  inferChoices = true,
 ): { specs: ImportColumnSpec[]; yearless: string[]; assumedCurrency: AssumedCurrency[]; droppedCurrency: string[]; mixedUnits: string[]; shownColumns: string[] } {
   const { start, end } = dataRows(region);
   const specs: ImportColumnSpec[] = [];
@@ -418,7 +419,7 @@ function decideSpecs(
     else if (all(CELL_TIME)) spec = { type: "time" };
     else if (all(CELL_DATE, CELL_DATETIME)) spec = { type: "datetime" };
     else if (all(CELL_STRING)) {
-      const list = choiceListFor(grid, region, c);
+      const list = choiceListFor(grid, region, c, ctx.autoColors);
       if (list) spec = { type: "choice", options: list };
     }
     if (!spec) {
@@ -432,7 +433,7 @@ function decideSpecs(
         const text = grid.shownText(r, c);
         if (text.trim() !== "") samples.push(text);
       }
-      const inferred = inferType(samples, ctx);
+      const inferred = inferType(samples, ctx, "file", inferChoices);
       spec = inferred;
       if (inferred.yearless) yearless.push(names[c - region.colStart]!);
       if (inferred.assumedCurrency) assumedCurrency.push({ name: names[c - region.colStart]!, currency: inferred.format.currency });
@@ -443,13 +444,13 @@ function decideSpecs(
 }
 
 /** 入力規則のリストが、この列の表の行にかかっていればその選択肢 */
-function choiceListFor(grid: SheetGrid, region: SheetRegion, col: number): ChoiceOption[] | null {
+function choiceListFor(grid: SheetGrid, region: SheetRegion, col: number, autoColors = true): ChoiceOption[] | null {
   const { start, end } = dataRows(region);
   for (const list of grid.choiceLists) {
     const b = list.box;
     if (col < b.colStart || col >= b.colEnd || b.rowEnd <= start || b.rowStart >= end) continue;
     const labels = [...new Set(list.values.map((v) => v.trim()).filter((v) => v !== ""))].slice(0, MAX_CHOICES);
-    if (labels.length > 0) return makeOptions(labels);
+    if (labels.length > 0) return makeOptions(labels, autoColors);
   }
   return null;
 }

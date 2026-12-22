@@ -426,8 +426,10 @@ export default {
     timePattern: "Format de l’heure",
     inferredChoice: "Choix · détection automatique",
     inferenceCount: (count: number, distinct: number) => `À l’import : ${distinct} valeurs distinctes sur ${count}`,
+    autoColors: "Couleurs automatiques",
+    resetColors: "Réinitialiser les couleurs",
     choiceHelp: "Détection automatique des choix",
-    choiceRules: "Bluut vérifie les 1 000 premières entrées, puis toute la colonne. Il faut au moins 4 valeurs non vides. Le nombre de valeurs distinctes ne doit dépasser ni la moitié du total ni 20. Maximum 30 caractères par valeur, sans saut de ligne ni espace aux extrémités. Le collage est exclu.",
+    choiceRules: "Bluut vérifie les 1 000 premières entrées, puis toute la colonne. Il faut au moins 4 valeurs non vides. Le nombre de valeurs distinctes ne doit dépasser ni la moitié du total ni 20. Maximum 30 caractères par valeur, sans saut de ligne ni espace aux extrémités.",
     newChoice: (n: number) => `Choix ${n}`,
     deleteChoiceTitle: "Supprimer le choix",
     deleteChoiceMessage: (label: string, rows: string) => `« ${label} » est utilisé dans ${rows} lignes. Le supprimer rend ces cellules vides. Vous pouvez revenir en arrière avec Annuler.`,
@@ -823,6 +825,10 @@ export default {
   },
   numberFormat: "Format des nombres",
   ribbon: {
+    detect: "Détection automatique",
+    detectOnOpen: "Détecter les choix à l’ouverture",
+    autoChoiceColors: "Colorer les choix automatiquement",
+    detectOnPaste: "Détecter les choix au collage",
     openSample: "Ouvrir un exemple",
     samples: {
       sales: "Ventes",

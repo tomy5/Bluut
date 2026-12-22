@@ -426,8 +426,10 @@ export default {
     timePattern: "时间格式",
     inferredChoice: "选项 · 自动识别",
     inferenceCount: (count: number, distinct: number) => `导入时在 ${count} 个值中检测到 ${distinct} 种`,
+    autoColors: "自动配色",
+    resetColors: "重置配色",
     choiceHelp: "选项自动识别规则",
-    choiceRules: "先对前 1,000 条数据进行初步判断，再检查整列。非空值至少 4 个，不同值的数量不超过非空值总数的一半且最多 20 种。每个值最多 30 个字符，不能有换行或首尾空白。粘贴时不进行此判断。",
+    choiceRules: "先对前 1,000 条数据进行初步判断，再检查整列。非空值至少 4 个，不同值的数量不超过非空值总数的一半且最多 20 种。每个值最多 30 个字符，不能有换行或首尾空白。",
     newChoice: (n: number) => `选项${n}`,
     deleteChoiceTitle: "删除选项",
     deleteChoiceMessage: (label: string, rows: string) => `“${label}”在 ${rows} 行中使用。删除后，这些单元格将变为空值。可以用“撤消”取消。`,
@@ -823,6 +825,10 @@ export default {
   },
   numberFormat: "数字格式",
   ribbon: {
+    detect: "自动识别",
+    detectOnOpen: "打开文件时识别选项",
+    autoChoiceColors: "为选项自动配色",
+    detectOnPaste: "粘贴时识别选项",
     openSample: "打开示例",
     samples: {
       sales: "销售数据",

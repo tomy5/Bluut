@@ -3,7 +3,6 @@
 // 日付と日時の間も値のまま移す（日付は 0:00 の日時に、日時は時刻を除いた日付にする）。
 
 import {
-  CHOICE_COLOR_ORDER,
   DEFAULT_FORMAT,
   MAX_CHOICES,
   defaultWidth,
@@ -11,6 +10,7 @@ import {
   type ColumnMeta,
   type ColumnType,
 } from "../../shared/schema";
+import { makeOptions } from "./infer";
 import { createColumn, type Column } from "../store/column";
 import type { Table } from "../store/table";
 import { MS_PER_DAY, isoTime, formatValue, parseCurrency, parseInput, parseNumberInput, type CellRaw, type ParseContext } from "./values";
@@ -54,21 +54,17 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
   // 選択肢にするときは、値の一覧から選択肢を作る（行の順に、出てきた順）
   let options: ChoiceOption[] = [];
   if (type === "choice") {
-    const labels = new Map<string, number>();
+    const labels = new Set<string>();
     for (let r = 0; r < table.rowCount && labels.size <= MAX_CHOICES; r++) {
       const slot = table.slot(r);
       if (old.isNull(slot)) continue;
       const label = from.type === "time" ? isoTime(old.get(slot) as number) : formatValue(from, old.get(slot)).trim();
-      if (label !== "" && !labels.has(label)) labels.set(label, labels.size + 1);
+      if (label !== "") labels.add(label);
     }
     if (labels.size > MAX_CHOICES) {
       return tooManyChoices(from, type, table);
     }
-    options = [...labels].map(([label, id], i) => ({
-      id,
-      label,
-      color: CHOICE_COLOR_ORDER[i % CHOICE_COLOR_ORDER.length]!,
-    }));
+    options = makeOptions(labels, ctx.autoColors);
   }
 
   const meta = retypedMeta(from, type, options);

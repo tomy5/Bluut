@@ -115,6 +115,26 @@ export function saveSidebarCollapsed(collapsed: boolean, storage: Pick<Storage, 
   }
 }
 
+export type ChoiceDetection = { file: boolean; paste: boolean; colors: boolean };
+const CHOICE_DETECTION_KEY = "bluut.choiceDetection";
+
+export function loadChoiceDetection(storage: Pick<Storage, "getItem"> | null = safeStorage()): ChoiceDetection {
+  try {
+    const saved = JSON.parse(storage?.getItem(CHOICE_DETECTION_KEY) ?? "null");
+    return { file: saved?.file !== false, paste: saved?.paste === true, colors: saved?.colors !== false };
+  } catch {
+    return { file: true, paste: false, colors: true };
+  }
+}
+
+export function saveChoiceDetection(settings: ChoiceDetection): void {
+  try {
+    safeStorage()?.setItem(CHOICE_DETECTION_KEY, JSON.stringify(settings));
+  } catch {
+    // 保存できなくても現在の画面では設定を使う。
+  }
+}
+
 const HEALTH_DOTS_KEY = "bluut.healthDots";
 
 export function loadHealthDots(storage: Pick<Storage, "getItem"> | null = safeStorage()): HealthDots {

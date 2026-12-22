@@ -107,6 +107,17 @@ describe("値を文字にする", () => {
     expect(numberText(-2.5e-30)).toBe("-2.5e-30");
   });
 
+  it("Excel の選択肢判定をオフにしても明示されたリストは保持する", () => {
+    const grid = new SheetGrid("支店", [], false);
+    for (const col of [0, 1]) {
+      ["地域" + col, "東京", "大阪", "東京", "大阪"].forEach((v, row) => grid.setText(row, col, v));
+    }
+    grid.choiceLists.push({ box: parseRange("B2:B5")!, values: ["東京", "大阪", "京都"] });
+    const { table } = regionToTable(grid, grid.regions()[0]!, { id: "t1", ctx, inferChoices: false });
+    expect(table.columns.map(c => c.meta.type)).toEqual(["text", "choice"]);
+    expect(table.columns[1]!.meta.options.map(o => o.label)).toEqual(["東京", "大阪", "京都"]);
+  });
+
   it("Excel の文字から選択肢を判定した件数と種類数に空欄を含めない", () => {
     const grid = new SheetGrid("支店", [], false);
     ["地域", "東", "西", "", "東", "西"].forEach((value, row) => grid.setText(row, 0, value));
@@ -129,6 +140,7 @@ describe("値を文字にする", () => {
     grid.setText(1001, 0, "京都");
     const [table] = tablesOf([grid]);
     expect(table!.columns[0]!.meta.choiceInference).toEqual({ count: 1001, distinct: 3 });
+    expect(table!.columns[0]!.meta.options.map(o => o.color)).toEqual(["blue", "green", "orange"]);
     expect(table!.readRows(1000, 1)).toEqual([["京都"]]);
   });
 

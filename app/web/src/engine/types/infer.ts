@@ -1,7 +1,7 @@
 // ファイルの先頭や貼り付ける値から列の型を推定する。選択肢は読み込み時に全件で確かめる。
 
 import {
-  CHOICE_COLOR_ORDER,
+  initialChoiceColor,
   DEFAULT_FORMAT,
   type ChoiceOption,
   type ColumnFormat,
@@ -47,11 +47,11 @@ const PERCENT_VALUE = /^[^%]+%$/;
 /** 値に付いた通貨の記号から通貨を決める（読み込みで、列の通貨と違う記号を見つけるためにも使う） */
 export const SYMBOL_TO_CURRENCY: Record<string, CurrencyCode> = { "¥": "JPY", 円: "JPY", $: "USD", "€": "EUR" };
 
-/** 選択肢の一覧を作る（出てきた順。色は順に割り当てる） */
-export function makeOptions(labels: Iterable<string>): ChoiceOption[] {
+/** 選択肢の一覧を作る（出てきた順。色は共通の初期色） */
+export function makeOptions(labels: Iterable<string>, autoColors = true): ChoiceOption[] {
   const options: ChoiceOption[] = [];
   for (const label of labels) {
-    options.push({ id: options.length + 1, label, color: CHOICE_COLOR_ORDER[options.length % CHOICE_COLOR_ORDER.length]! });
+    options.push({ id: options.length + 1, label, color: initialChoiceColor(options.length, autoColors) });
   }
   return options;
 }
@@ -60,7 +60,7 @@ export function makeOptions(labels: Iterable<string>): ChoiceOption[] {
  * 値（空欄は含めない）から型を推定する。判定の順：
  * 真偽値に読める文字（ファイルはテキスト） → 数値 → 通貨 → 日付 → 日時 → 時刻 → 選択肢 → テキスト
  */
-export function inferType(values: readonly string[], ctx: ParseContext, source: "file" | "clipboard" = "file"): Inferred {
+export function inferType(values: readonly string[], ctx: ParseContext, source: "file" | "clipboard" = "file", inferChoices = source === "file"): Inferred {
   const result = (type: ColumnType, format: Partial<ColumnFormat> = {}, options: ChoiceOption[] = []): Inferred => ({
     type,
     format: { ...DEFAULT_FORMAT, ...format },
@@ -115,8 +115,8 @@ export function inferType(values: readonly string[], ctx: ParseContext, source: 
     return { ...result("text"), yearless: true };
   }
 
-  // 貼り付けは列の一部だけのことがある。最初の分にない値も後から追加できるようにする。
-  if (source === "clipboard") return result("text");
+  // 数値や日付、取り込み元ごとの真偽値の扱いは変えない。
+  if (!inferChoices) return result("text");
 
   const distinct = new Set<string>();
   for (const v of values) {
@@ -126,7 +126,7 @@ export function inferType(values: readonly string[], ctx: ParseContext, source: 
   }
   // 先頭の値で仮判定し、読み込み終了時に全件の分布を確かめる。
   if (isChoiceDistribution(values.length, distinct.size)) {
-    return { ...result("choice", {}, makeOptions(distinct)), choiceInference: { count: values.length, distinct: distinct.size } };
+    return { ...result("choice", {}, makeOptions(distinct, ctx.autoColors)), choiceInference: { count: values.length, distinct: distinct.size } };
   }
   return result("text");
 }

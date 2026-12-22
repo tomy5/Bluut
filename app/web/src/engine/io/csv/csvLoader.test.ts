@@ -131,6 +131,7 @@ describe("importCsv", () => {
     expect(table.columns[1]!.meta.type).toBe("text");
     expect(table.readRows(998, 3)[1]).toEqual(["", "", "南"]);
     const again = await load(input + "\n1001,南");
+    expect(again.table.columns[1]!.meta.options.map(o => o.color)).toEqual(["blue", "green", "orange"]);
     expect(again.table.columns[1]!.meta).toMatchObject({ type: "choice", choiceInference: { count: 6, distinct: 3 } });
   });
 

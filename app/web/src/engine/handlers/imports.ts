@@ -37,11 +37,12 @@ export async function openCsv(
   onProgress: (done: number, total: number) => void,
   truncateLongText = false,
   signal?: AbortSignal,
+  { inferChoices = true, autoColors = true }: { inferChoices?: boolean; autoColors?: boolean } = {},
 ): Promise<EngineResult> {
   // .tsv はタブ区切り、.csv はカンマ区切り、.txt などは1行目から決める
   const delimiter = delimiterFromFileName(fileName);
   try {
-    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText);
+    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText, "file", inferChoices, autoColors);
     if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
     const { table, notice } = loaded;
     const next = new Workbook(defaultContext);
@@ -64,15 +65,17 @@ async function loadDelimited(
   file: Blob,
   name: string,
   delimiter: DelimiterChoice,
-  onProgress?: (done: number, total: number) => void,
+  onProgress: (done: number, total: number) => void,
   truncateLongText = false,
-  source: "file" | "clipboard" = "file",
+  source: "file" | "clipboard",
+  inferChoices: boolean,
+  autoColors: boolean,
 ): Promise<{ table: Table; notice: string | null } | { needTruncate: string }> {
-  const ctx = fileContext();
+  const ctx = { ...fileContext(), autoColors };
   {
-    const preview = await previewCsv(file, ctx, delimiter, source);
+    const preview = await previewCsv(file, ctx, delimiter, source, inferChoices);
     const specs = preview.columns;
-    const options = { id: "t1", name, ctx, delimiter, truncateLongText, ...(onProgress && { onProgress }) };
+    const options = { id: "t1", name, ctx, delimiter, truncateLongText, onProgress };
     let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
     if (failures.length > 0) {
       const failed = new Set(failures.map((f) => f.columnName));
@@ -98,6 +101,7 @@ export async function openExcel(
   onProgress: (done: number, total: number) => void,
   truncateLongText = false,
   signal?: AbortSignal,
+  { inferChoices = true, autoColors = true }: { inferChoices?: boolean; autoColors?: boolean } = {},
 ): Promise<EngineResult> {
   const fail = (message: string): EngineResult => ({ ok: false, message: msg.handler.cantOpen(fileName, message) });
   try {
@@ -106,7 +110,7 @@ export async function openExcel(
     if (head[0] === 0x50 && head[1] === 0x4b) read = await readXlsx(file, onProgress);
     else if (isCompoundFile(head)) read = await readXls(file, onProgress);
     else return fail(msg.handler.notExcel);
-    const ctx = fileContext();
+    const ctx = { ...fileContext(), autoColors };
     const next = new Workbook(defaultContext);
     const parts: ImportNoticePart[] = [];
     const tables: Table[] = [];
@@ -122,7 +126,7 @@ export async function openExcel(
       uncalculated += grid.uncalculated;
     }
     for (const { grid, region } of regions) {
-      const { table, failures, rounded, tooLong, yearless, assumedCurrency, droppedCurrency, mixedUnits, errorRows } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText });
+      const { table, failures, rounded, tooLong, yearless, assumedCurrency, droppedCurrency, mixedUnits, errorRows } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText, inferChoices });
       tables.push(table);
       errors += errorsIn(grid, region);
       skippedErrorRows += errorRows;
@@ -173,7 +177,7 @@ export async function copyTable(wb: Workbook, tableId: string, onProgress: (done
 export async function pasteTable(
   wb: Workbook,
   afterTableId: string | null, html: string, text: string, truncateLongText: boolean | undefined,
-  onProgress: (done: number, total: number) => void, signal?: AbortSignal,
+  onProgress: (done: number, total: number) => void, signal?: AbortSignal, inferChoices = false,
 ): Promise<EngineResult> {
   let notice: string | null = null;
   let source: Table | null;
@@ -190,9 +194,13 @@ export async function pasteTable(
     if (text.trim() === "") return { ok: false, message: msg.handler.nothingToPaste };
     try {
       const delimiter = isClipboardCsv(text.replace(/^\uFEFF/, "")) ? "," : "\t";
-      const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), delimiter, onProgress, truncateLongText, "clipboard");
+      const loaded = await loadDelimited(new Blob([text]), wb.newTableName(), delimiter, onProgress, truncateLongText, "clipboard", inferChoices, wb.autoColors);
       if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
       ({ table: source, notice } = loaded);
+      // セルへの貼り付けと同様に、後から候補外の値も貼れるようにする。
+      for (const { meta } of source.columns) {
+        if (meta.choiceInference) meta.autoType = true;
+      }
     } catch (e) {
       if (!(e instanceof CsvLoadError)) throw e;
       return { ok: false, message: msg.handler.cantPaste(e.message) };

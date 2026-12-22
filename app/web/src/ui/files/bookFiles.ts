@@ -56,6 +56,7 @@ export type ConfirmAsk = { title: string; paragraphs: string[]; confirmLabel: st
 /** 画面とのやり取り */
 export type BookFilesUi = {
   engine(): BookEngine | null;
+  inferFileChoices(): boolean;
   book(): BookInfo;
   setBook(book: BookInfo): void;
   applyWorkbook(workbook: WorkbookInfo): void;
@@ -314,7 +315,7 @@ export class BookFiles {
     const onProgress: Progress = header ? header.progress : (loaded, total) => this.ui.setBusy({ label, loaded, total, cancel });
     if (!reload) onProgress(0, 0);
     try {
-      const request = { file, fileName: file.name };
+      const request = { file, fileName: file.name, ...(kind && { inferChoices: this.ui.inferFileChoices() }) };
       let r = kind
         ? await engine.request({ type: kind, ...request }, onProgress, undefined, controller?.signal)
         : { notice: null, ...(await engine.request({ type: "openFile", ...request }, onProgress, undefined, controller?.signal)) };

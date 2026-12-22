@@ -2,7 +2,7 @@
 // - CsvPreviewSink：先頭の行だけ集めて型を推定する（読み込む前の確認の画面用）
 // - CsvImportSink：決めた型で、列ストアへ直接書き込む
 
-import { CHOICE_COLOR_ORDER, DEFAULT_DATETIME_PATTERN, DEFAULT_FORMAT, MAX_CHOICES, defaultWidth, type ColumnMeta } from "../../shared/schema";
+import { initialChoiceColor, DEFAULT_DATETIME_PATTERN, DEFAULT_FORMAT, MAX_CHOICES, defaultWidth, type ColumnMeta } from "../../shared/schema";
 import type { ImportColumnSpec, ImportFailure } from "../../shared/protocol";
 import { MAX_TEXT_LENGTH, textOverLimit, truncateText } from "../../shared/textLimit";
 
@@ -379,7 +379,7 @@ export class CsvImportSink implements CsvSink {
     if (meta.choiceInference && (lookup.size >= CHOICE_MAX_DISTINCT || !isChoiceLabel(raw))) return null;
     if (meta.options.length >= MAX_CHOICES) return null;
     const id = meta.options.reduce((max, o) => Math.max(max, o.id), 0) + 1;
-    const color = CHOICE_COLOR_ORDER[meta.options.length % CHOICE_COLOR_ORDER.length]!;
+    const color = initialChoiceColor(meta.options.length, this.ctx.autoColors);
     meta.options.push({ id, label: raw, color });
     lookup.set(raw, id);
     return id;

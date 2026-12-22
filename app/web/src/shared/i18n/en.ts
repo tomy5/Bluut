@@ -426,8 +426,10 @@ export default {
     timePattern: "Time format",
     inferredChoice: "Choice · auto-detected",
     inferenceCount: (count: number, distinct: number) => `At import: ${distinct} distinct values out of ${count}`,
+    autoColors: "Auto-color",
+    resetColors: "Reset colors",
     choiceHelp: "How choices are detected",
-    choiceRules: "Bluut checks the first 1,000 entries, then the entire column. At least 4 nonblank values are required, with at most 20 distinct values and no more than half as many distinct values as entries. Each must be at most 30 characters with no line breaks or surrounding whitespace. Pasting skips this check.",
+    choiceRules: "Bluut checks the first 1,000 entries, then the entire column. At least 4 nonblank values are required, with at most 20 distinct values and no more than half as many distinct values as entries. Each must be at most 30 characters with no line breaks or surrounding whitespace.",
     newChoice: (n: number) => `Choice ${n}`,
     deleteChoiceTitle: "Delete choice",
     deleteChoiceMessage: (label: string, rows: string) => `“${label}” is used in ${rows} rows. Deleting it makes those cells blank. You can reverse this with Undo.`,
@@ -823,6 +825,10 @@ export default {
   },
   numberFormat: "Number format",
   ribbon: {
+    detect: "Auto-detect",
+    detectOnOpen: "Detect choices when opening files",
+    autoChoiceColors: "Auto-color choices",
+    detectOnPaste: "Detect choices when pasting",
     openSample: "Open sample",
     samples: {
       sales: "Sales data",

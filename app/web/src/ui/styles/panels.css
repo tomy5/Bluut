@@ -418,6 +418,7 @@ body.resizing-panel {
 .choice-heading { display: flex; align-items: center; gap: 4px; }
 .choice-heading .btn.icon { color: var(--muted); }
 .choice-heading .btn.icon[aria-expanded="true"] { color: var(--accent); }
+.choice-colors { display: flex; flex-wrap: wrap; gap: 6px; }
 .choice-rules { font-size: 12px; line-height: 1.6; }
 
 .choice-editor {

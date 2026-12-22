@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import type { HealthDots } from "../../grid/gridTypes";
-import { HealthDotsIcon } from "../components/icons";
+import type { ChoiceDetection } from "./quickAccess";
+import { DetectChoicesIcon, HealthDotsIcon } from "../components/icons";
 import { RibbonDropdown } from "../menus/RibbonDropdown";
 import { msg } from "../../shared/i18n";
 import { RibbonGroup, type RibbonTab } from "./Ribbon";
@@ -10,6 +11,7 @@ import { RibbonCommand, type QuickAccessMenuOpener, type RibbonItem } from "./Ri
 
 export function RibbonContent({
   tab,
+  choiceDetection, onToggleDetection,
   healthDots, onToggleDot,
   items,
   onMenu,
@@ -18,6 +20,8 @@ export function RibbonContent({
   download,
 }: {
   tab: RibbonTab;
+  choiceDetection: ChoiceDetection;
+  onToggleDetection: (key: keyof ChoiceDetection) => void;
   healthDots: HealthDots;
   onToggleDot: (key: keyof HealthDots) => void;
   items: Record<string, RibbonItem>;
@@ -36,6 +40,18 @@ export function RibbonContent({
           <RibbonGroup label={msg.ribbon.groups.book}>
             {R("newBook")}
             {R("open")}
+            <RibbonDropdown<keyof ChoiceDetection>
+              icon={<DetectChoicesIcon size={22} />}
+              label={msg.ribbon.detect}
+              menuLabel={msg.ribbon.detect}
+              disabledReason={null}
+              options={[
+                { value: "file", title: msg.ribbon.detectOnOpen, checked: choiceDetection.file },
+                { value: "paste", title: msg.ribbon.detectOnPaste, checked: choiceDetection.paste },
+                { value: "colors", title: msg.ribbon.autoChoiceColors, checked: choiceDetection.colors },
+              ]}
+              onChoose={onToggleDetection}
+            />
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.save}>
             {R("save")}

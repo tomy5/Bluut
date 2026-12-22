@@ -1151,6 +1151,31 @@ describe("テーブルのコピーと貼り付け", () => {
     });
   });
 
+  it("新しい選択肢の配色は新規ブックでも保持し、設定の変更では既存の列を塗り直さない", async () => {
+    const { send } = setup();
+    await send({ type: "setAutoColors", enabled: false });
+    const { activeTableId } = await send({ type: "newBook" });
+    const paste = (col: number) => send({ type: "pasteCells", tableId: activeTableId!, row: 0, col,
+      values: [["東京"], ["大阪"], ["東京"], ["大阪"]], inferChoices: true });
+    await paste(0);
+    await send({ type: "setAutoColors", enabled: true });
+    const second = await paste(1);
+    expect(second.workbook.tables[0]!.columns.map(c => c.options.map(o => o.color))).toEqual([["gray", "gray"], ["blue", "green"]]);
+  });
+
+  it("外部の表で判定を有効にすると選択肢になり、候補外の値も追加できる", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const pasted = await send({ type: "pasteTable", afterTableId: null, html: "", text: "支店,売上\n東京,1\n大阪,2\n東京,3\n大阪,4", inferChoices: true });
+    if (!pasted.ok) throw new Error(pasted.message);
+    const { tableId } = pasted;
+    const table = pasted.workbook.tables.find(t => t.id === tableId)!;
+    expect(table.columns.map(c => c.type)).toEqual(["choice", "number"]);
+    const added = await send({ type: "pasteCells", tableId, row: 4, col: 0, values: [["京都"]] });
+    expect(added.rejected).toBe(0);
+    expect((await send({ type: "getRows", tableId, start: 0, count: 5 })).columns[0]).toEqual(["東京", "大阪", "東京", "大阪", "京都"]);
+  });
+
   it("外部の表を貼り付けたときは、同じ文字が続いても追加の値を制限しない", async () => {
     const { send } = setup();
     await send({ type: "open" });

@@ -447,8 +447,10 @@ export const ja = {
     timePattern: "時刻の形",
     inferredChoice: "選択肢 · 自動判定",
     inferenceCount: (count: number, distinct: number) => `読み込み時に${count}件中${distinct}種類を検出`,
+    autoColors: "自動配色",
+    resetColors: "配色をリセット",
     choiceHelp: "選択肢の自動判定について",
-    choiceRules: "先頭1,000件で仮判定し、全件で確認します。空欄を除いて4件以上、種類は件数の半分以下かつ20種類以内。各値は30文字以内で、改行や前後の空白がないことが条件です。貼り付けは対象外です。",
+    choiceRules: "先頭1,000件で仮判定し、全件で確認します。空欄を除いて4件以上、種類は件数の半分以下かつ20種類以内。各値は30文字以内で、改行や前後の空白がないことが条件です。",
     newChoice: (n: number) => `選択肢${n}`,
     deleteChoiceTitle: "選択肢の削除",
     deleteChoiceMessage: (label: string, rows: string) => `「${label}」は${rows}行で使われています。削除すると、それらのセルは空値になります。「元に戻す」で取り消せます。`,
@@ -847,6 +849,10 @@ export const ja = {
   numberFormat: "表示形式",
   /** リボンのまとまりとボタン（App.tsx） */
   ribbon: {
+    detect: "自動判定",
+    detectOnOpen: "ファイルを開くときに選択肢を判定",
+    autoChoiceColors: "選択肢を自動配色",
+    detectOnPaste: "貼り付け時に選択肢を判定",
     openSample: "サンプルを開く",
     samples: {
       sales: "売上データ",

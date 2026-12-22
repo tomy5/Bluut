@@ -1,5 +1,5 @@
 import { msg } from "../../shared/i18n";
-import { CHOICE_COLOR_ORDER, MAX_CHOICES, TYPE_LABELS, type ColumnMeta, type ColumnType } from "../../shared/schema";
+import { initialChoiceColor, MAX_CHOICES, TYPE_LABELS, type ColumnMeta, type ColumnType } from "../../shared/schema";
 import { createColumn, type Column } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { convertColumn } from "../types/convert";
@@ -120,7 +120,7 @@ export function typeNotice(decided: readonly Decided[]): string | null {
  * 型がまだ決まっていない列（autoType で空の列）なら、入る値から型を決めて列を作り直す。
  * 決めなかったら null。型が今と同じなら step は null
  */
-export function decideTypeStep(table: Table, column: TableColumn, values: readonly string[], context: () => ParseContext): { step: Step | null; decided: Decided } | null {
+export function decideTypeStep(table: Table, column: TableColumn, values: readonly string[], context: () => ParseContext, inferChoices = false): { step: Step | null; decided: Decided } | null {
   if (!column.meta.autoType) return null;
   // 以前の貼り付けで自動判定された選択肢は、候補外の値を貼るときだけ文字列に戻す。
   if (!table.isEmpty(column.data)) {
@@ -140,7 +140,7 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
   }
   const present = values.filter((v) => v.trim() !== "");
   if (present.length === 0) return null;
-  const inferred = inferType(present, context(), "clipboard");
+  const inferred = inferType(present, context(), "clipboard", inferChoices);
   const decided = { name: column.meta.name, type: inferred.type };
   const same =
     inferred.type === column.meta.type &&
@@ -150,8 +150,10 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
   const before = { meta: column.meta, data: column.data };
   const data = createColumn(inferred.type);
   data.ensureLength(table.slotCount);
+  const { choiceInference: _previous, ...meta } = column.meta;
   const after = {
-    meta: { ...column.meta, type: inferred.type, format: inferred.format, options: inferred.options },
+    meta: { ...meta, type: inferred.type, format: inferred.format, options: inferred.options,
+      ...(inferred.choiceInference && { choiceInference: inferred.choiceInference }) },
     data,
   };
   const apply = (state: { meta: ColumnMeta; data: Column }) => {
@@ -162,11 +164,11 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
   return { step: { undo: () => apply(before), redo: () => apply(after) }, decided };
 }
 
-export function withNewChoice(meta: ColumnMeta, label: string): ColumnMeta {
+export function withNewChoice(meta: ColumnMeta, label: string, autoColors = true): ColumnMeta {
   if (meta.options.length >= MAX_CHOICES) {
     throw new EditError(msg.workbook.tooManyChoices(MAX_CHOICES.toLocaleString("ja-JP")));
   }
   const id = meta.options.reduce((max, o) => Math.max(max, o.id), 0) + 1;
-  const color = CHOICE_COLOR_ORDER[meta.options.length % CHOICE_COLOR_ORDER.length]!;
+  const color = initialChoiceColor(meta.options.length, autoColors);
   return { ...meta, autoType: false, options: [...meta.options, { id, label, color }] };
 }

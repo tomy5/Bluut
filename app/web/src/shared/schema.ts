@@ -138,7 +138,13 @@ export const CHOICE_COLORS: Record<ChoiceColor, { background: string; text: stri
   pink: { background: "#FCE7F3", text: "#831843", get label() { return msg.schema.colors.pink; } },
 };
 
+export const DEFAULT_CHOICE_COLOR: ChoiceColor = "gray";
 export const CHOICE_COLOR_ORDER: readonly ChoiceColor[] = ["blue", "green", "orange", "purple", "teal", "pink", "red", "gray"];
+
+/** 新しい選択肢だけに使う。保存済みの色や既存の候補は変えない。 */
+export function initialChoiceColor(index: number, auto = true): ChoiceColor {
+  return auto ? CHOICE_COLOR_ORDER[index % CHOICE_COLOR_ORDER.length]! : DEFAULT_CHOICE_COLOR;
+}
 
 /** 1列に持てる選択肢の数の上限 */
 export const MAX_CHOICES = 1000;
