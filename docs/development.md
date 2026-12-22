@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | push・プルリクエスト | 変更したブランチ・PR | [軽量チェック](../.github/workflows/quick.yml)。依存関係の検査と Web 版の型チェック |
 | 毎日午前3時（日本時間） | [夜間統合](../.github/workflows/nightly.yml)の候補。候補がなければ main | [テスト](../.github/workflows/ci.yml)。依存関係、型チェック、単体テスト、E2E、Windows 版の作成と動作確認 |
-| Actions → テスト → Run workflow | 選択したブランチ | 全件テストのみ。main は更新しない |
+| Actions → テスト → Run workflow | 選択したブランチ | クラウドの全件テストのみ。main は更新しない |
 
 Windows x64 のインストーラーと単体 exe は、[動作確認](../app/desktop/README.md#動作確認)後に実行結果の Artifacts から7日間ダウンロードできる。未署名の検証用で、GitHub Releases への公開や自動更新の配信は行わない。
 
@@ -78,13 +78,13 @@ Windows x64 のインストーラーと単体 exe は、[動作確認](../app/de
 
 GitHub の `Protect main` は `main` の削除と強制 push を禁止する。管理者も例外としない。プルリクエスト、レビュー承認、コミット署名は必須ではない。
 
-`main` に反映するコミットで、[GitHub Actions の「テスト」](../.github/workflows/ci.yml)の次の4ジョブがすべて成功したことを確認する。
+`main` に反映するコミットで、[GitHub Actions の「テスト」](../.github/workflows/ci.yml)の3ジョブと、統合担当の Mac から登録する検査結果を必須にする。
 
-| 必須ジョブ | 確認内容 |
+| 必須チェック | 確認内容 |
 | --- | --- |
 | `dependencies` | Web 版とデスクトップ版の依存関係 |
 | `test` | Web 版の型チェック、単体テスト、E2E |
-| `desktop (macos-latest)` | Mac 版の単体テスト |
+| `desktop (local macOS)` | 統合担当の Mac での単体テスト |
 | `desktop (windows-latest)` | Windows 版の単体テスト |
 
 ### 統合担当の手順
@@ -92,9 +92,12 @@ GitHub の `Protect main` は `main` の削除と強制 push を禁止する。�
 1. 最新の main と対象ブランチを取得し、引き継いだコミットと差分を照合する。複数の依頼は順に扱う。
 2. main が進んでいれば統合用ブランチで双方の変更を合わせる。他の担当者のブランチは書き換えない。
 3. main への統合・push を依頼された変更だけを、バージョン更新も含めて候補にする。既存の `origin/integration/nightly` があればその内容も確認し、未統合分を引き継ぐ。
-4. `git push origin HEAD:refs/heads/integration/nightly` で候補を登録する。強制 push はしない。日中は登録した SHA を報告し、統合完了と区別する。
+4. `git push origin HEAD:refs/heads/integration/nightly` で候補を登録する。強制 push はしない。
+5. 統合担当の Mac で、ルートから `bash app/desktop/scripts/test-mac.sh` を実行する。[スクリプト](../app/desktop/scripts/test-mac.sh)は登録済みの SHA と HEAD の一致を確認し、一時ディレクトリで `npm test` を実行して同じ SHA に結果を登録する。Node.js 26 と GitHub CLI（tomy5）が必要。候補が変わったら再実行する。日中は候補の SHA と検査結果を報告し、統合完了と区別する。
 
-GitHub の保護ルールでは手動実行だけでは必須チェックを満たせない。候補の push 時は「テスト」に検査対象を登録し、午前3時に「夜間統合」が同じ SHA の実行を Re-run all jobs で再実行する。[必須4ジョブ](#main-の保護ルール)と Windows 版の検証を含む全件テスト、候補の軽量チェックが成功した場合だけ main を早送りする。分岐、検査中の候補や main の更新、権限不足の場合は統合しない。リモートの main が進んだら、次の作業前に取得し直す。
+夜間統合は統合担当が登録した最新の Mac 版の成功結果を確認する。結果がない、実行中、失敗のいずれでも統合しない。事前に登録が済めば夜間に Mac を起動しておく必要はない。
+
+GitHub の保護ルールでは手動実行だけでは必須チェックを満たせない。候補の push 時は「テスト」に検査対象を登録し、午前3時に「夜間統合」が同じ SHA の実行を Re-run all jobs で再実行する。[必須4チェック](#main-の保護ルール)と Windows 版の検証を含む全件テスト、候補の軽量チェックが成功した場合だけ main を早送りする。分岐、検査中の候補や main の更新、権限不足の場合は統合しない。リモートの main が進んだら、次の作業前に取得し直す。
 
 急ぎの統合は Actions → 夜間統合 → Run workflow で main を選ぶ。ワークフロー自体の更新など自動統合できない場合は、登録した候補の「テスト」で Re-run all jobs を選ぶ。同じ SHA の検査成功と最新の main を確認し、許可された範囲で早送りして push する。
 

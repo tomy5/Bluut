@@ -18,6 +18,7 @@ jobs:
     permissions:
       actions: write
       contents: write
+      statuses: read
     steps:
       # 書き込み権限のあるジョブでは候補のソースを取得・実行しない。
       - name: 登録された SHA を検査し、成功した場合だけ main を早送り
@@ -71,8 +72,11 @@ jobs:
           # 登録だけの実行や、一部だけの成功では統合しない。
           gh api "$repo/actions/runs/$run/attempts/$attempt/jobs" | jq -e '
             [.jobs[] | select(.conclusion == "success") | .name] |
-            contains(["dependencies", "test", "desktop (macos-latest)", "desktop (windows-latest)", "windows-exe / package (win)"])
+            contains(["dependencies", "test", "desktop (windows-latest)", "windows-exe / package (win)"])
           ' || stop "必要な検査結果が揃っていません。"
+          gh api "$repo/commits/$sha/statuses?per_page=100" | jq -e '
+            first(.[] | select(.context == "desktop (local macOS)")) | .creator.login == "tomy5" and .state == "success"
+          ' || stop "統合担当の Mac でこの候補の単体テストが成功していません。"
           quick=$(gh api "$repo/actions/workflows/quick.yml/runs?branch=$queue&event=push&head_sha=$sha&per_page=1" --jq '.workflow_runs[0].conclusion')
           [[ "$quick" == success ]] || stop "軽量チェックが成功していません。"
           [[ "$(candidate)" == "$sha" ]] || stop "統合候補が変わりました。"

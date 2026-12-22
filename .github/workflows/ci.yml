@@ -32,7 +32,6 @@ jobs:
           cat >> "$GITHUB_OUTPUT" <<'END'
           {"include":[
             {"name":"dependencies","os":"ubuntu-latest","minutes":5},
-            {"name":"desktop (macos-latest)","os":"macos-latest","minutes":10},
             {"name":"desktop (windows-latest)","os":"windows-latest","minutes":10},
             {"name":"test","os":"ubuntu-latest","minutes":30}
           ]}
