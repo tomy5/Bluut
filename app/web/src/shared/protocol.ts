@@ -239,6 +239,8 @@ export type WorkbookInfo = {
   snapshots: SnapshotInfo[];
   /** 履歴が参照するデータの大きさ（圧縮したバイト数。今の状態と同じ内容は数えない）。ファイルに足される大きさの目安 */
   snapshotBytes: number;
+  /** 容量によって古い操作を除いた直後に戻せる件数。 */
+  capacityDrop?: number;
   undoLabel: string | null;
   redoLabel: string | null;
   /** ブックのすべてが空（値がなく、テーブル名・列名・型も作ったときのまま）。保存するものがない */

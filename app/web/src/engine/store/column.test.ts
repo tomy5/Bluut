@@ -48,6 +48,20 @@ describe("TypedColumn", () => {
 });
 
 describe("TextColumn", () => {
+  it("辞書の共有文字列は一度だけ、非圧縮の文字列は書き換えた長さで数える", () => {
+    const col = new TextColumn();
+    col.push("ABC");
+    const dict = col.estimatedBytes;
+    col.push("ABC");
+    expect(col.estimatedBytes).toBe(dict);
+    col.loadPlain(0, ["ABC", "ABC"]);
+    const plain = col.estimatedBytes;
+    col.set(0, "長い文字列");
+    expect(col.estimatedBytes - plain).toBe(4);
+    col.loadPlain(0, ["ABC"]);
+    expect(col.estimatedBytes).toBe(plain);
+  });
+
   it("同じ値を辞書の1項目にまとめる", () => {
     const col = new TextColumn();
     for (const v of ["東京", "大阪", "東京", "東京"]) col.push(v);

@@ -1225,6 +1225,7 @@ Haz clic para cambiar`,
     needDateTime: (name: string, type: string) => `El argumento de ${name} necesita una fecha y hora o una hora, pero recibió ${type}.`,
   },
   history: {
+    capacityDropped: (count: number) => `Se eliminó el historial más antiguo para limitar el uso de memoria. Acciones que puedes deshacer: ${count}.`,
     addTable: "Añadir tabla",
     pasteTable: "Pegar tabla",
     createTable: "Crear tabla",

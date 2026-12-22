@@ -4,7 +4,7 @@ import { TYPE_LABELS, type ColumnMeta } from "../../shared/schema";
 import { FormulaError, todayDays } from "../formula/compile";
 import { formulasOf, referencedConstants, renameConstantInFormula, rewriteFormulas, type FormulaKey } from "../formula/parse";
 import { checkFormula, checkSummaryFormula } from "../formula/recalc";
-import { createColumn } from "../store/column";
+import { swapBytes, createColumn } from "../store/column";
 import { MAX_CONSTANT_MEMO, type BookConstant } from "../store/constant";
 import type { Table, TableColumn } from "../store/table";
 import { editText, formatValue, parseInput, type ParseContext } from "../types/values";
@@ -121,5 +121,5 @@ export function updateConstantStep(
       }
     }
   }
-  return { undo: () => apply(before, false), redo: () => apply(after, true) };
+  return { bytes: swapBytes(before.data, data), undo: () => apply(before, false), redo: () => apply(after, true) };
 }

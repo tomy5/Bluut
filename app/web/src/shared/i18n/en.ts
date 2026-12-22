@@ -1219,6 +1219,7 @@ export default {
     needDateTime: (name: string, type: string) => `The argument of ${name} needs a date-time or time, but got ${type}`,
   },
   history: {
+    capacityDropped: (count: number) => `Older undo entries were removed to limit memory use. You can undo the last ${count} actions.`,
     addTable: "Add Table",
     pasteTable: "Paste Table",
     createTable: "Create Table",

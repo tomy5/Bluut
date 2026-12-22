@@ -1219,6 +1219,7 @@ export default {
     needDateTime: (name: string, type: string) => `${name} 的参数需要日期时间或时间，但这里是${type}`,
   },
   history: {
+    capacityDropped: (count: number) => `已达到容量上限，较早的记录已移除。可撤销最近 ${count} 次操作。`,
     addTable: "添加表",
     pasteTable: "粘贴表",
     createTable: "创建表",

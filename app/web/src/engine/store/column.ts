@@ -49,6 +49,7 @@ export abstract class Column {
   lastSetSlot = -1;
   protected nullBits = new Uint8Array(INITIAL_CAPACITY >>> 3);
 
+  abstract get estimatedBytes(): number;
   abstract readonly storage: Storage;
   /** スロットの値（空値のスロットで呼んだときの値は決まっていない） */
   abstract get(slot: number): CellRaw;
@@ -133,6 +134,10 @@ export abstract class Column {
 export class TypedColumn extends Column {
   values: NumericArray;
 
+  get estimatedBytes(): number {
+    return this.values.byteLength + this.nullBits.byteLength;
+  }
+
   constructor(readonly storage: Exclude<Storage, "text">) {
     super();
     this.values = TypedColumn.allocate(storage, INITIAL_CAPACITY);
@@ -207,6 +212,14 @@ export class TextColumn extends Column {
   private lookup: Map<string, number> | null = new Map([["", 0]]);
   private plain: string[] | null = null;
 
+  // 表の入れ替えや列削除のたびに全行を走査しない。辞書内の文字列は1回だけ数える。
+  private characters = 0;
+
+  get estimatedBytes(): number {
+    const values = this.plain ? this.plain.length * 8 : this.codes!.byteLength + this.dict.length * 40;
+    return values + this.nullBits.byteLength + this.characters * 2;
+  }
+
   get encoding(): "dict" | "plain" {
     return this.plain ? "plain" : "dict";
   }
@@ -238,6 +251,7 @@ export class TextColumn extends Column {
     this.plain = null;
     this.codes ??= new Uint32Array(INITIAL_CAPACITY);
     this.dict = dict;
+    this.characters = dict.reduce((n, s) => n + s.length, 0);
     this.lookup = new Map(dict.map((v, i) => [v, i]));
   }
 
@@ -250,28 +264,35 @@ export class TextColumn extends Column {
   loadPlain(from: number, strings: string[]): void {
     if (!this.plain) {
       this.plain = [];
+      this.characters = 0;
       this.codes = null;
       this.lookup = null;
       this.dict = [];
     }
-    for (let i = 0; i < strings.length; i++) this.plain[from + i] = strings[i]!;
+    for (let i = 0; i < strings.length; i++) this.setPlain(from + i, strings[i]!);
     this.length = Math.max(this.length, from + strings.length);
+  }
+
+  private setPlain(slot: number, value: string): void {
+    this.characters += value.length - (this.plain![slot]?.length ?? 0);
+    this.plain![slot] = value;
   }
 
   protected setValue(slot: number, value: CellRaw): void {
     const s = value as string;
     if (this.plain) {
-      this.plain[slot] = s;
+      this.setPlain(slot, s);
       return;
     }
     let code = this.lookup!.get(s);
     if (code === undefined) {
       code = this.dict.length;
       this.dict.push(s);
+      this.characters += s.length;
       this.lookup!.set(s, code);
       if (code >= DICT_MIN_SIZE_TO_GIVE_UP && code * 2 > this.length) {
         this.switchToPlain();
-        this.plain![slot] = s;
+        this.setPlain(slot, s);
         return;
       }
     }
@@ -289,12 +310,22 @@ export class TextColumn extends Column {
   private switchToPlain(): void {
     const plain = new Array<string>(this.length);
     const codes = this.codes!;
-    for (let r = 0; r < this.length; r++) plain[r] = this.dict[codes[r]!]!;
+    this.characters = 0;
+    for (let r = 0; r < this.length; r++) {
+      const value = this.dict[codes[r]!]!;
+      plain[r] = value;
+      this.characters += value.length;
+    }
     this.plain = plain;
     this.codes = null;
     this.lookup = null;
     this.dict = [];
   }
+}
+
+/** 入れ替えで履歴だけが保持するのは前後の片側。共有したままなら増えない。 */
+export function swapBytes(before: Column, after: Column): number {
+  return before === after ? 0 : Math.max(before.estimatedBytes, after.estimatedBytes);
 }
 
 export function createColumn(type: ColumnType): Column {

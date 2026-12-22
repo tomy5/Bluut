@@ -1227,6 +1227,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     needDateTime: (name: string, type: string) => `${name}의 논리는 날짜-시간 또는 시간이 필요하지만 ${type}를 받았습니다.`,
   },
   history: {
+    capacityDropped: (count: number) => `용량 제한으로 오래된 기록을 삭제했습니다. 최근 작업 ${count}개를 실행 취소할 수 있습니다.`,
     addTable: "테이블 추가",
     pasteTable: "테이블 붙여넣기",
     createTable: "테이블 생성하기",

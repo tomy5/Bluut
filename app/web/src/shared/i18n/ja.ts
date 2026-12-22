@@ -1251,6 +1251,7 @@ export const ja = {
   },
   /** 元に戻す・やり直す操作の名前（engine/workbook.ts） */
   history: {
+    capacityDropped: (count: number) => `容量の上限に達したため古い履歴を削除しました。直近${count}件の操作を元に戻せます`,
     addTable: "テーブルの追加",
     pasteTable: "テーブルの貼り付け",
     createTable: "テーブルの作成",

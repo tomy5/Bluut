@@ -16,6 +16,7 @@ export function insertRowsStep(table: Table, at: number, count: number): Step {
   const slots = range(first, first + count);
   table.insertRows(at, slots);
   return {
+    bytes: slots.length * 8,
     undo: () => table.removeRows(range(at, at + count)),
     redo: () => table.insertRows(at, slots),
   };
@@ -25,6 +26,7 @@ export function insertRowsStep(table: Table, at: number, count: number): Step {
 export function removeRowsStep(table: Table, rows: number[]): Step {
   const slots = table.removeRows(rows);
   return {
+    bytes: rows.length * 8 + slots.byteLength,
     undo: () => table.restoreRows(rows, slots),
     redo: () => table.removeRows(rows),
   };
@@ -63,6 +65,7 @@ export function insertColumnsStep(table: Table, at: number, count: number): { co
   return {
     columns,
     step: {
+      bytes: columns.reduce((n, c) => n + c.data.estimatedBytes, 0),
       undo: () => {
         table.columns.splice(index, count);
         table.frozenColumns = frozenBefore;
@@ -82,6 +85,7 @@ export function removeColumnsStep(table: Table, targets: readonly { column: Tabl
   };
   remove();
   return {
+    bytes: targets.reduce((n, t) => n + t.column.data.estimatedBytes + (t.column.errors?.at.byteLength ?? 0), 0),
     undo: () => {
       for (const t of targets) {
         table.columns.splice(t.index, 0, t.column);

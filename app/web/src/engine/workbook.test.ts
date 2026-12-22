@@ -4,7 +4,7 @@ import { meta, testTable } from "../../tests/unit/engine/tableFixtures";
 import { writeBluut } from "./io/bluut/codec";
 import { makeConstant } from "./store/constant";
 import type { Table } from "./store/table";
-import { HISTORY_LIMIT } from "./history";
+import { HISTORY_BYTES, HISTORY_LIMIT } from "./history";
 import { EditError, Workbook } from "./workbook";
 
 const ctx = () => ({ currentYear: 2026 });
@@ -1242,6 +1242,7 @@ describe("最後の行まで続きを入れる", () => {
     expect(wb.fillDown("t1", { rowStart: 0, rowEnd: 2, colStart: 1, colEnd: 2 }, false)).toEqual({ filled: 4, overwrite: 0 });
     expect(amounts()).toEqual(["¥100", "¥200", "¥300", "¥400", "¥500", "¥600"]);
     expect(wb.info().undoLabel).toBe("続きを入れる");
+    expect(wb.history.nextUndo?.bytes).toBe(4 * 32);
     wb.undo();
     expect(amounts()).toEqual(["¥100", "¥200", "", "", "", ""]);
   });
@@ -1450,6 +1451,25 @@ describe("重複を削除", () => {
 });
 
 describe("アプリ内のマクロを元に戻す", () => {
+  it("マクロで変えた表の大きい側と通常の編集を同じ容量枠に含める", () => {
+    // 大きな表を実際に確保せず、実行前の表がちょうど収まるだけの履歴を積む。
+    const table = wb.table("t1");
+    wb.history.push({ label: "前の操作", bytes: HISTORY_BYTES - table.estimatedBytes, undo() {}, redo() {} });
+    wb.markSaved();
+    const copy = wb.macroCopy();
+    copy.appendRows("t1", 5000);
+    wb.applyMacro(copy);
+    expect(wb.info().capacityDrop).toBe(1);
+    const retained = wb.history.nextUndo!.bytes;
+    expect(retained).toBeGreaterThan(table.estimatedBytes);
+    wb.undo();
+    expect(wb.contentChanged()).toBe(false);
+    expect(wb.history.nextUndo).toBeNull();
+    expect(wb.history.nextRedo!.bytes).toBe(retained);
+    wb.redo();
+    expect(wb.table("t1").rowCount).toBe(5003);
+  });
+
   it("複数の操作と追加した表をまとめて戻し、実行前後の履歴と保存時点を保つ", () => {
     wb.setCell("t1", 0, "c1", "いちご");
     wb.markSaved();

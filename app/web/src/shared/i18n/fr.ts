@@ -1219,6 +1219,7 @@ export default {
     needDateTime: (name: string, type: string) => `L’argument de ${name} attend une date avec heure ou une heure, mais reçoit ${type}`,
   },
   history: {
+    capacityDropped: (count: number) => `Les actions les plus anciennes ont été supprimées pour limiter la mémoire utilisée. Actions annulables : ${count}.`,
     addTable: "Ajouter un tableau",
     pasteTable: "Coller le tableau",
     createTable: "Créer un tableau",

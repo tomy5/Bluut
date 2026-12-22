@@ -1225,6 +1225,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     needDateTime: (name: string, type: string) => `Der Argument ${name} benötigt ein Datum-Uhrzeit- oder Zeitwert, erhielt jedoch ${type}.`,
   },
   history: {
+    capacityDropped: (count: number) => `Ältere Einträge wurden wegen des Speicherlimits entfernt. Rückgängig machbare Aktionen: ${count}.`,
     addTable: "Tabelle hinzufügen",
     pasteTable: "Tabelle einfügen",
     createTable: "Tabelle erstellen",

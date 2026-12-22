@@ -9,10 +9,11 @@ export class EditError extends Error {
 }
 
 /** 操作の1つの手順。いくつかをまとめて1つの「元に戻す」にする */
-export type Step = { undo(): void; redo(): void };
+export type Step = { bytes?: number; undo(): void; redo(): void };
 
 export function combine(steps: readonly Step[]): Step {
   return {
+    bytes: steps.reduce((n, step) => n + (step.bytes ?? 0), 0),
     undo: () => {
       for (let i = steps.length - 1; i >= 0; i--) steps[i]!.undo();
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { History, HISTORY_LIMIT } from "./history";
+import { History, HISTORY_BYTES, HISTORY_LIMIT } from "./history";
 
 function counter() {
   const state = { value: 0 };
@@ -45,9 +45,50 @@ describe("History", () => {
     const h = new History();
     const { add } = counter();
     for (let i = 0; i < HISTORY_LIMIT + 5; i++) h.push(add(1));
+    expect(h.capacityDrop).toBeUndefined();
     let n = 0;
     while (h.undo()) n++;
     expect(n).toBe(HISTORY_LIMIT);
+  });
+
+  it("256 MiB までは残し、超えたら古い順に複数件を外して保存の印を保つ", () => {
+    const h = new History();
+    const { add } = counter();
+    expect(HISTORY_BYTES).toBe(256 * 1024 * 1024);
+    h.push({ ...add(1), bytes: 20 });
+    const saved = h.contentMark();
+    h.push({ ...add(0), neutral: true, bytes: 20 });
+    h.push({ ...add(3), bytes: HISTORY_BYTES - 40 });
+    expect(h.capacityDrop).toBeUndefined();
+    h.push({ ...add(4), bytes: 21 });
+    expect(h.capacityDrop).toBe(2);
+    expect(h.undo()?.label).toBe("+4");
+    expect(h.capacityDrop).toBeUndefined();
+    expect(h.undo()?.label).toBe("+3");
+    expect(h.undo()).toBeNull();
+    expect(h.contentMark()).toBe(saved);
+    h.redo();
+    h.push({ ...add(5), bytes: 40 });
+    expect(h.redo()).toBeNull();
+    expect(h.capacityDrop).toBeUndefined();
+    expect(h.undo()?.label).toBe("+5");
+    expect(h.undo()?.label).toBe("+3");
+  });
+
+  it("1件で上限を超えてもその操作を戻せて、やり直せる", () => {
+    const h = new History();
+    const { add } = counter();
+    h.push(add(1));
+    h.push({ ...add(2), bytes: HISTORY_BYTES + 1 });
+    expect(h.capacityDrop).toBe(1);
+    expect(h.undo()?.label).toBe("+2");
+    expect(h.undo()).toBeNull();
+    expect(h.redo()?.label).toBe("+2");
+    h.push(add(3));
+    expect(h.capacityDrop).toBe(1);
+    h.clear();
+    expect(h.capacityDrop).toBeUndefined();
+    expect(h.contentMark()).toBe(0);
   });
 
   it("記録がなければ何もしない", () => {

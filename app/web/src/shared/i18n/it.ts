@@ -1227,6 +1227,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     needDateTime: (name: string, type: string) => `L'argomento ${name} ha bisogno di una data e ora o di un'ora, ma ha ricevuto ${type}`,
   },
   history: {
+    capacityDropped: (count: number) => `Le voci più vecchie sono state rimosse per limitare la memoria utilizzata. Azioni annullabili: ${count}.`,
     addTable: "Aggiungi tabella",
     pasteTable: "Incollare tabella",
     createTable: "Crea tabella",

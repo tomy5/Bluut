@@ -3,6 +3,8 @@
 export type Command = {
   /** 画面に出す操作の名前（例：セルの編集） */
   label: string;
+  /** 操作のために保持するデータの推定バイト数。小さな設定や手順は省略。 */
+  bytes?: number;
   undo(): void;
   redo(): void;
   /**
@@ -16,7 +18,12 @@ export type Command = {
 
 export const HISTORY_LIMIT = 100;
 
+export const HISTORY_BYTES = 256 * 1024 * 1024;
+
 export class History {
+  /** 容量で古い操作を除いた直後に、戻せる件数を画面に知らせる。 */
+  capacityDrop: number | undefined;
+
   private undoStack: Command[] = [];
   private redoStack: Command[] = [];
   /** 操作ごとに付ける番号（内容を変えた操作を見分けるため） */
@@ -29,16 +36,25 @@ export class History {
   push(command: Command): void {
     this.ids.set(command, this.nextId++);
     this.undoStack.push(command);
-    if (this.undoStack.length > HISTORY_LIMIT) {
-      const dropped = this.undoStack.shift()!;
-      if (!dropped.neutral) this.droppedMark = this.ids.get(dropped)!;
-    }
+    // Undo/Redo は同じ操作を移すだけ。新規追加時には redo が空になるので、
+    // 合計は最大101件の undo を足すだけで求まる。直前の操作だけは必ず残す。
     this.redoStack = [];
+    this.capacityDrop = undefined;
+    let bytes = this.undoStack.reduce((n, item) => n + (item.bytes ?? 0), 0);
+    while (this.undoStack.length > 1 && (this.undoStack.length > HISTORY_LIMIT || bytes > HISTORY_BYTES)) {
+      const dropped = this.undoStack.shift()!;
+      bytes -= dropped.bytes ?? 0;
+      if (!dropped.neutral) this.droppedMark = this.ids.get(dropped)!;
+      if (this.undoStack.length < HISTORY_LIMIT) {
+        this.capacityDrop = this.undoStack.length;
+      }
+    }
   }
 
   undo(): Command | null {
     const command = this.undoStack.pop();
     if (!command) return null;
+    this.capacityDrop = undefined;
     command.undo();
     this.redoStack.push(command);
     return command;
@@ -87,5 +103,6 @@ export class History {
     this.undoStack = [];
     this.redoStack = [];
     this.droppedMark = 0;
+    this.capacityDrop = undefined;
   }
 }

@@ -64,6 +64,13 @@ export class Table {
   /** 表示順（行番号 → スロット） */
   order = new Uint32Array(INITIAL_ORDER);
   rowCount = 0;
+
+  /** 表を履歴に残すときに、全行をたどらずに主要な配列を数える。 */
+  get estimatedBytes(): number {
+    let bytes = this.order.byteLength + (this.shown?.byteLength ?? 0) + (this.viewCache?.positions.byteLength ?? 0);
+    for (const { data, errors } of this.columns) bytes += data.estimatedBytes + (errors?.at.byteLength ?? 0);
+    return bytes;
+  }
   /** 使ったスロットの数（消した行のスロットも含む） */
   slotCount = 0;
   frozenColumns = 0;
