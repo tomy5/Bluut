@@ -32,7 +32,7 @@ export default {
     removeFunctions: "Alle eigenen Funktionen aus dieser Arbeitsmappe löschen?",
     removeMacro: (name: string) => `Modul „${name}“ löschen?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "Der aktuelle Code wird ohne Speichern ausgeführt. " : "") + `Wenn „${name}“ diese Arbeitsmappe ändert, können Sie weder diese Änderungen noch frühere Bearbeitungen rückgängig machen. Führen Sie nur vertrauenswürdigen Code aus.`,
+      (draft ? "Der aktuelle Code wird ohne Speichern ausgeführt. " : "") + `Sie können alle Änderungen von „${name}“ in einem Schritt rückgängig machen. Führen Sie nur vertrauenswürdigen Code aus.`,
     discard: "Verwerfen und schließen",
     discardWarning: "Änderungen verwerfen, die Sie noch nicht auf die Arbeitsmappe angewendet haben?",
     pending: "Wird verarbeitet…",

@@ -32,7 +32,7 @@ export default {
     removeFunctions: "要删除此工作簿中的所有自定义函数吗？",
     removeMacro: (name: string) => `要删除模块“${name}”吗？`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "将运行正在编辑的代码，但不会保存代码。" : "") + `如果“${name}”更改了工作簿，您将无法撤销这些更改及之前的操作。请仅运行可信的代码。`,
+      (draft ? "将运行正在编辑的代码，但不会保存代码。" : "") + `可以一次撤销“${name}”所做的全部更改。请仅运行可信的代码。`,
     discard: "放弃更改并关闭",
     discardWarning: "要放弃尚未应用到工作簿的更改吗？",
     pending: "正在处理…",

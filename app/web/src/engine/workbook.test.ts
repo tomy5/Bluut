@@ -1448,3 +1448,72 @@ describe("重複を削除", () => {
     expect(() => wb.removeDuplicates("d1", ["c1"])).toThrow(EditError);
   });
 });
+
+describe("アプリ内のマクロを元に戻す", () => {
+  it("複数の操作と追加した表をまとめて戻し、実行前後の履歴と保存時点を保つ", () => {
+    wb.setCell("t1", 0, "c1", "いちご");
+    wb.markSaved();
+    const copy = wb.macroCopy();
+    copy.setColumnValues("t1", "c1", ["桃", "梨", "柿"]);
+    copy.appendRows("t1", 1);
+    const id = copy.addTableWithColumns("明細", [{ name: "商品", type: "text" }]);
+    wb.applyMacro(copy);
+    expect(wb.contentChanged()).toBe(true);
+    const after = wb.contentStamp();
+    wb.setCell("t1", 0, "c1", "栗");
+    wb.addTableWithColumns("別表", [{ name: "番号", type: "number" }]);
+    wb.undo();
+    wb.undo();
+    expect(wb.undo()).toBe("マクロ");
+    expect(wb.contentChanged()).toBe(false);
+    expect(wb.tables).toHaveLength(1);
+    expect(cells(wb)[0]![0]).toBe("いちご");
+    wb.undo();
+    expect(cells(wb)[0]![0]).toBe("りんご");
+    wb.markSaved(after);
+    expect(wb.contentChanged()).toBe(true);
+    wb.redo();
+    wb.redo();
+    expect(wb.contentChanged()).toBe(false);
+    expect(cells(wb)[0]).toEqual(["桃", "梨", "柿", ""]);
+    expect(wb.table(id).name).toBe("明細");
+    expect(wb.tables).toHaveLength(2);
+    wb.redo();
+    wb.redo();
+    expect(cells(wb)[0]![0]).toBe("栗");
+    expect(wb.tables).toHaveLength(3);
+  });
+
+  it("変更した表の読み取り専用を守り、変更対象外の表と見た目の設定を保つ", () => {
+    const other = sales("t2");
+    wb.addTable(other);
+    wb.setReadOnly("t2", true);
+    const copy = wb.macroCopy();
+    copy.appendRows("t1", 1);
+    wb.applyMacro(copy);
+    wb.setReadOnly("t1", true);
+    expect(() => wb.undo()).toThrow();
+    wb.setReadOnly("t1", false);
+    wb.setFrozen("t1", 2);
+    wb.undo();
+    expect(wb.table("t1").frozenColumns).toBe(2);
+    expect(wb.table("t2")).toBe(other);
+    wb.setReadOnly("t1", true);
+    expect(() => wb.redo()).toThrow();
+    wb.setReadOnly("t1", false);
+    wb.setFrozen("t1", 1);
+    wb.redo();
+    expect(wb.table("t1").frozenColumns).toBe(1);
+  });
+
+  it("変更がない実行はやり直しの記録を消さない", () => {
+    wb.setCell("t1", 0, "c1", "りんご2");
+    wb.undo();
+    const copy = wb.macroCopy();
+    copy.setColumnValues("t1", "c1", ["りんご", "みかん", "ぶどう"]);
+    wb.applyMacro(copy);
+    expect(wb.history.nextUndo).toBeNull();
+    wb.redo();
+    expect(cells(wb)[0]![0]).toBe("りんご2");
+  });
+});

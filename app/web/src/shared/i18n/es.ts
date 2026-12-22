@@ -32,7 +32,7 @@ export default {
     removeFunctions: "¿Eliminar todas las funciones personalizadas de este libro?",
     removeMacro: (name: string) => `¿Eliminar el módulo «${name}»?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "El código actual se ejecutará sin ser guardado. " : "") + `Si “${name}” cambia este libro, no puedes deshacer esos cambios ni las ediciones anteriores. Solo ejecuta el código en el que confíes.`,
+      (draft ? "El código actual se ejecutará sin ser guardado. " : "") + `Puedes deshacer todos los cambios de “${name}” en un solo paso. Solo ejecuta código de confianza.`,
     discard: "Descartar y cerrar",
     discardWarning: "¿Deseas descartar los cambios que no has aplicado a este libro?",
     pending: "Procesando…",

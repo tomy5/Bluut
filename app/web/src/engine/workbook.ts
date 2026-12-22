@@ -114,9 +114,13 @@ export class Workbook {
     this.commit({ label: scriptMessages().edit, undo, redo });
   }
 
+  /** マクロの作業用ブックだけで、書き込んだ表を記録する。 */
+  private macroEdits?: Set<Table>;
+
   /** 実行前の表には触れず、全操作に成功した場合にだけ作業用の表へ切り替える。 */
   macroCopy(): Workbook {
     const copy = new Workbook(this.context);
+    copy.macroEdits = new Set();
     copy.tables = this.tables.map((source) => {
       const table = copyTableData(source, source.id, source.name);
       table.readOnly = source.readOnly;
@@ -137,10 +141,35 @@ export class Workbook {
   }
 
   applyMacro(copy: Workbook): void {
-    this.tables = copy.tables;
+    const edited = copy.macroEdits;
+    if (!edited?.size) return;
+    // 以前の操作は元の Table を参照する。変更した表だけを入れ替え、
+    // やり直し時もコードの再実行や作業用ブックの履歴は必要ない。
+    const before = new Map(this.tables.map(t => [t.id, t]));
+    const pairs = [...edited].flatMap(next => {
+      const previous = before.get(next.id);
+      return previous ? [{ previous, next }] : [];
+    });
+    let stored = copy.tables.map(t => edited.has(t) ? t : before.get(t.id)!);
+    const swap = () => {
+      // 列の構成はマクロで変えられない。履歴外の表示設定は現在の表から引き継ぐ。
+      for (const { previous, next } of pairs) {
+        const [from, to] = this.tables.includes(previous) ? [previous, next] : [next, previous];
+        to.frozenColumns = from.frozenColumns;
+        to.rowStripes = from.rowStripes;
+        to.columnStripes = from.columnStripes;
+        from.columns.forEach(({ meta }, i) => {
+          const dest = to.columns[i]!.meta;
+          dest.width = meta.width;
+          if (meta.hideRepeats === undefined) delete dest.hideRepeats;
+          else dest.hideRepeats = meta.hideRepeats;
+        });
+      }
+      [this.tables, stored] = [stored, this.tables];
+    };
     this.nextTableId = copy.nextTableId;
-    this.history.markIrreversible();
-    this.changed();
+    swap();
+    this.commit({ label: msg.history.macro, undo: swap, redo: swap }, [...edited, ...pairs.map(p => p.previous)]);
   }
   /** 履歴の時点（古い順。ディスカッション #107） */
   snapshots: FileSnapshot[] = [];
@@ -383,8 +412,13 @@ export class Workbook {
    * neutralAfterRecalc：計算し直したあとで、内容を変えない操作かを決める（変更を知らせる前に決める）
    */
   private commit(command: Command, table: Table | readonly Table[] | null = null, neutralAfterRecalc?: () => boolean): void {
-    if (table) this.commandTables.set(command, table instanceof Table ? [table] : table);
-    this.history.push(command);
+    if (table) {
+      const affected = table instanceof Table ? [table] : table;
+      this.commandTables.set(command, affected);
+      if (this.macroEdits) for (const t of affected) this.macroEdits.add(t);
+    }
+    // 作業用ブック内では個々の操作を取り消せないため、大規模な差分を保持しない。
+    if (!this.macroEdits) this.history.push(command);
     this.recalc(command);
     if (neutralAfterRecalc) command.neutral = neutralAfterRecalc();
     this.onChange?.();
@@ -1896,7 +1930,7 @@ export class Workbook {
       this.tables = this.tables.filter((t) => t !== table);
     };
     add();
-    this.commit({ label, undo: remove, redo: add });
+    this.commit({ label, undo: remove, redo: add }, table);
     return table.id;
   }
 

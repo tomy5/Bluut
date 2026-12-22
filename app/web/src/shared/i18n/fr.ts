@@ -32,7 +32,7 @@ export default {
     removeFunctions: "Supprimer toutes les fonctions personnalisées de ce classeur ?",
     removeMacro: (name: string) => `Supprimer le module « ${name} » ?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "Le code en cours de modification sera exécuté sans être enregistré. " : "") + `Si « ${name} » modifie ce classeur, vous ne pourrez annuler ni ces modifications ni les précédentes. N’exécutez que du code de confiance.`,
+      (draft ? "Le code en cours de modification sera exécuté sans être enregistré. " : "") + `Vous pouvez annuler en une seule fois toutes les modifications de « ${name} ». N’exécutez que du code de confiance.`,
     discard: "Abandonner et fermer",
     discardWarning: "Abandonner les modifications qui n’ont pas été appliquées au classeur ?",
     pending: "Traitement en cours…",

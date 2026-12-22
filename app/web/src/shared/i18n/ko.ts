@@ -32,7 +32,7 @@ export default {
     removeFunctions: "이 통합 문서에서 모든 사용자 지정 함수를 삭제하겠습니까?",
     removeMacro: (name: string) => `모듈 "${name}"을 삭제합니까?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "편집 중인 코드를 저장하지 않고 실행합니다. " : "") + `“${name}”이 이 통합 문서를 변경하면 해당 변경 사항이나 이전 편집을 되돌릴 수 없습니다. 신뢰하는 코드만 실행하세요.`,
+      (draft ? "편집 중인 코드를 저장하지 않고 실행합니다. " : "") + `“${name}”의 변경 사항은 한 번에 실행 취소할 수 있습니다. 신뢰하는 코드만 실행하세요.`,
     discard: "변경 내용 취소 후 닫기",
     discardWarning: "이 통합 문서에 적용하지 않은 변경 사항을 버리시겠습니까?",
     pending: "처리 중…",

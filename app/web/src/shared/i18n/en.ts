@@ -32,7 +32,7 @@ export default {
     removeFunctions: "Delete all custom functions from this workbook?",
     removeMacro: (name: string) => `Delete the module “${name}”?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "The current code will run without being saved. " : "") + `If “${name}” changes this workbook, you cannot undo those changes or earlier edits. Only run code you trust.`,
+      (draft ? "The current code will run without being saved. " : "") + `You can undo all changes made by “${name}” in one step. Only run code you trust.`,
     discard: "Discard and close",
     discardWarning: "Discard changes you have not applied to this workbook?",
     pending: "Working…",

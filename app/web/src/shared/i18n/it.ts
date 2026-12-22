@@ -32,7 +32,7 @@ export default {
     removeFunctions: "Eliminare tutte le funzioni personalizzate da questa cartella di lavoro?",
     removeMacro: (name: string) => `Eliminare il modulo «${name}»?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "Il codice corrente verrà eseguito senza essere salvato. " : "") + `Se “${name}” modifica questa cartella di lavoro, non puoi annullare quelle modifiche o le modifiche precedenti. Esegui solo il codice di cui ti fidi.`,
+      (draft ? "Il codice corrente verrà eseguito senza essere salvato. " : "") + `Puoi annullare tutte le modifiche di “${name}” in un solo passaggio. Esegui solo codice di cui ti fidi.`,
     discard: "Ignora e chiudi",
     discardWarning: "Vuoi scartare le modifiche non ancora applicate alla cartella di lavoro?",
     pending: "Operazione in corso…",

@@ -33,7 +33,7 @@ export const ja = {
     removeFunctions: "このブックのユーザー定義関数をすべて削除しますか？",
     removeMacro: (name: string) => `モジュール「${name}」を削除しますか？`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "編集中のコードを保存せずに実行します。" : "") + `「${name}」がブックを変更すると、その変更やそれまでの操作を元に戻せなくなります。信頼できるコードだけを実行してください。`,
+      (draft ? "編集中のコードを保存せずに実行します。" : "") + `「${name}」による変更は「元に戻す」で一度に取り消せます。信頼できるコードだけを実行してください。`,
     discard: "破棄して閉じる",
     discardWarning: "ブックに反映していない変更を破棄しますか？",
     pending: "処理中…",

@@ -501,6 +501,28 @@ describe("ブックのコードと履歴", () => {
     expect(await send({ type: "runMacro", mode: "workbook", name: macro.name, expectedMacros: [changed] })).toMatchObject({ ok: true, log: "変更済み" });
   });
 
+  it("本実行の成功だけを1件記録し、途中の失敗や変更なしでは以前の履歴を保つ", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send);
+    const run = (actions: string) => send({ type: "runMacro", mode: "workbook",
+      source: `function main(book: Book): void {
+        const column = book.table("売上").column("金額");
+        ${actions}
+      }`,
+    });
+    const read = () => send({ type: "getEditText", tableId, row: 0, columnId: "c2" });
+    await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "1000" });
+    expect(await run("column.setValues([500, 600]); column.setValues([1]);")).toMatchObject({ ok: false });
+    expect(await read()).toEqual({ text: "1000" });
+    expect(await run("column.setValues([1000, 300]);")).toMatchObject({ ok: true, workbook: { undoLabel: "セルの編集" } });
+    expect(await run("column.setValues([500, 600]); column.setValues([700, 800]);")).toMatchObject({ ok: true });
+    expect(await read()).toEqual({ text: "700" });
+    expect((await send({ type: "undo" })).label).toBe("マクロ");
+    expect(await read()).toEqual({ text: "1000" });
+    expect((await send({ type: "undo" })).label).toBe("セルの編集");
+    expect(await read()).toEqual({ text: "1200" });
+  });
+
   it("テスト実行で書き込んだ結果はログだけに残り、実行前の操作も元に戻せる", async () => {
     const { send } = setup();
     await importSales(send);
