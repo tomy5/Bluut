@@ -1,5 +1,5 @@
 "use strict";
-// 実際にウィンドウを開くため、GitHub ホストランナー上の手動検証に限る。
+// 実際にウィンドウを開くため、GitHub ホストランナー上の検証に限る。
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");

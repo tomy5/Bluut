@@ -2,7 +2,7 @@ name: GitHub Pages
 
 on:
   schedule:
-    - cron: "0 15 * * *" # UTC 15:00 = 日本時間の翌日 0:00
+    - cron: "0 19 * * *" # UTC 19:00 = 日本時間の翌日 4:00
   workflow_dispatch:
 
 permissions:
@@ -30,11 +30,15 @@ jobs:
         shell: bash
         run: |
           repo="repos/$GITHUB_REPOSITORY"
-          main=$(gh api "$repo/commits/main" --jq '.sha')
-          if [[ "$main" != "$GITHUB_SHA" ]]; then
-            echo "::error::main が更新されています。最新の main で実行してください。"
-            exit 1
-          fi
+          check_main() {
+            local main
+            main=$(gh api "$repo/commits/main" --jq '.sha')
+            if [[ "$main" != "$GITHUB_SHA" ]]; then
+              echo "::error::main が更新されています。最新の main で実行してください。"
+              exit 1
+            fi
+          }
+          check_main
 
           # 動画だけを差し替えた場合など、手動なら同じコミットも再公開できる。
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
@@ -49,12 +53,29 @@ jobs:
             fi
           fi
 
-          ci=$(gh api "$repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" \
-            --jq '.workflow_runs[0].conclusion')
-          if [[ "$ci" != success ]]; then
-            echo "::error::このコミットの main の CI 成功を確認できません。成功後に手動実行するか、次の定時実行を待ってください。"
-            exit 1
-          fi
+          # main に早送りした場合は、統合前に同じ SHA で実行した全件テストも有効。
+          runs="$repo/actions/workflows"
+          while true; do
+            quick=$(gh api "$runs/quick.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0] | .conclusion // .status')
+            full=$(gh api "$runs/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0] | select(.event == "schedule" or .event == "workflow_dispatch") | .conclusion // .status')
+            echo "軽量チェック=$quick 全件テスト=$full"
+            for result in "$quick" "$full"; do
+              case "$result" in
+                success|queued|pending|requested|waiting|in_progress) ;;
+                *)
+                  echo "::error::検査が未実施か、成功せずに終了しました。公開を中止します。"
+                  exit 1
+                  ;;
+              esac
+            done
+            if [[ "$quick" == success && "$full" == success ]]; then
+              break
+            fi
+            sleep 60
+            check_main
+          done
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
   build:
@@ -86,10 +107,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       # 相対パスでビルドするので、置く場所のパス（/bluut/）は渡さない。社内に置く zip と同じビルド
       - run: npm run build
-      - name: ビルド中に main が進んでいないことを確認
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -98,6 +115,7 @@ jobs:
   deploy:
     needs: build
     permissions:
+      contents: read
       pages: write
       id-token: write
     runs-on: ubuntu-latest
@@ -105,5 +123,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: 公開直前に main のコミットを再確認
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - id: deployment
         uses: actions/deploy-pages@v5

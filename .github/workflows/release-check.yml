@@ -1,6 +1,11 @@
 name: デスクトップ配布版の検証
 
 on:
+  workflow_call:
+    inputs:
+      windows_only:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       windows:
@@ -16,13 +21,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.windows && '["mac","win"]' || '["mac"]') }}
+        target: ${{ fromJSON(inputs.windows_only && '["win"]' || inputs.windows && '["mac","win"]' || '["mac"]') }}
     runs-on: ${{ matrix.target == 'mac' && 'macos-15' || 'windows-2025' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -42,3 +48,15 @@ jobs:
       - run: node app/desktop/scripts/smoke-release.cjs
         env:
           BLUUT_RUNNER: ${{ runner.environment }}
+
+      - name: 検証済みの Windows 版を保存
+        if: matrix.target == 'win'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Bluut-windows-x64-${{ github.sha }}
+          path: |
+            out/win-x64/nsis/Bluut-Setup-x64.exe
+            out/win-x64/portable/Bluut-Portable-x64.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
