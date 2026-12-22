@@ -1,8 +1,23 @@
 /* 一覧の下の「＋」（新しいテーブル）。一覧の行と同じ幅で、ふだんは枠も背景もなく＋だけを見せる */
 /* 左サイドパネルの「テーブル」の見出しと一覧（見出しの右端に「＋」。定数と同じ形） */
 .table-section {
+  position: relative;
   display: flex;
   flex-direction: column;
+}
+
+.table-import-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  text-align: center;
+  background: var(--selected);
+  color: var(--accent);
+  border-radius: 6px;
 }
 
 /* 左サイドパネルの下の定数（名前と値）。押すと右に「定数の設定」を開く */

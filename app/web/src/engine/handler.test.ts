@@ -410,7 +410,47 @@ describe("ブックと保存", () => {
     });
   });
 
-  it.each(["openCsv", "addSnapshot", "copyTable", "pasteTable", "exportCsv"] as const)(
+  it("複数ファイルを選択表直後に追加し、初期幅を含めて一度に取り消し・やり直しできる", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: (e) => events.push(e) });
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    const { file } = await writeXlsx(["売上", "商品"].map((name, i) =>
+      testTable("t" + i, name, [[meta("c1", "数量", "number"), [i + 1]]]),
+    ));
+    const files = [new File(["金額\n200"], "売上.csv"), new File([file], "表.xlsx"), new File(["A\tB\n1\t2"], "明細.tsv")];
+    const result = await send({ type: "importFiles", files, afterTableId: tableId, inferChoices: true });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.workbook.tables.map((t) => t.name)).toEqual(["売上", "売上 (2)", "売上 (3)", "商品", "明細"]);
+    expect(result.widthSamples.map((s) => s.length)).toEqual([1, 1, 1, 2]);
+    expect(new Set([tableId, ...result.tableIds]).size).toBe(5);
+    await send({ type: "setImportWidths", tables: [{ tableId: result.tableIds[0]!, widths: [{ columnId: "c1", width: 237 }] }] });
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "unsaved" });
+    expect((await send({ type: "undo" })).workbook.tables.map((t) => t.id)).toEqual([tableId]);
+    expect(events.at(-1)).toEqual({ type: "saveStatus", status: "saved" });
+    const redone = (await send({ type: "redo" })).workbook.tables;
+    expect(redone.map((t) => t.id)).toEqual([tableId, ...result.tableIds]);
+    expect(redone[1]!.columns[0]!.width).toBe(237);
+    const extra = await send({ type: "importFiles", files: [new File(["値\n9"], "追加.txt")], afterTableId: tableId, inferChoices: false });
+    if (!extra.ok) throw new Error(extra.message);
+    expect(extra.workbook.tables.map((t) => t.id)).toEqual([tableId, ...extra.tableIds, ...result.tableIds]);
+  });
+
+  it("途中の破損、上限超過や切り詰め確認待ちでは表も履歴も変更しない", async () => {
+    const { send, engine } = setup();
+    await send({ type: "open" });
+    const { tableId, result } = await importSales(send);
+    const good = new File(["A\n1"], "先頭.csv");
+    const insert = (files: File[]) => send({ type: "importFiles", files, afterTableId: tableId, inferChoices: true });
+    expect(await insert([good, new File(["broken"], "破損.xlsx")])).toMatchObject({ ok: false, message: expect.stringContaining("破損.xlsx") });
+    expect(await insert([good, new File([""], "別.bluut")])).toEqual({ ok: false, message: msg.app.cannotImport("別.bluut") });
+    expect(await insert(Array(100).fill(good))).toEqual({ ok: false, message: msg.workbook.tableLimit(100) });
+    const long = (name: string) => new File(["値\n" + "x".repeat(100001)], name);
+    expect(await insert([good, long("甲.csv"), long("乙.csv")])).toMatchObject({ ok: false, needTruncate: true, message: expect.stringMatching(/甲.csv[\s\S]*乙.csv/) });
+    expectUnchanged(result.workbook, engine.workbook.info());
+  });
+
+  it.each(["openCsv", "importFiles", "addSnapshot", "copyTable", "pasteTable", "exportCsv"] as const)(
     "%s の進捗通知で中断しても、編集中のブックと履歴を保持する",
     async (type) => {
       const { engine, send } = setup();
@@ -420,6 +460,7 @@ describe("ブックと保存", () => {
       if (!edited.ok) throw new Error(edited.message);
       const text = "商品,個数\n鉛筆,3\n消しゴム,5\n";
       const requests = {
+        importFiles: { type: "importFiles", files: [new File([text], "在庫.csv")], afterTableId: tableId, inferChoices: true },
         openCsv: { type: "openCsv", file: csv(text), fileName: "在庫.csv" },
         addSnapshot: { type: "addSnapshot", memo: "編集後", appVersion: "1.0.0" },
         copyTable: { type: "copyTable", tableId },

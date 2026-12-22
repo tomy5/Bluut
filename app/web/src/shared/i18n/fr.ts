@@ -443,6 +443,7 @@ export default {
   commands: {
     groups: { book: "Classeur", edit: "Édition", row: "Lignes", column: "Colonnes", sort: "Trier", filter: "Filtrer", find: "Rechercher", table: "Tableaux", help: "Aide", view: "Affichage" },
     open: "Ouvrir",
+    importFiles: "Importer",
     openKeywords: "ouvrir classeur fichier csv tsv excel xlsx xls bluut charger importer open",
     newBook: "Nouveau",
     newBookKeywords: "nouveau classeur créer vide new",
@@ -681,6 +682,8 @@ export default {
     invalidEditOpen: "La valeur en cours de saisie ne correspond pas au type. Corrigez-la, ou appuyez sur Échap pour annuler la saisie, puis ouvrez le fichier",
     noTableFor: (format: string) => `Aucun tableau à enregistrer en ${format}. Ajoutez-en un avec « + » dans la liste de gauche`,
     cannotOpenXlsb: (file: string) => `Impossible d’ouvrir « ${file} ». Les classeurs binaires .xlsb ne sont pas lisibles ; enregistrez-le en .xlsx dans Excel puis ouvrez-le`,
+    dropTables: "Importer comme tableaux",
+    cannotImport: (file: string) => `${file} — Sélectionnez des fichiers CSV, TSV, TXT ou Excel`,
     cannotOpen: (file: string) => `Impossible d’ouvrir « ${file} ». Choisissez un fichier .bluut, .xlsx, .xls, .csv ou .tsv`,
     opening: (file: string) => `Ouverture de « ${file} »…`,
     sampleUnavailable: "Impossible de récupérer les données d’exemple. Téléchargez-les depuis la page de présentation et déposez-les sur le tableau",

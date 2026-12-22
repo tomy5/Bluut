@@ -465,6 +465,7 @@ export const ja = {
   commands: {
     groups: { book: "ブック", edit: "編集", row: "行", column: "列", sort: "並べ替え", filter: "絞り込み", find: "検索", table: "テーブル", help: "ヘルプ", view: "表示" },
     open: "開く",
+    importFiles: "取り込み",
     openKeywords: "ブックを開く ファイルから開く csv tsv excel xlsx xls エクセル bluut 読み込み インポート",
     newBook: "新規",
     newBookKeywords: "新規作成 新しいブック",
@@ -704,6 +705,8 @@ export const ja = {
     invalidEditOpen: "入力中のセルの値が型に合いません。値を直すか、Esc で入力を取り消してから開いてください",
     noTableFor: (format: string) => `${format} にするテーブルがありません。左サイドパネルの「＋」で追加してください`,
     cannotOpenXlsb: (file: string) => `「${file}」は開けません。バイナリ形式の .xlsb は読めないので、Excel で .xlsx 形式で保存し直してから開いてください`,
+    dropTables: "テーブルとして取り込み",
+    cannotImport: (file: string) => `${file} — CSV・TSV・TXT または Excel ファイルを選んでください`,
     cannotOpen: (file: string) => `「${file}」は開けません。.bluut・.xlsx・.xls・.csv・.tsv のどれかのファイルを選んでください`,
     opening: (file: string) => `「${file}」を開いています…`,
     sampleUnavailable: "試し用のデータを取ってこられませんでした。紹介ページからダウンロードして、表の上にドロップしてください",

@@ -40,6 +40,7 @@ export function RibbonContent({
           <RibbonGroup label={msg.ribbon.groups.book}>
             {R("newBook")}
             {R("open")}
+            {R("importFiles")}
             <RibbonDropdown<keyof ChoiceDetection>
               icon={<DetectChoicesIcon size={22} />}
               label={msg.ribbon.detect}

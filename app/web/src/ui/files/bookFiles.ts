@@ -59,7 +59,7 @@ export type BookFilesUi = {
   inferFileChoices(): boolean;
   book(): BookInfo;
   setBook(book: BookInfo): void;
-  applyWorkbook(workbook: WorkbookInfo): void;
+  applyWorkbook(workbook: WorkbookInfo, activate?: string): void;
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
   /** 入力確定後の最新の全テーブル。絞り込みで隠れた行の違反も含む */
@@ -203,6 +203,64 @@ export class BookFiles {
 
   // ---- 開く ----
 
+  /** 読み込み確定後は中止せず、今回読んだ列だけを調整する。 */
+  private async fitImported(engine: BookEngine, label: string, workbook: WorkbookInfo, samples: string[][][], ids?: string[]) {
+    this.ui.setBusy({ label, loaded: 0, total: 0 });
+    try {
+      const byId = new Map(workbook.tables.map(t => [t.id, t]));
+      const tables = (ids ?? [...byId.keys()]).map((tableId, i) => ({
+        tableId,
+        widths: byId.get(tableId)!.columns.map((column, j) => ({
+          columnId: column.id,
+          width: this.ui.fitWidth(column, samples[i]![j]!),
+        })),
+      }));
+      return (await engine.request({ type: "setImportWidths", tables })).workbook;
+    } catch {
+      // 取り込み済みの表は既定幅でも表示する。
+      return workbook;
+    }
+  }
+
+  /** 読み取り専用の入力として扱い、保存先・ブック名・既存の履歴を引き継ぐ。 */
+  importFiles = async (files: File[]): Promise<void> => {
+    const engine = this.ui.engine();
+    if (!engine || !files.length || this.ui.isBusy()) return;
+    if (this.isSaving) return this.ui.error(msg.app.saving);
+    const generation = this.bookGeneration;
+    const controller = new AbortController();
+    const label = msg.commands.importFiles;
+    const cancel = () => controller.abort();
+    const progress: Progress = (loaded, total) => this.ui.setBusy({ label, loaded, total, cancel });
+    if (!(await this.ui.commitEdit())) return this.ui.error(msg.app.invalidEditOpen);
+    if (generation !== this.bookGeneration || this.ui.isBusy() || this.isSaving || this.ui.isInteracting()) return;
+    this.ui.setSwitching(true);
+    try {
+      const request = { type: "importFiles" as const, files, afterTableId: this.ui.activeTableId(), inferChoices: this.ui.inferFileChoices() };
+      progress(0, 0);
+      let result = await engine.request(request, progress, undefined, controller.signal);
+      if (!result.ok && result.needTruncate) {
+        this.ui.setBusy(null);
+        if (controller.signal.aborted || !(await this.ui.askTruncate(label, result.message, msg.app.truncateOpen))) return;
+        progress(0, 0);
+        result = await engine.request({ ...request, truncateLongText: true }, progress, undefined, controller.signal);
+      }
+      if (!result.ok) {
+        if (!controller.signal.aborted) this.ui.error(result.message);
+        return;
+      }
+      const workbook = await this.fitImported(engine, label, result.workbook, result.widthSamples, result.tableIds);
+      this.ui.applyWorkbook(workbook, result.tableIds[0]);
+      if (result.notice) this.ui.notice(result.notice);
+      this.ui.focusGrid();
+    } catch (e) {
+      if (!isAbort(e)) this.ui.fail(e);
+    } finally {
+      this.ui.setSwitching(false);
+      this.ui.setBusy(null);
+    }
+  };
+
   /** 「開く」。手元のファイルに保存できるなら、選ぶ画面からファイルの場所ごと受け取る（あとで上書きできるように） */
   chooseToOpen = async (): Promise<void> => {
     if (this.isSaving) {
@@ -332,21 +390,7 @@ export class BookFiles {
         return;
       }
       if ("widthSamples" in r) {
-        // Worker がブックを切り替えた後の列幅調整は中断しない。
-        this.ui.setBusy({ label, loaded: 0, total: 0 });
-        try {
-          const { widthSamples } = r;
-          const tables = r.workbook.tables.map((table, i) => ({
-            tableId: table.id,
-            widths: table.columns.map((column, j) => ({
-              columnId: column.id,
-              width: this.ui.fitWidth(column, widthSamples[i]![j]!),
-            })),
-          }));
-          r.workbook = (await engine.request({ type: "setImportWidths", tables })).workbook;
-        } catch {
-          // 取り込み自体は確定済み。既定幅で新しい表を表示し、元の保存先を引き継がない。
-        }
+        r.workbook = await this.fitImported(engine, label, r.workbook, r.widthSamples);
       }
       // 手元のファイルに保存できるなら、開いたファイルを保存先として覚える（選ぶ画面を使わずに開いたときは、初めの保存で場所を選ぶ）
       this.bookOpened(asCopy ? null : {
@@ -387,7 +431,7 @@ export class BookFiles {
     try {
       const file = await this.access.read(target.handle, target.version);
       // 確かめているあいだに、別のブックを開いたり保存したりしたら、やめる
-      if (!file || sameVersion(file, target.version) || this.state.target !== target || this.isSaving || this.ui.isInteracting()) return;
+      if (!file || sameVersion(file, target.version) || this.state.target !== target || this.isSaving || this.ui.isBusy() || this.ui.isInteracting()) return;
       // 同じ変更は1回だけ扱う（知らせたもの・読み直しに失敗したものを、確かめるたびに繰り返さない）
       if (sameVersion(this.outsideNoticed, file)) return;
       this.outsideNoticed = fileVersion(file);
@@ -528,7 +572,7 @@ export class BookFiles {
     }
     if (!(await this.confirmValidation()) || generation !== this.bookGeneration) return false;
     if (!this.access.canWriteInPlace) return this.downloadBook();
-    if (asNew) return this.saveAsFile();
+    if (asNew || this.needsBookFormat()) return this.saveAsFile();
     if (this.ui.hasScripts?.() && target?.format !== "bluut") return this.saveAsFile();
     // 開いたファイルに上書きする（.xls・.xlsm には書けないので、保存先を選んでもらう）
     if (target?.handle && target.format !== null && target.format !== "xls") return this.writeBook({ ...target, handle: target.handle, format: target.format }, false);
@@ -729,13 +773,18 @@ export class BookFiles {
     }
   }
 
-  /** 保存する場所・名前・形式を選んで、手元のファイルに保存する。初めは開いたときの形式（.xls・.xlsm なら .xlsx、新しいブックなら .bluut）を出す */
+  /** 複数の表を元の区切りテキストへ上書きしない。取り消して1表に戻れば元の保存先を使える。 */
+  private needsBookFormat(): boolean {
+    const format = this.state.target?.format;
+    return (format === "csv" || format === "tsv") && this.ui.tables().length > 1;
+  }
+
   private async saveAsFile(): Promise<boolean> {
     const access = this.access;
     if (!access.canWriteInPlace) return false;
     const generation = this.bookGeneration;
     const current = this.state.target?.format ?? null;
-    const preferred: FileFormat = this.ui.hasScripts?.() || current === null ? "bluut" : current === "xls" ? "xlsx" : current;
+    const preferred: FileFormat = this.ui.hasScripts?.() || this.needsBookFormat() || current === null ? "bluut" : current === "xls" ? "xlsx" : current;
     let handle: FileHandle | null = null;
     try {
       handle = await access.pickToSave(`${this.ui.book().name}.${preferred}`, preferred);

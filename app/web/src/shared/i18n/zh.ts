@@ -443,6 +443,7 @@ export default {
   commands: {
     groups: { book: "工作簿", edit: "编辑", row: "行", column: "列", sort: "排序", filter: "筛选", find: "查找", table: "表", help: "帮助", view: "视图" },
     open: "打开",
+    importFiles: "导入",
     openKeywords: "打开工作簿 打开文件 csv tsv excel xlsx xls bluut 读取 导入 open",
     newBook: "新建",
     newBookKeywords: "新建 新工作簿 new",
@@ -681,6 +682,8 @@ export default {
     invalidEditOpen: "正在输入的值与类型不符。请修正值，或按 Esc 取消输入后再打开",
     noTableFor: (format: string) => `没有可保存为 ${format} 的表。请用左侧列表中的“＋”添加`,
     cannotOpenXlsb: (file: string) => `无法打开“${file}”。无法读取二进制格式的 .xlsb，请在 Excel 中另存为 .xlsx 格式后再打开`,
+    dropTables: "导入为表格",
+    cannotImport: (file: string) => `${file} — 请选择 CSV、TSV、TXT 或 Excel 文件`,
     cannotOpen: (file: string) => `无法打开“${file}”。请选择 .bluut、.xlsx、.xls、.csv 或 .tsv 文件`,
     opening: (file: string) => `正在打开“${file}”…`,
     sampleUnavailable: "无法获取示例数据。请从介绍页面下载，然后拖放到表格上",

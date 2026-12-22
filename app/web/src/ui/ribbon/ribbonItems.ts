@@ -29,6 +29,7 @@ import {
   InfoIcon,
   KeyboardIcon,
   NewBookIcon,
+  ImportIcon,
   OpenIcon,
   PasteIcon,
   PercentIcon,
@@ -88,6 +89,7 @@ export function createRibbonItems(
   const { activeTable, activeCol } = ctx;
   return {
     newBook: { command: cmd("newBook"), icon: NewBookIcon },
+    importFiles: { command: cmd("importFiles"), icon: ImportIcon },
     open: { command: cmd("open"), icon: OpenIcon },
     save: {
       command: cmd("save"),

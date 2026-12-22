@@ -443,6 +443,7 @@ export default {
   commands: {
     groups: { book: "Workbook", edit: "Edit", row: "Rows", column: "Columns", sort: "Sort", filter: "Filter", find: "Find", table: "Tables", help: "Help", view: "View" },
     open: "Open",
+    importFiles: "Import",
     openKeywords: "open workbook file csv tsv excel xlsx xls bluut load import",
     newBook: "New",
     newBookKeywords: "new workbook create blank",
@@ -681,6 +682,8 @@ export default {
     invalidEditOpen: "The value being entered doesn’t match the column type. Fix the value, or press Esc to cancel the entry, then open the file",
     noTableFor: (format: string) => `There is no table to save as ${format}. Add one with “+” in the list on the left`,
     cannotOpenXlsb: (file: string) => `Can’t open “${file}”. Binary .xlsb workbooks can’t be read; save it as .xlsx in Excel and open that`,
+    dropTables: "Import as tables",
+    cannotImport: (file: string) => `${file} — Choose CSV, TSV, TXT or Excel files`,
     cannotOpen: (file: string) => `Can’t open “${file}”. Choose a .bluut, .xlsx, .xls, .csv or .tsv file`,
     opening: (file: string) => `Opening “${file}”…`,
     sampleUnavailable: "Couldn’t fetch the sample data. Download it from the introduction page and drop it onto the table",

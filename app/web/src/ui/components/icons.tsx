@@ -58,6 +58,13 @@ export function ConstantIcon({ size = 16 }: Props) {
   );
 }
 
+/** ファイルから表へ取り込む */
+export const ImportIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M9 9V4h12v16H9v-5M9 8h12M15 8v12M3 12h9m-3-3 3 3-3 3" />
+  </Icon>
+);
+
 /** 開く：開いたフォルダ */
 export const OpenIcon = (p: Props) => (
   <Icon {...p}>

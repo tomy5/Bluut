@@ -40,6 +40,7 @@ export type CommandInput = {
   /** ブック：保存・開く・元に戻す */
   book: {
     files: BookFiles;
+    chooseImport: () => void;
     workbook: WorkbookInfo;
     ready: boolean;
     save: SaveStatus;
@@ -113,6 +114,10 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   const C = msg.commands;
   const WHY = msg.commands.reasons;
   const allCommands: Command[] = [
+    {
+      id: "importFiles", group: G.book, label: C.importFiles, keywords: msg.app.dropTables + " csv tsv txt excel xlsx xlsm xls",
+      disabledReason: noBook ?? tableListOps.tableLimitReason, run: book.chooseImport,
+    },
     { id: "open", group: G.book, label: C.open, keywords: C.openKeywords, shortcut: "open", disabledReason: noBook, run: () => void files.chooseToOpen() },
     {
       id: "openSample", group: G.book, label: msg.ribbon.openSample, shortcut: "openSample", disabledReason: noBook,

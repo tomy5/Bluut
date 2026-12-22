@@ -6,7 +6,7 @@ import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { macroBook } from "../../../src/macro/api";
-import { activeTable, cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, clickCell, csv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
 /** ファイル（内容は文字かバイト）を置き、「開く」で選ぶ */
@@ -197,40 +197,47 @@ test("開いた CSV には、初めの1回だけ確かめてから上書きす�
   expect(await fileText(page, "売上.csv")).toContain("那覇,");
 });
 
-async function failMultiTableCsvSave(page: Page) {
+test("複数テーブルのCSV保存エラーは別名保存のキャンセル後も残り、Bluut形式で保存できると消える", async ({ page }) => {
   await openLocalFile(page, "売上.csv", "支店,金額\n東京,1200\n");
   await page.getByRole("button", { name: "新しいテーブル" }).click();
   await expect(activeTable(page)).toHaveText("テーブル1");
   await waitForGridDrawn(page);
   await typeFirstCell(page, "1");
-  await page.keyboard.press("ControlOrMeta+s");
-  await page.getByRole("dialog", { name: "「売上.csv」に上書き保存" }).getByRole("button", { name: "上書き保存" }).click();
-  await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけですが、今は2つあります");
-  expect(await fileText(page, "売上.csv")).toBe("支店,金額\n東京,1200\n");
-}
-
-test("複数テーブルのCSV保存エラーは別名保存のキャンセル後も残り、Bluut形式で保存できると消える", async ({ page }) => {
-  await failMultiTableCsvSave(page);
+  // 推奨形式を変更して CSV を明示的に選んでも、片方の表だけを保存しない。
+  await setFs(page, { nextSave: "別名.csv" });
   await (await ribbonButton(page, "名前を付けて保存")).click();
-  await expect.poll(async () => (await fs(page)).savePickers.length).toBe(1);
+  await page.getByRole("dialog", { name: "「別名.csv」に保存" }).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけですが、今は2つあります");
+  expect((await fs(page)).files["別名.csv"]).toBeUndefined();
+  await setFs(page, { nextSave: null });
+  await (await ribbonButton(page, "名前を付けて保存")).click();
+  await expect.poll(async () => (await fs(page)).savePickers.length).toBe(2);
   await expect(page.getByTestId("error")).toContainText("CSV のファイルに入るのはテーブル1つだけ");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
 
   await setFs(page, { nextSave: "売上.bluut" });
-  await (await ribbonButton(page, "名前を付けて保存")).click();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   await expect(page.getByTestId("error")).toBeHidden();
   const book = await savedBook(page, "売上.bluut");
   expect(book.tables.map(t => t.readRows(0, 1)[0]![0])).toEqual(["東京", "1"]);
 });
 
-test("CSV にテーブルが2つ以上あれば上書きせず、名前を付けて保存で形式を変えられる", async ({ page }) => {
-  await failMultiTableCsvSave(page);
-  // 名前を付けて保存：今の形式（CSV）を初めに出す。.xlsx を選べば Excel 形式で書く
+test("CSV に表を取り込んで保存すると Bluut 形式を提案し、キャンセルや Excel 形式での保存でも元の CSV を守る", async ({ page }) => {
+  const original = "支店,金額\n東京,1200\n";
+  await openLocalFile(page, "売上.csv", original);
+  await page.getByTestId("import-file-input").setInputFiles(csv("担当.csv", "氏名\n田中\n"));
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect.poll(async () => (await fs(page)).savePickers).toEqual([{ suggestedName: "売上.bluut", first: ".bluut" }]);
+  await expect(page.getByTestId("save-target")).toHaveText("売上.csv");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  expect(await fileText(page, "売上.csv")).toBe(original);
   await setFs(page, { nextSave: "売上.xlsx" });
   await (await ribbonButton(page, "名前を付けて保存")).click();
   await expect(page.getByText("「売上.xlsx」に保存しました")).toBeVisible();
-  expect((await fs(page)).savePickers.at(-1)).toEqual({ suggestedName: "売上.csv", first: ".csv" });
+  expect((await fs(page)).savePickers.at(-1)).toEqual({ suggestedName: "売上.bluut", first: ".bluut" });
+  expect(await fileText(page, "売上.csv")).toBe(original);
   expect((await fs(page)).files["売上.xlsx"]!.bytes.slice(0, 2)).toEqual([0x50, 0x4b]);
   await expect(page.getByTestId("save-target")).toHaveText("売上.xlsx");
   await expect(status(page)).toHaveAttribute("data-status", "saved");

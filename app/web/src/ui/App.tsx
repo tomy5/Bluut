@@ -94,7 +94,7 @@ const typingElsewhere = () => !!document.activeElement?.closest("input, select, 
 
 function waitingNotice(type: EngineRequestBody["type"]): string {
   const labels: Partial<Record<EngineRequestBody["type"], string>> = {
-    open: msg.commands.open, openCsv: msg.commands.open, openExcel: msg.commands.open, openFile: msg.commands.open,
+    open: msg.commands.open, importFiles: msg.commands.importFiles, openCsv: msg.commands.open, openExcel: msg.commands.open, openFile: msg.commands.open,
     saveFile: msg.commands.save, fileContent: msg.commands.save, exportCsv: msg.commands.save, exportXlsx: msg.commands.save,
     copyCells: msg.commands.copy, pasteCells: msg.commands.paste, sortRows: msg.commands.groups.sort,
     find: msg.commands.find, replaceCell: msg.commands.replace, replaceAll: msg.history.replaceAll,
@@ -182,6 +182,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     }
   }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
+  const importInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   /** 列名の変更を始める（グリッドの操作から呼ぶので、いつも最新の関数を指す） */
   const startColumnRename = useRef<(col: number, text?: string) => void>(() => {});
@@ -412,11 +413,17 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         bookRef.current = b;
         setBook(b);
       },
-      applyWorkbook: apply,
+      applyWorkbook: (next, activate) => {
+        apply(next, activate);
+        if (activate) {
+          setPickedTables(null);
+          setSelection(single(0, 0));
+        }
+      },
       isBlank: () => blankRef.current,
       tables: () => tablesRef.current,
       showReason,
-      commitEdit: async () => !grid.current || (await grid.current.commitEdit()),
+      commitEdit: async () => (!grid.current || (await grid.current.commitEdit())) && commitTextPanel(),
       confirm: ({ paragraphs, ...rest }) =>
         new Promise<boolean>((resolve) =>
           setConfirm({
@@ -1020,7 +1027,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     constantLimitReason,
     fillDown: (tableId, cells) => fillDown.current(tableId, cells),
     startColumnRename: (col) => startColumnRename.current(col),
-    book: { files, workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
+    book: { files, chooseImport: () => importInput.current?.click(), workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
     view: {
       activeId,
       showTable,
@@ -1184,7 +1191,21 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               if (file) void files.open({ file, handle: null });
             }}
           />
+          <input
+            ref={importInput}
+            type="file"
+            multiple
+            accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt"
+            hidden
+            data-testid="import-file-input"
+            onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              void files.importFiles(picked);
+            }}
+          />
           <TableList
+            onImport={files.importFiles}
             tables={tables}
             activeId={activeId}
             createReason={loadingReason ?? tableListOps.tableLimitReason}

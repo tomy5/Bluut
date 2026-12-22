@@ -11,7 +11,7 @@ import type { Table } from "../store/table";
 import { defaultContext, fileContext } from "../types/values";
 import type { WorkerGroup } from "../parallel";
 import { msg } from "../../shared/i18n";
-import type { EngineResult, EngineResultMap } from "../../shared/protocol";
+import type { EngineRequestBody, EngineResult, EngineResultMap } from "../../shared/protocol";
 import { FileFormatError, readBluutInto } from "../io/bluut/codec";
 import { ZipError } from "../io/zip";
 import { widestTexts } from "../query/widest";
@@ -21,36 +21,84 @@ import { yieldToEvents } from "./control";
 // 解析と中止の確認が済んでから、エンジンにブックの切り替えを任せる。
 type Activate = (next: Workbook, fileName: string, calculated?: boolean) => EngineResultMap["open"];
 
+type Progress = (done: number, total: number) => void;
+type LoadResult =
+  | { ok: true; tables: Table[]; notice: string | null; font?: string | null }
+  | { ok: false; message: string; needTruncate?: boolean };
+
 /** 表・列の順に幅の候補だけを渡し、画面のフォントで測る。 */
-function importWidthSamples(book: Workbook): string[][][] {
-  return book.tables.map((table) => table.columns.map((column) => widestTexts(table, column)));
+function importWidthSamples(tables: Table[]): string[][][] {
+  return tables.map((table) => table.columns.map((column) => widestTexts(table, column)));
 }
 
-/**
- * CSV・TSV を新しいブックとして開く。型は先頭の行から推測し、確かめる画面は出さない。
- * 推測した型に合わない値が後ろの行にあれば、値を消さないよう、その列をテキストの列にして読み直し、知らせる
- */
-export async function openCsv(
-  activate: Activate,
-  file: Blob,
-  fileName: string,
-  onProgress: (done: number, total: number) => void,
-  truncateLongText = false,
-  signal?: AbortSignal,
-  { inferChoices = true, autoColors = true }: { inferChoices?: boolean; autoColors?: boolean } = {},
+export async function openTables(
+  activate: Activate, request: Extract<EngineRequestBody, { type: "openCsv" | "openExcel" }>,
+  onProgress: Progress, signal: AbortSignal | undefined, autoColors: boolean,
 ): Promise<EngineResult> {
-  // .tsv はタブ区切り、.csv はカンマ区切り、.txt などは1行目から決める
-  const delimiter = delimiterFromFileName(fileName);
+  const next = new Workbook(defaultContext);
+  const read = request.type === "openExcel" ? readExcel : readDelimited;
+  const loaded = await read(next, request.file, request.fileName, onProgress, request.truncateLongText, request.inferChoices, autoColors);
+  if (!loaded.ok) return loaded;
+  next.loadTables(loaded.tables);
+  const widthSamples = importWidthSamples(next.tables);
+  if (signal) await yieldToEvents();
+  signal?.throwIfAborted();
+  const opened = { ok: true as const, ...activate(next, request.fileName), widthSamples, notice: loaded.notice };
+  return request.type === "openExcel" ? { ...opened, font: loaded.font ?? null } : opened;
+}
+
+/** 全ファイルを読み終えるまで、元のブックの採番・表・履歴には触れない。 */
+export async function importFiles(
+  wb: Workbook, request: Extract<EngineRequestBody, { type: "importFiles" }>, onProgress: Progress, signal?: AbortSignal,
+): Promise<EngineResultMap["importFiles"]> {
+  const { files, afterTableId, inferChoices, truncateLongText } = request;
+  if (!files.length) return { ok: false, message: msg.handler.noTableValues };
+  const unsupported = files.find(f => !/\.(csv|tsv|txt|xls[xm]?)$/i.test(f.name));
+  if (unsupported) return { ok: false, message: msg.app.cannotImport(unsupported.name) };
+  const tables: Table[] = [];
+  const notices: string[] = [];
+  const truncations: string[] = [];
+  const staging = new Workbook(defaultContext);
+  staging.tables = wb.tables.slice();
+  staging.nextTableId = wb.nextTableId;
   try {
-    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText, "file", inferChoices, autoColors);
-    if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
-    const { table, notice } = loaded;
-    const next = new Workbook(defaultContext);
-    next.loadTables([table]);
-    const widthSamples = importWidthSamples(next);
+    const after = afterTableId === null ? null : wb.table(afterTableId);
+    wb.checkTableLimit(files.length);
+    for (const file of files) {
+      const read = /\.xls[xm]?$/i.test(file.name) ? readExcel : readDelimited;
+      const loaded = await read(staging, file, file.name, onProgress, truncateLongText, inferChoices, wb.autoColors);
+      if (signal) await yieldToEvents();
+      signal?.throwIfAborted();
+      if (!loaded.ok) {
+        if (!loaded.needTruncate) return loaded;
+        truncations.push(`${file.name}: ${loaded.message}`);
+        continue;
+      }
+      wb.checkTableLimit(tables.length + loaded.tables.length);
+      tables.push(...loaded.tables);
+      if (loaded.notice) notices.push(`${file.name}: ${loaded.notice}`);
+    }
+    if (truncations.length) return { ok: false, message: truncations.join("\n"), needTruncate: true };
+    const widthSamples = importWidthSamples(tables);
     if (signal) await yieldToEvents();
     signal?.throwIfAborted();
-    return { ok: true, ...activate(next, fileName), widthSamples, notice };
+    wb.nextTableId = staging.nextTableId;
+    wb.addTables(tables, after);
+    return { ok: true, workbook: wb.info(), tableIds: tables.map((t) => t.id), widthSamples, notice: notices.join("\n") || null };
+  } catch (e) {
+    if (!(e instanceof EditError)) throw e;
+    return { ok: false, message: e.message };
+  }
+}
+
+async function readDelimited(
+  next: Workbook, file: Blob, fileName: string, onProgress: Progress, truncateLongText = false, inferChoices = true, autoColors = true,
+): Promise<LoadResult> {
+  const delimiter = delimiterFromFileName(fileName);
+  try {
+    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText, "file", inferChoices, autoColors, next.newTableId());
+    if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
+    return { ok: true, tables: [loaded.table], notice: loaded.notice };
   } catch (e) {
     if (!(e instanceof CsvLoadError)) throw e;
     return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
@@ -70,12 +118,13 @@ async function loadDelimited(
   source: "file" | "clipboard",
   inferChoices: boolean,
   autoColors: boolean,
+  id = "t1",
 ): Promise<{ table: Table; notice: string | null } | { needTruncate: string }> {
   const ctx = { ...fileContext(), autoColors };
   {
     const preview = await previewCsv(file, ctx, delimiter, source, inferChoices);
     const specs = preview.columns;
-    const options = { id: "t1", name, ctx, delimiter, truncateLongText, onProgress };
+    const options = { id, name, ctx, delimiter, truncateLongText, onProgress };
     let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
     if (failures.length > 0) {
       const failed = new Set(failures.map((f) => f.columnName));
@@ -93,17 +142,11 @@ async function loadDelimited(
   }
 }
 
-/** Excel 形式（.xlsx・.xlsm・.xls）を新しいブックとして開く。シート（Excel の「テーブル」があればそれぞれ）を1つずつテーブルにする */
-export async function openExcel(
-  activate: Activate,
-  file: Blob,
-  fileName: string,
-  onProgress: (done: number, total: number) => void,
-  truncateLongText = false,
-  signal?: AbortSignal,
-  { inferChoices = true, autoColors = true }: { inferChoices?: boolean; autoColors?: boolean } = {},
-): Promise<EngineResult> {
-  const fail = (message: string): EngineResult => ({ ok: false, message: msg.handler.cantOpen(fileName, message) });
+/** Excel のシート（Excel の「テーブル」があればそれぞれ）を1つずつテーブルにする。 */
+async function readExcel(
+  next: Workbook, file: Blob, fileName: string, onProgress: Progress, truncateLongText = false, inferChoices = true, autoColors = true,
+): Promise<LoadResult> {
+  const fail = (message: string): LoadResult => ({ ok: false, message: msg.handler.cantOpen(fileName, message) });
   try {
     const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
     let read: ReadSheets;
@@ -111,7 +154,6 @@ export async function openExcel(
     else if (isCompoundFile(head)) read = await readXls(file, onProgress);
     else return fail(msg.handler.notExcel);
     const ctx = { ...fileContext(), autoColors };
-    const next = new Workbook(defaultContext);
     const parts: ImportNoticePart[] = [];
     const tables: Table[] = [];
     let formulas = 0;
@@ -136,7 +178,6 @@ export async function openExcel(
     if (tables.length === 0) return fail(msg.handler.noTableValues);
     const notices = importNotices(parts, truncateLongText);
     if ("needTruncate" in notices) return { ok: false, message: notices.needTruncate, needTruncate: true };
-    next.loadTables(tables);
     const list = notices.list;
     const count = (n: number) => n.toLocaleString("ja-JP");
     if (formulas > 0) {
@@ -150,10 +191,7 @@ export async function openExcel(
     if (merges > 0) list.push(msg.handler.mergedCells(count(merges)));
     if (read.hiddenSheets > 0) list.push(msg.handler.hiddenSheets(count(read.hiddenSheets)));
     const notice = list.length > 0 ? list.join(msg.handler.sentenceSeparator) : null;
-    const widthSamples = importWidthSamples(next);
-    if (signal) await yieldToEvents();
-    signal?.throwIfAborted();
-    return { ok: true, ...activate(next, fileName), widthSamples, notice, font: read.font?.name ?? null };
+    return { ok: true, tables, notice, font: read.font?.name ?? null };
   } catch (e) {
     if (e instanceof SpreadsheetError || e instanceof ZipError || e instanceof XmlError) return fail(e.message);
     throw e;

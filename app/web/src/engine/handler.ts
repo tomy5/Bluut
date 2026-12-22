@@ -26,7 +26,7 @@ import {
 import { CsvLoadError } from "./io/csv/csvLoader";
 import { SearchTimeoutError, type MatchRunner } from "./search/find";
 import { createSearchHandlers } from "./handlers/search";
-import { openCsv, openExcel, openFile, copyTable, pasteTable } from "./handlers/imports";
+import { openTables, importFiles, openFile, copyTable, pasteTable } from "./handlers/imports";
 import { cancelled, yieldToEvents } from "./handlers/control";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
 import { FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/codec";
@@ -438,9 +438,10 @@ export function createEngine(options: EngineOptions = {}) {
         return openFile(activateImport, options.formulaWorkers, request.file, request.fileName, onProgress, signal);
 
       case "openCsv":
-        return openCsv(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal, { inferChoices: request.inferChoices ?? true, autoColors: wb.autoColors });
       case "openExcel":
-        return openExcel(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal, { inferChoices: request.inferChoices ?? true, autoColors: wb.autoColors });
+        return openTables(activateImport, request, onProgress, signal, wb.autoColors);
+      case "importFiles":
+        return importFiles(wb, request, onProgress, signal);
 
       case "getRows": {
         const table = wb.table(request.tableId);

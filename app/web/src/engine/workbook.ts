@@ -439,8 +439,8 @@ export class Workbook {
     }
   }
 
-  private checkTableLimit(): void {
-    if (this.tables.length >= MAX_TABLES) throw new EditError(msg.workbook.tableLimit(MAX_TABLES));
+  checkTableLimit(count = 1): void {
+    if (this.tables.length + count > MAX_TABLES) throw new EditError(msg.workbook.tableLimit(MAX_TABLES));
   }
 
   private checkConstantLimit(adding: number): void {
@@ -451,18 +451,26 @@ export class Workbook {
 
   /** テーブルを足す（元に戻すと消える）。after を渡せば、そのテーブルのすぐ下に置く（なければ最後） */
   addTable(table: Table, label = msg.history.addTable, after: Table | null = null): void {
-    this.checkTableLimit();
-    table.name = this.uniqueTableName(table.name);
+    this.addTables([table], after, label);
+  }
+
+  /** 取り込み元での並びを保ち、まとめて1回で取り消せるようにする。 */
+  addTables(tables: Table[], after: Table | null, label = msg.history.addTable): void {
+    this.checkTableLimit(tables.length);
     const add = () => {
       const index = after ? this.tables.indexOf(after) : -1;
-      if (index >= 0) this.tables.splice(index + 1, 0, table);
-      else this.tables.push(table);
+      this.tables.splice(index >= 0 ? index + 1 : this.tables.length, 0, ...tables);
     };
     const remove = () => {
-      this.tables = this.tables.filter((t) => t !== table);
+      this.tables = this.tables.filter((t) => !tables.includes(t));
     };
+    const names = new Set(this.tables.map((t) => t.name));
+    for (const table of tables) {
+      table.name = this.uniqueTableName(table.name, names);
+      names.add(table.name);
+    }
     add();
-    this.commit({ label, undo: remove, redo: add, neutral: this.tableNeverInFile(table) });
+    this.commit({ label, undo: remove, redo: add, neutral: tables.every((t) => this.tableNeverInFile(t)) });
   }
 
   /** 新しいテーブルの名前（ほかと重ならない「テーブルN」） */
@@ -663,9 +671,9 @@ export class Workbook {
     };
   }
 
-  /** ignore のテーブル（これから消すもの）の名前とは重なってよい */
-  private uniqueTableName(base: string): string {
-    const taken = (name: string) => this.tables.some((t) => t.name === name);
+  /** 複数追加時は同じ取り込みで先に付けた名前も候補から外す。 */
+  private uniqueTableName(base: string, names?: Set<string>): string {
+    const taken = (name: string) => names ? names.has(name) : this.tables.some((t) => t.name === name);
     let name = base;
     for (let n = 2; taken(name); n++) name = `${base} (${n})`;
     return name;

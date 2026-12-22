@@ -1,6 +1,6 @@
 // 左サイドパネル（テーブルと、名前付きの定数）
 
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { msg } from "../../shared/i18n";
 import type { TableInfo, WorkbookInfo } from "../../shared/protocol";
 import type { Setter } from "../actions/context";
@@ -12,6 +12,7 @@ import { IS_MAC, shortcutTip } from "../commands/shortcuts";
 
 /** テーブルの一覧。押して開く・複数選ぶ・ドラッグで並べ替える・名前を変える・コピーと貼り付け・消す */
 export function TableList({
+  onImport,
   tables,
   activeId,
   createReason,
@@ -26,6 +27,7 @@ export function TableList({
   setTableMenu,
   setFocusTableItem,
 }: {
+  onImport: (files: File[]) => void;
   tables: TableInfo[];
   activeId: string | null;
   /** 新しく足せない理由。足せるなら null */
@@ -43,9 +45,27 @@ export function TableList({
   setTableMenu: Setter<{ tableId: string; x: number; y: number } | null>;
   setFocusTableItem: Setter<string | null>;
 }) {
+  const [dropping, setDropping] = useState(false);
   const { createTable, startTableDrag, startTableRename, renameTable, copyTableToClipboard, pasteTableFromClipboard, deleteTables, pickedTableList, pickTableRange } = ops;
   return (
-    <div className="table-section">
+    <div
+      className="table-section"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = createReason ? "none" : "copy";
+        setDropping(!createReason);
+      }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setDropping(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDropping(false);
+        if (!createReason) onImport(Array.from(e.dataTransfer.files));
+      }}
+    >
+      {dropping && <div className="table-import-hint">{msg.app.dropTables}</div>}
       <div className="sidebar-heading">
         <h2><TableIcon />{msg.app.tables}</h2>
         <ActionButton

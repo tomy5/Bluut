@@ -59,8 +59,8 @@ export async function chooseFileToOpen(page: Page, file: FileInput): Promise<voi
   await page.getByTestId("open-file-input").setInputFiles(file);
 }
 
-/** ファイルを表の上にドロップする（「開く」から選んだときと同じく、新しいブックとして開く） */
-export async function dropFile(page: Page, file: FileInput): Promise<void> {
+/** 表に落とすと開く。左のテーブル一覧に落とすと今のブックに取り込む。 */
+export async function dropFile(page: Page, file: FileInput, target = page.locator("main.main")): Promise<void> {
   const f = typeof file === "string" ? { name: file.split("/").at(-1)!, mimeType: "text/csv", buffer: readFileSync(file) } : file;
   const dataTransfer = await page.evaluateHandle(
     ({ name, mimeType, bytes }) => {
@@ -70,7 +70,8 @@ export async function dropFile(page: Page, file: FileInput): Promise<void> {
     },
     { name: f.name, mimeType: f.mimeType, bytes: [...f.buffer] },
   );
-  await page.locator("main.main").dispatchEvent("drop", { dataTransfer });
+  await target.dispatchEvent("dragover", { dataTransfer });
+  await target.dispatchEvent("drop", { dataTransfer });
 }
 
 /** 開いているテーブルの名前（左サイドパネルで選ばれている行） */
@@ -165,6 +166,7 @@ export async function openSaved(page: Page, file: SavedFile): Promise<void> {
 const RIBBON_TAB: Record<string, string> = {
   新規: "ファイル",
   開く: "ファイル",
+  取り込み: "ファイル",
   サンプルを開く: "ファイル",
   保存: "ファイル",
   名前を付けて保存: "ファイル",
