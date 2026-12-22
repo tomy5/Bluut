@@ -207,7 +207,7 @@ export function parseDatetimeAscii(text: string, start: number, end: number): nu
  * 秒の小数はミリ秒（3桁）まで。それより細かい値は読まない（意図しない切り捨てを防ぐため）。
  * 「Z」や「+09:00」のようにタイムゾーンが付いた値は、このパソコンの時刻に直す
  */
-export function parseDatetime(input: string, ctx: ParseContext): number | null {
+export function parseDatetime(input: string, ctx: ParseContext, onZoneConversion?: () => void): number | null {
   const fast = parseDatetimeAscii(input, 0, input.length);
   if (fast !== undefined) return fast;
   let s = input.normalize("NFKC").trim();
@@ -226,6 +226,8 @@ export function parseDatetime(input: string, ctx: ParseContext): number | null {
   const z = zone[0].toUpperCase();
   const offsetMinutes = z === "Z" ? 0 : (z[0] === "-" ? -1 : 1) * (Number(z.slice(1, 3)) * 60 + Number(z.replace(":", "").slice(3, 5) || 0));
   const instantMs = local - offsetMinutes * 60_000;
+  // 現地の時差と同じでも、入力に含まれていた指定は値に残らない。
+  onZoneConversion?.();
   return instantMs - new Date(instantMs).getTimezoneOffset() * 60_000;
 }
 

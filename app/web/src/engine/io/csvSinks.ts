@@ -131,6 +131,7 @@ export class CsvImportSink implements CsvSink {
   private readonly failures: ImportFailure[] = [];
   /** 列ごとの、桁が多いため丸めて読んだ値の数 */
   private rounded: number[] = [];
+  private zoneConversions: number[] = [];
   // 空欄は除き、整数は小数部0桁として比較する。列ごとの最初の桁数だけ覚える。
   private readonly decimals: { places: number; mixed: boolean; trailingZero: boolean }[] = [];
   /** 列ごとの、10万字を超えた値の数 */
@@ -224,7 +225,9 @@ export class CsvImportSink implements CsvSink {
       value = fast === undefined ? parseDate(text.slice(s, e), this.ctx) : fast;
     } else if (kind === KIND_DATETIME) {
       const fast = parseDatetimeAscii(text, s, e);
-      value = fast === undefined ? parseDatetime(text.slice(s, e), this.ctx) : fast;
+      value = fast === undefined
+        ? parseDatetime(text.slice(s, e), this.ctx, () => { this.zoneConversions[col]!++; })
+        : fast;
     } else {
       const raw = text.slice(s, e);
       switch (kind) {
@@ -286,7 +289,7 @@ export class CsvImportSink implements CsvSink {
   }
 
   /** 読み込んだテーブルと、型に合わなかった値の一覧と、桁が多いため丸めた値の数（列ごと。0 の列は除く） */
-  finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[]; mixedDecimals: string[] } {
+  finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[]; mixedDecimals: string[]; zoneConversions: ImportRounded[] } {
     if (!this.headerDone) throw new CsvSyntaxError(msg.io.csvEmpty, 0);
     // 種類の割合は後続の行で下がり得るので、最後まで読んでから判定する。
     this.metas.forEach((meta, col) => {
@@ -314,10 +317,12 @@ export class CsvImportSink implements CsvSink {
         if (pattern !== null) meta.format = { ...meta.format, timePattern: pattern };
       }
     });
-    const rounded = this.metas.map((m, i) => ({ columnName: m.name, count: this.rounded[i] ?? 0 })).filter((r) => r.count > 0);
-    const tooLong = this.metas.map((m, i) => ({ columnName: m.name, count: this.tooLong[i] ?? 0 })).filter((r) => r.count > 0);
+    const counts = (values: number[]) => this.metas.map((m, i) => ({ columnName: m.name, count: values[i]! })).filter(r => r.count > 0);
     const mixedDecimals = this.decimals.flatMap((d, i) => d.mixed && d.trailingZero ? [this.metas[i]!.name] : []);
-    return { table, failures: this.failures.filter((f) => f.count > 0), rounded, tooLong, mixedDecimals };
+    return {
+      table, failures: this.failures.filter((f) => f.count > 0), mixedDecimals,
+      rounded: counts(this.rounded), tooLong: counts(this.tooLong), zoneConversions: counts(this.zoneConversions),
+    };
   }
 
   private startColumns(): void {
@@ -341,6 +346,7 @@ export class CsvImportSink implements CsvSink {
     this.choiceLookup = this.metas.map((m) => (m.type === "choice" ? new Map(m.options.map((o) => [o.label, o.id])) : null));
     this.stagedState = new Uint8Array(n);
     this.rounded = new Array<number>(n).fill(0);
+    this.zoneConversions = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i++) this.decimals.push({ places: -1, mixed: false, trailingZero: false });
     this.tooLong = new Array<number>(n).fill(0);
     this.stagedNumber = new Float64Array(n);

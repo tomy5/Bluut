@@ -38,6 +38,7 @@
           <li class="toc-sub"><a href="#trouble-sum">数字を入力したのに合計できない</a></li>
           <li class="toc-sub"><a href="#trouble-formula">計算列に赤い印が出る</a></li>
           <li class="toc-sub"><a href="#trouble-decimal">CSV・TSV の番号の末尾から 0 が消えた</a></li>
+          <li class="toc-sub"><a href="#trouble-timezone">CSV・TSV の日時が変わった</a></li>
           <li class="toc-sub"><a href="#trouble-encoding">CSV の文字が化ける</a></li>
           <li class="toc-sub"><a href="#trouble-excel">Excel のファイルに、数式や色がない</a></li>
           <li class="toc-sub"><a href="#trouble-blocked">貼り付けや並べ替えができない</a></li>
@@ -196,6 +197,8 @@
         <p>赤い印にカーソルを合わせると、エラーの原因が表示されます。数式が参照するセルに空欄がないか確認してください。空欄は 0 として扱われません。</p>
         <h4 id="trouble-decimal">CSV・TSV の番号の末尾から 0 が消えた</h4>
         <p>CSV・TSV や Excel の文字列で、同じ列に <code>1.10</code> と <code>1.9</code> があると、数値として読み込み、列名をお知らせします。<code>1.10</code> は <code>1.1</code> になり、後でテキストに変えても元の表記には戻りません。版番号やコードなら元のファイルを上書きしないでください。<code>1.50</code> と <code>2.00</code> のように小数の桁数がそろっている列には通知が出ません。</p>
+        <h4 id="trouble-timezone">CSV・TSV の日時が変わった</h4>
+        <p>時差の指定がある日時は端末の現地時刻に変換し、列名と件数をお知らせします。たとえば日本では <code>2024-01-05T09:00:00Z</code> が <code>2024-01-05 18:00:00</code> になります。時差の指定は保存されないので、必要なら元のファイルを残してください。</p>
         <h4 id="trouble-encoding">CSV の文字が化ける</h4>
         <p>自動で見分けるのは UTF-8 と Shift_JIS です。上書きせずに閉じ、元のソフトで UTF-8 にして書き出し直します。</p>
         <h4 id="trouble-excel">Excel のファイルに、数式や色がない</h4>
