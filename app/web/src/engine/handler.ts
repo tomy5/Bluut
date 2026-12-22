@@ -434,7 +434,7 @@ export function createEngine(options: EngineOptions = {}) {
         return openFile(activateImport, options.formulaWorkers, request.file, request.fileName, onProgress, signal);
 
       case "openCsv":
-        return openCsv(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal);
+        return openCsv(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal, request.encoding);
       case "openExcel":
         return openExcel(activateImport, request.file, request.fileName, onProgress, request.truncateLongText, signal);
 

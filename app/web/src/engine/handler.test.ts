@@ -61,6 +61,38 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
 }
 
 describe("createEngine", () => {
+  it.each([
+    ["gbk", [0xd6, 0xd0, 0xce, 0xc4], "中文"],
+    ["euc-kr", [0xc7, 0xd1, 0xb1, 0xdb], "한글"],
+    ["shift_jis", [0xf0, 0x40], "\ue000"],
+  ] as const)("指定した %s で見出しとデータを読む", async (encoding, bytes, text) => {
+    const { send } = setup();
+    const file = new Blob([Uint8Array.from(bytes), "\n", Uint8Array.from(bytes)]);
+    const opened = await send({ type: "openCsv", file, fileName: "names.csv", encoding });
+    expect(opened).not.toHaveProperty("inferredShiftJis");
+    if (!opened.ok) throw new Error(opened.message);
+    expect(opened.workbook.tables[0]!.columns[0]!.name).toBe(text);
+    expect(await send({ type: "getEditText", tableId: opened.activeTableId!, row: 0, columnId: "c1" })).toEqual({ text });
+  });
+
+  it("型推定の範囲を過ぎてから Shift_JIS に切り替えた場合も通知する", async () => {
+    const { send } = setup();
+    const file = new Blob(["Name\n", "abcdefghij\n".repeat(6200), Uint8Array.of(0x93, 0x8c), "\n"]);
+    expect(await send({ type: "openCsv", file, fileName: "late.csv" })).toMatchObject({ ok: true, inferredShiftJis: true });
+    expect(await send({ type: "openCsv", file, fileName: "late.csv", encoding: "utf-8" })).toMatchObject({ ok: false, encodingError: true });
+  });
+
+  it("外字の有無にかかわらず Shift_JIS の推定結果を返す", async () => {
+    const { send } = setup();
+    for (const bytes of [[0xf0, 0x40], [77, 225, 108, 97, 103, 97]]) {
+      const file = new Blob(["Name\n", Uint8Array.from(bytes), "\n"]);
+      const opened = await send({ type: "openCsv", file, fileName: "names.csv" });
+      expect(opened).toMatchObject({ ok: true, inferredShiftJis: true });
+      if (opened.ok) expect(await send({ type: "getEditText", tableId: opened.activeTableId!, row: 0, columnId: "c1" }))
+        .toEqual({ text: new TextDecoder("shift_jis").decode(Uint8Array.from(bytes)) });
+    }
+  });
+
   it("貼り付けで変わらない計算列の点を残し、同じ件数でもエラーの行が移れば引き継がない", async () => {
     const { send } = setup();
     const { tableId } = await importSales(send, "支店,数量,金額\n東京,0,10\n大阪,1,20\n");

@@ -4,14 +4,14 @@ import { isCompoundFile, readXls } from "../io/excel/xlsReader";
 import { errorsIn, mergesIn, regionToTable } from "../io/excel/sheetGrid";
 import { XmlError } from "../io/excel/xml";
 import { importNotices, type ImportNoticePart } from "../io/importNotices";
-import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "../io/csv/csvLoader";
+import { CsvEncodingError, CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "../io/csv/csvLoader";
 import type { BookConstant } from "../store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "../io/clipboard/tableClipboard";
 import type { Table } from "../store/table";
 import { defaultContext, fileContext } from "../types/values";
 import type { WorkerGroup } from "../parallel";
 import { msg } from "../../shared/i18n";
-import type { EngineResult, EngineResultMap } from "../../shared/protocol";
+import type { CsvFileEncoding, EngineResult, EngineResultMap } from "../../shared/protocol";
 import { FileFormatError, readBluutInto } from "../io/bluut/codec";
 import { ZipError } from "../io/zip";
 import { widestTexts } from "../query/widest";
@@ -37,11 +37,12 @@ export async function openCsv(
   onProgress: (done: number, total: number) => void,
   truncateLongText = false,
   signal?: AbortSignal,
+  encoding?: CsvFileEncoding,
 ): Promise<EngineResult> {
   // .tsv はタブ区切り、.csv はカンマ区切り、.txt などは1行目から決める
   const delimiter = delimiterFromFileName(fileName);
   try {
-    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText);
+    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText, "file", encoding);
     if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
     const { table, notice } = loaded;
     const next = new Workbook(defaultContext);
@@ -49,10 +50,10 @@ export async function openCsv(
     const widthSamples = importWidthSamples(next);
     if (signal) await yieldToEvents();
     signal?.throwIfAborted();
-    return { ok: true, ...activate(next, fileName), widthSamples, notice };
+    return { ok: true, ...activate(next, fileName), widthSamples, notice, ...(loaded.inferredShiftJis && { inferredShiftJis: true }) };
   } catch (e) {
     if (!(e instanceof CsvLoadError)) throw e;
-    return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
+    return { ok: false, message: msg.handler.cantOpen(fileName, e.message), ...(e instanceof CsvEncodingError && { encodingError: true }) };
   }
 }
 
@@ -67,13 +68,14 @@ async function loadDelimited(
   onProgress?: (done: number, total: number) => void,
   truncateLongText = false,
   source: "file" | "clipboard" = "file",
-): Promise<{ table: Table; notice: string | null } | { needTruncate: string }> {
+  encoding?: CsvFileEncoding,
+): Promise<{ inferredShiftJis: boolean; table: Table; notice: string | null } | { needTruncate: string }> {
   const ctx = fileContext();
   {
-    const preview = await previewCsv(file, ctx, delimiter, source);
+    const preview = await previewCsv(file, ctx, delimiter, source, encoding);
     const specs = preview.columns;
-    const options = { id: "t1", name, ctx, delimiter, truncateLongText, ...(onProgress && { onProgress }) };
-    let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
+    const options = { id: "t1", name, ctx, delimiter, encoding, truncateLongText, ...(onProgress && { onProgress }) };
+    let { table, failures, rounded, tooLong, inferredShiftJis } = await importCsv(file, specs, options);
     if (failures.length > 0) {
       const failed = new Set(failures.map((f) => f.columnName));
       ({ table, rounded, tooLong } = await importCsv(file, specs.map((spec, i) => (failed.has(preview.columns[i]!.name) ? { type: "text" } : spec)), options));
@@ -86,7 +88,7 @@ async function loadDelimited(
     const notices = importNotices([{ failures, rounded, tooLong, yearless, assumedCurrency }], truncateLongText);
     if ("needTruncate" in notices) return notices;
     const notice = notices.list.length > 0 ? notices.list.join(msg.handler.sentenceSeparator) : null;
-    return { table, notice };
+    return { table, notice, inferredShiftJis };
   }
 }
 

@@ -176,3 +176,14 @@
 .btn.primary.danger:focus-visible {
   outline-color: var(--on-danger);
 }
+
+.csv-encoding {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 12px;
+  color: var(--text);
+  background: var(--selected);
+}
+.csv-encoding span { flex: 1 1 16em; }

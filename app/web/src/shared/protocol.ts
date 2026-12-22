@@ -11,6 +11,15 @@ export type { ColumnType } from "./schema";
 
 export const ENGINE_PROTOCOL_VERSION = 65;
 
+export const CSV_ENCODINGS = {
+  "utf-8": "UTF-8",
+  shift_jis: "Shift_JIS",
+  "windows-1252": "Windows-1252",
+  gbk: "GBK",
+  "euc-kr": "EUC-KR",
+} as const;
+export type CsvFileEncoding = keyof typeof CSV_ENCODINGS;
+
 // ---- 絞り込み ----
 
 /**
@@ -402,7 +411,7 @@ export type EngineRequestBody =
   | { type: "open" }
   /** CSV を新しいブックとして開く（型は値から推測する） */
   /** truncateLongText：10万字を超えるセルを切り詰めて開く（needTruncate が返ってきて、利用者が選んだとき） */
-  | { type: "openCsv"; file: Blob; fileName: string; truncateLongText?: boolean }
+  | { type: "openCsv"; encoding?: CsvFileEncoding; file: Blob; fileName: string; truncateLongText?: boolean }
   /** Excel 形式（.xlsx・.xlsm・.xls）を新しいブックとして開く。シートごとにテーブルにする（truncateLongText は openCsv と同じ） */
   | { type: "openExcel"; file: Blob; fileName: string; truncateLongText?: boolean }
   | { type: "getRows"; tableId: string; start: number; count: number }
@@ -560,8 +569,8 @@ export type EngineResultMap = {
    * 利用者が「切り詰めて開く」を選んだら truncateLongText を付けて頼み直す
    */
   openCsv:
-    | { ok: true; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; widthSamples: string[][][]; notice: string | null }
-    | { ok: false; message: string; needTruncate?: boolean };
+    | { ok: true; inferredShiftJis?: boolean; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; widthSamples: string[][][]; notice: string | null }
+    | { ok: false; message: string; needTruncate?: boolean; encodingError?: boolean };
   /** 結果は openCsv と同じ */
   /** font：開いたファイルの本文のフォントの名前（読めなければ null）。Excel 形式で保存するときは、いつも BIZ UDゴシックに変える（上書きの確認で知らせる） */
   openExcel:
