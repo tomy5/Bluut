@@ -1,9 +1,12 @@
 name: GitHub Pages
 
 on:
-  schedule:
-    - cron: "0 19 * * *" # UTC 19:00 = 日本時間の翌日 4:00
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: 公開済みのコミットをスキップする
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +29,7 @@ jobs:
     steps:
       - id: check
         env:
+          SCHEDULED: ${{ inputs.scheduled }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -41,7 +45,7 @@ jobs:
           check_main
 
           # 動画だけを差し替えた場合など、手動なら同じコミットも再公開できる。
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$SCHEDULED" == true ]]; then
             id=$(gh api "$repo/deployments?environment=github-pages&per_page=1" \
               --jq ".[] | select(.sha == \"$GITHUB_SHA\") | .id")
             if [[ -n "$id" ]]; then
@@ -53,11 +57,11 @@ jobs:
             fi
           fi
 
-          # main に早送りした場合は、統合前に同じ SHA で実行した全件テストも有効。
+          # 自動統合では main の push イベントが発生しないため、同じ SHA の候補の検査も使う。
           runs="$repo/actions/workflows"
           while true; do
-            quick=$(gh api "$runs/quick.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" \
-              --jq '.workflow_runs[0] | .conclusion // .status')
+            quick=$(gh api "$runs/quick.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
+              --jq '[.workflow_runs[] | select(.head_branch == "main" or .head_branch == "integration/nightly")][0] | .conclusion // .status')
             full=$(gh api "$runs/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=1" \
               --jq '.workflow_runs[0] | select(.event == "schedule" or .event == "workflow_dispatch") | .conclusion // .status')
             echo "軽量チェック=$quick 全件テスト=$full"

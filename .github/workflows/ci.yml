@@ -1,8 +1,6 @@
 name: テスト
 
 on:
-  schedule:
-    - cron: "0 18 * * *" # UTC 18:00 = 日本時間の翌日 3:00
   workflow_dispatch:
 
 permissions:

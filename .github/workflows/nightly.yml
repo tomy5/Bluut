@@ -1,0 +1,66 @@
+name: 夜間統合
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # 日本時間の翌日 3:00
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-integration
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  integrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      # 書き込み権限のあるジョブでは候補のソースを取得・実行しない。
+      - name: 登録された SHA を検査し、成功した場合だけ main を早送り
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          queue=integration/nightly
+          stop() { echo "::error::$1"; exit 1; }
+          candidate() {
+            gh api "$repo/git/matching-refs/heads/$queue" --jq '.[] | select(.ref == "refs/heads/integration/nightly") | .object.sha'
+          }
+          head=$(candidate)
+          ref=main
+          sha=$GITHUB_SHA
+          if [[ -n "$head" && "$head" != "$sha" ]]; then
+            relation=$(gh api "$repo/compare/$sha...$head?per_page=1" --jq .status)
+            case "$relation" in
+              ahead) ref=$queue; sha=$head ;;
+              behind) echo "統合済みのため main を検査します" ;;
+              *) echo "::error::候補と main が分岐しています。統合担当が調整してください。"; exit 1 ;;
+            esac
+          fi
+
+          # 候補のブランチで実行し、保護ルールの必須チェックを候補の SHA に付ける。
+          echo "検査対象 $ref $sha"
+          run=$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$repo/actions/workflows/ci.yml/dispatches" -f ref="$ref" --jq .workflow_run_id)
+          [[ "$run" =~ ^[0-9]+$ ]] || stop "テストの実行番号を取得できません。"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+          while true; do
+            result=$(gh api "$repo/actions/runs/$run")
+            [[ "$(jq -r .head_sha <<< "$result")" == "$sha" ]] || stop "テスト対象の SHA が変わりました。"
+            if [[ "$(jq -r .status <<< "$result")" == completed ]]; then
+              [[ "$(jq -r .conclusion <<< "$result")" == success ]] || stop "全件テストが成功していません。"
+              break
+            fi
+            sleep 60
+          done
+
+          if [[ "$ref" == main ]]; then exit 0; fi
+          quick=$(gh api "$repo/actions/workflows/quick.yml/runs?branch=$queue&event=push&head_sha=$sha&per_page=1" --jq '.workflow_runs[0].conclusion')
+          [[ "$quick" == success ]] || stop "軽量チェックが成功していません。"
+          [[ "$(candidate)" == "$sha" ]] || stop "統合候補が変わりました。"
+          [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || stop "main が変わりました。"
+          gh api --method PATCH "$repo/git/refs/heads/main" -f sha="$sha" -F force=false --jq .object.sha
