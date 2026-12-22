@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 out = Path('../../out/film').resolve()
 out.mkdir(parents=True, exist_ok=True)
 takes = Path(os.getenv('TAKES', 'test-results/intro-sales')).resolve()
-script = Path('../../docs/marketing/short-demo.md').read_text()
+script = Path('../../docs/marketing/intro-short-ja.md').read_text()
 scenes = [(int(i), int(d), s) for i,d,s in re.findall(r'^\| (\d+) \| (\d+) \| (.*?) \|$', script, re.M)]
 port = os.getenv('VOICE_PORT','50021')
 def post(route, data=None, **params):

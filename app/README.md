@@ -1,6 +1,6 @@
 # app（開発用）
 
-作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../docs/development.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../docs/handbook/index.html)にまとめている。
+作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../docs/development.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../site/handbook/index.html)にまとめている。
 
 ## 開発環境と起動
 
@@ -22,7 +22,7 @@ npm run dev
 | --- | --- |
 | E2E・ブラウザでの性能計測・画面撮影・統計グラフの PNG 出力 | Playwright 用の Chromium。初回は `app/web/` で `npx playwright install chromium` を実行する |
 | デスクトップ版 | ブラウザ版をビルドし、`app/desktop/` でも `npm ci` で Electron などを入れる。Mac 版の作成には macOS と Python 3 が必要。[ビルド手順](desktop/README.md#ビルド) |
-| 紹介動画 | 撮影用の Mac に Chromium と FFmpeg を用意する。日本語版では Python 3 と VOICEVOX も使う。[言語別の撮影手順](../docs/marketing/site.md#撮り方) |
+| 紹介動画 | 撮影用の Mac に Chromium と FFmpeg を用意する。日本語版では Python 3 と VOICEVOX も使う。[言語別の撮影手順](../docs/marketing/video.md#撮り方) |
 
 ## コマンド
 
@@ -40,9 +40,9 @@ npm run dev
 | `npm run bench:browser` | ブラウザで大きな表を操作し、読み込み・検索などの時間を計測する |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
-| `npm run docs:screenshots` | 人向けの説明（`../../docs/images/`）に載せる画面の写真を撮る（`tests/screenshots/`） |
-| `npm run docs:video` | 問い合わせ編の動画と表紙を生成する。日本語版を上書きしないよう、[撮影手順](../docs/marketing/site.md#撮り方)に従って言語を指定する |
-| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../docs/marketing/site.md#動画)を確認する |
+| `npm run docs:screenshots` | 人向けの説明（`../../site/images/`）に載せる画面の写真を撮る（`tests/screenshots/`） |
+| `npm run docs:video` | 問い合わせ編の動画と表紙を生成する。日本語版を上書きしないよう、[撮影手順](../docs/marketing/video.md#撮り方)に従って言語を指定する |
+| `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../docs/marketing/video.md#動画)を確認する |
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に5区分の日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
@@ -99,8 +99,8 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 
 | 場所 | 内容 |
 | --- | --- |
-| `../../docs/` | [設計書](../docs/design/README.md)、ハンドブック、共有画像 |
-| `../../site/` | [紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/site.md#紹介動画)、[サンプル](../site/samples/README.md) |
+| `../../docs/` | [設計・開発・制作資料](../docs/README.md) |
+| `../../site/` | ハンドブック、共有画像、[紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/video.md#紹介動画)、[サンプル](../site/samples/README.md) |
 | `src/` | アプリのコード（`ui/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
 | `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`screenshots/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |

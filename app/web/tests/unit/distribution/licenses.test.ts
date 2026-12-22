@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEV_LICENSES, RUNTIME_LICENSES, dependencies, toMarkdown } from "../../../scripts/licenses";
 
-// 依存ライブラリとライセンス（npm run licenses）。配るアプリに入るものが変わったら、docs/handbook/enterprise.html・NOTICE・.github/SECURITY.md を直す合図
+// 依存ライブラリとライセンス（npm run licenses）。配るアプリに入るものが変わったら、site/handbook/enterprise.html・NOTICE・.github/SECURITY.md を直す合図
 const deps = dependencies(JSON.parse(readFileSync("package-lock.json", "utf8")));
 
 describe("licenses", () => {
-  it("React・TypeScript・QuickJS の依存関係を確認する（変わったら、docs/handbook/enterprise.html・NOTICE・.github/SECURITY.md も直す）", () => {
+  it("React・TypeScript・QuickJS の依存関係を確認する（変わったら、site/handbook/enterprise.html・NOTICE・.github/SECURITY.md も直す）", () => {
     expect(deps.filter((d) => d.runtime).map((d) => d.name)).toEqual([
       "@jitl/quickjs-ffi-types", "@jitl/quickjs-wasmfile-release-sync", "quickjs-emscripten-core",
       "react", "react-dom", "scheduler", "typescript-browser",

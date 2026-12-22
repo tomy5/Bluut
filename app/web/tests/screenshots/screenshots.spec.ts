@@ -1,11 +1,13 @@
 // ハンドブックと紹介ページに載せる画面の写真を撮る。画面を変えたら npm run docs:screenshots で撮り直す。
-// 写真は ../../docs/images/ に置く。どちらかのページで使う場面だけを撮る。
+// 写真は ../../site/images/ に置く。どちらかのページで使う場面だけを撮る。
 import { expect, test, type Page } from "@playwright/test";
 import { cellHidden, chooseFileToOpen, clickCell, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../e2e/helpers";
 
-const OUT = "../../docs/images";
+const OUT = "../../site/images";
 
 async function open(page: Page, sample: string) {
+  // 撮影用のブラウザでは、初期設定で隠れている重複と空欄の点も表示する。
+  await page.addInitScript(() => localStorage.setItem("bluut.healthDots", JSON.stringify({ duplicate: true, empty: true })));
   await openApp(page);
   await chooseFileToOpen(page, `../../site/samples/csv/${sample}`);
   await expect(page.getByTestId("book-name")).toHaveText(sample.replace(/\.csv$/, ""));

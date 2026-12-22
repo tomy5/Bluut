@@ -57,6 +57,8 @@ export function classify(path: string): Category | null {
   if (/(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/i.test(file)
     || /(^|\/)([^/]*[-_.])?(licen[cs]e|notice|ofl)(\.(txt|md|html))?$/i.test(file)
     || /\.(svgz?|png|jpe?g|gif|webp|avif|ico|icns|woff2?|ttf|otf|mp4|webm|bluut)$/i.test(file)) return null;
+  // 公開場所の移動で過去と分類が変わらないよう、ハンドブックは文書に数える。
+  if (file.startsWith("site/handbook/")) return "docs";
   if (/^(site|samples|docs\/(about|videos|marketing)|videos|video-production|tests\/(docs|screenshots))\//.test(file)) return "media";
   if (/\.md$/i.test(file) || file.startsWith("docs/")) return "docs";
   if (file.startsWith("tests/e2e/")) return "e2e";

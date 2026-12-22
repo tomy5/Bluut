@@ -25,7 +25,7 @@ Apple Silicon 搭載の Mac と Windows x64 で、Web 版と同じ画面と計�
 
 ## 通信する先
 
-Bluut 本体の通信と、利用者がリンクを開いたときの移動を分けて示す。アプリ・紹介ページ・ハンドブックにはアクセス解析を組み込まない。詳しくは[企業向け資料の通信の表](../handbook/enterprise.html#communication)を参照。
+Bluut 本体の通信と、利用者がリンクを開いたときの移動を分けて示す。アプリ・紹介ページ・ハンドブックにはアクセス解析を組み込まない。詳しくは[企業向け資料の通信の表](../../site/handbook/enterprise.html#communication)を参照。
 
 | 種類 | 先 |
 | --- | --- |
@@ -35,7 +35,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 | リボンまたは紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
 | ブックの中身を送る通信 | ない |
 
-ブックの保存先とブラウザに残る設定は区別する。ブックは[手元のファイル](files.md#ブック)、言語・テーマ・クイックアクセスの設定と[ライブラリに保存したマクロ](macro.md#コード補完とライブラリ)は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](files.md#前にブラウザの中に保存したデータ)は自動で削除しない。
+ブックの保存先とブラウザに残る設定は区別する。ブックは[手元のファイル](workbook.md#ブック)、言語・テーマ・クイックアクセスの設定と[ライブラリに保存したマクロ](macro.md#コード補完とライブラリ)は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](workbook.md#前にブラウザの中に保存したデータ)は自動で削除しない。
 
 - [Service Worker](../../app/web/src/pwa/sw.js) はアプリのファイルを、[サンプルの読み込み処理](../../app/web/src/ui/files/sample.ts) は許可したサンプルを、同じオリジンから GET で取得する
 - ブラウザ版と PWA では、ファイルの読み書きをブラウザの中で行う。IndexedDB にも、業務データを置かない
@@ -74,7 +74,7 @@ tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探�
 
 ## 社内のサーバーに置く
 
-置き方の手順は、企業向け資料の[社内のサーバーに置く](../handbook/enterprise.html#intranet)にある。QuickJS の `.wasm` は `Content-Type: application/wasm` で配信する。
+置き方の手順は、企業向け資料の[社内のサーバーに置く](../../site/handbook/enterprise.html#intranet)にある。QuickJS の `.wasm` は `Content-Type: application/wasm` で配信する。
 
 ### 相対パスでビルドする
 
@@ -96,13 +96,12 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 [ハンドブック](https://tomy5.github.io/bluut/docs/)は利用者や情報システム担当者に単独で共有できるよう、アプリとは別のパスに置く。
 
-- 使い方は約3,000字を目安に、画面全体の写真1枚と基本操作に絞る
-- 設計思想には製品全体の原則を、設計書の各章には個別の仕様と理由を記載する
+原稿の書き方は[開発ガイドライン](../development.md#変更したときの記録先)、各ページの配置は[公開の場所](../marketing/website.md#公開の場所)を参照。
 
-[使い方](../handbook/index.html)、[数式リファレンス](../handbook/formulas.html)、[設計思想](../handbook/philosophy.html)、[企業向け資料](../handbook/enterprise.html)は `handbook.css` を共有する。ビルド時に `introSite` が `docs/handbook/` を `dist/docs/` にコピーする。Service Worker のキャッシュ対象には含めない。
+[使い方](../../site/handbook/index.html)、[数式リファレンス](../../site/handbook/formulas.html)、[設計思想](../../site/handbook/philosophy.html)、[企業向け資料](../../site/handbook/enterprise.html)は `handbook.css` を共有する。ビルド時に `introSite` が `site/handbook/` を `dist/docs/` にコピーする。Service Worker のキャッシュ対象には含めない。
 
 - 手元と公開先の両方で開けるようにページ間のリンクは相対パスとし、画像は `../images/` から読み込む
-- 配布済みの案内から参照される [#enterprise](../handbook/index.html#enterprise) と [#screens-intranet](../handbook/index.html#screens-intranet) は残し、自動転送せず移動先へのリンクを表示する
+- 配布済みの案内から参照される [#enterprise](../../site/handbook/index.html#enterprise) と [#screens-intranet](../../site/handbook/index.html#screens-intranet) は残し、自動転送せず移動先へのリンクを表示する
 
 #### 目次の表示
 
@@ -115,7 +114,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### サブディレクトリへの配置の検証
 
-tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `dist/` を `/tools/bluut/` に配信する。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、配信先のパス以外にアクセスしないこと、オフラインでも起動できることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../handbook/enterprise.html#intranet)と同じにする。
+tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `dist/` を `/tools/bluut/` に配信する。CSV を開けること、フォントなどが同じ場所から届くこと、Service Worker の範囲、配信先のパス以外にアクセスしないこと、オフラインでも起動できることを確かめる。サーバーが返す Content-Type は、[企業向け資料の表](../../site/handbook/enterprise.html#intranet)と同じにする。
 
 ## ライセンス
 
@@ -142,7 +141,7 @@ MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightning
 
 tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
-- 実行時の依存パッケージが React・TypeScript・QuickJS 関連の一覧に一致すること。構成が変わったら、[企業向け資料](../handbook/enterprise.html)・[NOTICE](../../NOTICE)・[セキュリティ方針](../../.github/SECURITY.md)を見直す
+- 実行時の依存パッケージが React・TypeScript・QuickJS 関連の一覧に一致すること。構成が変わったら、[企業向け資料](../../site/handbook/enterprise.html)・[NOTICE](../../NOTICE)・[セキュリティ方針](../../.github/SECURITY.md)を見直す
 - どのライブラリも、決めた中のライセンスであること。配るアプリに入るものは MIT・Apache-2.0・BSD・ISC・0BSD だけで、コピーレフトなし
 
 ## バージョンと変更の履歴
@@ -153,7 +152,7 @@ tests/unit/distribution/licenses.test.ts が、次のことを確かめる。
 
 エンジン・UI・数式は同じビルドとして配布する。利用者が組み合わせを選ぶ必要がなく、不具合報告でもアプリのバージョンだけで構成を特定できる。
 
-[.bluut の形式番号](files.md#互換性)は保存する内容によって決まるため、アプリの「バージョン」画面には表示しない。対応していない形式のファイルを開くときはエラーで知らせる。
+[.bluut の形式番号](formats.md#互換性)は保存する内容によって決まるため、アプリの「バージョン」画面には表示しない。対応していない形式のファイルを開くときはエラーで知らせる。
 
 ### アプリに埋める情報
 
@@ -202,7 +201,7 @@ Electron 版の更新を配布する場合は、[更新ファイルの作成手�
 
 ## 企業で使うときの説明
 
-情報システム・セキュリティの担当が、社内で使ってよいかを判断するための材料。[企業向け資料](../handbook/enterprise.html)にまとめる。
+情報システム・セキュリティの担当が、社内で使ってよいかを判断するための材料。[企業向け資料](../../site/handbook/enterprise.html)にまとめる。
 
 - 中身は、データの置き場所・通信・使い方の形・ブラウザごとの違い・社内のサーバーに置く・配布と更新・ライセンスと費用・続けていく体制
 - 紹介ページの「会社でも、安心して使える」と、.github/SECURITY.md からリンクする
@@ -210,7 +209,7 @@ Electron 版の更新を配布する場合は、[更新ファイルの作成手�
 
 ## PWA
 
-一般公開の対象はブラウザ版と PWA に限る。OS ごとの検証や配布、保守の負担を抑えるため、[Electron 版](#electron-版のローカル検証)は Mac と Windows で個別に検証する。
+サイトの定時公開は Web 版と PWA を対象とする。[Electron 版](#electron-版のローカル検証)は Mac と Windows で個別に検証する。
 
 PWA は独立したウィンドウで開き、初回のキャッシュ作成後はオフラインでも起動できる。Mac の Safari では「ファイル」→「Dock に追加」を使う。Chrome・Edge では手元のファイルを直接上書きでき、インストール後は関連付けたファイルからも起動できる。
 

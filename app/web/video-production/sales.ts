@@ -11,6 +11,8 @@ const orders = [
 ].join("\n");
 
 export async function sales(page: Page, shot: (start: number, action: () => Promise<void>) => Promise<void>) {
+  // 撮影用のブラウザでは、初期設定で隠れている重複と空欄の点も表示する。
+  await page.addInitScript(() => localStorage.setItem("bluut.healthDots", JSON.stringify({ duplicate: true, empty: true })));
   await openProducts(page);
   const wait = (ms: number) => page.waitForTimeout(ms);
   const button = (name: string) => page.getByRole("button", { name, exact: true });

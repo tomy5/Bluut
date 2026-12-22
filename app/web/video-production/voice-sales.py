@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 import re,json,wave,io
 out=Path('test-results/intro-sales')
 out.mkdir(parents=True,exist_ok=True)
-rows=re.findall(r'^\| (\d):(\d\d) \| .*? \| (.*?) \|$',Path('../../docs/marketing/intro-ja.md').read_text(),re.M)
+rows=re.findall(r'^\| (\d):(\d\d) \| .*? \| (.*?) \|$',Path('../../docs/marketing/intro-long-ja.md').read_text(),re.M)
 lines={int(m)*60+int(s):line for m,s,line in rows}
 assert len(lines)==39
 def post(route,data=None,**params):

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const svg = readFileSync("public/icon.svg", "utf8");
-for (const target of ["../../site/about/icon.svg", "../../docs/images/icon.svg"]) {
+for (const target of ["../../site/about/icon.svg", "../../site/images/icon.svg"]) {
   writeFileSync(target, svg);
 }
 

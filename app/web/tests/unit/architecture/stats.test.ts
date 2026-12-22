@@ -27,11 +27,13 @@ describe("stats", () => {
       expect(group(root + "display.test.cjs")).toBe("tests");
       expect(group(root + "package-win.cjs")).toBe("tools");
     }
-    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "docs/design/files.md"]) {
-      expect(group(path)).toBe("docs");
+    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "site/handbook/index.html", "site/handbook/handbook.css", "docs/design/files.md"]) {
+      expect(group(path), path).toBe("docs");
     }
-    for (const path of ["site/about/site.css", "docs/about/index.html", "docs/marketing/intro-ja.md", "samples/csv/a.csv", "site/samples/macros/example.ts"]) {
-      expect(group(path)).toBe("media");
+    for (const path of ["site/about/site.css", "docs/about/index.html", "docs/marketing/intro-ja.md",
+      "docs/marketing/website.md", "docs/marketing/video.md", "docs/marketing/intro-long-ja.md",
+      "docs/marketing/intro-short-ja.md", "samples/csv/a.csv", "site/samples/macros/example.ts"]) {
+      expect(group(path), path).toBe("media");
     }
     for (const path of ["app/web/scripts/licenses.ts", ".github/workflows/ci.yml", "app/web/package.json"]) {
       expect(group(path)).toBe("tools");
@@ -40,7 +42,7 @@ describe("stats", () => {
 
   it("自動生成のロックファイル・画像・フォント・ライセンスを除外する", () => {
     for (const path of ["app/web/package-lock.json", "app/desktop/package-lock.json", "docs/images/icon.svg",
-      "docs/images/overview.png", "app/web/public/fonts/test.woff2", "site/videos/intro.jpg", "LICENSE", "NOTICE",
+      "docs/images/overview.png", "site/images/overview.png", "site/images/icon.svg", "app/web/public/fonts/test.woff2", "site/videos/intro.jpg", "LICENSE", "NOTICE",
       "app/web/public/fonts/Outfit-OFL.txt", "app/web/src/ui/components/octicons-LICENSE.txt"]) {
       expect(classify(path), path).toBeNull();
     }

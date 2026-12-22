@@ -2,6 +2,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { FUNCTION_NAMES } from "../../../src/engine/formula/compile";
+import { READY_LOCALES } from "../../../src/shared/i18n";
+import { DEFAULT_NAMES } from "../../../src/shared/i18n/defaultNames";
+import { MAX_TABLES, MAX_CONSTANTS } from "../../../src/shared/schema";
+import { MAX_TEXT_LENGTH } from "../../../src/shared/textLimit";
 
 // 文書に書いたものが実際にあるかを確かめる：npm のコマンド、ページの中のリンク、ほかのファイルとその見出しへのリンク、画像。
 // コマンドは動かさず、名前が package.json にあるかだけを見る。https:// のリンクは見に行かない。
@@ -29,6 +34,9 @@ const slug = (heading: string) =>
 
 /** 文書の中の、リンクと画像の行き先。コードの中のものは除く */
 function targetsOf(file: string, text: string): string[] {
+  if (file.endsWith(".css")) {
+    return [...text.matchAll(/@import\s+["']([^"']+)["']/g)].map(m => m[1]!);
+  }
   if (file.endsWith(".html")) {
     const html = text.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "");
     return [...html.matchAll(/\s(?:href|src|poster)="([^"]+)"/g)].map((m) => m[1]!.replaceAll("&amp;", "&"));
@@ -82,8 +90,9 @@ const DESIGN_INDEX = "docs/design/README.md";
 const DESIGN = documents("docs/design");
 const DESKTOP_README = "app/desktop/README.md";
 const COMMAND_DOCS = [
-  "README.md", "app/README.md", DESKTOP_README, "docs/development.md",
-  ...documents("site/samples"), ...documents("docs/handbook", ".html"), ...DESIGN, ...documents("docs/marketing"),
+  "README.md", "app/README.md", DESKTOP_README,
+  ...documents("docs").filter(file => file !== "docs/CHANGELOG.md"),
+  ...documents("site/samples"), ...documents("site/handbook", ".html"),
 ];
 const WEB = scriptsOf("app/web/package.json");
 const DESKTOP = scriptsOf("app/desktop/package.json");
@@ -114,6 +123,8 @@ describe("文書のリンクと画像の行き先がある", () => {
     ".github/SECURITY.md",
     "docs/CHANGELOG.md",
     ...documents("site/about", ".html"),
+    ...documents("site/about", ".css"),
+    ...documents("site/handbook", ".css"),
   ])("%s", (file) => {
     expect(brokenLinks(file, read(file), open)).toEqual([]);
   });
@@ -133,8 +144,63 @@ describe("設計書の本文が、GitHub で読める形に分かれている", 
   });
 
   it("どの章も、入口の目次からたどれる", () => {
-    const toc = read(DESIGN_INDEX).split(/^## 目次\s*$/m)[1] ?? "";
+    const toc = read(DESIGN_INDEX).split(/^## 目次\s*$/m)[1]?.split(/^## /m)[0] ?? "";
     const links = targetsOf(DESIGN_INDEX, toc).map((target) => posix.join(posix.dirname(DESIGN_INDEX), target.replace(/#.*$/, "")));
     expect(DESIGN.filter((file) => file !== DESIGN_INDEX && !links.includes(file))).toEqual([]);
+  });
+});
+
+/** 対象節の最初の表。後続の節で同じ項目に触れていても、一覧からの欠落は検出する。 */
+function designRows(file: string, heading: string): string[][] {
+  const lines = read(file).split(/\r?\n/);
+  const start = lines.indexOf(heading);
+  expect(start, file + " " + heading).toBeGreaterThanOrEqual(0);
+  const rows: string[][] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,6} /.test(line)) break;
+    if (line.startsWith("|")) rows.push(line.slice(1, -1).split("|").map(s => s.trim()));
+    else if (rows.length) break;
+  }
+  return rows.slice(2);
+}
+
+describe("設計書とハンドブックの仕様を実装と照合する", () => {
+  it("関数の分類表とリファレンスの見出し・リンク先が組み込み関数と一致する", () => {
+    // MIN・MAX は数値と集計の両方に分類される。リファレンスには各関数を1回ずつ載せる。
+    const rows = designRows("docs/design/formula.md", "## 関数");
+    const names = rows.flatMap(row => row[1]!.split("、").map(name => name.trim()));
+    expect([...new Set(names)].sort()).toEqual(FUNCTION_NAMES);
+    const reference = read("site/handbook/formulas.html");
+    const entries = [...reference.matchAll(/<tr\s+id="fn-([^"]+)">\s*<td>\s*<code>(\w+)\(/g)];
+    expect(entries.map(m => m[2]!).sort()).toEqual(FUNCTION_NAMES);
+    for (const [, id, name] of entries) expect(id).toBe(name!.toLowerCase());
+  });
+
+  it("表示言語ごとの既定名の例が、選択可能な言語と一致する", () => {
+    const labels = new Intl.DisplayNames("ja", { type: "language" });
+    const examples = READY_LOCALES.map(id => {
+      const { table, column, constant } = DEFAULT_NAMES[id];
+      return [labels.of(id), table + "1", column + "1", constant + "1"];
+    });
+    const rows = designRows("docs/design/languages.md", "### 新しく作るテーブル・列・定数の名前");
+    expect(rows.sort()).toEqual(examples.sort());
+  });
+
+  it("テキスト・テーブル・定数の上限が設計値と一致する", () => {
+    const data = read("docs/design/data.md");
+    const workbook = read("docs/design/workbook.md");
+    const limit = data.split(/\r?\n/).find(line => line.includes("`MAX_TEXT_LENGTH`"));
+    expect(limit).toContain("1セル" + MAX_TEXT_LENGTH / 10_000 + "万字");
+    expect(workbook).toContain("テーブルは" + MAX_TABLES + "個");
+    expect(workbook).toContain("定数は" + MAX_CONSTANTS + "個");
+  });
+
+  it("7つの条件ごとに検証用のテストと詳細設計を参照できる", () => {
+    const rows = designRows(DESIGN_INDEX, "## 必ず守る条件");
+    expect(rows).toHaveLength(7);
+    for (const [condition, check, detail] of rows) {
+      expect(targetsOf(DESIGN_INDEX, check!), condition).toContainEqual(expect.stringMatching(/\.(test|spec)\.ts$/));
+      expect(targetsOf(DESIGN_INDEX, detail!), condition).toContainEqual(expect.stringMatching(/^[\w-]+\.md(#.*)?$/));
+    }
   });
 });

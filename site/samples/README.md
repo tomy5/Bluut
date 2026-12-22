@@ -23,7 +23,7 @@
 
 [英語版の動画](https://tomy5.github.io/bluut/about/en/#video)を試す場合は [23_English_inquiries.csv](csv/23_English_inquiries.csv) を開き、追加した列を `Cost`、時給の定数を `HourlyRate` とします。式は `[Minutes] / 60 * {HourlyRate}` です。時給を3,600にして `Owner` を `Alice` に絞ると、合計は3,900です。
 
-数式と定数を残す場合は [Bluut 形式で保存](../../docs/handbook/index.html#screens-files-formats)してください。CSV に書き出すと費用は計算結果だけになります。
+数式と定数を残す場合は [Bluut 形式で保存](../handbook/index.html#screens-files-formats)してください。CSV に書き出すと費用は計算結果だけになります。
 
 ## 表の操作を試す
 

@@ -3,7 +3,7 @@ import json, os, subprocess, wave, re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 out=Path("test-results/intro-sales")
-script=Path("../../docs/marketing/intro-ja.md").read_text()
+script=Path("../../docs/marketing/intro-long-ja.md").read_text()
 os.chdir(out)
 def read(name):return json.loads(Path(name+'.json').read_text())
 def run(*args):subprocess.run(['ffmpeg','-y','-nostdin','-loglevel','error',*args],check=True)

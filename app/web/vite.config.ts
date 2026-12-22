@@ -124,13 +124,9 @@ function introSite(): Plugin {
     },
     writeBundle() {
       cpSync("../../site/about", join(outDir, "about"), { recursive: true });
-      // 手元ではハンドブックと共有する docs/images/ を参照し、公開先では従来の images/ を使う。
-      for (const file of ["index.html", "en/index.html"]) {
-        const html = join(outDir, "about", file);
-        writeFileSync(html, readFileSync(html, "utf8").replaceAll("../../docs/images/", "../images/"));
-      }
-      cpSync("../../docs/handbook", join(outDir, "docs"), { recursive: true });
-      cpSync("../../docs/images", join(outDir, "images"), { recursive: true });
+      // 公開済みの /docs/ を維持する。共有画像は原稿と配布先で同じ相対パスを使う。
+      cpSync("../../site/handbook", join(outDir, "docs"), { recursive: true });
+      cpSync("../../site/images", join(outDir, "images"), { recursive: true });
       // 紹介ページとハンドブックは、手元ではソースのまま、配布時は共通の fonts/ から書体を読む。
       for (const file of ["about/site.css", "docs/handbook.css"]) {
         const css = join(outDir, file);

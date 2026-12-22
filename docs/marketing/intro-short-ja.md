@@ -1,4 +1,6 @@
-# Bluut 日本語ショートデモ
+# Bluut 紹介動画の日本語台本（短編）
+
+[撮影とプレビューの手順](video.md#日本語版売上データ編)
 
 音声は VOICEVOX:春日部つむぎ。字幕も同じ原稿から作る。売上明細、商品マスタ、当日の注文は別の表。100万行の操作は実時間で見せ、結果を読む間だけ最後の画面を保つ。
 
@@ -18,7 +20,3 @@
 | 138 | 6 | 店舗を左に移して、同じ店名はまとめて表示。 |
 | 165 | 7 | 商品名と単価を取り込んだら、金額の式は列に一度だけ。 |
 | 174 | 6 | 大きな表を、軽快に。スプレッドシートのBluut。 |
-
-## プレビューの作り方
-
-既存の `video-production/sales.capture.ts` の million・products・sales の収録データ（WebMと同名のJSON）を使う。VOICEVOX を起動し、`app/web/` で `python3 video-production/short-demo.py` を実行する。素材の場所は環境変数 `TAKES`、音声エンジンのポートは `VOICE_PORT` で指定できる。出力は `out/film/Bluut-ja.mp4`。公開版は上書きしない。
