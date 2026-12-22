@@ -310,6 +310,7 @@ export type GridTableResult = {
   table: Table;
   failures: ImportFailure[];
   rounded: ImportRounded[];
+  mixedDecimals: string[];
   tooLong: ImportRounded[];
   /** 年のない日付（12/5）があるため、テキストのまま読んだ列の名前 */
   yearless?: string[];

@@ -61,6 +61,32 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
 }
 
 describe("createEngine", () => {
+  it("Excelの文字列から変換した番号も知らせる", async () => {
+    const { send } = setup();
+    const { file } = await writeXlsx([testTable("t1", "表", [[meta("c1", "コード", "text"), ["1.10","1.9"]]])]);
+    const opened = await send({ type: "openExcel", file, fileName: "test.xlsx" });
+    if (!opened.ok) throw new Error(opened.message);
+    expect(opened.notice).toContain("「コード」");
+  });
+
+  it("末尾の0がある小数の桁数が混在するときだけ元の表記の消失を通知する", async () => {
+    const { send } = setup();
+    const { result } = await importSales(send, "版,固定,数量\n1.10,1.50,1.23\n1.20,2.00,2.5\n1.9,3.00,3.456\n");
+    expect(result.workbook.tables[0]!.columns[0]!.type).toBe("number");
+    expect(result.notice).toContain("「版」");
+    expect(result.notice).toContain("元の表記");
+    expect(result.notice).not.toMatch(/固定|数量/);
+  });
+
+  it("小数の桁数を全行で判定し、テキストに戻した列は除く", async () => {
+    const { send } = setup();
+    const { result } = await importSales(send, "番号,混在,一定\n" + "1.50,1.20,1.50\n".repeat(1000) + "2.5,1.9,2.00\n3.0,abc,\n");
+    expect(result.notice).toContain("「番号」");
+    expect(result.notice).not.toContain("一定");
+    expect(result.notice?.match(/「混在」/g)).toHaveLength(1);
+    expect((await importSales(send, "数量\n1.50\n2.00\n")).result.notice).toBeNull();
+  });
+
   it("書き出しの数式エラーは絞り込みで隠れた行を含め、同じ行の複数エラーは1行として数える", async () => {
     const { send } = setup();
     const { tableId } = await importSales(send, "a,z\n-2.5,0\n-7,3\n");

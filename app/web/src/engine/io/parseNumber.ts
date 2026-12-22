@@ -31,8 +31,8 @@ export const MAX_SIGNIFICANT_DIGITS = 15;
 /** 指数の上限（1e300 まで・1e-300 まで）。Float64 の範囲（およそ 1e308）より少し内側にする */
 export const MAX_EXPONENT = 300;
 
-/** 直前の parseNumber（round = true）で、桁が多いため丸めたか */
-export const numberParse = { rounded: false };
+/** 直前の parseNumber の丸めの有無、元の小数部の桁数と末尾の 0 の有無 */
+export const numberParse = { rounded: false, decimalPlaces: 0, trailingZero: false };
 
 /**
  * 10進数の文字（-123.456 の形。桁区切りなし）を、小数 MAX_FRACTION_DIGITS 桁に四捨五入して数にする。
@@ -137,6 +137,8 @@ export function trimRange(text: string, start: number, end: number): [number, nu
  */
 export function parseNumber(text: string, start: number, end: number, allowLeadingZeros = false, round = false, currency = false): number {
   numberParse.rounded = false;
+  numberParse.decimalPlaces = 0;
+  numberParse.trailingZero = false;
   let i = start;
   let negative = false;
   if (text.charCodeAt(i) === MINUS) {
@@ -189,6 +191,9 @@ export function parseNumber(text: string, start: number, end: number, allowLeadi
       } else if (leading) fractionZeros++;
     }
     if (i === fracStart) return NaN;
+    // 数値への変換前に、元の小数部の桁数も記録する。
+    numberParse.decimalPlaces = i - fracStart;
+    numberParse.trailingZero = numberParse.decimalPlaces > fraction;
     hasFraction = true;
   }
 

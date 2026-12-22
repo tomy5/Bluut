@@ -1,8 +1,7 @@
-import type { ImportColumnSpec, ImportFailure, PreviewColumn } from "../../../shared/protocol";
-import type { Table } from "../../store/table";
+import type { ImportColumnSpec, PreviewColumn } from "../../../shared/protocol";
 import { inferType } from "../../types/infer";
 import type { ParseContext } from "../../types/values";
-import { CsvImportSink, CsvPreviewSink, type ImportRounded } from "../csvSinks";
+import { CsvImportSink, CsvPreviewSink } from "../csvSinks";
 import { CsvSyntaxError, CsvTokenizer, type CsvSink, type Delimiter } from "../../../shared/csvTokenizer";
 import { msg } from "../../../shared/i18n";
 
@@ -252,7 +251,7 @@ export async function importCsv(
   blob: Blob,
   specs: readonly ImportColumnSpec[],
   options: { id: string; name: string; ctx: ParseContext; onProgress?: LoadProgress; delimiter?: DelimiterChoice; truncateLongText?: boolean },
-): Promise<{ table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] }> {
+): Promise<ReturnType<CsvImportSink["finish"]>> {
   const { sink } = await readCsvWithRetry(blob, () => new CsvImportSink(specs, options.ctx, options.truncateLongText), {
     onProgress: options.onProgress,
     delimiter: options.delimiter,

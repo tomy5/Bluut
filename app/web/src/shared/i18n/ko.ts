@@ -927,6 +927,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     cellsIn: (column: string, count: string) => `${count} in ${column}`,
     needTruncate: (list: string, limit: string) => `${list} 셀당 ${limit}자 제한을 초과했습니다`,
     truncated: (list: string, limit: string) => `${list}은 ${limit}자리를 초과하여 ${limit}자로 잘랐습니다.`,
+    mixedDecimals: (list: string) => `${list}을 숫자로 읽어 1.10과 같은 소수의 끝에 있는 0을 생략했습니다. 번호나 코드인 경우 덮어쓰면 원래 표기가 사라집니다.`,
     yearless: (list: string) => `${list}에서 12/5와 같이 연도가 없는 날짜는 텍스트로 유지되었습니다. 연도는 알려지지 않았으며, 12/5가 월/일인지 일/월인지는 국가에 따라 다릅니다. 날짜로 만들기 위해 열 형식을 날짜로 변경하십시오. 그러면 이 연도의 월/일로 읽힙니다.`,
     droppedCurrency: (list: string) => `${list}: 통화 표시가 없는 금액이 섞여 있어 숫자로 가져왔습니다. 모두 같은 통화라면 열 이름 왼쪽의 아이콘을 누르고 “통화”를 선택하세요.`,
     mixedUnits: (list: string) => `${list}은 다른 수치와 혼합된 다양한 통화나 백분율이 포함되어 있어 값이 변경되지 않은 텍스트 열로 읽혔습니다. 합산하거나 계산하려면 원본 파일에서 통화나 백분율별로 하나의 열로 분할하십시오.`,

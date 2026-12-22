@@ -945,6 +945,7 @@ export const ja = {
     cellsIn: (column: string, count: string) => `${column}の${count}件`,
     needTruncate: (list: string, limit: string) => `${list}が、1セルに入る${limit}字を超えています`,
     truncated: (list: string, limit: string) => `${list}は${limit}字を超えていたため、${limit}字に切り詰めて読みました`,
+    mixedDecimals: (list: string) => `${list}を数値として読み、1.10 のような小数の末尾の 0 を省きました。番号やコードの場合、上書きすると元の表記が失われます`,
     yearless: (list: string) => `${list}の列には 12/5 のような年のない日付があるため、テキストのまま読みました。年が分からず、月/日と日/月のどちらで読むかも国によって違うためです。日付にするには、列の型を「日付」に変えてください。今年の月/日として読みます`,
     droppedCurrency: (list: string) => `${list}の列は、通貨の付いていない数が混ざっていたため、通貨を外して数値の列にしました。すべて同じ通貨なら、列名の左のアイコンから「通貨」を選んでください`,
     mixedUnits: (list: string) => `${list}の列は、違う通貨や % の値が混ざっていたため、値を変えずにテキストの列にしました。合計や計算をするには、元のファイルで、通貨や % ごとに列を分けてください`,

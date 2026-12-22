@@ -121,3 +121,11 @@ test("ホイールとキーボードでスクロールできる", async ({ page 
   await page.keyboard.press("ControlOrMeta+ArrowUp");
   await expect.poll(scrollY).toBe(0);
 });
+
+test("版番号の末尾の0が失われる可能性を列名とともに知らせる", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, csv("version.csv", "版番号\n1.10\n1.20\n1.9\n"));
+  await expect(page.getByTestId("notice")).toContainText("「版番号」");
+  await expect(page.getByTestId("notice")).toContainText("元の表記");
+  expect(await cellText(page, 0, 0)).toBe("1.1");
+});

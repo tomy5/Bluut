@@ -131,6 +131,8 @@ export class CsvImportSink implements CsvSink {
   private readonly failures: ImportFailure[] = [];
   /** 列ごとの、桁が多いため丸めて読んだ値の数 */
   private rounded: number[] = [];
+  // 空欄は除き、整数は小数部0桁として比較する。列ごとの最初の桁数だけ覚える。
+  private readonly decimals: { places: number; mixed: boolean; trailingZero: boolean }[] = [];
   /** 列ごとの、10万字を超えた値の数 */
   private tooLong: number[] = [];
 
@@ -206,12 +208,16 @@ export class CsvImportSink implements CsvSink {
           if (digit < 0 || digit > 9) break;
           n = n * 10 + digit;
         }
-        if (i === e) return this.numberField(col, n);
+        if (i === e) {
+          this.recordDecimals(col, 0, false);
+          return this.numberField(col, n);
+        }
       }
       const n = parseNumber(text, s, e, true, true);
       // 全角数字などは、正規化してから読み直す
       const exp = Number.isNaN(n) && this.exponent ? parseExponent(text.slice(s, e), true) : undefined;
       value = exp !== undefined ? (Number.isNaN(exp) ? null : exp) : Number.isNaN(n) ? this.slowNumber(text.slice(s, e)) : n;
+      if (value !== null && exp === undefined) this.recordDecimals(col, numberParse.decimalPlaces, numberParse.trailingZero);
       if (numberParse.rounded) this.rounded[col]!++;
     } else if (kind === KIND_DATE) {
       const fast = parseYmdAscii(text, s, e);
@@ -280,7 +286,7 @@ export class CsvImportSink implements CsvSink {
   }
 
   /** 読み込んだテーブルと、型に合わなかった値の一覧と、桁が多いため丸めた値の数（列ごと。0 の列は除く） */
-  finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] } {
+  finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[]; mixedDecimals: string[] } {
     if (!this.headerDone) throw new CsvSyntaxError(msg.io.csvEmpty, 0);
     // 種類の割合は後続の行で下がり得るので、最後まで読んでから判定する。
     this.metas.forEach((meta, col) => {
@@ -310,7 +316,8 @@ export class CsvImportSink implements CsvSink {
     });
     const rounded = this.metas.map((m, i) => ({ columnName: m.name, count: this.rounded[i] ?? 0 })).filter((r) => r.count > 0);
     const tooLong = this.metas.map((m, i) => ({ columnName: m.name, count: this.tooLong[i] ?? 0 })).filter((r) => r.count > 0);
-    return { table, failures: this.failures.filter((f) => f.count > 0), rounded, tooLong };
+    const mixedDecimals = this.decimals.flatMap((d, i) => d.mixed && d.trailingZero ? [this.metas[i]!.name] : []);
+    return { table, failures: this.failures.filter((f) => f.count > 0), rounded, tooLong, mixedDecimals };
   }
 
   private startColumns(): void {
@@ -334,10 +341,18 @@ export class CsvImportSink implements CsvSink {
     this.choiceLookup = this.metas.map((m) => (m.type === "choice" ? new Map(m.options.map((o) => [o.label, o.id])) : null));
     this.stagedState = new Uint8Array(n);
     this.rounded = new Array<number>(n).fill(0);
+    for (let i = 0; i < n; i++) this.decimals.push({ places: -1, mixed: false, trailingZero: false });
     this.tooLong = new Array<number>(n).fill(0);
     this.stagedNumber = new Float64Array(n);
     this.stagedText = new Array<string>(n).fill("");
     for (const m of this.metas) this.failures.push({ columnName: m.name, type: m.type, count: 0, examples: [] });
+  }
+
+  private recordDecimals(col: number, places: number, trailingZero: boolean): void {
+    const d = this.decimals[col]!;
+    if (d.places < 0) d.places = places;
+    else if (d.places !== places) d.mixed = true;
+    if (trailingZero) d.trailingZero = true;
   }
 
   private slowNumber(raw: string): number | null {
