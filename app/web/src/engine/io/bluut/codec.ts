@@ -12,7 +12,8 @@
 // 履歴の時点（ディスカッション #107）は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
 // 時点のデータは、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
-import type { BookScripts } from "../../../shared/protocol";
+import { isSavedFilters } from "../../../shared/filterPresets";
+import type { SavedFilter, BookScripts } from "../../../shared/protocol";
 import { ruleError } from "../../validation";
 import { checkedScripts } from "../../scripts";
 import { scriptMessages } from "../../../shared/i18n/bookScripts";
@@ -46,8 +47,9 @@ import { ZipError, ZipReader, packBytes, packBytesSync, writeZip, writeZipSync, 
 import { msg } from "../../../shared/i18n";
 
 export const FILE_FORMAT = "frogel";
-/** 集計条件を無視する旧版への持ち出しを防ぐ。集計表がないブックは形式 7 のまま。 */
-export const FILE_VERSION = 8;
+/** 現在または履歴で使う機能に応じて、設定を保持できる最小の形式で書く。 */
+export const FILE_VERSION = 9;
+const GROUP_VERSION = 8;
 const VALIDATION_VERSION = 7;
 const HISTORY_VERSION = 4;
 const SCRIPT_VERSION = 5;
@@ -76,6 +78,7 @@ export type FileTable = {
   summaryRow?: boolean;
   /** 読み取り専用（オンのときだけ書く） */
   readOnly?: boolean;
+  savedFilters?: SavedFilter[];
   group?: GroupSpec;
   groupStale?: boolean;
   groupFiltered?: boolean;
@@ -219,7 +222,8 @@ function describeBook(
     ...(t.rowStripes && { rowStripes: true }),
     ...(t.columnStripes && { columnStripes: true }),
     ...(t.readOnly && { readOnly: true }),
-    // 絞り込みは保存されないため、表示行だけの集計は開き直すと元表と範囲が異なる。
+    ...(t.savedFilters.length > 0 && { savedFilters: t.savedFilters }),
+    // 絞り込みの適用状態は保存しないため、表示行だけの集計は開き直すと元表と範囲が異なる。
     ...(t.group && { group: t.group, groupStale: t.groupStale || t.groupFiltered, groupFiltered: t.groupFiltered }),
     nextColumnId: t.nextColumnId,
     columns: t.columns.map(({ meta: { choiceInference: _inference, ...meta }, data }): FileColumn => {
@@ -355,9 +359,11 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
     if (!blob) throw new FileFormatError(msg.bluut.snapshotDataMissing);
     blobs.set(name, blob);
   }
+  const states = [book, ...snapshots];
   const manifest: FileManifest = {
     format: FILE_FORMAT,
-    version: [book, ...snapshots].some(s => s.tables.some(t => t.group)) ? FILE_VERSION : VALIDATION_VERSION,
+    version: states.some(s => s.tables.some(t => t.savedFilters?.length)) ? FILE_VERSION
+      : states.some(s => s.tables.some(t => t.group)) ? GROUP_VERSION : VALIDATION_VERSION,
     ...(book.scripts && { scripts: book.scripts }),
     byteOrder: "little",
     tables: book.tables,
@@ -571,12 +577,13 @@ function checkManifest(raw: unknown): FileManifest {
   const constants = raw.constants === undefined ? [] : checkConstants(raw.constants);
   const snapshots = raw.snapshots === undefined ? [] : checkSnapshots(raw.snapshots);
   const scripts = fileScripts(raw.scripts);
-  if (raw.version < FILE_VERSION && [{ tables }, ...snapshots].some(s => s.tables.some(t => t.group))) {
+  const states = [{ tables, constants, scripts }, ...snapshots];
+  if ((raw.version < FILE_VERSION && states.some(s => s.tables.some(t => t.savedFilters !== undefined))) ||
+      (raw.version < GROUP_VERSION && states.some(s => s.tables.some(t => t.group)))) {
     throw new FileFormatError(msg.bluut.badVersion(String(raw.version)));
   }
   if (raw.version < VALIDATION_VERSION) {
     // 形式 4〜6 は履歴も含めて、時刻があれば 6、コードだけなら 5、どちらもなければ 4。
-    const states = [{ tables, constants, scripts }, ...snapshots];
     const hasRule = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.validation !== undefined)));
     const hasTime = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.type === "time")) || s.constants?.some((c) => c.type === "time"));
     if (hasRule || hasTime !== (raw.version === TIME_VERSION)) throw new FileFormatError(msg.bluut.badVersion(String(raw.version)));
@@ -646,6 +653,8 @@ function checkTables(raw: unknown): FileTable[] {
     const names = new Set(columns.map((c) => c.name));
     if (ids.size !== columns.length) throw new FileFormatError(msg.bluut.duplicateColumnId(name));
     if (names.size !== columns.length) throw new FileFormatError(msg.bluut.duplicateColumnName(name));
+    const savedFilters = t.savedFilters;
+    if (savedFilters !== undefined && !isSavedFilters(savedFilters)) throw new FileFormatError(msg.filter.invalidPreset);
     const group = t.group;
     if (group !== undefined && (!isGroupSpec(group) || !ID_PATTERN.test(group.sourceId) || group.sourceId === t.id ||
         group.keys.length + group.metrics.length !== columns.length || columns.some(c => c.formula !== undefined) ||
@@ -660,6 +669,7 @@ function checkTables(raw: unknown): FileTable[] {
       ...(t.rowStripes === true && { rowStripes: true }),
       ...(t.columnStripes === true && { columnStripes: true }),
       ...(t.readOnly === true && { readOnly: true }),
+      ...(savedFilters !== undefined && { savedFilters }),
       ...(group !== undefined && { group, groupStale: t.groupStale === true, groupFiltered: t.groupFiltered === true, readOnly: true }),
       nextColumnId: isInt(t.nextColumnId, 1, 0x7fffffff) ? t.nextColumnId : columns.length + 1,
       columns,
@@ -819,6 +829,7 @@ export async function readBluutInto(wb: Workbook, file: Blob, onProgress?: ZipPr
       table.rowStripes = t.rowStripes === true;
       table.columnStripes = t.columnStripes === true;
       table.readOnly = t.readOnly === true;
+      table.savedFilters = t.savedFilters ?? [];
       if (t.group) {
         table.group = t.group;
         table.groupStale = t.groupStale === true;

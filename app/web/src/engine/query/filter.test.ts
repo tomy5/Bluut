@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { DEFAULT_FORMAT, type ColumnMeta } from "../../shared/schema";
 import { MAX_FILTER_VALUES, type ColumnFilter, type FilterCondition } from "../../shared/protocol";
-import { createColumn } from "../store/column";
+import { createColumn, TextColumn } from "../store/column";
 import { filterFitsType, Table } from "../store/table";
 import { daysFromYmd, defaultContext } from "../types/values";
-import { conditionFromCell, countStale, filterValues, FilterError, matchRows, predicateForAll } from "./filter";
+import { LocalRunner } from "../search/runner";
+import { SearchTimeoutError } from "../search/find";
+import { filterRows, countRegexStale, relativeDays, conditionFromCell, countStale, filterValues, FilterError, matchRows, predicateForAll } from "./filter";
 
 /** 商品（文字）・金額（通貨）・状態（選択肢）・済（真偽値）・日付の5列、5行 */
 function sales(): Table {
@@ -32,6 +34,94 @@ async function rowsMatching(t: Table, filters: ColumnFilter[]): Promise<number[]
 }
 
 const on = (columnId: string, condition: FilterCondition): ColumnFilter => ({ columnId, condition });
+
+describe("詳細フィルター", () => {
+  const ctx = defaultContext();
+  const runner = () => new LocalRunner();
+
+  it("文字幅・大文字小文字を区別せず、前方・後方・不一致を判定する", async () => {
+    const t = sales();
+    expect(await rowsMatching(t, [on("c1", { kind: "startsWith", text: "ａｐ" })])).toEqual([3]);
+    expect(await rowsMatching(t, [on("c1", { kind: "endsWith", text: "a" })])).toEqual([0]);
+    expect(await rowsMatching(t, [on("c1", { kind: "notEquals", text: "ＡＰＰＬＥ" })])).toEqual([0, 1, 2, 4]);
+  });
+
+  it("数値比較は空欄を除き、範囲外は境界を含めない", async () => {
+    for (const [kind, rows] of [
+      ["eq", [0]], ["ne", [1, 2, 4]], ["lt", [1, 4]], ["lte", [0, 1, 4]], ["gt", [2]], ["gte", [0, 2]],
+    ] as const) expect(await rowsMatching(sales(), [on("c2", { kind, value: "1,200" })])).toEqual(rows);
+    expect(await rowsMatching(sales(), [on("c2", { kind: "outside", min: "800", max: "1200" })])).toEqual([1, 2]);
+    expect(() => predicateForAll(sales(), [on("c2", { kind: "ne", value: "" })], ctx)).toThrow(FilterError);
+  });
+
+  it("週は月曜開始、直近の期間は当日を含め、年越しや閏年も暦日で扱う", () => {
+    const jan = new Date(2025, 0, 5, 23, 59);
+    const d = daysFromYmd(2025, 1, 1)!;
+    expect(relativeDays("today", jan)).toEqual([d + 4, d + 5]);
+    expect(relativeDays("yesterday", jan)).toEqual([d + 3, d + 4]);
+    expect(relativeDays("thisWeek", jan)).toEqual([d - 2, d + 5]);
+    expect(relativeDays("lastWeek", jan)).toEqual([d - 9, d - 2]);
+    expect(relativeDays("last7", jan)).toEqual([d - 2, d + 5]);
+    expect(relativeDays("last30", jan)).toEqual([d - 25, d + 5]);
+    expect(relativeDays("thisMonth", jan)).toEqual([d, d + 31]);
+    expect(relativeDays("lastMonth", jan)).toEqual([d - 31, d]);
+    expect(relativeDays("thisYear", jan)).toEqual([d, d + 365]);
+    expect(relativeDays("lastYear", jan)).toEqual([d - 366, d]);
+    for (const type of ["date", "datetime"] as const) {
+      const start = (d + 4) * (type === "date" ? 1 : 86400000);
+      const end = (d + 5) * (type === "date" ? 1 : 86400000);
+      const t = testTable("t1", "日", [[meta("c1", "日", type), [start - 1, start, end - 1, end, null]]]);
+      const pred = predicateForAll(t, [on("c1", { kind: "relative", period: "today" })], ctx, [], new Map(), jan);
+      expect([0, 1, 2, 3, 4].filter(pred)).toEqual([1, 2]);
+    }
+  });
+
+  it("通常条件と詳細条件を併用し、同一列の範囲と別の条件の和を取る", async () => {
+    const t = sales();
+    const groups = [[on("c2", { kind: "gt", value: "300" }), on("c2", { kind: "lt", value: "1200.5" })],
+      [on("c1", { kind: "regex", text: "^み|APPLE$" })]];
+    const shown = await filterRows(t, [on("c2", { kind: "notEmpty" })], groups, ctx, control, runner);
+    expect(shown!.slice(0, 5)).toEqual(Uint8Array.of(1, 1, 0, 0, 1));
+    t.setFilter([], shown, groups);
+    t.touch(1);
+    t.columns[0]!.data.set(1, "なし");
+    expect(await countRegexStale(t, ctx, runner)).toBe(1);
+  });
+
+  it("詳細条件に該当した行の中で重複を調べる。詳細内の重複条件は拒否", async () => {
+    const t = sales();
+    const duplicates = [on("c3", { kind: "duplicated" })];
+    const groups = [[on("c2", { kind: "gte", value: "800" })]];
+    const shown = await filterRows(t, duplicates, groups, ctx, control, runner);
+    expect(shown!.slice(0, 5)).toEqual(Uint8Array.of(1, 0, 0, 0, 1));
+    await expect(filterRows(t, [], [duplicates], ctx, control, runner)).rejects.toThrow(FilterError);
+  });
+
+  it("辞書と非圧縮の両方で正規表現は表示順でなく格納位置に対応し、空欄を除く", async () => {
+    const t = sales();
+    const data = t.columns[0]!.data;
+    if (!(data instanceof TextColumn)) throw new Error();
+    t.order.set([4, 3, 2, 1, 0]);
+    for (const encoding of ["dict", "plain"]) {
+      if (encoding === "plain") data.loadPlain(0, ["りんごＡ", "みかん", "", "Apple", "りんご"]);
+      expect(data.encoding).toBe(encoding);
+      const f = [on("c1", { kind: "regex", text: "^$|a$" })];
+      const shown = await filterRows(t, f, [], ctx, control, runner);
+      expect(shown!.slice(0, 5)).toEqual(Uint8Array.of(1, 0, 0, 0, 0));
+    }
+  });
+
+  it("正規表現の不正・時間超過・中止では適用しない", async () => {
+    const t = sales();
+    const conditions = [on("c1", { kind: "regex", text: "[" })];
+    await expect(filterRows(t, conditions, [], ctx, control, runner)).rejects.toThrow(FilterError);
+    const timeout = new LocalRunner();
+    timeout.test = async () => { throw new SearchTimeoutError(); };
+    await expect(filterRows(t, conditions, [], ctx, control, () => timeout)).rejects.toThrow(new SearchTimeoutError().message);
+    expect(await filterRows(t, conditions, [], ctx, { ...control, shouldStop: () => true }, runner)).toBeNull();
+    expect(t.filtered).toBe(false);
+  });
+});
 
 describe("絞り込みの条件", () => {
   it("テキストの含む・含まない・等しいは、大文字・小文字と全角・半角を区別しない。含まないは空のセルも見せる", async () => {

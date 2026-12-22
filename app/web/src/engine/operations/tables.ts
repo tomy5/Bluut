@@ -16,6 +16,7 @@ export function copyTableData(source: Table, id: string, name: string): Table {
     for (let r = 0; r < source.rowCount; r++) values.push(data.value(source.slot(r)));
     copy.columns.push({ meta: structuredClone(meta), data: values });
   }
+  copy.savedFilters = structuredClone(source.savedFilters);
   copy.nextColumnId = source.nextColumnId;
   copy.frozenColumns = source.frozenColumns;
   copy.rowStripes = source.rowStripes;
@@ -40,6 +41,7 @@ export function tablesWithoutBlanks(source: readonly Table[], blanks: Blanks): T
       copy.rowStripes = table.rowStripes;
       copy.columnStripes = table.columnStripes;
       copy.readOnly = table.readOnly;
+      copy.savedFilters = table.savedFilters;
       copy.group = table.group;
       copy.groupStale = table.groupStale;
       copy.groupFiltered = table.groupFiltered;

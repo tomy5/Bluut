@@ -372,6 +372,15 @@ export default {
     type: "类型",
   },
   filter: {
+    invalidPreset: "请检查已保存的条件",
+    presetLoss: "只有 .bluut 文件能保留已保存的筛选条件",
+    editPresets: "更改已保存的条件",
+    presets: "已保存的条件",
+    saveCurrent: "保存当前条件",
+    manage: "管理条件",
+    presetName: "条件名称",
+    removePreset: "删除",
+    conditionCount: (n: number) => n + " 个条件",
     kinds: {
       values: "选择值",
       contains: "包含",

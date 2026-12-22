@@ -34,6 +34,7 @@ import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type H
 import { SortDialog } from "./dialogs/SortDialog";
 import { ValidationDialog } from "./dialogs/ValidationDialog";
 import type { GroupSpec } from "../shared/group";
+import { useFilterDialogs } from "./dialogs/SavedFilters";
 import { GroupDialog } from "./dialogs/GroupDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
 import { debugMessages } from "../shared/i18n/debug";
@@ -103,6 +104,7 @@ function waitingNotice(type: EngineRequestBody["type"]): string {
     find: msg.commands.find, replaceCell: msg.commands.replace, replaceAll: msg.history.replaceAll,
     dataCheck: msg.commands.dataCheck, dataCheckStatus: msg.commands.dataCheck,
     removeDuplicates: msg.commands.removeDuplicates, runMacro: msg.history.macro,
+    applyFilter: msg.commands.groups.filter, previewFilter: msg.commands.groups.filter,
     setFilter: msg.commands.groups.filter, reapplyFilter: msg.commands.groups.filter,
     setCell: msg.history.editCells, setFormula: msg.history.changeFormula, changeType: msg.history.changeType,
   };
@@ -1050,6 +1052,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       await applyGroup(target.group, target.id);
     } catch (e) { fail(e); }
   };
+  const filterDialogs = useFilterDialogs(ctx, filtering, async () =>
+    !switching.current && (!grid.current || await grid.current.commitEdit()) && await commitTextPanel());
   const commands = createCommands({
     ctx,
     sorting,
@@ -1089,6 +1093,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       openFind,
       setFileMenu,
       setDuplicateDialog,
+      advancedFilter: filterDialogs.open,
       createGroup: async () => {
         if (activeId && (!grid.current || await grid.current.commitEdit()) && await commitTextPanel()) {
           setGroupDialog({ sourceId: activeId });
@@ -1174,6 +1179,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onContextMenu={(e) => ribbonContextMenu(e, openQuickMenu, "ribbon")}
         >
           <RibbonContent
+            savedFilters={filterDialogs.menu(cmd("advancedFilter").disabledReason ?? null)}
             tab={ribbonTab}
             choiceDetection={choiceDetection}
             onToggleDetection={key => {
@@ -1428,6 +1434,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         loadSeconds={loadSeconds}
         zoom={zoom}
         onClearFilter={() => void clearFilter()}
+        onEditFilter={() => { if (!cmd("advancedFilter").disabledReason) void filterDialogs.open(); }}
         onReapplyFilter={() => void reapplyFilter()}
         onUnlock={(table) => void toggleReadOnly(table)}
         onCloseError={() => setError(null)}
@@ -1452,6 +1459,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onClose={() => setValidationColumnId(null)}
         />
       )}
+      {filterDialogs.dialogs}
       {groupDialog && groupSource && engine && (
         <GroupDialog
           engine={engine}

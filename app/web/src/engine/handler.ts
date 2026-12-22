@@ -35,7 +35,7 @@ import { EditedWidths } from "./query/widest";
 import { defaultContext } from "./types/values";
 import { inputError, inspectColumn, refreshViolations, ruleError } from "./validation";
 import { EditError, Workbook, type Blanks, type ContentStamp } from "./workbook";
-import { conditionFromCell, filterValues, FilterError, matchRows, predicateForAll } from "./query/filter";
+import { conditionFromCell, filterValues, FilterError, filterRows, countRegexStale } from "./query/filter";
 import type { WorkerGroup } from "./parallel";
 import { cachedDuplicateColumns, duplicateColumns, duplicateCounts } from "./query/duplicates";
 import { cachedColumnIssues, checkTable, checkStatus } from "./query/dataCheck";
@@ -341,19 +341,20 @@ export function createEngine(options: EngineOptions = {}) {
    * 条件で絞り込み直す（見た目だけの設定なので、元に戻す記録にも保存していない変更にもしない）。
    * 順番待ちの中で、少しずつ進めてほかのメッセージに順番を譲る。条件が正しくなければ理由を返す
    */
-  async function applyFilter(tableId: string, filters: ColumnFilter[], onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<EditResult> {
+  async function applyFilter(tableId: string, filters: ColumnFilter[], onProgress: (done: number, total: number) => void,
+    signal?: AbortSignal, groups = wb.table(tableId).groups): Promise<EditResult> {
     const table = wb.table(tableId);
     if (signal?.aborted) return cancelled();
-    if (filters.length === 0) {
+    if (!filters.length && !groups.length) {
       table.setFilter([], null);
       return { ok: true, workbook: wb.info() };
     }
     try {
-      const predicate = predicateForAll(table, filters, defaultContext());
-      const shown = await matchRows(table, predicate, { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress });
+      const shown = await filterRows(table, filters, groups, defaultContext(),
+        { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress }, validationRunner);
       if (signal && shown) await yieldToEvents();
       if (!shown || signal?.aborted) return cancelled();
-      table.setFilter(filters, shown);
+      table.setFilter(filters, shown, groups);
       return { ok: true, workbook: wb.info() };
     } catch (e) {
       if (e instanceof FilterError) return { ok: false, message: e.message };
@@ -756,6 +757,25 @@ export function createEngine(options: EngineOptions = {}) {
         return replaceCell(request.tableId, request.row, request.col, request.query, request.replacement);
       case "replaceAll":
         return replaceAll(request.tableId, request.query, request.replacement, onProgress, signal);
+      case "previewFilter": {
+        const table = wb.table(request.tableId);
+        try {
+          const shown = await filterRows(table, request.filters ?? table.filters, request.groups, defaultContext(),
+            { shouldStop: () => !!signal?.aborted, pause: yieldToEvents, onProgress }, validationRunner);
+          if (!shown || signal?.aborted) return cancelled();
+          let count = 0;
+          for (const mark of shown) count += mark;
+          return { ok: true, count };
+        } catch (e) {
+          if (e instanceof FilterError) return { ok: false, message: e.message };
+          throw e;
+        }
+      }
+      case "applyFilter":
+        return applyFilter(request.tableId, request.filters ?? wb.table(request.tableId).filters, onProgress, signal, request.groups);
+      case "setSavedFilters":
+        wb.setSavedFilters(request.tableId, request.savedFilters);
+        return { workbook: wb.info() };
       case "setFilter":
         return setFilter(request.tableId, request.columnId, request.condition, onProgress, signal);
       case "filterByCell": {
@@ -820,6 +840,10 @@ export function createEngine(options: EngineOptions = {}) {
               result.workbook.tables[i] = wb.tableInfo(table.id);
             }
             const info = result.workbook.tables[i]!;
+            if (info.filter && table.touched.size) {
+              info.filter.stale = await countRegexStale(table, defaultContext(), validationRunner) ?? info.filter.stale;
+              info.filter.outdated = table.filterOutdated;
+            }
             if ((request.type === "setCell" || request.type === "pasteCells") && request.tableId === table.id && info.dataRows) {
               const issues = cachedColumnIssues(table);
               const duplicates = cachedDuplicateColumns(table);
@@ -835,7 +859,7 @@ export function createEngine(options: EngineOptions = {}) {
         return { id: request.id, kind: "result", result };
       } catch (error) {
         if (signal?.aborted && error === signal.reason) {
-          if (request.type === "setFilter" || request.type === "filterByCell" || request.type === "replaceAll") {
+          if (request.type === "applyFilter" || request.type === "setFilter" || request.type === "filterByCell" || request.type === "replaceAll") {
             return { id: request.id, kind: "result", result: cancelled() };
           }
           if (request.type === "reapplyFilter") {

@@ -1,9 +1,9 @@
-// 絞り込み：列ごとの条件を、すべて満たす行だけを見せる。
+// 絞り込み：列条件をすべて満たし、詳細条件があればいずれかのグループを満たす行だけを見せる。
 //
 // - 照らし合わせるのは編集用の文字か元の値（数値・日付の範囲は元の値の大小で比べる）
 // - テキストの「含む」「等しい」は、大文字・小文字、全角・半角を区別しない（検索と同じ決まり）。値の一覧（values）は、そのままの値で比べる
 // - 辞書化したテキストの列は、違う値ごとに一度だけ照らし合わせ、行には番号で当てはめる
-// - 絞り込みは見た目の設定で、データも元に戻す記録も変えない。条件は保存しない（開き直すとすべての行が見える）
+// - 絞り込みは見た目の設定で、データも元に戻す記録も変えない。適用状態は保存しない（開き直すとすべての行が見える）
 // - 止まらないよう、行を少しずつ照らし合わせ、時間がたったらほかのメッセージに順番を譲る
 // - 「重複する値」（duplicated）は、ほかの列の条件を通った行の中で比べる。健康診断の窓が、見えている行だけを数えるのと合わせるため。
 //   duplicated の条件が2つの列にあるときは、どちらも duplicated 以外の条件を通った行の中で比べる
@@ -11,6 +11,7 @@
 import {
   MAX_FILTER_VALUES,
   type ColumnFilter,
+  type RelativePeriod,
   type FilterCondition,
   type FilterValuesResult,
 } from "../../shared/protocol";
@@ -18,7 +19,7 @@ import { TextColumn, type TypedColumn } from "../store/column";
 import { filterFitsType, type Table, type TableColumn } from "../store/table";
 import { editText, isoDate, MS_PER_DAY, parseInput, parseYmdAscii, type ParseContext } from "../types/values";
 import { compileSearch, foldWidth } from "../search/matcher";
-import { BLOCK_ROWS, type JobControl } from "../search/find";
+import { BLOCK_ROWS, type JobControl, type MatchRunner } from "../search/find";
 import { TYPE_LABELS } from "../../shared/schema";
 import { msg } from "../../shared/i18n";
 import { edgeSpaceTest, markDuplicates } from "./dataCheck";
@@ -31,11 +32,32 @@ type Predicate = (slot: number) => boolean;
 
 const fold = (text: string) => foldWidth(text).toLowerCase();
 
+/** ローカルの暦日を内部の日数に変換する。終了は翌期間の初日を含まない。 */
+export function relativeDays(period: RelativePeriod, now: Date): [number, number] {
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const start = (year: number, month: number, day = 1) => Date.UTC(year, month, day) / MS_PER_DAY;
+  const today = start(y, m, now.getDate());
+  const monday = today - (now.getDay() + 6) % 7;
+  switch (period) {
+    case "today": return [today, today + 1];
+    case "yesterday": return [today - 1, today];
+    case "thisWeek": return [monday, monday + 7];
+    case "lastWeek": return [monday - 7, monday];
+    case "thisMonth": return [start(y, m), start(y, m + 1)];
+    case "lastMonth": return [start(y, m - 1), start(y, m)];
+    case "thisYear": return [start(y, 0), start(y + 1, 0)];
+    case "lastYear": return [start(y - 1, 0), start(y, 0)];
+    case "last7": return [today - 6, today + 1];
+    case "last30": return [today - 29, today + 1];
+  }
+}
+
 /**
  * 1つの列の条件から、スロットごとの照らし合わせを作る。条件が正しくなければ FilterError。
  * duplicated は、比べる行の中で同じ値がある行の印（duplicates）を渡す。predicateForAll が作る
  */
-export function predicateFor(column: TableColumn, condition: FilterCondition, ctx: ParseContext, duplicates?: Uint8Array): Predicate {
+export function predicateFor(column: TableColumn, condition: FilterCondition, ctx: ParseContext, duplicates?: Uint8Array, now = new Date()): Predicate {
   const { meta, data } = column;
   if (!filterFitsType(condition.kind, meta.type)) {
     throw new FilterError(msg.check.filterWrongType(meta.name, TYPE_LABELS[meta.type]));
@@ -60,21 +82,28 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
       return (slot) => data.isNull(slot);
     case "notEmpty":
       return (slot) => !data.isNull(slot);
+    case "regex":
+      // 正規表現はメインの計算 Worker では実行しない。
+      throw new FilterError(msg.check.searchWorkerStopped);
     case "contains":
     case "notContains":
+    case "startsWith":
+    case "endsWith":
+    case "notEquals":
     case "equals": {
       if (condition.text === "") throw new FilterError(msg.check.filterEmptyText);
       let test: (text: string) => boolean;
-      if (condition.kind === "equals") {
+      if (condition.kind === "equals" || condition.kind === "notEquals") {
         const target = fold(condition.text);
         test = (text) => fold(text) === target;
       } else {
-        const compiled = compileSearch({ query: condition.text, regex: false });
+        const matchMode = condition.kind === "startsWith" ? "prefix" : condition.kind === "endsWith" ? "suffix" : "contains";
+        const compiled = compileSearch({ query: condition.text, regex: false, matchMode });
         if (!compiled.ok) throw new FilterError(compiled.message);
         test = compiled.matcher.test;
       }
-      const negate = condition.kind === "notContains";
-      // 空のセルは「含む」「等しい」には合わず、「含まない」には合う
+      const negate = condition.kind === "notContains" || condition.kind === "notEquals";
+      // 空のセルは否定条件だけに合う
       const text = data as TextColumn;
       if (text.encoding === "dict") {
         const dict = text.dictionary();
@@ -84,6 +113,35 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
       }
       return (slot) => (text.isNull(slot) ? negate : test(text.get(slot)) !== negate);
     }
+    case "relative": {
+      const [from, until] = relativeDays(condition.period, now);
+      const scale = meta.type === "date" ? 1 : MS_PER_DAY;
+      const lo = from * scale, hi = until * scale;
+      const values = (data as TypedColumn).values;
+      return slot => !data.isNull(slot) && values[slot]! >= lo && values[slot]! < hi;
+    }
+    case "eq":
+    case "ne":
+    case "gt":
+    case "gte":
+    case "lt":
+    case "lte": {
+      const parsed = parseInput(meta, condition.value, ctx);
+      if (!parsed.ok || typeof parsed.value !== "number") {
+        throw new FilterError(msg.check.filterBadBound(meta.name, parsed.ok ? "" : parsed.message));
+      }
+      const v = parsed.value;
+      const values = (data as TypedColumn).values;
+      switch (condition.kind) {
+        case "eq": return slot => !data.isNull(slot) && values[slot] === v;
+        case "ne": return slot => !data.isNull(slot) && values[slot] !== v;
+        case "gt": return slot => !data.isNull(slot) && values[slot]! > v;
+        case "gte": return slot => !data.isNull(slot) && values[slot]! >= v;
+        case "lt": return slot => !data.isNull(slot) && values[slot]! < v;
+        case "lte": return slot => !data.isNull(slot) && values[slot]! <= v;
+      }
+    }
+    case "outside":
     case "range": {
       const bound = (input: string, label: string): number | null => {
         if (input.trim() === "") return null;
@@ -100,6 +158,7 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
       const values = (data as TypedColumn).values;
       const lo = min ?? -Infinity;
       const hi = max ?? Infinity;
+      if (condition.kind === "outside") return slot => !data.isNull(slot) && (values[slot]! < lo || values[slot]! > hi);
       return (slot) => !data.isNull(slot) && values[slot]! >= lo && values[slot]! <= hi;
     }
     case "values": {
@@ -139,14 +198,29 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
 }
 
 /** 条件すべてから、行が合うかの照らし合わせを作る */
-export function predicateForAll(table: Table, filters: readonly ColumnFilter[], ctx: ParseContext): Predicate {
+export function predicateForAll(table: Table, filters: readonly ColumnFilter[], ctx: ParseContext,
+  groups: readonly ColumnFilter[][] = [], regex = new Map<ColumnFilter, Predicate>(), now = new Date()): Predicate {
   const columnOf = (f: ColumnFilter) => {
     const column = table.columns.find((c) => c.meta.id === f.columnId);
     if (!column) throw new FilterError(msg.check.columnNotFound);
     return column;
   };
   // duplicated 以外の条件を先に作り、それを通った行の中で、duplicated の列の同じ値を探す
-  const others = filters.filter((f) => f.condition.kind !== "duplicated").map((f) => predicateFor(columnOf(f), f.condition, ctx));
+  const compile = (f: ColumnFilter) => regex.get(f) ?? predicateFor(columnOf(f), f.condition, ctx, undefined, now);
+  const others = filters.filter(f => f.condition.kind !== "duplicated").map(compile);
+  if (groups.length) {
+    const alternatives = groups.map(group => {
+      if (!group.length || group.some(f => f.condition.kind === "duplicated")) throw new FilterError(msg.check.filterNothingChosen);
+      return group.map(compile);
+    });
+    others.push(slot => {
+      next: for (const group of alternatives) {
+        for (const test of group) if (!test(slot)) continue next;
+        return true;
+      }
+      return false;
+    });
+  }
   const duplicateFilters = filters.filter((f) => f.condition.kind === "duplicated");
   let among: number[] | null = null;
   if (duplicateFilters.length > 0) {
@@ -194,18 +268,93 @@ export async function matchRows(table: Table, predicate: Predicate, control: Job
   return shown;
 }
 
-/** 絞り込んだあとに直した・足した行のうち、条件に合わないのに見せている行の数 */
-export function countStale(table: Table, ctx: ParseContext): number {
-  if (!table.filtered || table.touched.size === 0 || table.filters.length === 0) return 0;
-  let predicate: Predicate;
-  try {
-    predicate = predicateForAll(table, table.filters, ctx);
-  } catch {
-    return 0;
+/** 正規表現は検索と同じ制限時間付き Worker で先に照合しておく。 */
+async function prepareRegex(table: Table, filters: readonly ColumnFilter[], groups: readonly ColumnFilter[][],
+  runner: () => MatchRunner, control?: JobControl, touchedOnly = false) {
+  const prepared = new Map<ColumnFilter, Predicate>();
+  const conditions = [...filters, ...groups.flat()];
+  // 重複判定は編集した行以外の値にも依存する。
+  if (!conditions.some(f => f.condition.kind === "regex")) return prepared;
+  const slots = touchedOnly && !filters.some(f => f.condition.kind === "duplicated") ? [...table.touched] : undefined;
+  for (const f of conditions) {
+    if (f.condition.kind !== "regex") continue;
+    const column = table.columns.find(c => c.meta.id === f.columnId);
+    if (!column) throw new FilterError(msg.check.columnNotFound);
+    if (column.meta.type !== "text") throw new FilterError(msg.check.filterWrongType(column.meta.name, TYPE_LABELS[column.meta.type]));
+    const data = column.data as TextColumn;
+    if (!f.condition.text) throw new FilterError(msg.check.filterEmptyText);
+    const options = { query: f.condition.text, regex: true };
+    const dict = !slots && data.encoding === "dict" ? data.dictionary() : undefined;
+    const hits = new Uint8Array(dict?.length ?? table.slotCount);
+    const length = dict?.length ?? slots?.length ?? table.rowCount;
+    try {
+      // 空の表も1度は検索 Worker に渡して構文を検査する。
+      for (let i = 0; i < length || i === 0; i += BLOCK_ROWS) {
+        if (control?.shouldStop()) return null;
+        const end = Math.min(length, i + BLOCK_ROWS);
+        if (dict) {
+          hits.set(await runner().test(options, dict.slice(i, end)), i);
+        } else {
+          const texts: string[] = [];
+          const indices: number[] = [];
+          for (let j = i; j < end; j++) {
+            const slot = slots ? slots[j]! : table.order[j]!;
+            if (!data.isNull(slot)) {
+              indices.push(slot);
+              texts.push(data.get(slot));
+            }
+          }
+          const part = await runner().test(options, texts);
+          for (let j = 0; j < indices.length; j++) hits[indices[j]!] = part[j]!;
+        }
+      }
+    } catch (e) {
+      throw new FilterError(e instanceof Error ? e.message : msg.check.searchWorkerStopped);
+    }
+    prepared.set(f, dict ? slot => !data.isNull(slot) && hits[data.code(slot)] === 1 : slot => hits[slot] === 1);
   }
+  return prepared;
+}
+
+export async function filterRows(table: Table, filters: readonly ColumnFilter[], groups: readonly ColumnFilter[][],
+  ctx: ParseContext, control: JobControl, runner: () => MatchRunner): Promise<Uint8Array | null> {
+  if (control.shouldStop()) return null;
+  const now = new Date();
+  const prepared = await prepareRegex(table, filters, groups, runner, control);
+  if (!prepared || control.shouldStop()) return null;
+  return matchRows(table, predicateForAll(table, filters, ctx, groups, prepared, now), control);
+}
+
+function staleCount(table: Table, predicate: Predicate): number {
   let n = 0;
   for (const slot of table.touched) if (table.isShown(slot) && !predicate(slot)) n++;
   return n;
+}
+
+function hasRegex(table: Table) {
+  return table.filters.some(f => f.condition.kind === "regex") || table.groups.some(g => g.some(f => f.condition.kind === "regex"));
+}
+
+/** 絞り込んだあとに直した・足した行のうち、条件に合わないのに見せている行の数 */
+export function countStale(table: Table, ctx: ParseContext): number {
+  if (!table.filtered || !table.touched.size || hasRegex(table)) return 0;
+  try {
+    return staleCount(table, predicateForAll(table, table.filters, ctx, table.groups));
+  } catch {
+    return 0;
+  }
+}
+
+export async function countRegexStale(table: Table, ctx: ParseContext, runner: () => MatchRunner): Promise<number | null> {
+  if (!table.filtered || table.filterOutdated || !table.touched.size || !hasRegex(table)) return null;
+  try {
+    const prepared = await prepareRegex(table, table.filters, table.groups, runner, undefined, true);
+    return prepared && staleCount(table, predicateForAll(table, table.filters, ctx, table.groups, prepared));
+  } catch {
+    // 編集はすでに確定している。判定の失敗は再適用が必要な状態で伝える。
+    table.filterOutdated = true;
+    return null;
+  }
 }
 
 /**

@@ -13,7 +13,7 @@ import { scriptMessages } from "../shared/i18n/bookScripts";
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
 
 import { formulaCellMessage, formulaInCellMessage, FORMULA_START } from "../shared/formula/formulaMessages";
-import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, NowText, PasteResult, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
+import type { CellRange, ColumnChanges, ColumnWidth, ConstantChanges, NowText, PasteResult, SavedFilter, SummaryResult, TableInfo, TypeChangePreview, WorkbookInfo } from "../shared/protocol";
 import type { FileSnapshot, PackedBook } from "./io/bluut/codec";
 import type { PackedBlob } from "./io/zip";
 import { MAX_SNAPSHOT_MEMO, nowFor, nowTimeFor } from "../shared/protocol";
@@ -38,6 +38,7 @@ import {
 } from "../shared/schema";
 import { copyRange, pasteRange } from "./operations/clipboard";
 import { allSummaries, selectionSummary, type SummaryContext } from "./query/summary";
+import { isSavedFilters } from "../shared/filterPresets";
 import type { GroupSpec } from "../shared/group";
 import { groupTable } from "./query/group";
 import { History, type Command } from "./history";
@@ -128,7 +129,7 @@ export class Workbook {
       table.markSorted(source.sorted());
       if (source.filtered) {
         const shown = Uint8Array.from({ length: source.rowCount }, (_, i) => Number(source.isShown(source.slot(i))));
-        table.setFilter(structuredClone(source.filters), shown);
+        table.setFilter(structuredClone(source.filters), shown, structuredClone(source.groups));
         for (let i = 0; i < source.rowCount; i++) if (source.touched.has(source.slot(i))) table.touch(i);
         table.filterOutdated = source.filterOutdated;
       }
@@ -263,7 +264,7 @@ export class Workbook {
 
   /** 値がなく、名前も作ったときのままで、列もすべて作ったときのままのテーブル */
   isBlankTable(table: Table): boolean {
-    return isDefaultTableName(table.name) && table.columns.every((c) => this.isBlankColumn(table, c));
+    return table.savedFilters.length === 0 && isDefaultTableName(table.name) && table.columns.every((c) => this.isBlankColumn(table, c));
   }
 
   /** 表示順の position 行目のすべてのセルが空か */
@@ -290,7 +291,15 @@ export class Workbook {
   /** 数式に関わる列：計算列・集計の式が使っている列と、集計の式を持つ列。空でも .bluut に残す（除くと、開き直したときに式が壊れる・消える） */
   private formulaColumns(): Set<TableColumn> {
     const out = columnsUsedByFormulas(this.tables);
-    // 集計条件が参照する空列も削除しない。
+    // 保存した絞り込みや集計条件が参照する空列も残す。
+    for (const table of this.tables) {
+      if (!table.savedFilters.length) continue;
+      const ids = new Set<string>();
+      for (const { filters, groups } of table.savedFilters) {
+        for (const conditions of [filters, ...groups]) for (const f of conditions) ids.add(f.columnId);
+      }
+      for (const column of table.columns) if (ids.has(column.meta.id)) out.add(column);
+    }
     for (const { group } of this.tables) {
       if (!group) continue;
       const source = this.tables.find(t => t.id === group.sourceId);
@@ -524,6 +533,7 @@ export class Workbook {
 
     const table = new Table(this.newTableId(), source.name);
     table.columns = source.columns;
+    table.savedFilters = structuredClone(source.savedFilters);
     table.nextColumnId = source.nextColumnId;
     table.frozenColumns = source.frozenColumns;
     table.rowStripes = source.rowStripes;
@@ -650,6 +660,14 @@ export class Workbook {
         throw new EditError(msg.workbook.columnUsedByOtherTables(old.meta.name, users.length, names, users.length > 3));
       }
     }
+    // 集計条件を変えたとき、削除した列の絞り込みを別の列に適用しない。
+    table.savedFilters = previous.savedFilters;
+    table.nextColumnId = previous.nextColumnId;
+    const oldByName = new Map(previous.columns.map(c => [c.meta.name, c.meta]));
+    for (const column of table.columns) {
+      const old = oldByName.get(column.meta.name);
+      column.meta.id = old && old.type === column.meta.type ? old.id : table.newColumnId();
+    }
     table.rowStripes = previous.rowStripes;
     table.columnStripes = previous.columnStripes;
     table.frozenColumns = Math.min(previous.frozenColumns, table.columns.length);
@@ -668,6 +686,18 @@ export class Workbook {
     const redo = () => { table.group = undefined; table.readOnly = false; };
     redo();
     this.commit({ label: msg.group.detach, undo: () => { table.group = spec; table.readOnly = true; }, redo });
+  }
+
+  setSavedFilters(tableId: string, savedFilters: SavedFilter[]): void {
+    if (!isSavedFilters(savedFilters)) throw new EditError(msg.filter.invalidPreset);
+    const table = this.table(tableId);
+    const before = table.savedFilters;
+    if (JSON.stringify(savedFilters) === JSON.stringify(before)) return;
+    const after = structuredClone(savedFilters);
+    const undo = () => { table.savedFilters = before; };
+    const redo = () => { table.savedFilters = after; };
+    redo();
+    this.commit({ label: msg.filter.editPresets, undo, redo });
   }
 
   duplicateTable(tableId: string): string {

@@ -6,6 +6,7 @@ import { locale, msg } from "../../shared/i18n";
 import { nothingToSave as nothingToSaveMessage, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
 import type { columnActions } from "../actions/columns";
 import type { ActionContext, Setter } from "../actions/context";
+import { filterLabels } from "../../shared/filterLabels";
 import type { filterActions } from "../actions/filter";
 import type { fitColumnActions } from "../actions/fitColumns";
 import type { rowColumnActions } from "../actions/rowsColumns";
@@ -79,6 +80,7 @@ export type CommandInput = {
     openFind: (replace: boolean) => void;
     setFileMenu: Setter<"samples" | "download" | null>;
     setDuplicateDialog: Setter<boolean>;
+    advancedFilter: () => void;
     createGroup: () => void;
     openDataCheck: (col: number) => void;
     openScripts: (mode: "functions" | "macros") => Promise<void>;
@@ -248,6 +250,11 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       shortcut: "promoteHeaders",
       disabledReason: noTable ?? (activeTable?.filter ? C.cannotPromoteHeaders : activeTable?.hasValues ? null : WHY.noRowValues),
       run: rowColumns.promoteHeaders,
+    },
+    {
+      id: "advancedFilter", group: G.filter, label: filterLabels().title, keywords: C.filterKeywords,
+      disabledReason: noTable ?? (!activeTable?.columns.length ? WHY.filterSelectColumn : null),
+      run: view.advancedFilter,
     },
     {
       id: "createGroup",

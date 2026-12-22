@@ -92,7 +92,8 @@ export function isHovered(v: Readonly<PaintState>, col: number, button: HeaderBu
 /** 列に絞り込みの条件があるか */
 export function isFiltered(v: Readonly<PaintState>, col: number): boolean {
   const id = v.layout.table?.columns[col]?.id;
-  return !!id && !!v.layout.table!.filter?.conditions.some((f) => f.columnId === id);
+  const filter = v.layout.table?.filter;
+  return !!id && !!filter && (filter.conditions.some(f => f.columnId === id) || !!filter.groups?.some(g => g.some(f => f.columnId === id)));
 }
 
 /** 列の型のアイコンの種類（型がまだ決まっていない列は auto、計算列は formula） */

@@ -34,6 +34,7 @@ export const TRANSPOSED_BLOCKED = new Set([
   "filterByCell",
   "clearFilter",
   "reapplyFilter",
+  "advancedFilter",
   "replace",
   "columnSettings",
   "fitColumns",

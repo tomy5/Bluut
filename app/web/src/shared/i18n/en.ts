@@ -372,6 +372,15 @@ export default {
     type: "Type",
   },
   filter: {
+    invalidPreset: "Check the saved conditions",
+    presetLoss: "Only .bluut files retain saved filters",
+    editPresets: "Change saved filters",
+    presets: "Saved filters",
+    saveCurrent: "Save current filter",
+    manage: "Manage filters",
+    presetName: "Filter name",
+    removePreset: "Delete",
+    conditionCount: (n: number) => n === 1 ? "1 condition" : n + " conditions",
     kinds: {
       values: "Choose values",
       contains: "Contains",

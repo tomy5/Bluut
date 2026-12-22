@@ -1,19 +1,13 @@
 // 列ヘッダーから並べ替えと絞り込みを選ぶ。並べ替えは入力途中の条件を適用しない。
 //
-// 型ごとの条件：
-// - テキスト：値を選ぶ（違う値が多すぎるときは出さない）・含む・含まない・等しい
-// - 選択肢・真偽値：値を選ぶ
-// - 日付・日時：年・月・日を選ぶ、または範囲
-// - 数値・通貨・時刻：範囲（以上・以下）
-// - すべての型：空のセル・空でないセル
-// - 計算列：計算できない行
-// - テキストの列は前後に空白がある、すべての型は「重複する値」
 // 「絞り込む」（Enter）で決め、「条件を消す」でこの列の条件だけを消す。Esc で閉じる。
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { ColumnMeta } from "../../shared/schema";
 import type { FilterCondition, FilterValuesResult } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
+import { filterKindLabel } from "../../shared/filterLabels";
+import { FilterInputs, initialCondition, kindsFor } from "./FilterInputs";
 import { DateFilterValues } from "./DateFilterValues";
 import { SortAscendingIcon, SortDescendingIcon, SortMultiIcon } from "../components/icons";
 import { formatShortcut, matchesShortcut, SHORTCUTS } from "../commands/shortcuts";
@@ -27,49 +21,6 @@ const sortOptions = [
 const nf = new Intl.NumberFormat("ja-JP");
 
 type Kind = FilterCondition["kind"];
-
-/** 型ごとに使える条件（values は値の一覧が出せるときだけ）。計算列には「計算できない行」も足す */
-function kindsFor(column: ColumnMeta, valuesAvailable: boolean): Kind[] {
-  const kinds = kindsForType(column.type, valuesAvailable);
-  return [
-    ...kinds,
-    ...(column.validation ? (["validationErrors"] as const) : []),
-    ...(column.formula !== undefined ? (["formulaErrors"] as const) : []),
-    ...(column.type === "text" ? (["edgeSpace"] as const) : []),
-    "duplicated",
-  ];
-}
-
-function kindsForType(type: ColumnMeta["type"], valuesAvailable: boolean): Kind[] {
-  switch (type) {
-    case "text":
-      return [...(valuesAvailable ? (["values"] as const) : []), "contains", "notContains", "equals", "empty", "notEmpty"];
-    case "date":
-    case "datetime":
-      return [...(valuesAvailable ? (["values"] as const) : []), "range", "empty", "notEmpty"];
-    case "choice":
-    case "boolean":
-      return ["values", "empty", "notEmpty"];
-    default:
-      return ["range", "empty", "notEmpty"];
-  }
-}
-
-/** 範囲の入力の例 */
-function rangeExample(type: ColumnMeta["type"]): string {
-  switch (type) {
-    case "date":
-      return msg.filter.example("2026-12-06");
-    case "time":
-      return msg.filter.example("09:30");
-    case "datetime":
-      return msg.filter.example("2026-12-06 9:00");
-    case "currency":
-      return msg.filter.example("1000");
-    default:
-      return msg.filter.example("100");
-  }
-}
 
 const EMPTY_KEY = "\u0000empty";
 
@@ -92,10 +43,12 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
   const isDate = column.type === "date" || column.type === "datetime";
   const listable = isDate || column.type === "text" || column.type === "choice" || column.type === "boolean";
   const kinds = kindsFor(column, values === null || values.ok);
-  const [kind, setKind] = useState<Kind>(current?.kind ?? (listable ? "values" : "range"));
-  const [text, setText] = useState(current && "text" in current ? current.text : "");
-  const [min, setMin] = useState(current?.kind === "range" ? current.min : "");
-  const [max, setMax] = useState(current?.kind === "range" ? current.max : "");
+  const [draft, setDraft] = useState<FilterCondition>(current ?? initialCondition(listable ? "values" : "range"));
+  const kind = draft.kind;
+  const setKind = (next: Kind) => {
+    setError(null);
+    setDraft(initialCondition(next, draft));
+  };
   /** 値を選ぶ：選んでいる値（空のセルは EMPTY_KEY）。null なら「すべて」（一覧が届いたら全部を選ぶ） */
   const [checked, setChecked] = useState<Set<string> | null>(
     current?.kind === "values" ? new Set([...current.values, ...(current.empty ? [EMPTY_KEY] : [])]) : null,
@@ -133,7 +86,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
     const left = Math.max(8, Math.min(anchor.left, window.innerWidth - box.width - 8));
     const top = Math.max(8, Math.min(anchor.top, window.innerHeight - box.height - 8));
     setPosition({ left, top });
-  }, [anchor, kind, values]);
+  }, [anchor, kind, values, error]);
 
   // 初めは条件の入力欄（なければ条件の選び方）にフォーカスする
   useEffect(() => {
@@ -184,26 +137,10 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
   };
 
   const condition = (): FilterCondition | string => {
-    switch (kind) {
-      case "values": {
-        if (!list) return msg.filter.loading;
-        const picked = list.values.map((v) => v.value).filter((v) => selected.has(v));
-        return { kind, values: picked, empty: selected.has(EMPTY_KEY) };
-      }
-      case "contains":
-      case "notContains":
-      case "equals":
-        return { kind, text };
-      case "range":
-        return { kind, min, max };
-      case "empty":
-      case "notEmpty":
-      case "validationErrors":
-      case "formulaErrors":
-      case "edgeSpace":
-      case "duplicated":
-        return { kind };
-    }
+    if (kind !== "values") return draft;
+    if (!list) return msg.filter.loading;
+    const picked = list.values.map((v) => v.value).filter((v) => selected.has(v));
+    return { kind, values: picked, empty: selected.has(EMPTY_KEY) };
   };
 
   const submit = async (next: FilterCondition | null) => {
@@ -273,7 +210,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
         <select value={kind} data-testid="filter-kind" title={kind === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined} onChange={(e) => setKind(e.target.value as Kind)}>
           {kinds.map((k) => (
             <option key={k} value={k} title={k === "edgeSpace" ? msg.dataCheck.edgeSpaceHint : undefined}>
-              {k === "validationErrors" ? msg.validation.violations : msg.filter.kinds[k]}
+              {filterKindLabel(k)}
             </option>
           ))}
         </select>
@@ -321,47 +258,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
         ) : (
           <p className="filter-note">{msg.filter.loadingDots}</p>
         ))}
-      {(kind === "contains" || kind === "notContains" || kind === "equals") && (
-        <>
-          <input
-            type="text"
-            className="filter-input"
-            value={text}
-            placeholder={msg.filter.textPlaceholder}
-            data-autofocus
-            data-testid="filter-text"
-            onChange={(e) => setText(e.target.value)}
-          />
-          <p className="filter-note">{kind === "notContains" ? msg.filter.caseNoteNotContains : msg.filter.caseNote}</p>
-        </>
-      )}
-      {kind === "range" && (
-        <>
-          <label className="filter-row">
-            <input
-              type="text"
-              className="filter-input"
-              value={min}
-              placeholder={rangeExample(column.type)}
-              data-autofocus
-              data-testid="filter-min"
-              onChange={(e) => setMin(e.target.value)}
-            />
-            <span className="filter-label">{msg.filter.atLeast}</span>
-          </label>
-          <label className="filter-row">
-            <input
-              type="text"
-              className="filter-input"
-              value={max}
-              placeholder={rangeExample(column.type)}
-              data-testid="filter-max"
-              onChange={(e) => setMax(e.target.value)}
-            />
-            <span className="filter-label">{msg.filter.atMost}</span>
-          </label>
-        </>
-      )}
+      <FilterInputs column={column} value={draft} change={next => { setError(null); setDraft(next); }} />
       {values && !values.ok && column.type === "text" && (
         <p className="filter-note">{msg.filter.tooMany}</p>
       )}

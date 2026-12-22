@@ -1,7 +1,7 @@
 import type { GroupSpec } from "../../shared/group";
 import type { CustomFunctions } from "../formula/custom";
 import type { ColumnMeta } from "../../shared/schema";
-import type { ColumnFilter, SummaryResult, TableInfo } from "../../shared/protocol";
+import type { SavedFilter, ColumnFilter, SummaryResult, TableInfo } from "../../shared/protocol";
 import { columnSummary, type SummaryContext } from "../query/summary";
 import { formatValue, fractionDigits, mantissaDigits, needsExponent, toPercent } from "../types/values";
 import type { Column, TypedColumn } from "./column";
@@ -34,8 +34,22 @@ export function filterFitsType(kind: ColumnFilter["condition"]["kind"], type: Co
   switch (kind) {
     case "contains":
     case "notContains":
+    case "startsWith":
+    case "endsWith":
+    case "regex":
+    case "notEquals":
     case "equals":
       return type === "text";
+    case "relative":
+      return type === "date" || type === "datetime";
+    case "eq":
+    case "ne":
+    case "gt":
+    case "gte":
+    case "lt":
+    case "lte":
+    case "outside":
+      return type === "number" || type === "currency";
     case "range":
       return type === "number" || type === "currency" || type === "date" || type === "datetime" || type === "time";
     case "values":
@@ -85,6 +99,13 @@ export class Table {
    * 絞り込みの条件（列ごとに1つ。すべて満たす行を見せる）。見た目だけの設定で、保存も元に戻すもしない
    */
   filters: ColumnFilter[] = [];
+  groups: ColumnFilter[][] = [];
+  savedFilters: SavedFilter[] = [];
+  get filterName(): string | undefined {
+    if (!this.savedFilters.length || this.filterOutdated) return undefined;
+    const active = JSON.stringify([this.filters, this.groups]);
+    return this.savedFilters.find(p => JSON.stringify([p.filters, p.groups]) === active)?.name;
+  }
   /** 絞り込み中なら、スロットごとに見せるか（1 = 見せる）。絞り込んでいなければ null */
   private shown: Uint8Array | null = null;
   /**
@@ -112,8 +133,10 @@ export class Table {
   /** countStale：絞り込んだあとに直した・足した行のうち、条件に合わない行の数え方（engine/query/filter.ts） */
   info(countStale?: (table: Table) => number, summaryContext?: SummaryContext): TableInfo {
     this.pruneFilters();
+    const name = this.shown ? this.filterName : undefined;
     const filter = this.shown
-      ? { conditions: this.filters, totalRows: this.rowCount, stale: countStale?.(this) ?? 0, outdated: this.filterOutdated, version: this.filterVersion }
+      ? { conditions: this.filters, ...(this.groups.length && { groups: this.groups }),
+          ...(name && { name }), totalRows: this.rowCount, stale: countStale?.(this) ?? 0, outdated: this.filterOutdated, version: this.filterVersion }
       : undefined;
     const dataRows = this.dataRows();
     const columnHasValues = this.columns.map((c) => !this.isEmpty(c.data));
@@ -124,6 +147,7 @@ export class Table {
       frozenColumns: this.frozenColumns,
       rowStripes: this.rowStripes,
       readOnly: this.readOnly,
+      ...(this.savedFilters.length && { savedFilters: this.savedFilters }),
       ...(this.group && { group: this.group, groupStale: this.groupStale, groupFiltered: this.groupFiltered }),
       columnStripes: this.columnStripes,
       summary: this.summary(dataRows, summaryContext),
@@ -516,9 +540,10 @@ export class Table {
    * 絞り込みの条件と、見せるスロット（1 = 見せる）を入れる。条件がなければ絞り込みをやめる。
    * 直した行・足した行の記録は消す（絞り込み直したので、条件に合わない行はもうない）
    */
-  setFilter(filters: ColumnFilter[], shown: Uint8Array | null): void {
+  setFilter(filters: ColumnFilter[], shown: Uint8Array | null, groups: ColumnFilter[][] = []): void {
+    this.groups = groups;
     this.filters = filters;
-    this.shown = filters.length > 0 ? shown : null;
+    this.shown = filters.length || groups.length ? shown : null;
     this.touched.clear();
     this.filterOutdated = false;
     this.shownVersion++;
@@ -528,13 +553,17 @@ export class Table {
 
   /** 消した列・型が変わって使えなくなった条件を外す（見せる行はそのまま。「絞り込み直す」を出す） */
   private pruneFilters(): void {
-    if (this.filters.length === 0) return;
-    const kept = this.filters.filter((f) => {
+    if (!this.filters.length && !this.groups.length) return;
+    const valid = (f: ColumnFilter) => {
       const column = this.columns.find((c) => c.meta.id === f.columnId);
       return column !== undefined && (f.condition.kind !== "validationErrors" || !!column.meta.validation) && filterFitsType(f.condition.kind, column.meta.type);
-    });
-    if (kept.length === this.filters.length) return;
-    if (!kept.length && this.filters.some((f) => f.condition.kind === "validationErrors")) {
+    };
+    const kept = this.filters.filter(valid);
+    // 一部の条件だけを外すと意図しない行も表示するため、詳細条件は一括で解除する。
+    const invalidGroup = this.groups.some(group => !group.every(valid));
+    if (kept.length === this.filters.length && !invalidGroup) return;
+    if (invalidGroup) this.groups = [];
+    if (!kept.length && !this.groups.length && this.filters.some((f) => f.condition.kind === "validationErrors")) {
       this.setFilter([], null);
       return;
     }

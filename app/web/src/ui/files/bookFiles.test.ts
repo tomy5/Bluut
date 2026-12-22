@@ -238,6 +238,21 @@ function localBook(answers: Answers = {}, options: Parameters<typeof fakeLocal>[
   return { e, f, u, files: new BookFiles(f.access, u.ui) };
 }
 
+it("保存した絞り込み条件があると .bluut を優先し、集計条件の消失もまとめて知らせる", async () => {
+  const { u, f, files } = localBook({ confirm: [false] }, { saveAs: ["結果.xlsx"] });
+  const target = opened("元.xlsx", "xlsx");
+  files.bookOpened(target);
+  u.ui.tables = () => [{
+    id: "t1", savedFilters: [{ name: "空", filters: [{ columnId: "c1", condition: { kind: "empty" } }], groups: [] }],
+  }, { id: "t2", group: { sourceId: "t1", keys: ["c1"], metrics: [{ name: "行数", kind: "rows", columnId: "" }] } }];
+  expect(await files.save()).toBe(false);
+  expect(f.picks).toEqual([{ suggestedName: "Book.bluut", preferred: "bluut" }]);
+  expect(u.confirms).toHaveLength(1);
+  expect(u.confirms[0]!.paragraphs).toEqual([msg.group.loss, msg.filter.presetLoss]);
+  expect(f.written).toEqual([]);
+  expect(files.getState().target).toEqual(target);
+});
+
 it("集計表は .bluut を優先し、Excel への出力を断ると元ファイルと保存状態を保つ", async () => {
   const { u, f, files } = localBook({ confirm: [false] }, { saveAs: ["結果.xlsx"] });
   const target = opened("元.xlsx", "xlsx");

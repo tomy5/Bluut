@@ -171,7 +171,7 @@ export async function refreshViolations(table: Table, runner: Runner) {
     }
     const last = checked.get(column);
     if (last && last.meta.validation !== meta.validation &&
-        table.filters.some((f) => f.columnId === meta.id && f.condition.kind === "validationErrors")) {
+        [...table.filters, ...table.groups.flat()].some((f) => f.columnId === meta.id && f.condition.kind === "validationErrors")) {
       table.filterOutdated = true;
     }
     const same = last?.meta === meta && last.data === data && last.order === table.orderVersion;

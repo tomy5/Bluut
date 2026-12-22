@@ -30,6 +30,63 @@ const save = (wb: Workbook) =>
 
 const manifestOf = async (file: Blob) => JSON.parse(new TextDecoder().decode(await (await ZipReader.open(file)).read("manifest.json")));
 
+it("保存した条件は元に戻せる。再読込は全行表示し、履歴だけに条件があるときも形式9にする", async () => {
+  const { wb, tableId, columnId } = book(["東京", "大阪", ""]);
+  const filters = [{ columnId, condition: { kind: "equals" as const, text: "東京" } }];
+  const saved = [{ name: "東京", filters, groups: [] }, { name: "東京または空", filters: [], groups: [filters, [{ columnId, condition: { kind: "empty" as const } }]] }];
+  wb.markSaved();
+  wb.table(tableId).setFilter(filters, Uint8Array.of(1, 0, 0));
+  wb.setSavedFilters(tableId, saved);
+  expect(wb.contentChanged()).toBe(true);
+  wb.undo();
+  expect(wb.contentChanged()).toBe(false);
+  expect(wb.table(tableId).savedFilters).toEqual([]);
+  wb.redo();
+  expect(wb.macroCopy().table(tableId).savedFilters).toEqual(saved);
+  const copy = wb.duplicateTable(tableId);
+  expect(wb.table(copy).savedFilters).toEqual(saved);
+  wb.undo();
+  const file = await save(wb);
+  expect((await manifestOf(file)).version).toBe(9);
+  const loaded = await reopen(file);
+  expect(loaded.table(tableId)).toMatchObject({ savedFilters: saved, filtered: false });
+  expect(rowsOf(loaded, tableId)).toEqual([["東京", "大阪"]]);
+  await keep(wb);
+  wb.setSavedFilters(tableId, []);
+  const snapshot = await save(wb);
+  expect((await manifestOf(snapshot)).version).toBe(9);
+  expect((await reopen(snapshot)).snapshots[0]!.tables[0]!.savedFilters).toEqual(saved);
+  const broken = await rewriteManifest(await ZipReader.open(file), m => { m.tables[0]!.savedFilters![0]!.groups = [[]]; });
+  await expect(reopen(broken)).rejects.toThrow(FileFormatError);
+  const downgraded = await rewriteManifest(await ZipReader.open(snapshot), m => { m.version = 8; });
+  await expect(reopen(downgraded)).rejects.toThrow(FileFormatError);
+});
+
+it("保存した条件が参照する空列は専用形式に残し、同じ名前の条件は拒否する", async () => {
+  const { wb, tableId, columnId } = book([]);
+  const preset = { name: "空欄", filters: [{ columnId, condition: { kind: "empty" as const } }], groups: [] };
+  expect(() => wb.setSavedFilters(tableId, [preset, preset])).toThrow(EditError);
+  wb.setSavedFilters(tableId, [preset]);
+  expect(wb.isBlank()).toBe(false);
+  expect((await reopen(await save(wb))).table(tableId).columns[0]!.meta.id).toBe(columnId);
+});
+
+it("集計表で条件の並びを変えても、保存済み条件は元の列を指し続ける", () => {
+  const { wb, tableId, columnId } = book(["東京", "大阪"]);
+  const key = { sourceId: tableId, keys: [columnId] };
+  const rows = { kind: "rows" as const, columnId: "", name: "行数" };
+  const count = { kind: "count" as const, columnId, name: "件数" };
+  const result = wb.applyGroup({ ...key, metrics: [rows, count] }).tableId;
+  const target = wb.table(result).columns[1]!.meta.id;
+  const saved = [{ name: "1行", filters: [{ columnId: target, condition: { kind: "eq" as const, value: "1" } }], groups: [] }];
+  wb.setSavedFilters(result, saved);
+  wb.applyGroup({ ...key, metrics: [count, rows] }, result);
+  expect(wb.table(result).savedFilters).toEqual(saved);
+  expect(wb.table(result).columns[2]!.meta.id).toBe(target);
+  wb.applyGroup({ ...key, metrics: [count, { ...rows, name: "新しい列" }] }, result);
+  expect(wb.table(result).columnIndex(target)).toBe(-1);
+});
+
 it("集計条件と値を履歴に残し、履歴だけに集計表があっても形式8にする", async () => {
   const { wb, tableId, columnId } = book(["東京", "東京"]);
   const id = wb.createTable();
@@ -140,7 +197,7 @@ describe("履歴の時点", () => {
       const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
       await expect(readBluutInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.bluut.olderVersion);
     }
-    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 9 })) }]);
+    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 10 })) }]);
     await expect(readBluutInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
   });
 

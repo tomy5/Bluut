@@ -5,6 +5,7 @@ import type { CellRange, TableInfo } from "../../shared/protocol";
 import { nf } from "../appText";
 import { CloseIcon, FilterIcon, LockIcon } from "../components/icons";
 import type { EngineClient } from "../engineClient";
+import { filterSummary } from "../filterSummary";
 import { SelectionSummary } from "./SelectionSummary";
 import { ZoomControl } from "./ZoomControl";
 
@@ -21,6 +22,7 @@ export function StatusBar({
   notice,
   loadSeconds,
   zoom,
+  onEditFilter,
   onClearFilter,
   onReapplyFilter,
   onUnlock,
@@ -39,6 +41,7 @@ export function StatusBar({
   /** ファイルを読み込んで、見えている範囲が描けるまでの秒数 */
   loadSeconds: number | null;
   zoom: number;
+  onEditFilter: () => void;
   onClearFilter: () => void;
   onReapplyFilter: () => void;
   onUnlock: (table: TableInfo) => void;
@@ -56,7 +59,12 @@ export function StatusBar({
       {activeTable &&
         (activeTable.filter ? (
           <span className="statusbar-filter" data-testid="table-size">
-            <FilterIcon size={13} />
+            <button className="statusbar-link filter-summary" onClick={onEditFilter}
+              title={filterSummary(activeTable, activeTable.filter.conditions, activeTable.filter.groups ?? [])}>
+              <FilterIcon size={13} />
+              <span>{activeTable.filter.name ?? msg.filter.conditionCount(activeTable.filter.conditions.length +
+                (activeTable.filter.groups ?? []).reduce((n, group) => n + group.length, 0))}</span>
+            </button>
             {msg.app.filteredSize(nf.format(activeTable.rowCount), nf.format(activeTable.filter.totalRows), nf.format(activeTable.columns.length))}
             <button type="button" className="statusbar-link" data-testid="filter-clear-all" onClick={onClearFilter}>
               {msg.app.showAll}

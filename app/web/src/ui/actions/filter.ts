@@ -2,12 +2,12 @@
 
 import { single } from "../../grid/layout/selection";
 import { msg } from "../../shared/i18n";
-import type { EngineRequestBody, FilterCondition, TableInfo } from "../../shared/protocol";
+import type { ColumnFilter, EngineRequestBody, FilterCondition, TableInfo } from "../../shared/protocol";
 import { message } from "../appText";
 import type { EngineClient } from "../engineClient";
 import type { ActionContext, Busy, Setter } from "./context";
 
-type FilterRequest = Extract<EngineRequestBody, { type: "setFilter" | "filterByCell" | "reapplyFilter" }>;
+type FilterRequest = Extract<EngineRequestBody, { type: "applyFilter" | "setFilter" | "filterByCell" | "reapplyFilter" }>;
 
 /** 開いている欄やメニュー（どの列か、どこに出すか） */
 export type ColumnPopover = { columnId: string; anchor: { left: number; top: number } };
@@ -139,5 +139,13 @@ export function filterActions(ctx: ActionContext, { filterOpen, setFilterOpen, s
     }
   };
 
-  return { nothingToFilter, openFilter, clickFilter, closeFilter, setFilter, filterByCell, clearFilter, reapplyFilter };
+  const applyConditions = async (groups: ColumnFilter[][], filters?: ColumnFilter[]) => {
+    if (!engine || !activeTable || switching.current) throw new Error(msg.commands.reasons.loading);
+    const r = await requestFilter(engine, { type: "applyFilter", tableId: activeTable.id, groups, ...(filters && { filters }) });
+    if (!r.ok) throw new Error(r.message);
+    apply(r.workbook);
+    setNotice(null);
+  };
+
+  return { applyConditions, nothingToFilter, openFilter, clickFilter, closeFilter, setFilter, filterByCell, clearFilter, reapplyFilter };
 }

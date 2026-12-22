@@ -372,6 +372,15 @@ export default {
     type: "Type",
   },
   filter: {
+    invalidPreset: "Vérifiez les conditions enregistrées",
+    presetLoss: "Seuls les fichiers .bluut conservent les filtres enregistrés",
+    editPresets: "Modifier les filtres enregistrés",
+    presets: "Filtres enregistrés",
+    saveCurrent: "Enregistrer le filtre actuel",
+    manage: "Gérer les filtres",
+    presetName: "Nom du filtre",
+    removePreset: "Supprimer",
+    conditionCount: (n: number) => n === 1 ? "1 condition" : n + " conditions",
     kinds: {
       values: "Choisir des valeurs",
       contains: "Contient",

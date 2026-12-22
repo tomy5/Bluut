@@ -16,6 +16,7 @@ export function RibbonContent({
   items,
   onMenu,
   canWriteInPlace,
+  savedFilters,
   samples,
   download,
 }: {
@@ -30,6 +31,7 @@ export function RibbonContent({
   canWriteInPlace: boolean;
   /** 「ダウンロード」のメニュー（手元のファイルに直接保存できないときだけ） */
   download: ReactNode;
+  savedFilters: ReactNode;
   samples: ReactNode;
 }) {
   const R = (id: string) => <RibbonCommand key={id} id={id} item={items[id]!} onMenu={onMenu} />;
@@ -81,6 +83,10 @@ export function RibbonContent({
           <RibbonGroup label={msg.ribbon.groups.row}>
             {R("removeDuplicates")}
             {R("promoteHeaders")}
+          </RibbonGroup>
+          <RibbonGroup label={msg.commands.groups.filter}>
+            {R("advancedFilter")}
+            {savedFilters}
           </RibbonGroup>
           <RibbonGroup label={msg.grid.summaryRow}>
             {R("createGroup")}

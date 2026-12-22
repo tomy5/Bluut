@@ -392,6 +392,15 @@ export const ja = {
   },
   /** 絞り込み（ui/menus/FilterPopover.tsx） */
   filter: {
+    invalidPreset: "保存した条件を確認してください",
+    presetLoss: "保存した絞り込み条件は .bluut 形式でのみ残せます",
+    editPresets: "保存した条件の変更",
+    presets: "保存した条件",
+    saveCurrent: "現在の条件を保存",
+    manage: "条件を管理",
+    presetName: "条件名",
+    removePreset: "削除",
+    conditionCount: (n: number) => n + "件の条件",
     kinds: {
       values: "値を選ぶ",
       contains: "含む",

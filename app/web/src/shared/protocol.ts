@@ -10,13 +10,18 @@ import type { GroupSpec } from "./group";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 69;
+export const ENGINE_PROTOCOL_VERSION = 70;
 
 // ---- 絞り込み ----
 
+export const RELATIVE_PERIODS = ["today", "yesterday", "thisWeek", "lastWeek", "thisMonth", "lastMonth", "thisYear", "lastYear", "last7", "last30"] as const;
+export type RelativePeriod = typeof RELATIVE_PERIODS[number];
+
 /**
  * 1つの列の絞り込みの条件。文字は編集用の文字（数値は 1200、日付は 2026-12-06、選択肢は名前、真偽値は TRUE / FALSE）
- * - contains・notContains・equals：テキストの列。大文字・小文字、全角・半角は区別しない（検索と同じ）。含まないは空のセルも見せる
+ * - contains・notContains・equals・notEquals・startsWith・endsWith：テキストの列。大文字・小文字、全角・半角は区別しない（検索と同じ）。含まないは空のセルも見せる
+ * - relative：日付・日時の列。適用した日の現地日付を基準とする
+ * - eq・ne・gt・gte・lt・lte・outside：数値・通貨の比較と範囲外の判定
  * - range：数値・通貨・日付・日時の列。min 以上 max 以下（"" なら端なし）。空のセルは見せない
  * - values：テキスト・選択肢・真偽値・日付・日時の列。日時は日単位で比べる。values のどれかと同じ値の行（empty なら空のセルも）
  * - empty・notEmpty：すべての型
@@ -24,6 +29,10 @@ export const ENGINE_PROTOCOL_VERSION = 69;
  * - duplicated：すべての型。ほかの列の条件を通った行の中で、同じ値がほかの行にもある行。空のセルは入らない
  */
 export type FilterCondition =
+  | { kind: "startsWith" | "endsWith" | "notEquals" | "regex"; text: string }
+  | { kind: "eq" | "ne" | "gt" | "gte" | "lt" | "lte"; value: string }
+  | { kind: "outside"; min: string; max: string }
+  | { kind: "relative"; period: RelativePeriod }
   | { kind: "contains" | "notContains" | "equals"; text: string }
   | { kind: "range"; min: string; max: string }
   | { kind: "values"; values: string[]; empty: boolean }
@@ -101,7 +110,11 @@ export type FilterValuesResult =
   /** 違う値が多すぎる（MAX_FILTER_VALUES を超える）か、値の一覧で絞り込めない型 */
   | { ok: false };
 
+export type SavedFilter = { name: string; filters: ColumnFilter[]; groups: ColumnFilter[][] };
+
 export type FilterInfo = {
+  groups?: ColumnFilter[][];
+  name?: string;
   /** 列ごとの条件（すべて満たす行を見せる） */
   conditions: ColumnFilter[];
   /** 絞り込む前の行数 */
@@ -163,6 +176,7 @@ export type TableInfo = {
   sorted?: SortKey[];
   /** 絞り込み中なら、その条件と行数。絞り込んでいなければない */
   filter?: FilterInfo;
+  savedFilters?: SavedFilter[];
   /** 計算列のうち、計算できない行がある列の id と、その行の数（絞り込みで隠れた行も数える） */
   formulaErrors?: Record<string, number>;
   /** 入力規則の違反セル数。非表示行も含む。 */
@@ -534,6 +548,9 @@ export type EngineRequestBody =
    * 列の絞り込みの条件を変える（condition が null ならその列の条件を消す）。ほかの列の条件と合わせて絞り込み直す。
    * 行の番号（row）を使うやり取りはすべて、絞り込み中は見えている行の番号になる
    */
+  | { type: "previewFilter"; tableId: string; groups: ColumnFilter[][]; filters?: ColumnFilter[] | undefined }
+  | { type: "applyFilter"; tableId: string; groups: ColumnFilter[][]; filters?: ColumnFilter[] }
+  | { type: "setSavedFilters"; tableId: string; savedFilters: SavedFilter[] }
   | { type: "setFilter"; tableId: string; columnId: string; condition: FilterCondition | null }
   /** 選んでいるセルの値と同じ行だけを見せる（その列の条件にする） */
   | { type: "filterByCell"; tableId: string; row: number; columnId: string }
@@ -680,6 +697,9 @@ export type EngineResultMap = {
   cancelFind: Record<string, never>;
   replaceCell: ReplaceResult;
   replaceAll: ReplaceResult;
+  previewFilter: { ok: true; count: number } | { ok: false; message: string };
+  applyFilter: EditResult;
+  setSavedFilters: { workbook: WorkbookInfo };
   setFilter: EditResult;
   filterByCell: EditResult;
   clearFilter: { workbook: WorkbookInfo };

@@ -336,7 +336,7 @@ describe("専用ファイル（.bluut）", () => {
       "Bluut のファイルとして読めません",
     );
     expect(await open([{ name: "a.txt", data: text("x") }])).toBe("manifest.json がないため、Bluut のファイルではありません");
-    expect(await open([manifest({ format: "frogel", version: 9 })])).toContain("新しいバージョンの Bluut で保存されたファイルです");
+    expect(await open([manifest({ format: "frogel", version: 10 })])).toContain("新しいバージョンの Bluut で保存されたファイルです");
     // コードの有無と形式番号が食い違うファイルを、コードを落として開かない。
     const scripts = { functions: "function TAX(n: number): number { return n / 10; }", macros: [] };
     expect(await open([manifest({ ...table([numberColumn]), scripts })])).toContain("コードの形式");

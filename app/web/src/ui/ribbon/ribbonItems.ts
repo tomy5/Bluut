@@ -117,6 +117,7 @@ export function createRibbonItems(
     },
     customFunctions: { command: cmd("customFunctions"), icon: CustomFunctionsIcon, title: msg.scripts.functionTitle },
     macros: { command: cmd("macros"), icon: MacrosIcon, title: msg.scripts.macroTitle },
+    advancedFilter: { command: cmd("advancedFilter"), icon: FilterIcon },
     createGroup: { command: cmd("createGroup"), icon: GroupTableIcon },
     promoteHeaders: { command: cmd("promoteHeaders"), icon: PromoteHeadersIcon },
     addSnapshot: { command: cmd("addSnapshot"), icon: SnapshotIcon, label: msg.ribbon.addSnapshot, title: msg.ribbon.addSnapshotTitle },

@@ -222,7 +222,7 @@ function resultFor(table: Table, column: TableColumn, slots: Uint32Array, empty:
     edgeSpace,
     duplicated,
     errors,
-    filtered: table.filters.some((f) => f.columnId === meta.id),
+    filtered: table.filters.some((f) => f.columnId === meta.id) || table.groups.some(g => g.some(f => f.columnId === meta.id)),
   };
 }
 

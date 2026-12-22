@@ -60,6 +60,23 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
   await send({ type: "setCell", tableId: result.activeTableId!, row: 0, columnId: "c1", input: "1" });
 }
 
+it("参照列を削除した保存条件を呼び出しても、現在の絞り込みを壊さない", async () => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send);
+  const groups = [[{ columnId: "c2", condition: { kind: "gt" as const, value: "500" } }]];
+  const savedFilters = [{ name: "高額", filters: [], groups }];
+  await send({ type: "setSavedFilters", tableId, savedFilters });
+  await send({ type: "deleteColumns", tableId, columnIds: ["c2"] });
+  await send({ type: "setFilter", tableId, columnId: "c1", condition: { kind: "equals", text: "大阪" } });
+  const table = engine.workbook.table(tableId);
+  expect(table.savedFilters).toEqual(savedFilters);
+  expect(await send({ type: "applyFilter", tableId, filters: [], groups })).toMatchObject({
+    ok: false, message: msg.check.columnNotFound,
+  });
+  expect(table.viewCount()).toBe(1);
+  expect(table.filters[0]?.columnId).toBe("c1");
+});
+
 describe("グループ別集計", () => {
   const spec = (sourceId: string) => ({
     sourceId, keys: ["c1"], metrics: [{ kind: "sum" as const, columnId: "c2", name: "合計" }],
