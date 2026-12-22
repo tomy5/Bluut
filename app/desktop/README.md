@@ -39,7 +39,7 @@ Spotlight に同じアプリが並ばないよう、ビルドしたアプリは 
 
 `app/desktop/` で `npm run check:deps` を実行すると、依存関係の不足、実行用の脆弱性、開発用を含む脆弱性を順に確認できます。CI と公開前の検査でも実行します。Windows 版の検証では、同梱したライブラリの名前と版をロックファイルと照合します。
 
-- `overrides` で semver、tar、minimatch を修正版に固定し、glob は @electron/asar 経由で更新しています。
+- `overrides` で semver、tar、minimatch、plist を修正版に固定し、glob は @electron/asar 経由で更新しています。
 - Windows 版は NSIS と単体 exe を使います。旧版の glob を必要とする Squirrel.Windows を導入しないため、このディレクトリの `.npmrc` で peer 依存の自動導入を止めています。`npm ls --all` が示す不足のうち、app-builder-lib 26.18.0 が要求する Squirrel.Windows だけを許容します。
 - electron-builder や electron-updater の更新時は、不要になった指定を外し、通常の `npm ci` と監査、両 OS の配布版の検証をやり直します。
 
