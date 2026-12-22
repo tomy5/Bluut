@@ -6,7 +6,7 @@ import type { TableInfo, WorkbookInfo } from "../../shared/protocol";
 import type { Setter } from "../actions/context";
 import type { PickedTables, tableActions } from "../actions/tables";
 import { ActionButton } from "../components/ActionButton";
-import { ConstantIcon, LockIcon, PlusIcon, TableIcon } from "../components/icons";
+import { ConstantIcon, GroupRefreshIcon, GroupTableIcon, LockIcon, PlusIcon, TableIcon } from "../components/icons";
 import { TableNameEditor } from "../components/NameEditors";
 import { IS_MAC, shortcutTip } from "../commands/shortcuts";
 
@@ -184,7 +184,11 @@ export function TableList({
                 }}
               >
                 <span className="table-name">{t.name}</span>
-                {t.readOnly && (
+                {t.group ? (
+                  <span className="table-lock" title={t.groupStale ? msg.group.stale : msg.grid.summaryRow} data-testid={t.groupStale ? "group-stale" : "group-current"}>
+                    {t.groupStale ? <GroupRefreshIcon size={16} /> : <GroupTableIcon size={15} />}
+                  </span>
+                ) : t.readOnly && (
                   <span className="table-lock" title={msg.app.readOnlyLock} aria-label={msg.app.readOnly} data-testid="table-lock">
                     <LockIcon size={12} />
                   </span>

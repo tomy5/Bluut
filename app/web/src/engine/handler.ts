@@ -603,6 +603,23 @@ export function createEngine(options: EngineOptions = {}) {
         });
       case "selectionSummary":
         return wb.selectionSummary(request.tableId, request.columnId, request.rowStart, request.rowEnd);
+      case "previewGroup": {
+        try {
+          const { table, errors, count } = wb.buildGroup(request.spec, undefined, true);
+          const columns = table.readRows(0, 5);
+          const rows = columns[0]!.map((_, index) => columns.map(values => values[index]!));
+          return { ok: true, headers: table.columns.map(c => c.meta.name), rows, count, errors };
+        } catch (e) {
+          return { ok: false, message: e instanceof Error ? e.message : msg.group.invalid };
+        }
+      }
+      case "applyGroup": {
+        const result = wb.applyGroup(request.spec, request.targetId);
+        return { ...result, workbook: wb.info() };
+      }
+      case "detachGroup":
+        wb.detachGroup(request.tableId);
+        return { workbook: wb.info() };
       case "summaryPreview":
         return { results: wb.summaryPreview(request.tableId, request.columnId) };
       case "widestTexts":
@@ -808,7 +825,9 @@ export function createEngine(options: EngineOptions = {}) {
               const duplicates = cachedDuplicateColumns(table);
               if (duplicates.length || Object.keys(issues).length) info.cachedChecks = { issues, duplicates };
             }
-            const columns = editedWidths.track(table, info);
+            // 集計表は更新時も新しい Table になる。保存済みの表を開いた場合と区別する。
+            const fitGroup = request.type === "applyGroup" && "tableId" in result && result.tableId === table.id;
+            const columns = editedWidths.track(table, info, fitGroup);
             if (columns.length) fitSamples.push({ tableIndex: i, columns });
           }
           if (fitSamples.length) return { id: request.id, kind: "result", result, fitSamples };

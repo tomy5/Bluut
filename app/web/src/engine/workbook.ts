@@ -38,6 +38,8 @@ import {
 } from "../shared/schema";
 import { copyRange, pasteRange } from "./operations/clipboard";
 import { allSummaries, selectionSummary, type SummaryContext } from "./query/summary";
+import type { GroupSpec } from "../shared/group";
+import { groupTable } from "./query/group";
 import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
 import { makeConstant, type BookConstant } from "./store/constant";
@@ -120,6 +122,9 @@ export class Workbook {
     copy.tables = this.tables.map((source) => {
       const table = copyTableData(source, source.id, source.name);
       table.readOnly = source.readOnly;
+      table.group = source.group;
+      table.groupStale = source.groupStale;
+      table.groupFiltered = source.groupFiltered;
       table.markSorted(source.sorted());
       if (source.filtered) {
         const shown = Uint8Array.from({ length: source.rowCount }, (_, i) => Number(source.isShown(source.slot(i))));
@@ -133,10 +138,12 @@ export class Workbook {
     copy.constants = this.constants;
     copy.installScripts(this.scripts, this.functions);
     copy.recalc();
+    copy.checkGroups();
     return copy;
   }
 
   applyMacro(copy: Workbook): void {
+    copy.checkGroups();
     this.tables = copy.tables;
     this.nextTableId = copy.nextTableId;
     this.history.markIrreversible();
@@ -175,6 +182,7 @@ export class Workbook {
   }
 
   info(): WorkbookInfo {
+    this.checkGroups();
     return {
       tables: this.tables.map((t) => t.info(this.staleCounter, this.summaryContext())),
       constants: this.constants.map((c) => constantInfo(this.tables, c)),
@@ -282,6 +290,13 @@ export class Workbook {
   /** 数式に関わる列：計算列・集計の式が使っている列と、集計の式を持つ列。空でも .bluut に残す（除くと、開き直したときに式が壊れる・消える） */
   private formulaColumns(): Set<TableColumn> {
     const out = columnsUsedByFormulas(this.tables);
+    // 集計条件が参照する空列も削除しない。
+    for (const { group } of this.tables) {
+      if (!group) continue;
+      const source = this.tables.find(t => t.id === group.sourceId);
+      const ids = new Set([...group.keys, ...group.metrics.map(m => m.columnId)]);
+      for (const column of source?.columns ?? []) if (ids.has(column.meta.id)) out.add(column);
+    }
     for (const table of this.tables) for (const c of table.columns) if (c.meta.summaryFormula !== undefined) out.add(c);
     return out;
   }
@@ -309,6 +324,7 @@ export class Workbook {
     const tables: Table[] = [];
     const inTables: Blanks["inTables"] = [];
     for (const table of this.tables) {
+      if (table.group) continue;
       if (this.isBlankTable(table) && !table.columns.some((c) => kept.has(c))) {
         tables.push(table);
         continue;
@@ -390,6 +406,7 @@ export class Workbook {
     if (table) this.commandTables.set(command, table instanceof Table ? [table] : table);
     this.history.push(command);
     this.recalc(command);
+    this.checkGroups(command);
     if (neutralAfterRecalc) command.neutral = neutralAfterRecalc();
     this.onChange?.();
   }
@@ -397,6 +414,7 @@ export class Workbook {
   /** 内容を変えるテーブル。読み取り専用なら、理由と解除の仕方を出して止める */
   private editable(tableId: string): Table {
     const table = this.table(tableId);
+    if (table.group) throw new EditError(msg.group.locked);
     if (table.readOnly) throw new EditError(readOnlyMessage(table.name));
     return table;
   }
@@ -404,6 +422,7 @@ export class Workbook {
   /** テーブルを読み取り専用にする・解除する（元に戻す記録には残さないが、保存していない変更にする） */
   setReadOnly(tableId: string, on: boolean): void {
     const table = this.table(tableId);
+    if (table.group && !on) throw new EditError(msg.group.locked);
     if (table.readOnly === on) return;
     table.readOnly = on;
     this.onChange?.();
@@ -557,6 +576,98 @@ export class Workbook {
       this.changed();
     }
     return table.id;
+  }
+
+  // 更新の要否は元表の版だけで判定する。表示のたびに全行を再集計しない。
+  private readonly groupInputs = new WeakMap<Table, { filter: number | undefined; values: unknown[] }>();
+  private readonly groupChanges = new WeakMap<Command, Map<Table, number | undefined>>();
+
+  private checkGroups(command?: Command, replay?: "undo" | "redo"): void {
+    for (const result of this.tables) {
+      const spec = result.group;
+      if (!spec) continue;
+      const source = this.tables.find(t => t.id === spec.sourceId);
+      const current: unknown[] = [source?.orderVersion, source?.rowCount];
+      if (source) {
+        const ids = new Set([...spec.keys, ...spec.metrics.map(m => m.columnId)]);
+        for (const c of source.columns) {
+          if (ids.has(c.meta.id)) current.push(c.meta.id, c.meta.name, c.meta.type, c.meta.options, c.data, c.data.version, c.errors?.count);
+        }
+      }
+      const before = this.groupInputs.get(result);
+      const filter = source?.filterRevision;
+      this.groupInputs.set(result, { filter, values: current });
+      // 元に戻す操作でも列の版番号は増える。履歴をたどるときは、元の操作で変わった印だけ戻す。
+      // 絞り込みは履歴に含まれないため、その間に変わった場合は要更新のままにする。
+      if (command && replay) {
+        const changed = this.groupChanges.get(command);
+        if (changed?.has(result)) result.groupStale = replay === "redo" || changed.get(result) !== source?.filterRevision;
+        else if (before && before.filter !== filter && (result.groupFiltered || source?.filtered)) result.groupStale = true;
+        continue;
+      }
+      const different = before && (before.filter !== filter || before.values.length !== current.length || before.values.some((v, i) => v !== current[i]));
+      if (!result.groupStale && (!source || different)) {
+        result.groupStale = true;
+        if (command) {
+          const changed = this.groupChanges.get(command) ?? new Map<Table, number | undefined>();
+          changed.set(result, before?.filter);
+          this.groupChanges.set(command, changed);
+        }
+      }
+    }
+  }
+
+  buildGroup(spec: GroupSpec, targetId?: string, preview = false) {
+    const source = this.tables.find(t => t.id === spec.sourceId);
+    if (!source || source.group) throw new EditError(msg.group.missing);
+    const previous = targetId ? this.table(targetId) : undefined;
+    if (previous && previous.group?.sourceId !== source.id) throw new EditError(msg.group.invalid);
+    const name = previous?.name ?? source.name + "_" + msg.group.suffix;
+    const { table, errors, count } = groupTable(source, spec, previous?.id ?? (preview ? "" : this.newTableId()), name, preview ? 5 : Infinity);
+    table.group = spec;
+    table.groupFiltered = source.filtered;
+    return { source, previous, table, errors, count };
+  }
+
+  applyGroup(spec: GroupSpec, targetId?: string) {
+    if (!targetId) this.checkTableLimit();
+    const { source, previous, table, errors } = this.buildGroup(spec, targetId);
+    if (!previous) {
+      this.addTable(table, msg.group.create, source);
+      return { tableId: table.id, errors };
+    }
+    // 他表の式で参照中の列を消したり、異なる型に置き換えたりしない。
+    const byName = new Map(table.columns.map(c => [c.meta.name, c]));
+    for (const old of previous.columns) {
+      const next = byName.get(old.meta.name);
+      if (next && next.meta.type === old.meta.type) {
+        next.meta.width = old.meta.width;
+        continue;
+      }
+      const users = foreignUsersOf(this.tables, previous, old.meta.id);
+      if (users.length) {
+        const names = users.slice(0, 3).map(u => msg.workbook.usedByColumn(u.table.name, u.column.meta.name)).join(msg.workbook.listSeparator);
+        throw new EditError(msg.workbook.columnUsedByOtherTables(old.meta.name, users.length, names, users.length > 3));
+      }
+    }
+    table.rowStripes = previous.rowStripes;
+    table.columnStripes = previous.columnStripes;
+    table.frozenColumns = Math.min(previous.frozenColumns, table.columns.length);
+    const index = this.tables.indexOf(previous);
+    const redo = () => { this.tables[index] = table; };
+    redo();
+    const label = JSON.stringify(spec) === JSON.stringify(previous.group) ? msg.group.refresh : msg.group.edit;
+    this.commit({ label, undo: () => { this.tables[index] = previous; }, redo });
+    return { tableId: table.id, errors };
+  }
+
+  detachGroup(id: string): void {
+    const table = this.table(id);
+    const spec = table.group;
+    if (!spec) throw new EditError(msg.group.invalid);
+    const redo = () => { table.group = undefined; table.readOnly = false; };
+    redo();
+    this.commit({ label: msg.group.detach, undo: () => { table.group = spec; table.readOnly = true; }, redo });
   }
 
   duplicateTable(tableId: string): string {
@@ -1936,14 +2047,20 @@ export class Workbook {
   undo(): string | null {
     this.checkHistory(this.history.nextUndo, "undo");
     const command = this.history.undo();
-    if (command) this.changed(command);
+    if (command) {
+      this.changed(command);
+      this.checkGroups(command, "undo");
+    }
     return command?.label ?? null;
   }
 
   redo(): string | null {
     this.checkHistory(this.history.nextRedo, "redo");
     const command = this.history.redo();
-    if (command) this.changed(command);
+    if (command) {
+      this.changed(command);
+      this.checkGroups(command, "redo");
+    }
     return command?.label ?? null;
   }
 

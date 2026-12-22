@@ -71,9 +71,9 @@ export function StatusBar({
         <span className="statusbar-readonly" data-testid="read-only">
           <LockIcon size={13} />
           {msg.app.readOnly}
-          <button type="button" className="statusbar-link" onClick={() => onUnlock(activeTable)}>
+          {!activeTable.group && <button type="button" className="statusbar-link" onClick={() => onUnlock(activeTable)}>
             {msg.app.unlock}
-          </button>
+          </button>}
         </span>
       )}
       {activeTable?.filter && (activeTable.filter.stale > 0 || activeTable.filter.outdated) && (

@@ -33,6 +33,8 @@ import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
 import { SortDialog } from "./dialogs/SortDialog";
 import { ValidationDialog } from "./dialogs/ValidationDialog";
+import type { GroupSpec } from "../shared/group";
+import { GroupDialog } from "./dialogs/GroupDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
 import { debugMessages } from "../shared/i18n/debug";
 import type { ScriptActions } from "./dialogs/ScriptsDialog";
@@ -95,6 +97,7 @@ const typingElsewhere = () => !!document.activeElement?.closest("input, select, 
 function waitingNotice(type: EngineRequestBody["type"]): string {
   const labels: Partial<Record<EngineRequestBody["type"], string>> = {
     open: msg.commands.open, importFiles: msg.commands.importFiles, openCsv: msg.commands.open, openExcel: msg.commands.open, openFile: msg.commands.open,
+    previewGroup: msg.group.create, applyGroup: msg.group.refresh,
     saveFile: msg.commands.save, fileContent: msg.commands.save, exportCsv: msg.commands.save, exportXlsx: msg.commands.save,
     copyCells: msg.commands.copy, pasteCells: msg.commands.paste, sortRows: msg.commands.groups.sort,
     find: msg.commands.find, replaceCell: msg.commands.replace, replaceAll: msg.history.replaceAll,
@@ -218,6 +221,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
   const [validationColumnId, setValidationColumnId] = useState<string | null>(null);
+  const [groupDialog, setGroupDialog] = useState<{ sourceId: string; targetId?: string } | null>(null);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./dialogs/ScriptsDialog").ScriptsDialog>();
   const [functionsOpen, setFunctionsOpen] = useState(false);
@@ -255,7 +259,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const tables = workbook.tables;
   const activeTable = tables.find((t) => t.id === activeId) ?? null;
   /** 今のテーブルの値を変えられない理由（行と列を入れ替えた表示・読み取り専用のテーブル）。変えられるなら null */
-  const lockMessage = transposed ? transposedMessage() : activeTable?.readOnly ? readOnlyMessage(activeTable.name) : null;
+  const lockMessage = transposed ? transposedMessage() : activeTable?.group ? msg.group.locked : activeTable?.readOnly ? readOnlyMessage(activeTable.name) : null;
   const lockRef = useRef(lockMessage);
   lockRef.current = lockMessage;
 
@@ -1014,6 +1018,38 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     }
   };
 
+  const groupSource = tables.find(t => t.id === groupDialog?.sourceId);
+  const groupTarget = tables.find(t => t.id === groupDialog?.targetId);
+  const applyGroup = async (spec: GroupSpec, targetId?: string) => {
+    if (!engine || switching.current) throw new Error(switchingMessage());
+    const r = await engine.request({ type: "applyGroup", spec, ...(targetId && { targetId }) });
+    apply(r.workbook, r.tableId);
+    setPickedTables(null);
+    setSelection(single(0, 0));
+    setNotice(r.errors ? msg.group.errors(r.errors) : null);
+    setGroupDialog(null);
+  };
+  const groupAction = async (target: TableInfo, action: "refresh" | "edit" | "detach") => {
+    if (!engine || !target.group || switching.current || busyRef.current) return;
+    try {
+      if ((grid.current && !(await grid.current.commitEdit())) || !(await commitTextPanel())) return;
+      if (action === "detach") {
+        const r = await engine.request({ type: "detachGroup", tableId: target.id });
+        apply(r.workbook, target.id);
+        return;
+      }
+      const source = tablesRef.current.find(t => t.id === target.group?.sourceId);
+      if (!source) return setError(msg.group.missing);
+      if (action === "edit") {
+        setGroupDialog({ sourceId: source.id, targetId: target.id });
+        return;
+      }
+      if ((source.filter || target.groupFiltered) && !(await askConfirm({
+        title: msg.group.refresh, message: msg.group.confirmRefresh, confirmLabel: msg.group.update,
+      }))) return;
+      await applyGroup(target.group, target.id);
+    } catch (e) { fail(e); }
+  };
   const commands = createCommands({
     ctx,
     sorting,
@@ -1053,6 +1089,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       openFind,
       setFileMenu,
       setDuplicateDialog,
+      createGroup: async () => {
+        if (activeId && (!grid.current || await grid.current.commitEdit()) && await commitTextPanel()) {
+          setGroupDialog({ sourceId: activeId });
+        }
+      },
       openDataCheck: (col) => checkColumn.current(col),
       openScripts: async (mode) => {
         // 読み込み失敗時も表は残し、別のブックに切り替わっていたら開かない。
@@ -1411,6 +1452,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onClose={() => setValidationColumnId(null)}
         />
       )}
+      {groupDialog && groupSource && engine && (
+        <GroupDialog
+          engine={engine}
+          source={groupSource}
+          activeColumnId={groupSource.columns[activeCol]?.id}
+          initial={groupTarget?.group}
+          onApply={spec => applyGroup(spec, groupDialog.targetId)}
+          onClose={() => setGroupDialog(null)}
+        />
+      )}
       {duplicateDialog && activeTable && (
         <DuplicateDialog
           columns={activeTable.columns.filter((c) => c.formula === undefined)}
@@ -1566,7 +1617,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           x={tableMenu.x}
           y={tableMenu.y}
           label={msg.app.tableMenu}
-          items={tableMenuItems(tableMenu.tableId, { tables, tableListOps })}
+          items={tableMenuItems(tableMenu.tableId, { tables, tableListOps, groupAction })}
           onClose={closeTableMenu}
         />
       )}

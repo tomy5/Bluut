@@ -82,6 +82,9 @@ export function RibbonContent({
             {R("removeDuplicates")}
             {R("promoteHeaders")}
           </RibbonGroup>
+          <RibbonGroup label={msg.grid.summaryRow}>
+            {R("createGroup")}
+          </RibbonGroup>
         </>
       )}
       {tab === "view" && (

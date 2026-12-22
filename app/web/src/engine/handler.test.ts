@@ -60,6 +60,83 @@ async function fillOne(send: ReturnType<typeof setup>["send"], result: { activeT
   await send({ type: "setCell", tableId: result.activeTableId!, row: 0, columnId: "c1", input: "1" });
 }
 
+describe("グループ別集計", () => {
+  const spec = (sourceId: string) => ({
+    sourceId, keys: ["c1"], metrics: [{ kind: "sum" as const, columnId: "c2", name: "合計" }],
+  });
+
+  it("集計の作成・更新で結果列だけを測り、保存済みの集計表は測り直さない", async () => {
+    const { send, raw } = setup();
+    const { tableId } = await importSales(send, "支店,金額\n東京,10\n大阪,30\n東京,5");
+    const plan = spec(tableId);
+    const created = await raw({ type: "applyGroup", spec: plan });
+    const fit = { fitSamples: [{ tableIndex: 1, columns: [{ index: 0 }, { index: 1 }] }] };
+    expect(created).toMatchObject(fit);
+    if (created.kind !== "result" || !("tableId" in created.result)) throw new Error("集計失敗");
+    const targetId = created.result.tableId;
+    expect(await raw({ type: "applyGroup", spec: plan, targetId })).toMatchObject(fit);
+    const saved = await send({ type: "saveFile" });
+    if (!saved.ok) throw new Error(saved.message);
+    expect(await raw({ type: "openFile", file: saved.file, fileName: "集計.bluut" })).not.toHaveProperty("fitSamples");
+  });
+
+  it("プレビューでは表を増やさず、編集・更新を順に戻しても値と更新表示が一致する", async () => {
+    const { send, engine } = setup();
+    const { tableId } = await importSales(send, "支店,金額,メモ\n東京,10,x\n大阪,30,y\n東京,5,z");
+    const plan = spec(tableId);
+    expect(await send({ type: "previewGroup", spec: plan })).toEqual({
+      ok: true, headers: ["支店", "合計"], rows: [["東京", "15"], ["大阪", "30"]], count: 2, errors: 0,
+    });
+    expect(engine.workbook.tables).toHaveLength(1);
+    const { tableId: targetId } = await send({ type: "applyGroup", spec: plan });
+    const check = (value: string, stale: boolean) => {
+      const t = engine.workbook.table(targetId);
+      expect(t.groupStale).toBe(stale);
+      expect(t.readRows(0, 1)[1]).toEqual([value]);
+    };
+    await send({ type: "setCell", tableId, row: 0, columnId: "c3", input: "etc" });
+    check("15", false);
+    expect(await send({ type: "setCell", tableId: targetId, row: 0, columnId: "c2", input: "999" })).toMatchObject({ ok: false });
+    await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "20" });
+    check("15", true);
+    await send({ type: "applyGroup", targetId, spec: plan });
+    check("25", false);
+    await send({ type: "undo" });
+    check("15", true);
+    await send({ type: "undo" });
+    check("15", false);
+    await send({ type: "redo" });
+    check("15", true);
+    await send({ type: "redo" });
+    check("25", false);
+    const exported = await send({ type: "exportCsv", tableId: targetId });
+    if (!exported.ok) throw new Error(exported.message);
+    expect(await exported.file.text()).toContain("東京,25");
+  });
+
+  it("絞り込んだ表は再読込後に要更新。元表を削除しても値が残り、変換後だけ編集できる", async () => {
+    const { send, engine } = setup();
+    const { tableId } = await importSales(send);
+    await send({ type: "setFilter", tableId, columnId: "c1", condition: { kind: "values", values: ["大阪"], empty: false } });
+    const { tableId: targetId } = await send({ type: "applyGroup", spec: spec(tableId) });
+    const saved = await send({ type: "saveFile" });
+    if (!saved.ok) throw new Error(saved.message);
+    await send({ type: "openFile", file: saved.file, fileName: "地域.bluut" });
+    const result = engine.workbook.table(targetId);
+    expect(result.readRows(0, 5)).toEqual([["大阪"], ["300"]]);
+    expect(result.groupStale && result.groupFiltered).toBe(true);
+    await expect(send({ type: "setReadOnly", tableId: targetId, on: false })).rejects.toThrow(msg.group.locked);
+    await send({ type: "deleteTable", tableIds: [tableId] });
+    await expect(send({ type: "applyGroup", targetId, spec: spec(tableId) })).rejects.toThrow(msg.group.missing);
+    await send({ type: "detachGroup", tableId: targetId });
+    expect(await send({ type: "setCell", tableId: targetId, row: 0, columnId: "c2", input: "400" })).toMatchObject({ ok: true });
+    await send({ type: "undo" });
+    await send({ type: "undo" });
+    expect(result.readOnly).toBe(true);
+    expect(result.readRows(0, 1)[1]).toEqual(["300"]);
+  });
+});
+
 describe("createEngine", () => {
   it("貼り付けで変わらない計算列の点を残し、同じ件数でもエラーの行が移れば引き継がない", async () => {
     const { send } = setup();

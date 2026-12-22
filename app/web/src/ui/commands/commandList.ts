@@ -79,6 +79,7 @@ export type CommandInput = {
     openFind: (replace: boolean) => void;
     setFileMenu: Setter<"samples" | "download" | null>;
     setDuplicateDialog: Setter<boolean>;
+    createGroup: () => void;
     openDataCheck: (col: number) => void;
     openScripts: (mode: "functions" | "macros") => Promise<void>;
     /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
@@ -247,6 +248,13 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       shortcut: "promoteHeaders",
       disabledReason: noTable ?? (activeTable?.filter ? C.cannotPromoteHeaders : activeTable?.hasValues ? null : WHY.noRowValues),
       run: rowColumns.promoteHeaders,
+    },
+    {
+      id: "createGroup",
+      group: msg.grid.summaryRow,
+      label: msg.group.create,
+      disabledReason: noTable ?? tableListOps.tableLimitReason ?? (activeTable?.group ? msg.group.locked : activeTable?.dataRows ? null : WHY.noRowValues),
+      run: view.createGroup,
     },
     {
       id: "removeDuplicates",
@@ -517,14 +525,14 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
         if (activeId) void moveTable(activeId, tableIndex + 1);
       },
     },
-    { id: "renameTable", group: G.table, label: C.renameTable, keywords: C.renameTableKeywords, disabledReason: noTable, run: () => startTableRename(activeId) },
+    { id: "renameTable", group: G.table, label: C.renameTable, keywords: C.renameTableKeywords, disabledReason: noTable ?? (activeTable?.group ? msg.group.locked : null), run: () => startTableRename(activeId) },
     { id: "duplicateTable", group: G.table, label: C.duplicateTable, keywords: C.duplicateTableKeywords, disabledReason: noTable ?? tableListOps.tableLimitReason, run: () => activeId && void duplicateTable(activeId) },
     {
       id: "readOnly",
       group: G.table,
       label: activeTable?.readOnly ? C.readOnlyOff : C.readOnlyOn,
       keywords: C.readOnlyKeywords,
-      disabledReason: noTable,
+      disabledReason: noTable ?? (activeTable?.group ? msg.group.locked : null),
       run: () => void toggleReadOnly(activeTable),
     },
     { id: "deleteTable", group: G.table, label: C.deleteTable, keywords: C.deleteTableKeywords, disabledReason: noTable, run: () => deleteTable(activeTable) },

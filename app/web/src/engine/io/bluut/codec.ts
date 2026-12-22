@@ -37,6 +37,7 @@ import {
 } from "../../../shared/schema";
 import { TextColumn, TypedColumn, createColumn, storageFor, type Column, type Storage } from "../../store/column";
 import { MS_PER_DAY } from "../../types/values";
+import { isGroupSpec, type GroupSpec } from "../../../shared/group";
 import { Table } from "../../store/table";
 import type { Workbook } from "../../workbook";
 import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, type ConstantType } from "../../../shared/protocol";
@@ -45,8 +46,9 @@ import { ZipError, ZipReader, packBytes, packBytesSync, writeZip, writeZipSync, 
 import { msg } from "../../../shared/i18n";
 
 export const FILE_FORMAT = "frogel";
-/** 入力規則を無視する旧版で開かないよう、保存時は形式 7 に統一する。 */
-export const FILE_VERSION = 7;
+/** 集計条件を無視する旧版への持ち出しを防ぐ。集計表がないブックは形式 7 のまま。 */
+export const FILE_VERSION = 8;
+const VALIDATION_VERSION = 7;
 const HISTORY_VERSION = 4;
 const SCRIPT_VERSION = 5;
 const TIME_VERSION = 6;
@@ -74,6 +76,9 @@ export type FileTable = {
   summaryRow?: boolean;
   /** 読み取り専用（オンのときだけ書く） */
   readOnly?: boolean;
+  group?: GroupSpec;
+  groupStale?: boolean;
+  groupFiltered?: boolean;
   nextColumnId: number;
   columns: FileColumn[];
 };
@@ -214,6 +219,8 @@ function describeBook(
     ...(t.rowStripes && { rowStripes: true }),
     ...(t.columnStripes && { columnStripes: true }),
     ...(t.readOnly && { readOnly: true }),
+    // 絞り込みは保存されないため、表示行だけの集計は開き直すと元表と範囲が異なる。
+    ...(t.group && { group: t.group, groupStale: t.groupStale || t.groupFiltered, groupFiltered: t.groupFiltered }),
     nextColumnId: t.nextColumnId,
     columns: t.columns.map(({ meta: { choiceInference: _inference, ...meta }, data }): FileColumn => {
       // 計算列は式だけを書き、値は開いたときに再計算する。
@@ -350,7 +357,7 @@ function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapsho
   }
   const manifest: FileManifest = {
     format: FILE_FORMAT,
-    version: FILE_VERSION,
+    version: [book, ...snapshots].some(s => s.tables.some(t => t.group)) ? FILE_VERSION : VALIDATION_VERSION,
     ...(book.scripts && { scripts: book.scripts }),
     byteOrder: "little",
     tables: book.tables,
@@ -564,7 +571,10 @@ function checkManifest(raw: unknown): FileManifest {
   const constants = raw.constants === undefined ? [] : checkConstants(raw.constants);
   const snapshots = raw.snapshots === undefined ? [] : checkSnapshots(raw.snapshots);
   const scripts = fileScripts(raw.scripts);
-  if (raw.version < FILE_VERSION) {
+  if (raw.version < FILE_VERSION && [{ tables }, ...snapshots].some(s => s.tables.some(t => t.group))) {
+    throw new FileFormatError(msg.bluut.badVersion(String(raw.version)));
+  }
+  if (raw.version < VALIDATION_VERSION) {
     // 形式 4〜6 は履歴も含めて、時刻があれば 6、コードだけなら 5、どちらもなければ 4。
     const states = [{ tables, constants, scripts }, ...snapshots];
     const hasRule = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.validation !== undefined)));
@@ -636,6 +646,10 @@ function checkTables(raw: unknown): FileTable[] {
     const names = new Set(columns.map((c) => c.name));
     if (ids.size !== columns.length) throw new FileFormatError(msg.bluut.duplicateColumnId(name));
     if (names.size !== columns.length) throw new FileFormatError(msg.bluut.duplicateColumnName(name));
+    const group = t.group;
+    if (group !== undefined && (!isGroupSpec(group) || !ID_PATTERN.test(group.sourceId) || group.sourceId === t.id ||
+        group.keys.length + group.metrics.length !== columns.length || columns.some(c => c.formula !== undefined) ||
+        typeof t.groupStale !== "boolean")) throw new FileFormatError(msg.group.invalid);
     tableIds.add(t.id);
     tableNames.add(name);
     return {
@@ -646,6 +660,7 @@ function checkTables(raw: unknown): FileTable[] {
       ...(t.rowStripes === true && { rowStripes: true }),
       ...(t.columnStripes === true && { columnStripes: true }),
       ...(t.readOnly === true && { readOnly: true }),
+      ...(group !== undefined && { group, groupStale: t.groupStale === true, groupFiltered: t.groupFiltered === true, readOnly: true }),
       nextColumnId: isInt(t.nextColumnId, 1, 0x7fffffff) ? t.nextColumnId : columns.length + 1,
       columns,
     };
@@ -804,6 +819,11 @@ export async function readBluutInto(wb: Workbook, file: Blob, onProgress?: ZipPr
       table.rowStripes = t.rowStripes === true;
       table.columnStripes = t.columnStripes === true;
       table.readOnly = t.readOnly === true;
+      if (t.group) {
+        table.group = t.group;
+        table.groupStale = t.groupStale === true;
+        table.groupFiltered = t.groupFiltered === true;
+      }
       table.nextColumnId = t.nextColumnId;
       const nullMasks = new Map<string, Promise<Uint8Array>>();
       // 圧縮された列の読み出しを重ねる。大きな列を同時に展開し過ぎないよう最大4列に絞る。
@@ -846,7 +866,12 @@ export async function readBluutInto(wb: Workbook, file: Blob, onProgress?: ZipPr
       .catch((e: unknown) => { throw new FileFormatError(e instanceof Error ? e.message : scriptMessages().invalid); }) : undefined;
     wb.tables = tables;
     wb.installScripts(manifest.scripts, functions);
-    wb.nextTableId = tables.reduce((n, t) => Math.max(n, Number(/^t(\d+)$/.exec(t.id)?.[1] ?? 0) + 1), 1);
+    // 元表の削除後に同じ ID を再発行すると、無関係な表で更新されてしまう。
+    const nextId = (id: string) => {
+      const n = Number(/^t(\d+)$/.exec(id)?.[1] ?? 0);
+      return Number.isSafeInteger(n + 1) ? n + 1 : 1;
+    };
+    wb.nextTableId = tables.reduce((n, t) => Math.max(n, nextId(t.id), nextId(t.group?.sourceId ?? "")), 1);
     wb.constants = constantsFromFile(manifest.constants ?? []);
     wb.nextConstantId = wb.constants.reduce((n, c) => Math.max(n, Number(/^k(\d+)$/.exec(c.meta.id)?.[1] ?? 0) + 1), 1);
     wb.snapshots = snapshots;

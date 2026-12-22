@@ -40,6 +40,9 @@ export function tablesWithoutBlanks(source: readonly Table[], blanks: Blanks): T
       copy.rowStripes = table.rowStripes;
       copy.columnStripes = table.columnStripes;
       copy.readOnly = table.readOnly;
+      copy.group = table.group;
+      copy.groupStale = table.groupStale;
+      copy.groupFiltered = table.groupFiltered;
       copy.nextColumnId = table.nextColumnId;
       copy.loadOrder(table.order.subarray(0, table.rowCount), table.slotCount, blank.rows);
       return copy;

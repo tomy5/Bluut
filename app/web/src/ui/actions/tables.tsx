@@ -115,7 +115,7 @@ export function tableActions(
     const table = tables.find((t) => t.id === tableId);
     if (!table) return;
     if (table.readOnly) {
-      setNotice(readOnlyMessage(table.name));
+      setNotice(table.group ? msg.group.locked : readOnlyMessage(table.name));
       return;
     }
     setRenamingId(table.id);

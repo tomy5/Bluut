@@ -30,6 +30,42 @@ const save = (wb: Workbook) =>
 
 const manifestOf = async (file: Blob) => JSON.parse(new TextDecoder().decode(await (await ZipReader.open(file)).read("manifest.json")));
 
+it("集計条件と値を履歴に残し、履歴だけに集計表があっても形式8にする", async () => {
+  const { wb, tableId, columnId } = book(["東京", "東京"]);
+  const id = wb.createTable();
+  wb.setCell(id, 0, wb.table(id).columns[0]!.meta.id, "東京");
+  wb.setCell(id, 0, null, "2");
+  const table = wb.table(id);
+  table.group = { sourceId: tableId, keys: [columnId], metrics: [{ kind: "rows", columnId: "", name: "件数" }] };
+  table.groupFiltered = true;
+  table.readOnly = true;
+  await keep(wb);
+  const zip = await ZipReader.open(await save(wb));
+  const loaded = await reopen(await save(wb));
+  expect(loaded.table(id)).toMatchObject({ group: table.group, readOnly: true, groupStale: true });
+  expect(rowsOf(loaded, id)).toEqual(rowsOf(wb, id));
+  const broken = await rewriteManifest(zip, m => { m.tables[1]!.group!.keys = []; });
+  await expect(reopen(broken)).rejects.toThrow(FileFormatError);
+  wb.tables = [wb.table(tableId)];
+  const file = await save(wb);
+  expect((await manifestOf(file)).version).toBe(8);
+  expect((await reopen(file)).snapshots[0]!.tables[1]).toMatchObject({ group: table.group, groupStale: true });
+  const downgraded = await rewriteManifest(await ZipReader.open(file), m => { m.version = 7; });
+  await expect(reopen(downgraded)).rejects.toThrow(FileFormatError);
+});
+
+it("元の表がなくても集計値を保持し、新しい表に元の表の ID を割り当てない", async () => {
+  const { wb, tableId } = book(["東京"]);
+  wb.setCell(tableId, 0, null, "2");
+  const table = wb.table(tableId);
+  table.group = { sourceId: "t2", keys: ["c1"], metrics: [{ kind: "rows", columnId: "", name: "件数" }] };
+  table.readOnly = true;
+  table.groupStale = true;
+  const loaded = await reopen(new Blob([writeBluutSync(wb, { hash: contentNames() })]));
+  expect(loaded.table(tableId)).toMatchObject({ group: table.group, groupStale: true });
+  expect(loaded.createTable()).not.toBe("t2");
+});
+
 /** ZIP のすべての項目を、ほどいた文字として並べる（残っていてはいけない文字を探す） */
 async function allText(file: Blob): Promise<string> {
   const zip = await ZipReader.open(file);
@@ -104,7 +140,7 @@ describe("履歴の時点", () => {
       const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(old)) }]);
       await expect(readBluutInto(new Workbook(defaultContext), file)).rejects.toThrow(msg.bluut.olderVersion);
     }
-    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 8 })) }]);
+    const newer = await writeZip([{ name: "manifest.json", data: text(JSON.stringify({ format: "frogel", version: 9 })) }]);
     await expect(readBluutInto(new Workbook(defaultContext), newer)).rejects.toThrow("新しいバージョンの Bluut で保存されたファイルです");
   });
 

@@ -162,16 +162,25 @@ export function quickAccessMenu({
 }
 
 /** 左サイドパネルのテーブルのメニュー */
-export function tableMenuItems(tableId: string, { tables, tableListOps }: { tables: TableInfo[]; tableListOps: ReturnType<typeof tableActions> }): MenuItem[] {
+export function tableMenuItems(tableId: string, { tables, tableListOps, groupAction }: { tables: TableInfo[]; groupAction: (target: TableInfo, action: "refresh" | "edit" | "detach") => void; tableListOps: ReturnType<typeof tableActions> }): MenuItem[] {
   const { startTableRename, duplicateTable, toggleReadOnly, moveTable, pickedTableList, deleteTables } = tableListOps;
-  return [
+  const target = tables.find(t => t.id === tableId);
+  const missing = tables.some(t => t.id === target?.group?.sourceId) ? null : msg.group.missing;
+  const actions: MenuItem[] = target?.group ? [
+    { kind: "item", label: msg.group.refresh, reason: missing, onSelect: () => groupAction(target, "refresh") },
+    { kind: "item", label: msg.group.edit, reason: missing, onSelect: () => groupAction(target, "edit") },
+    { kind: "item", label: msg.group.detach, onSelect: () => groupAction(target, "detach") },
+  ] : [
     { kind: "item", label: msg.app.rename, onSelect: () => startTableRename(tableId) },
-    { kind: "item", label: msg.commands.duplicateTable, reason: tableListOps.tableLimitReason, onSelect: () => void duplicateTable(tableId) },
     {
       kind: "item",
       label: tables.find((t) => t.id === tableId)?.readOnly ? msg.commands.readOnlyOff : msg.commands.readOnlyOn,
       onSelect: () => void toggleReadOnly(tables.find((t) => t.id === tableId) ?? null),
     },
+  ];
+  return [
+    ...actions,
+    { kind: "item", label: msg.commands.duplicateTable, reason: tableListOps.tableLimitReason, onSelect: () => void duplicateTable(tableId) },
     { kind: "separator" },
     ...(() => {
       const index = tables.findIndex((t) => t.id === tableId);

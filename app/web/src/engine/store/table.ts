@@ -1,3 +1,4 @@
+import type { GroupSpec } from "../../shared/group";
 import type { CustomFunctions } from "../formula/custom";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ColumnFilter, SummaryResult, TableInfo } from "../../shared/protocol";
@@ -71,6 +72,9 @@ export class Table {
   rowStripes = false;
   /** 読み取り専用（値・行・列を変えない。意図しない変更や削除を防ぐため。解除できる） */
   readOnly = false;
+  group: GroupSpec | undefined;
+  groupStale = false;
+  groupFiltered = false;
   columnStripes = false;
   nextColumnId = 1;
   /** 表示順が変わるたびに増える番号 */
@@ -94,6 +98,7 @@ export class Table {
   shownVersion = 0;
   /** 絞り込み直すたびに増える番号（FilterInfo.version） */
   private filterVersion = 0;
+  get filterRevision(): number { return this.filterVersion; }
   /** 見えている行 → 表示順の位置（絞り込み中だけ。表示順か見せる行が変わったら作り直す） */
   private viewCache: { orderVersion: number; shownVersion: number; rowCount: number; positions: Uint32Array } | null = null;
   private emptyCache = new WeakMap<Column, { version: number; orderVersion: number; empty: boolean }>();
@@ -119,6 +124,7 @@ export class Table {
       frozenColumns: this.frozenColumns,
       rowStripes: this.rowStripes,
       readOnly: this.readOnly,
+      ...(this.group && { group: this.group, groupStale: this.groupStale, groupFiltered: this.groupFiltered }),
       columnStripes: this.columnStripes,
       summary: this.summary(dataRows, summaryContext),
       columns: this.columns.map((c) => c.meta),

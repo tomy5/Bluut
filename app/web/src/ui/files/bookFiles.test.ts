@@ -238,10 +238,24 @@ function localBook(answers: Answers = {}, options: Parameters<typeof fakeLocal>[
   return { e, f, u, files: new BookFiles(f.access, u.ui) };
 }
 
+it("集計表は .bluut を優先し、Excel への出力を断ると元ファイルと保存状態を保つ", async () => {
+  const { u, f, files } = localBook({ confirm: [false] }, { saveAs: ["結果.xlsx"] });
+  const target = opened("元.xlsx", "xlsx");
+  files.bookOpened(target);
+  u.ui.tables = () => [{ id: "t1" }, { id: "t2", group: {
+    sourceId: "t1", keys: ["c1"], metrics: [{ name: "行数", kind: "rows", columnId: "" }],
+  } }];
+  expect(await files.save()).toBe(false);
+  expect(f.picks).toEqual([{ suggestedName: "Book.bluut", preferred: "bluut" }]);
+  expect(u.confirms[0]!.paragraphs).toEqual([msg.group.loss]);
+  expect(f.written).toEqual([]);
+  expect(files.getState().target).toEqual(target);
+});
+
 describe("BookFiles：保存前の入力規則の確認", () => {
   it("テーブルをまたいでセル数を合計し、取り消したときは保存先も尋ねない", async () => {
     const { u, f, files } = localBook({ confirm: [false, false, false] });
-    u.ui.tables = () => [{ violations: { c1: 1, c2: 2 } }, { violations: { c1: 4 } }];
+    u.ui.tables = () => [{ id: "t1", violations: { c1: 1, c2: 2 } }, { id: "t2", violations: { c1: 4 } }];
     expect(await files.save()).toBe(false);
     expect(await files.saveAs()).toBe(false);
     expect(await files.saveCopyWithoutHistory()).toBe(false);
@@ -252,7 +266,7 @@ describe("BookFiles：保存前の入力規則の確認", () => {
 
   it("未検査の列があれば違反件数がなくても知らせる", async () => {
     const { u, files } = localBook({ confirm: [false] });
-    u.ui.tables = () => [{ validationIncomplete: true }];
+    u.ui.tables = () => [{ id: "t1", validationIncomplete: true }];
     expect(await files.save()).toBe(false);
     expect(u.confirms[0]?.paragraphs).toContain(msg.validation.incomplete);
   });

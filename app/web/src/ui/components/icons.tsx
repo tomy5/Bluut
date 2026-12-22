@@ -118,6 +118,19 @@ export const UndoIcon = (p: Props) => (
   </Icon>
 );
 
+export const GroupTableIcon = (p: Props) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 9h18M10 9v11M3 14h7m7-2h-4l2 2.5-2 2.5h4" />
+  </Icon>
+);
+
+export const GroupRefreshIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M20 10a8 8 0 0 0-14-4L4 9m0-6v6h6M4 14a8 8 0 0 0 14 4l2-3m0 6v-6h-6" />
+  </Icon>
+);
+
 /** やり直す：右へ進む矢印 */
 export const RedoIcon = (p: Props) => (
   <Icon {...p}>

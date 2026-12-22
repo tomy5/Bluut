@@ -148,7 +148,7 @@ export class EditedWidths {
   private readonly revisions = new WeakMap<Table, number>();
   private readonly rows = new WeakMap<Table, number>();
 
-  track(table: Table, info: TableInfo): EditedWidthSamples["columns"] {
+  track(table: Table, info: TableInfo, fitInitial = false): EditedWidthSamples["columns"] {
     const columns: EditedWidthSamples["columns"] = [];
     const rows = this.rows.get(table);
     this.rows.set(table, table.rowCount);
@@ -163,7 +163,7 @@ export class EditedWidths {
       const changed = prior
         ? prior.name !== meta.name || (!onlyExtended && (populated || prior.populated) &&
           (prior.data !== data || prior.version !== data.version || rows !== table.rowCount))
-        : rows !== undefined && populated;
+        : fitInitial || (rows !== undefined && populated);
       const manual = prior?.manual ?? false;
       const pending = !manual && (changed || !!prior?.pending);
       this.states.set(column, { data, version: data.version, length: data.length, name: meta.name, populated, manual, pending });

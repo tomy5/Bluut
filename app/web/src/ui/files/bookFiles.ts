@@ -63,7 +63,7 @@ export type BookFilesUi = {
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
   /** 入力確定後の最新の全テーブル。絞り込みで隠れた行の違反も含む */
-  tables(): Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete">[];
+  tables(): Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete" | "group" | "id">[];
   showReason(name: string, reason: string): void;
   /** 入力中のセルを確定する。型に合わなければ false */
   commitEdit(): Promise<boolean>;
@@ -589,6 +589,13 @@ export class BookFiles {
     return this.enqueueSave(true);
   };
 
+  private async confirmGroupExport(format: FileFormat, download: boolean): Promise<boolean> {
+    const groups = this.ui.tables().some(t => t.group && (format === "xlsx" || t.id === this.ui.activeTableId()));
+    if (!groups || format === "bluut") return true;
+    return this.ui.confirm({ title: FORMAT_LABELS[format], paragraphs: [msg.group.loss],
+      confirmLabel: download ? msg.commands.download : msg.commands.save });
+  }
+
   /** 選んだ形式でファイルを作り、ダウンロードする。CSV・TSV は開いているテーブルだけ */
   download = async (format: FileFormat): Promise<void> => {
     const engine = this.ui.engine();
@@ -598,6 +605,7 @@ export class BookFiles {
       return;
     }
     if (format === "bluut" && !(await this.confirmValidation())) return;
+    if (format !== "bluut" && !(await this.confirmGroupExport(format, true))) return;
     const tableId = this.ui.activeTableId();
     const table = format === "csv" || format === "tsv";
     if (table && !tableId) {
@@ -773,8 +781,9 @@ export class BookFiles {
     }
   }
 
-  /** 複数の表を元の区切りテキストへ上書きしない。取り消して1表に戻れば元の保存先を使える。 */
+  /** 元の形式では複数の表や集計条件を保持できない場合に保存先を選び直す。 */
   private needsBookFormat(): boolean {
+    if (this.state.target?.format !== "bluut" && this.ui.tables().some(t => t.group)) return true;
     const format = this.state.target?.format;
     return (format === "csv" || format === "tsv") && this.ui.tables().length > 1;
   }
@@ -798,6 +807,7 @@ export class BookFiles {
         this.ui.saveError(msg.scripts.saveFormat);
         return false;
       }
+      if (!(await this.confirmGroupExport(format, false))) return false;
       // 形式の確認中に別のアプリが同名ファイルを作る場合もある。保存先を選んだ時点を基準にする。
       const version = await selectedVersion(access, handle);
       // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
