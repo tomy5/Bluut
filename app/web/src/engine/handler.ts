@@ -508,6 +508,8 @@ export function createEngine(options: EngineOptions = {}) {
         wb.trimEdgeSpace(tableId, columnId);
         return { workbook: wb.info() };
       }
+      case "canDecodeUrls":
+        return { available: wb.canDecodeUrls(request.tableId, request.range) };
       case "decodeUrls": {
         // 先に戻してから、変えたあとのブックの情報を返す
         const { tableId, range } = request;

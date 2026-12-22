@@ -1371,6 +1371,21 @@ describe("読み取り専用のテーブル", () => {
 describe("URL のデコード", () => {
   const texts = () => wb.table("t1").readRows(0, wb.table("t1").rowCount)[0];
 
+  it("表示中の選択範囲に変換できる URL があるときだけ候補にする", () => {
+    wb.setCell("t1", 0, "c1", "https://example.com/%20%2F");
+    wb.setCell("t1", 1, "c1", "https://example.com/%82%A0");
+    wb.setCell("t1", 2, "c1", "https://example.com/%E6%9D%B1");
+    wb.history.clear();
+    const all = { rowStart: 0, rowEnd: 3, colStart: 0, colEnd: 3 };
+    expect(wb.canDecodeUrls("t1", { ...all, rowEnd: 2 })).toBe(false);
+    expect(wb.canDecodeUrls("t1", { ...all, colStart: 1 })).toBe(false);
+    expect(wb.canDecodeUrls("t1", all)).toBe(true);
+    expect(wb.info().undoLabel).toBeNull();
+    expect(texts()![2]).toBe("https://example.com/%E6%9D%B1");
+    wb.table("t1").setFilter([{ columnId: "c1", condition: { kind: "notEmpty" } }], Uint8Array.of(1, 1, 0));
+    expect(wb.canDecodeUrls("t1", all)).toBe(false);
+  });
+
   it("範囲の中の Web のアドレスだけを戻し、1回の「元に戻す」で戻る。読めないものは数える", () => {
     wb.setCell("t1", 0, "c1", "https://ja.wikipedia.org/wiki/%E6%9D%B1");
     wb.setCell("t1", 1, "c1", "https://example.com/%82%A0");
@@ -1379,7 +1394,7 @@ describe("URL のデコード", () => {
     const all = { rowStart: 0, rowEnd: 3, colStart: 0, colEnd: 3 };
     expect(wb.decodeUrls("t1", all)).toEqual({ decoded: 1, failed: 1, firstFailed: "2行目の「商品」" });
     expect(texts()).toEqual(["https://ja.wikipedia.org/wiki/東", "https://example.com/%82%A0", "%E6%9D%B1"]);
-    expect(wb.info().undoLabel).toBe("デコード");
+    expect(wb.info().undoLabel).toBe("URLデコード");
     wb.undo();
     expect(texts()![0]).toBe("https://ja.wikipedia.org/wiki/%E6%9D%B1");
   });

@@ -28,7 +28,7 @@ export function matchesQuery(command: Command, query: string): boolean {
 
 /**
  * 合う操作の並べ方：名前がそのまま合う → 名前がその言葉で始まる → 名前に入っている → キーワードやまとまりだけに合う。
- * 同じ段の中は元の順のまま（「デコード」と打って、「元に戻す：デコード」より「デコード」を先に出すため）
+ * 部分一致では、履歴に含まれる操作名より操作自体を優先する（例：「デコード」で「URLデコード」を先に出す）。
  */
 export function matchRank(command: Command, query: string): number {
   const normalize = (s: string) => s.normalize("NFKC").toLowerCase().trim();
@@ -36,7 +36,8 @@ export function matchRank(command: Command, query: string): number {
   const label = normalize(command.label);
   if (q === "" || label === q) return 0;
   if (label.startsWith(q)) return 1;
-  return label.includes(q) ? 2 : 3;
+  if (!label.includes(q)) return 4;
+  return command.id === "undo" || command.id === "redo" ? 3 : 2;
 }
 
 /** query に合う操作を、合い方のよい順に並べて返す */

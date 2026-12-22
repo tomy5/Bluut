@@ -37,13 +37,13 @@ export function gridMenu(
   const { toggleHideRepeats } = columnOps;
 
   /** 右クリックのメニュー。値を変えられないテーブルでは、見る・選ぶ・見た目を変える項目のほかは選べなくし、理由を付ける */
-  const menuItems = (kind: ContextMenuKind): MenuItem[] => {
-    const items = allMenuItems(kind);
+  const menuItems = (kind: ContextMenuKind, showDecode: boolean): MenuItem[] => {
+    const items = allMenuItems(kind, showDecode);
     if (!lockMessage) return items;
     const allowed = new Set([msg.commands.filterByCell, msg.app.clearFilterMenu, msg.commands.hideRepeats, msg.commands.showRepeats, ...(ctx.activeTable?.readOnly ? [msg.commands.fitColumns] : [])]);
     return items.map((item) => (item.kind === "item" && !allowed.has(item.label) ? { ...item, reason: item.reason ?? lockMessage } : item));
   };
-  const allMenuItems = (kind: ContextMenuKind): MenuItem[] => {
+  const allMenuItems = (kind: ContextMenuKind, showDecode: boolean): MenuItem[] => {
     const rowItems: MenuItem[] = [
       { kind: "item", label: msg.app.insertRowAbove, shortcut: INSERT_SHORTCUT, onSelect: () => void insertRows(true) },
       { kind: "item", label: msg.app.insertRowBelow, shortcut: formatShortcut(SHORTCUTS.addRows), onSelect: () => void insertRows(false) },
@@ -90,7 +90,7 @@ export function gridMenu(
             onSelect: () => void toggleHideRepeats(),
           },
           { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: ctx.fitReason, onSelect: fitting.fitSelectedColumns },
-          decodeItem,
+          ...(showDecode ? [decodeItem] : []),
           {
             kind: "item",
             label: msg.validation.menu,
@@ -104,7 +104,7 @@ export function gridMenu(
         return [
           { kind: "item", label: msg.commands.filterByCell, reason: onEmptyColumn || selection.anchor.row >= (activeTable?.rowCount ?? 0) ? WHY.filterSelectCell : null, onSelect: () => void filterByCell() },
           ...filterOffItems,
-          decodeItem,
+          ...(showDecode ? [decodeItem] : []),
           { kind: "separator" },
           ...rowItems,
           ...columnItems,

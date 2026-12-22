@@ -15,6 +15,11 @@ describe("searchCommands", () => {
     expect(searchCommands(commands, "デコード").map((c) => c.id)).toEqual(["decodeUrls", "decodeAll", "undo", "paste"]);
   });
 
+  it("部分一致でも履歴の操作名より実行する操作を優先する", () => {
+    const items = [command("undo", "元に戻す：URLデコード"), command("redo", "やり直す：URLデコード"), command("decodeUrls", "URLデコード")];
+    expect(searchCommands(items, "デコード").map(c => c.id)).toEqual(["decodeUrls", "undo", "redo"]);
+  });
+
   it("キーワードだけに合うものも出す。言葉がなければ元の順のまま", () => {
     expect(searchCommands(commands, "読める形").map((c) => c.id)).toEqual(["decodeUrls"]);
     expect(searchCommands(commands, "").map((c) => c.id)).toEqual(["undo", "paste", "decodeUrls", "decodeAll"]);

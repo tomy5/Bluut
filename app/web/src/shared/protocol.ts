@@ -415,8 +415,9 @@ export type EngineRequestBody =
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
   | { type: "clearCells"; cutVersion?: number; tableId: string; range: CellRange }
   | { type: "trimEdgeSpace"; tableId: string; columnId: string }
-  /** 選んだ範囲の値の続きを、その下から最後の行まで入れる。値のあるセルがあれば、overwrite でなければ数だけ返す */
+  | { type: "canDecodeUrls"; tableId: string; range: CellRange }
   | { type: "decodeUrls"; tableId: string; range: CellRange }
+  /** 選んだ範囲の値の続きを、その下から最後の行まで入れる。値のあるセルがあれば、overwrite でなければ数だけ返す */
   | { type: "fillDown"; tableId: string; range: CellRange; overwrite?: boolean }
   | { type: "copyCells"; confirmed?: boolean; tableId: string; range: CellRange }
   /** 見えている at 行目の前に空の行を1行だけ足す（何行もまとめて足す道は作らない。空の行に値はないので） */
@@ -589,6 +590,7 @@ export type EngineResultMap = {
   insertNow: PasteResult;
   clearCells: { workbook: WorkbookInfo; skipped?: boolean };
   trimEdgeSpace: { workbook: WorkbookInfo };
+  canDecodeUrls: { available: boolean };
   /** decoded：読める形に戻したセルの数。failed：UTF-8 として読めず変えなかったセルの数（firstFailed はその最初の場所） */
   decodeUrls: { workbook: WorkbookInfo; decoded: number; failed: number; firstFailed: string | null };
   /** filled：入れたセルの数。needOverwrite：上書きする値のあるセルの数（何も変えていない） */

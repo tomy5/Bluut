@@ -1236,7 +1236,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     insertToday: "Heute Datum eingeben",
     insertNow: "Aktuelles Datum und Uhrzeit einfügen",
     clearCells: "Zellen leeren",
-    decode: "Entschlüsseln",
+    decode: "URL dekodieren",
     fillSeries: "Füllreihe",
     addRows: (n: number, count: string) => `${n === 1 ? "Zeile hinzufügen" : `${count} Zeilen hinzufügen`}`,
     deleteRows: (n: number, count: string) => `${n === 1 ? "Zeile löschen" : `${count} Zeilen löschen`}`,

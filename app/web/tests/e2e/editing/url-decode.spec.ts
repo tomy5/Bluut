@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // http・https のアドレスの %xx（日本語などの部分だけ）を読める形に戻す。右クリックと「操作を探す」から
 const DATA = [
@@ -19,6 +19,16 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
+test("列の URL デコードは変換後に消え、元に戻すと再び選べる", async ({ page }) => {
+  const decode = async () => (await openColumnMenu(page, 1)).getByRole("menuitem", { name: "URLデコード", exact: true });
+  await (await decode()).click();
+  await expect.poll(() => cellText(page, 0, 1)).toBe("https://ja.wikipedia.org/wiki/東");
+  await expect(await decode()).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect(await decode()).toBeVisible();
+});
+
 test("列を選んで右クリックで戻す。記号と空白は残し、読めないものは理由を出す。元に戻せる", async ({ page }) => {
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 3, col: 1 } }));
   await expect(page.getByTestId("selection-size")).toHaveText("選択：4行 × 1列");
@@ -26,7 +36,7 @@ test("列を選んで右クリックで戻す。記号と空白は残し、読�
   const canvas = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
   // 選んだ範囲の中で右クリックすると、選択はそのまま
   await page.mouse.click(canvas.x + box.x + box.width / 2, canvas.y + box.y + box.height / 2, { button: "right" });
-  const item = page.getByRole("menu", { name: "セルのメニュー" }).getByRole("menuitem", { name: "デコード" });
+  const item = page.getByRole("menu", { name: "セルのメニュー" }).getByRole("menuitem", { name: "URLデコード", exact: true });
   // キーのない操作にはツールチップを出さず、読み上げ用の説明を残す
   await expect(item).not.toHaveAttribute("title");
   await expect(item).toHaveAttribute("aria-description", "URL の %E6%9D%B1 のような部分を、読める日本語に戻します");
@@ -49,7 +59,7 @@ test("「操作を探す」からも戻せる。戻すものがなければそ�
   await page.keyboard.press("ControlOrMeta+KeyK");
   const palette = page.getByRole("dialog", { name: "操作を探す" });
   await page.keyboard.type("デコード");
-  await expect(palette.getByRole("option", { selected: true })).toContainText("デコード");
+  await expect(palette.getByRole("option", { selected: true })).toContainText("URLデコード");
   await expect(palette.getByRole("option", { selected: true })).not.toHaveAttribute("title");
   await expect(palette.getByRole("option", { selected: true })).toHaveAttribute("aria-description", "URL の %E6%9D%B1 のような部分を、読める日本語に戻します");
   await page.keyboard.press("Enter");

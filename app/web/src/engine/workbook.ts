@@ -913,6 +913,19 @@ export class Workbook {
     }
   }
 
+  /** メニューを開くときだけ、入力規則の検査と同じ変換候補を最初の1件まで探す。 */
+  canDecodeUrls(tableId: string, range: CellRange): boolean {
+    const table = this.table(tableId);
+    if (table.readOnly) return false;
+    const r = this.clampRange(table, range);
+    for (let col = r.colStart; col < r.colEnd; col++) {
+      const meta = table.columns[col]!.meta;
+      if (meta.type !== "text" || meta.formula !== undefined) continue;
+      if (!this.generatedInputs(tableId, r, col, "decodeUrls").next().done) return true;
+    }
+    return false;
+  }
+
   /**
    * 選んだ範囲のテキストの列で、値の全体が Web のアドレスのセルの %xx（日本語など ASCII 以外の文字だけ）を読める形に戻す
    * （shared/links.ts の decodeWebAddress）。UTF-8 として読めないセルは変えずに数える。1回で元に戻せる

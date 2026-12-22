@@ -68,7 +68,7 @@ import { useColumnChecks } from "./layout/useColumnChecks";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
 import { usePanels } from "./panels/usePanels";
 import { useLayout } from "./layout/useLayout";
-import { useMenus } from "./menus/useMenus";
+import { useDecodeItem, useMenus } from "./menus/useMenus";
 import { useFindBar } from "./search/useFindBar";
 import { useBookFiles } from "./files/useBookFiles";
 import { TopBar } from "./layout/TopBar";
@@ -867,6 +867,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   fillDown.current = rowColumns.fillDown;
   append.current = rowColumns.append;
 
+  const showDecode = useDecodeItem(menu, ctx);
   const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting, openValidation: setValidationColumnId });
   const validationColumn = validationColumnId && activeTable?.columns.find((column) => column.id === validationColumnId);
 
@@ -1502,7 +1503,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           x={menu.x}
           y={menu.y}
           label={menu.kind === "row" ? msg.app.rowMenu : menu.kind === "column" ? msg.app.columnMenu : msg.app.cellMenu}
-          items={menuItems(menu.kind)}
+          items={menuItems(menu.kind, showDecode)}
           onClose={closeMenu}
         />
       )}

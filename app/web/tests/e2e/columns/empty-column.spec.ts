@@ -11,7 +11,8 @@ test("値がない列ではグループ化・デコード・幅調整を使え�
 
   const checkMenu = async (col: number, disabled: boolean) => {
     const menu = await openColumnMenu(page, col);
-    for (const name of ["グループ化", "デコード", "幅を値にあわせる"]) {
+    await expect(menu.getByRole("menuitem", { name: /デコード/ })).toHaveCount(0);
+    for (const name of ["グループ化", "幅を値にあわせる"]) {
       const item = menu.getByRole("menuitem", { name });
       if (disabled) await expect(item).toBeDisabled();
       else await expect(item).toBeEnabled();
