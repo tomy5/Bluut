@@ -272,7 +272,7 @@ export async function recalcBookParallel(tables: readonly Table[], today: number
 }
 
 function affectedRows(table: Table, formula: Compiled, changes: ReadonlyMap<string, Scope>, edit: CellEdit): Scope | undefined {
-  if (formula.volatile || formula.hasCustom) return "all";
+  if (formula.volatile) return "all";
   // 直接参照していない列でも、末尾の空行が増減すると集計対象が変わる。
   if (formula.hasAggregate && table === edit.table && edit.blankChanged) return "all";
   for (const key of formula.tableRefs) if (changes.has(key)) return "all";
