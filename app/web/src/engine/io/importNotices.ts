@@ -3,8 +3,8 @@
 import { CURRENCIES, TYPE_LABELS, type CurrencyCode } from "../../shared/schema";
 import type { ImportFailure } from "../../shared/protocol";
 import { MAX_TEXT_LENGTH } from "../../shared/textLimit";
-import { MAX_FRACTION_DIGITS, MAX_SIGNIFICANT_DIGITS } from "./parseNumber";
-import type { ImportRounded } from "./csvSinks";
+import { MAX_FRACTION_DIGITS, MAX_SIGNIFICANT_DIGITS } from "../types/parseNumber";
+import type { ImportRounded } from "./tableImport";
 import { msg } from "../../shared/i18n";
 
 /** テーブル1つ分。tableName を渡すと、列を「売上」の「金額」のように書く（テーブルが2つ以上あるとき） */

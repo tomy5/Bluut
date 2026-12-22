@@ -1,9 +1,9 @@
+import type { JobControl } from "../src/engine/jobControl";
 import { existsSync, openAsBlob } from "node:fs";
 import { test } from "vitest";
 import type { ColumnFilter } from "../src/shared/protocol";
 import { importCsv, previewCsv } from "../src/engine/io/csv/csvLoader";
 import { matchRows, predicateForAll } from "../src/engine/query/filter";
-import type { JobControl } from "../src/engine/search/find";
 import { defaultContext } from "../src/engine/types/values";
 
 // 100万行×20列の絞り込み（エンジン側だけ）。目標は「フィルタ・検索 200ms」。

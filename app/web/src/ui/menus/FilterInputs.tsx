@@ -1,6 +1,6 @@
 import type { ColumnMeta } from "../../shared/schema";
 import { RELATIVE_PERIODS, type FilterCondition, type RelativePeriod } from "../../shared/protocol";
-import { filterKindLabel, filterLabels } from "../../shared/filterLabels";
+import { filterKindLabel } from "../filterLabels";
 import { msg } from "../../shared/i18n";
 
 type Kind = FilterCondition["kind"];
@@ -92,7 +92,7 @@ export function FilterInputs({ column, value, change }: {
     </>;
   }
   if (value.kind === "relative") {
-    const labels = filterLabels();
+    const labels = msg.advancedFilter;
     return <select className="filter-input" data-autofocus data-testid="filter-period"
       aria-label={labels.relative} value={value.period}
       onChange={e => change({ kind: "relative", period: e.target.value as RelativePeriod })}>
@@ -106,7 +106,7 @@ export function FilterInputs({ column, value, change }: {
           placeholder={rangeExample(column.type)} data-autofocus={key === "min" || undefined}
           data-testid={"filter-" + key} onChange={e => change({ ...value, [key]: e.target.value })} />
         <span className="filter-label">{value.kind === "outside"
-          ? (key === "min" ? filterLabels().lt : filterLabels().gt)
+          ? (key === "min" ? msg.advancedFilter.lt : msg.advancedFilter.gt)
           : (key === "min" ? msg.filter.atLeast : msg.filter.atMost)}</span>
       </label>
     ));

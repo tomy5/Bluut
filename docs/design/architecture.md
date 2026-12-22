@@ -139,16 +139,26 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 ## ソースコードの構成
 
-ブラウザ版とデスクトップ版が共有する画面・計算エンジンとマクロのコードは [app/web/src/](../../app/web/src) にある。ファイル操作や更新など Electron 固有の処理は [app/desktop/](../../app/desktop) に置く。
+ブラウザ版とデスクトップ版が共有する画面・計算エンジンとマクロのコードは [app/web/src/](../../app/web/src) にある。ファイル操作や更新など Electron 固有の処理は [app/desktop/src/](../../app/desktop/src/) に、パッケージ作成と配布検証は [app/desktop/scripts/](../../app/desktop/scripts/) に置く。
 
-| ディレクトリ | 主な責務 |
-| --- | --- |
-| `ui/` | React の画面、操作の定義、ファイル選択と保存の手順 |
-| `grid/` | Canvas 描画、レイアウト、セル入力、行キャッシュ |
-| `engine/` | ブックの管理、数式、検索、ファイルの解析と生成 |
-| `shared/` | 通信メッセージの型、データの定義、各言語の文言 |
-| `macro/`・`cli/`・`vscode/` | マクロ API とアプリ内の実行環境、コマンドライン、VS Code 拡張 |
-| `pwa/` | Service Worker |
+| 実行場所・入口 | 責務 | 参照できる層 |
+| --- | --- | --- |
+| Web と Electron の画面 `ui/` | React、操作、ファイル選択、保存の手順 | `grid`、`shared` |
+| 同じ画面の `grid/` | Canvas 描画、位置計算、セル入力、行キャッシュ | `shared` |
+| 計算 Worker・CLI の `engine/` | ブック、再計算、検索、ファイル変換 | `shared`。マクロ実行時だけ `handler.ts` が `macro/runtime` を遅延ロード |
+| `macro/` | ブック操作 API、隔離実行、補完 | `engine`、`shared` |
+| Node.js の `cli/` | ファイル操作、マクロのコマンド | `engine`、`macro`、`shared` |
+| 拡張ホストの `vscode/` | CLI 連携、補完 | `shared`、バックアップ規則、マクロの型定義。VSIX 作成時だけエンジンの ZIP を使用 |
+| Service Worker の `pwa/` | オフライン用キャッシュ | 他の層を読み込まない |
+| 複数の層で使う `shared/` | 通信契約、列と型、共通の数式・文字列処理、翻訳 | 他の層を読み込まない |
+
+画面が起動する Worker は計算、関数の試行、コード補完の入口に限る。画面が処理本体を直接読み込むと、別スレッドに隔離した処理が初期表示に混ざる。[依存関係の検査](../../app/web/tests/unit/architecture/engine-boundary.test.ts)は型・動的参照も検査し、初期化時の循環は静的な値の参照だけで調べる。Node.js 組み込みモジュールは CLI と拡張、VS Code API は拡張に限る。
+
+処理を置くときは利用元から決める。例えば絞り込みの条件を表示するのは画面、保存条件を検証するのはエンジン、条件をやり取りする型は共通の通信契約になる。型の層は入出力に依存せず、列を変換する `convert.ts` だけが列ストアを参照する。検索、絞り込み、重複検査、健康診断は[中断・進捗の契約](../../app/web/src/engine/jobControl.ts)を共有する。
+
+状態を更新する順序は一か所で追えるようにする。ブックの変更・履歴・再計算は `Workbook`、要求の調停と応答は `handler.ts`、画面全体の操作は `App`、描画と入力の同期は `GridView` が担う。`protocol.ts` では要求と結果の型を対にして確認できるようにする。
+
+Web、CLI、拡張は同じ型とエンジンを同時に検証するため、ビルドの入口を分けて依存管理を共有する。別のリリース周期や相容れない依存バージョンが必要になった場合にパッケージ分離を検討する。
 
 リポジトリ全体の配置基準は[文書案内](../README.md#文書を置く場所)、テスト・計測・サンプル生成の手順は[開発用 README](../../app/README.md)を参照。
 
@@ -157,13 +167,13 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 | 変更内容 | 主な変更箇所 |
 | --- | --- |
 | 操作を追加する | [commands](../../app/web/src/ui/commands) で名前・キー・実行条件を定義し、[actions](../../app/web/src/ui/actions) に処理を置く。表示先は [ribbon](../../app/web/src/ui/ribbon) と [menus](../../app/web/src/ui/menus) |
-| 画面の配置や部品を変える | [layout](../../app/web/src/ui/layout) はヘッダー、ステータスバー、左サイドパネル、[panels](../../app/web/src/ui/panels) は右サイドパネル、[dialogs](../../app/web/src/ui/dialogs) は各種ダイアログ。[components](../../app/web/src/ui/components) に共通の部品を置く |
+| 画面の配置や部品を変える | [layout](../../app/web/src/ui/layout) はヘッダー、ステータスバー、左サイドパネル、[panels](../../app/web/src/ui/panels) は右サイドパネル、[dialogs](../../app/web/src/ui/dialogs) は汎用のダイアログ。マクロとユーザー定義関数のエディター、補完、デバッグと専用スタイルは [scripts](../../app/web/src/ui/scripts) にまとめる。[components](../../app/web/src/ui/components) に共通の部品を置く |
 | 検索や個人設定を変える | 検索画面は [ui/search](../../app/web/src/ui/search)、検索の実行は [engine/search](../../app/web/src/engine/search)。言語とテーマの保存は [preferences](../../app/web/src/ui/preferences)、クイックアクセスの設定はリボンと一緒に管理する |
 | 表の操作を変える | [grid/layout](../../app/web/src/grid/layout) が位置と選択範囲を計算し、[paint](../../app/web/src/grid/paint) が描画する。入力欄と候補の表示は [editor](../../app/web/src/grid/editor) |
 | 数式を扱う | 入力支援や説明など画面とエンジンで共有する処理は [shared/formula](../../app/web/src/shared/formula)、式の解析と計算は [engine/formula](../../app/web/src/engine/formula) |
 | 開く・保存する手順を変える | ファイル選択、確認、書き込みは [ui/files](../../app/web/src/ui/files)。中身の解析と生成は [engine/io](../../app/web/src/engine/io) |
 
-ファイル形式ごとの処理は [bluut](../../app/web/src/engine/io/bluut)、[csv](../../app/web/src/engine/io/csv)、[excel](../../app/web/src/engine/io/excel) に分ける。テーブルのコピーと貼り付けで使う変換は [clipboard](../../app/web/src/engine/io/clipboard) に置く。複数の形式が使う ZIP 処理、数値の解析、読み込み時の通知、Excel からも使う `csvSinks.ts` は `engine/io/` 直下に置く。
+ファイル形式ごとの処理は [bluut](../../app/web/src/engine/io/bluut)、[csv](../../app/web/src/engine/io/csv)、[excel](../../app/web/src/engine/io/excel) に分ける。テーブルのコピーと貼り付けで使う変換は [clipboard](../../app/web/src/engine/io/clipboard) に置く。CSV と Excel の列への取り込みは [tableImport.ts](../../app/web/src/engine/io/tableImport.ts) に集約し、ZIP 処理と変換通知も形式間で共有する。セル入力や型変換と同じ規則で数値を読むため、[数値解析](../../app/web/src/engine/types/parseNumber.ts)は型の層に置く。
 
 ### サンプルデータ
 
@@ -210,4 +220,4 @@ VS Code 拡張とコマンドラインでは Node.js で外部のマクロを実
 
 詳細 CSV ではアプリ本体をモジュール別（画面は従来の app）、テストを単体・E2E・性能・テストデータに分ける。言語別の「その他」は TypeScript、CSS、HTML、Markdown 以外の形式をまとめたもの。
 
-[集計スクリプト](../../app/web/scripts/stats.ts)は `git ls-tree` と `git cat-file --batch` で履歴を読む。[集計の単体テスト](../../app/web/tests/unit/architecture/stats.test.ts)も参照。
+[集計スクリプト](../../app/web/tools/metrics/stats.ts)は `git ls-tree` と `git cat-file --batch` で履歴を読む。[集計の単体テスト](../../app/web/tests/unit/architecture/stats.test.ts)も参照。

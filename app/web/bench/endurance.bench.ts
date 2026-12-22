@@ -2,7 +2,7 @@
 // GC は操作時間の外で実行。プロセス全体の RSS と、JS ヒープ＋配列バッファを分けて記録する。
 import { openAsBlob } from "node:fs";
 import { expect, test } from "vitest";
-import { recordPerformance, type Measurement } from "../scripts/performance";
+import { recordPerformance, type Measurement } from "../tools/metrics/performance";
 import { createColumn } from "../src/engine/store/column";
 import { createEngine } from "../src/engine/handler";
 import { meta, testTable } from "../tests/unit/engine/tableFixtures";

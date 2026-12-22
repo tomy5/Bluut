@@ -6,10 +6,10 @@ import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { bookDts, bluutDts, packageJson, tsconfigJson } from "../../../src/macro/bluutTypes";
-import { buildMacroSampleBook, MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
+import { buildMacroSampleBook, MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../tools/samples/macroSample";
 
 // マクロのサンプル（site/samples/macros/）の例のブックと型定義が、現行バージョンで開けて、今の API と合っているかを確かめる。
-// WRITE_SAMPLES=1 のとき（npm run samples）は、scripts/macroSample.ts から作り直して書き出す。
+// WRITE_SAMPLES=1 のとき（npm run samples）は、tools/samples/macroSample.ts から作り直して書き出す。
 // マクロが思ったとおりに動くかは tests/unit/macro/macro-cli.test.ts で確かめる
 
 const dir = fileURLToPath(new URL(`../../../../../site/samples/${MACRO_SAMPLE_DIR}/`, import.meta.url));

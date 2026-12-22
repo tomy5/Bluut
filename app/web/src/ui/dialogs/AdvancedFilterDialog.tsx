@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ColumnFilter, EngineResultMap, FilterCondition, TableInfo } from "../../shared/protocol";
 import type { ColumnMeta } from "../../shared/schema";
 import { msg } from "../../shared/i18n";
-import { filterKindLabel, filterLabels } from "../../shared/filterLabels";
+import { filterKindLabel } from "../filterLabels";
 import type { EngineClient } from "../engineClient";
 import { filterSummary } from "../filterSummary";
 import { message } from "../appText";
@@ -67,7 +67,7 @@ export function AdvancedFilterDialog({ table, engine, onApply, onSave, onClose, 
   onSave: (groups: ColumnFilter[][]) => void;
   onClose: () => void;
 }) {
-  const t = filterLabels();
+  const t = msg.advancedFilter;
   const { columns } = table;
   const filters = table.filter?.conditions;
   const [groups, setGroups] = useState(() => {

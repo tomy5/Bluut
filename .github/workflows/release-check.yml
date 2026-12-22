@@ -43,7 +43,7 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - if: matrix.target == 'mac'
-        run: python3 app/desktop/release-mac.py
+        run: python3 app/desktop/scripts/release-mac.py
       - run: node app/desktop/scripts/verify-release.cjs ${{ matrix.target }}
       - run: node app/desktop/scripts/smoke-release.cjs
         env:

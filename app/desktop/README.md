@@ -2,6 +2,8 @@
 
 Apple Silicon 搭載 Mac と Windows x64 が対象です。ブラウザ版と同じ画面と計算エンジンを同梱します。
 
+実行コードとその単体テストは [src/](src/)、ビルド・配布・検証の処理は [scripts/](scripts/) に置きます。実行コードを追加したら、Mac・Windows 共通の配布対象を [package.json](package.json) の `files` に追加します。
+
 ## ビルド
 
 [開発環境](../README.md#開発環境と起動)を確認し、リポジトリのルートから実行します。
@@ -45,7 +47,7 @@ Spotlight に同じアプリが並ばないよう、ビルドしたアプリは 
 
 ## 更新ファイルの作成
 
-- Mac では `app/desktop/` で `python3 release-mac.py` を実行します。アプリの署名、機種、バージョンを圧縮前と展開後に確認し、`out/mac/Bluut-mac-arm64.zip` を作ります。環境変数 `BLUUT_SIGN_IDENTITY` に Developer ID Application 証明書を指定してビルドした場合は、事前に Apple の公証を受け、チケットを添付します。
+- Mac では `app/desktop/` で `python3 scripts/release-mac.py` を実行します。アプリの署名、機種、バージョンを圧縮前と展開後に確認し、`out/mac/Bluut-mac-arm64.zip` を作ります。環境変数 `BLUUT_SIGN_IDENTITY` に Developer ID Application 証明書を指定してビルドした場合は、事前に Apple の公証を受け、チケットを添付します。
 - Windows では上記の exe 2つと、同時に生成した `nsis/latest.yml` を使います。ファイル名は変更しません。インストーラー全体を取得するため、差分用の blockmap は不要です。
 - 公開の許可を得たら、アプリのバージョンと一致する GitHub Releases のタグ `vX.Y.Z` にそろえて添付し、安定版の Latest に指定します。配布物がない形式には通知されません。更新対象とバージョンは [配布とセキュリティ](../../docs/design/distribution.md#electron-版の更新) を参照してください。
 

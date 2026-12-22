@@ -9,7 +9,7 @@ import {
   type ColumnType,
   type CurrencyCode,
 } from "../../shared/schema";
-import { parseNumber } from "../io/parseNumber";
+import { parseNumber } from "./parseNumber";
 import { parseBoolean, parseCurrency, parseDate, parseDatetime, parseTime, type ParseContext } from "./values";
 
 /** yearless：年のない日付（12/5）があるため、日付にせずテキストにした列（ファイルを開くとき。知らせに使う） */

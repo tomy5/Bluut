@@ -4,14 +4,13 @@
 //
 // 型は、Excel のセルの種類（数値・文字・真偽値、日付の表示形式の付いた数値）から決める。
 // 同じ列に違う種類が混ざっていれば、値を文字にして CSV と同じ決まり（inferType）で決める。
-// テーブルへの書き込みは CSV の読み込み（CsvImportSink）で行い、
+// テーブルへの書き込みは共通の TableImportSink で行い、
 // 型に合わない値・10万字を超える値・桁の多い数の扱いを CSV とそろえる。
 
 import { CURRENCIES, DEFAULT_FORMAT, MAX_CHOICES, type ChoiceOption, type CurrencyCode } from "../../../shared/schema";
 import type { ImportColumnSpec, ImportFailure } from "../../../shared/protocol";
-import { CsvImportSink, type ImportRounded } from "../csvSinks";
+import { PREVIEW_ROWS, TableImportSink, type ImportRounded } from "../tableImport";
 import type { AssumedCurrency } from "../importNotices";
-import { PREVIEW_ROWS } from "../csv/csvLoader";
 import type { Table } from "../../store/table";
 import { inferType, makeOptions } from "../../types/infer";
 import { daysFromYmd, isoDatetime, isoTime, ymdFromDays, MS_PER_DAY, type ParseContext } from "../../types/values";
@@ -360,7 +359,7 @@ function columnNames(grid: SheetGrid, region: SheetRegion): string[] {
   for (let c = region.colStart; c < region.colEnd; c++) {
     names.push(region.headerRows > 0 ? grid.text(region.rowStart, c).replace(/\s+/g, " ").trim() : "");
   }
-  // 空欄と重複は、CSV と同じく CsvImportSink が直す（列3・金額 (2)）。比べるために同じ直し方をする
+  // 空欄と重複は、CSV と同じく TableImportSink が直す（列3・金額 (2)）。比べるために同じ直し方をする
   const used = new Set<string>();
   return names.map((name, i) => {
     const base = name === "" ? defaultColumnName(i + 1) : name;
@@ -482,7 +481,7 @@ function fill(
   shownColumns: readonly string[],
   options: { id: string; ctx: ParseContext; truncateLongText?: boolean },
 ): GridTableResult {
-  const sink = new CsvImportSink(specs, options.ctx, options.truncateLongText, true);
+  const sink = new TableImportSink(specs, options.ctx, options.truncateLongText, true);
   const names = columnNames(grid, region);
   const shown = names.map((name) => shownColumns.includes(name));
   const width = region.colEnd - region.colStart;

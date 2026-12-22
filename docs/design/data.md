@@ -90,7 +90,7 @@
 
 [編集テスト](../../app/web/src/engine/workbook.test.ts)では型の不一致と文字数超過を区別する。`parseInput` が返す `tooLong` を、貼り付け・置換の結果に最初の超過位置とともに含める。
 
-[CSV・TSV の読み込み](../../app/web/src/engine/io/csvSinks.ts)では列ごとの超過件数を集め、利用者が切り詰めを選んだ場合だけ `truncateLongText` を指定して再実行する。`truncateText` は書記素の境界で切り、結果をステータスバーに表示する。[読み込みテスト](../../app/web/src/engine/handler.test.ts)で確認する。
+[CSV・TSV の読み込み](../../app/web/src/engine/io/tableImport.ts)では列ごとの超過件数を集め、利用者が切り詰めを選んだ場合だけ `truncateLongText` を指定して再実行する。`truncateText` は書記素の境界で切り、結果をステータスバーに表示する。[読み込みテスト](../../app/web/src/engine/handler.test.ts)で確認する。
 
 ### Excel 形式に書くとき
 
@@ -179,7 +179,7 @@ values.ts の parseDatetime と parseDatetimeAscii で読む。
 
 ### ファイルを開くとき
 
-CSV・Excel の読み込みでは、時刻の列と、既定の書式の日時の列で `CsvImportSink.finish` から `finestTimePattern` を呼び、秒やミリ秒が隠れないように表示の精度を選ぶ。
+CSV・Excel の読み込みでは、時刻の列と、既定の書式の日時の列で `TableImportSink.finish` から `finestTimePattern` を呼び、秒やミリ秒が隠れないように表示の精度を選ぶ。
 
 - ミリ秒の入った値があれば yyyy-MM-dd HH:mm:ss.SSS
 - 0 でない秒があれば yyyy-MM-dd HH:mm:ss
@@ -218,7 +218,7 @@ CSV・Excel の読み込みでは、時刻の列と、既定の書式の日時�
 
 ### ファイルを開いたときの空の列
 
-`CsvImportSink.finish` は「金額」などの名前を持つ空列に `autoType` を設定する。「=」で入力を始めた場合も、文字列に固定せず数式として扱える。
+`TableImportSink.finish` は「金額」などの名前を持つ空列に `autoType` を設定する。「=」で入力を始めた場合も、文字列に固定せず数式として扱える。
 
 「列3」のような既定名の空列は例外とする。型まで未確定にすると[空列の除外条件](files.md#空の決め方)に該当し、開いて保存しただけで元の列が消えるため。
 
@@ -241,7 +241,7 @@ CSV・Excel の読み込みでは、時刻の列と、既定の書式の日時�
 
 ### 通貨の違う値
 
-通貨記号が列の設定と異なる値も、型の不一致として数える。例えば、円の列で「€20」から数値だけを読み取ると、20ユーロが20円として扱われてしまう。判定は `csvSinks.ts` の `KIND_CURRENCY` で行う。
+通貨記号が列の設定と異なる値も、型の不一致として数える。例えば、円の列で「€20」から数値だけを読み取ると、20ユーロが20円として扱われてしまう。判定は `tableImport.ts` の `KIND_CURRENCY` で行う。
 
 「¥」と「円」は、どちらも円とする。記号のない数は、その列の通貨とする。
 
@@ -278,7 +278,7 @@ CSV・Excel の読み込みでは、時刻の列と、既定の書式の日時�
 
 ### 上限
 
-[parseNumber.ts](../../app/web/src/engine/io/parseNumber.ts) で上限を定義する。
+[parseNumber.ts](../../app/web/src/engine/types/parseNumber.ts) で上限を定義する。
 
 Float64 は 0.1 などの小数を近似値で保持する。例えば 0.1 を17桁で表すと 0.10000000000000001 になる。入力精度を15桁までに制限すると、有効数字15桁で書き出したときに元の10進数を復元できる。
 

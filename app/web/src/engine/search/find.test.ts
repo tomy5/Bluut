@@ -1,3 +1,4 @@
+import type { JobControl } from "../jobControl";
 import { describe, expect, it, vi } from "vitest";
 import type { SearchHits, SearchTask } from "../../shared/protocol";
 import { searchBlock } from "./searchBlock";
@@ -6,7 +7,7 @@ import type { ColumnMeta } from "../../shared/schema";
 import { createColumn, type TextColumn } from "../store/column";
 import { Table } from "../store/table";
 import { Workbook } from "../workbook";
-import { BLOCK_ROWS, cellEditText, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp, type JobControl } from "./find";
+import { BLOCK_ROWS, cellEditText, findInTable, ReplaceLimitError, replacementsInTable, SearchTimeoutError, tableStamp } from "./find";
 import { LocalRunner, WorkerRunner, type RunnerRequest, type RunnerResponse } from "./runner";
 
 /** 商品（文字）・金額（通貨）・状態（選択肢）・済（真偽値）・日付の5列 */

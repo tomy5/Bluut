@@ -2,12 +2,20 @@
   "name": "bluut-desktop",
   "productName": "Bluut",
   "private": true,
-  "main": "main.cjs",
+  "main": "src/main.cjs",
+  "files": [
+    "src/main.cjs",
+    "src/preload.cjs",
+    "src/files.cjs",
+    "src/help.cjs",
+    "src/display.cjs",
+    "src/updates.cjs"
+  ],
   "scripts": {
-    "test": "node --test files.test.cjs files-failure.test.cjs scripts/release.test.cjs updates.test.cjs help.test.cjs display.test.cjs",
+    "test": "node --test \"src/*.test.cjs\" \"scripts/*.test.cjs\"",
     "check:deps": "node scripts/check-peers.cjs && npm audit --omit=dev && npm audit",
-    "package:mac": "node -p \"require('electron')\" && python3 package-mac.py",
-    "package:win": "node package-win.cjs"
+    "package:mac": "node -p \"require('electron')\" && python3 scripts/package-mac.py",
+    "package:win": "node scripts/package-win.cjs"
   },
   "devDependencies": {
     "electron": "45.8.1",

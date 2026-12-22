@@ -2,7 +2,7 @@ import type { ImportColumnSpec, ImportFailure, PreviewColumn } from "../../../sh
 import type { Table } from "../../store/table";
 import { inferType } from "../../types/infer";
 import type { ParseContext } from "../../types/values";
-import { CsvImportSink, CsvPreviewSink, type ImportRounded } from "../csvSinks";
+import { TableImportError, TableImportSink, PREVIEW_ROWS, uniqueNames, tooManyFields, hasContent, type ImportRounded } from "../tableImport";
 import { CsvSyntaxError, CsvTokenizer, type CsvSink, type Delimiter } from "../../../shared/csvTokenizer";
 import { msg } from "../../../shared/i18n";
 
@@ -13,9 +13,48 @@ export type CsvEncoding = "utf-8" | "utf-16le" | "utf-16be" | "shift_jis";
 
 export type LoadProgress = (loaded: number, total: number) => void;
 
-/** 型の推定に使う行数 */
-export const PREVIEW_ROWS = 1000;
 const SAMPLES_PER_COLUMN = 3;
+
+/** 先頭 maxRows 行の値（空欄を除く）を列ごとに集める */
+class CsvPreviewSink implements CsvSink {
+  header: string[] = [];
+  values: string[][] = [];
+  rows = 0;
+  private headerDone = false;
+
+  constructor(private readonly maxRows: number) {}
+
+  get done(): boolean {
+    return this.rows >= this.maxRows;
+  }
+
+  field(col: number, text: string, start: number, end: number): void {
+    if (!this.headerDone) {
+      this.header[col] = text.slice(start, end).trim();
+      return;
+    }
+    if (this.done) return;
+    if (col >= this.header.length) {
+      if (hasContent(text, start, end)) throw tooManyFields(this.header.length, this.rows + 1);
+      return;
+    }
+    if (hasContent(text, start, end)) this.values[col]!.push(text.slice(start, end));
+  }
+
+  endRow(_fieldCount: number, blank: boolean): void {
+    if (!this.headerDone) {
+      this.headerDone = true;
+      this.header = uniqueNames(this.header);
+      this.values = this.header.map(() => []);
+      return;
+    }
+    if (!blank && !this.done) this.rows++;
+  }
+
+  get hasHeader(): boolean {
+    return this.headerDone;
+  }
+}
 
 /** 先頭のバイト列から文字コードを決める。BOM がなく UTF-8 として正しくなければ Shift_JIS とみなす */
 export function detectEncoding(head: Uint8Array): CsvEncoding {
@@ -254,7 +293,7 @@ export async function importCsv(
   specs: readonly ImportColumnSpec[],
   options: { id: string; name: string; ctx: ParseContext; onProgress?: LoadProgress; delimiter?: DelimiterChoice; truncateLongText?: boolean },
 ): Promise<{ table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] }> {
-  const { sink } = await readCsvWithRetry(blob, () => new CsvImportSink(specs, options.ctx, options.truncateLongText), {
+  const { sink } = await readCsvWithRetry(blob, () => new TableImportSink(specs, options.ctx, options.truncateLongText), {
     onProgress: options.onProgress,
     delimiter: options.delimiter,
   });
@@ -267,7 +306,7 @@ export async function importCsv(
 
 function toLoadError(error: unknown): Error {
   if (error instanceof CsvLoadError) return error;
-  if (error instanceof CsvSyntaxError) {
+  if (error instanceof CsvSyntaxError || error instanceof TableImportError) {
     if (error.record === 0) return new CsvLoadError(error.message);
     return new CsvLoadError(msg.io.atRecord(error.record.toLocaleString("ja-JP"), error.message));
   }

@@ -58,7 +58,7 @@ describe("サンプルの CSV", () => {
     const temp = mkdtempSync(join(tmpdir(), "bluut-"));
     try {
       const out = join(temp, "small.csv");
-      execFileSync(process.execPath, [fileURLToPath(new URL("../../../scripts/gen-csv.ts", import.meta.url)), "3", out]);
+      execFileSync(process.execPath, [fileURLToPath(new URL("../../../tools/samples/gen-csv.ts", import.meta.url)), "3", out]);
       expect(hasBom(readFileSync(out))).toBe(true);
     } finally {
       rmSync(temp, { recursive: true, force: true });

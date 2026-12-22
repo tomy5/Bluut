@@ -7,7 +7,7 @@
 
 import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
 import { textOverLimit, textTooLongMessage } from "../../shared/textLimit";
-import { MAX_EXPONENT, MAX_FRACTION_DIGITS, MAX_INTEGER_DIGITS, MAX_SIGNIFICANT_DIGITS, parseExponent, parseNumber, plainNumber } from "../io/parseNumber";
+import { MAX_EXPONENT, MAX_FRACTION_DIGITS, MAX_INTEGER_DIGITS, MAX_SIGNIFICANT_DIGITS, parseExponent, parseNumber, plainNumber } from "./parseNumber";
 import { msg } from "../../shared/i18n";
 
 export type CellRaw = number | string;

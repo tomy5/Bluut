@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultContext } from "../../types/values";
-import { PREVIEW_ROWS, importCsv, previewCsv } from "../csv/csvLoader";
+import { PREVIEW_ROWS } from "../tableImport";
+import { importCsv, previewCsv } from "../csv/csvLoader";
 import { importNotices } from "../importNotices";
 import type { Table } from "../../store/table";
 import {

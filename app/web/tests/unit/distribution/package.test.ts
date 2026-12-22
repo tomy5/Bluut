@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ZipReader } from "../../../src/engine/io/zip";
-import { appFiles, zip } from "../../../scripts/package";
+import { appFiles, zip } from "../../../tools/packaging/package";
 
 // 社内のサーバーに置く zip（npm run package）
 describe("package", () => {

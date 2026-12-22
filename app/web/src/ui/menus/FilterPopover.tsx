@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import type { ColumnMeta } from "../../shared/schema";
 import type { FilterCondition, FilterValuesResult } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
-import { filterKindLabel } from "../../shared/filterLabels";
+import { filterKindLabel } from "../filterLabels";
 import { FilterInputs, initialCondition, kindsFor } from "./FilterInputs";
 import { DateFilterValues } from "./DateFilterValues";
 import { SortAscendingIcon, SortDescendingIcon, SortMultiIcon } from "../components/icons";

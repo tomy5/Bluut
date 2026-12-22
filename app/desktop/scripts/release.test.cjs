@@ -2,6 +2,15 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { nextLog, publish, releaseFiles } = require("./release.cjs");
 
+test("配布対象に Electron の入口と実行コードを含め、テストと制作ツールを含めない", () => {
+  const { main, files } = require("../package.json");
+  const runtime = require("node:fs").readdirSync(require("node:path").join(__dirname, "../src"))
+    .filter(name => name.endsWith(".cjs") && !name.endsWith(".test.cjs"))
+    .map(name => "src/" + name);
+  assert.ok(files.includes(main));
+  assert.deepEqual([...files].sort(), runtime.sort());
+});
+
 test("日本時間で未公開欄を確定し、欄がなければ直前の版の上に挿入する", () => {
   const now = new Date("2026-01-01T15:00:00Z");
   const old = "## 1.2.3（2025-12-30）";

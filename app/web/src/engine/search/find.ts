@@ -15,6 +15,7 @@
 // - 起点（今選んでいるセル）を渡されたら、起点から下へ（端まで行ったら上から）探し、最初に見つけたセルを先に知らせる
 // 空のセルは探さない。絞り込み中は、見えている行だけを探し・置き換える（行の番号も見えている行の番号）。
 
+import type { JobControl } from "../jobControl";
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { editText } from "../types/values";
@@ -48,15 +49,6 @@ export class ReplaceLimitError extends Error {
 
 /** 一度に照らし合わせる行数 */
 export const BLOCK_ROWS = 16_384;
-
-/** 探している途中の見張り：やめるか、順番を譲るか */
-export type JobControl = {
-  /** true ならやめる（新しい検索が来た、表が変わった） */
-  shouldStop(): boolean;
-  /** ほかのメッセージに順番を譲る */
-  pause(): Promise<void>;
-  onProgress?(done: number, total: number): void;
-};
 
 /** 表の今の状態の印。探している途中で表が変わったかを見分ける */
 export function tableStamp(table: Table): () => boolean {

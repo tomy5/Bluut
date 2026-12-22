@@ -6,7 +6,6 @@ import { locale, msg } from "../../shared/i18n";
 import { nothingToSave as nothingToSaveMessage, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
 import type { columnActions } from "../actions/columns";
 import type { ActionContext, Setter } from "../actions/context";
-import { filterLabels } from "../../shared/filterLabels";
 import type { filterActions } from "../actions/filter";
 import type { fitColumnActions } from "../actions/fitColumns";
 import type { rowColumnActions } from "../actions/rowsColumns";
@@ -252,7 +251,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       run: rowColumns.promoteHeaders,
     },
     {
-      id: "advancedFilter", group: G.filter, label: filterLabels().title, keywords: C.filterKeywords,
+      id: "advancedFilter", group: G.filter, label: msg.advancedFilter.title, keywords: C.filterKeywords,
       disabledReason: noTable ?? (!activeTable?.columns.length ? WHY.filterSelectColumn : null),
       run: view.advancedFilter,
     },

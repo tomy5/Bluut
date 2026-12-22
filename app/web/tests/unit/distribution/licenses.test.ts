@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEV_LICENSES, RUNTIME_LICENSES, dependencies, toMarkdown } from "../../../scripts/licenses";
+import { DEV_LICENSES, RUNTIME_LICENSES, dependencies, toMarkdown } from "../../../tools/packaging/licenses";
 
 // 依存ライブラリとライセンス（npm run licenses）。配るアプリに入るものが変わったら、site/handbook/enterprise.html・NOTICE・.github/SECURITY.md を直す合図
 const deps = dependencies(JSON.parse(readFileSync("package-lock.json", "utf8")));

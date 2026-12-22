@@ -37,8 +37,7 @@ import type { GroupSpec } from "../shared/group";
 import { useFilterDialogs } from "./dialogs/SavedFilters";
 import { GroupDialog } from "./dialogs/GroupDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
-import { debugMessages } from "../shared/i18n/debug";
-import type { ScriptActions } from "./dialogs/ScriptsDialog";
+import type { ScriptActions } from "./scripts/ScriptsDialog";
 import { DataCheckMenu } from "./menus/DataCheckMenu";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
 import { locale, msg, setLocale, type Locale } from "../shared/i18n";
@@ -225,7 +224,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [validationColumnId, setValidationColumnId] = useState<string | null>(null);
   const [groupDialog, setGroupDialog] = useState<{ sourceId: string; targetId?: string } | null>(null);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
-  const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./dialogs/ScriptsDialog").ScriptsDialog>();
+  const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./scripts/ScriptsDialog").ScriptsDialog>();
   const [functionsOpen, setFunctionsOpen] = useState(false);
   const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean } | null>(null);
   const [macroMinimized, setMacroMinimized] = useState(false);
@@ -1016,7 +1015,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     const bookId = macroBook.current;
     const available = () => bookId === macroBook.current && !switching.current && !busyRef.current && !workbookBlocked();
     if (!available() || (grid.current && !(await grid.current.commitEdit())) || !(await commitTextPanel()) || !available()) {
-      throw new Error(debugMessages().busy);
+      throw new Error(msg.debug.busy);
     }
   };
 
@@ -1105,7 +1104,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         const bookId = macroBook.current;
         if (!ScriptsDialog) {
           try {
-            const editor = await import("./dialogs/ScriptsDialog");
+            const editor = await import("./scripts/ScriptsDialog");
             setScriptsDialog(() => editor.ScriptsDialog);
           } catch {
             if (bookId === macroBook.current) setError(msg.scripts.editorFailed);

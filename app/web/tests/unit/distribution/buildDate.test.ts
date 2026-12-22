@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { buildDate } from "../../../scripts/buildDate";
+import { buildDate } from "../../../tools/packaging/buildDate";
 
 it.each([
   ["2026-12-13T14:59:59.999Z", "2026-12-13"],

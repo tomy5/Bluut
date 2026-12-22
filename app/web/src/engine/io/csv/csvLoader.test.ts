@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnType } from "../../../shared/schema";
 import type { ImportColumnSpec } from "../../../shared/protocol";
 import type { Table } from "../../store/table";
-import { CsvLoadError, detectEncoding, importCsv, PREVIEW_ROWS, previewCsv, tableNameFromFile } from "./csvLoader";
-import { uniqueNames } from "../csvSinks";
+import { CsvLoadError, detectEncoding, importCsv, previewCsv, tableNameFromFile } from "./csvLoader";
+import { PREVIEW_ROWS, uniqueNames } from "../tableImport";
 
 const ctx = { currentYear: 2026 };
 

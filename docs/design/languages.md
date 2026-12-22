@@ -43,7 +43,9 @@
 
 ### 文言の表
 
-app/web/src/shared/i18n に置く。ja.ts が元で、他の言語のファイルは `satisfies Messages` で同じキーを持つ。
+マクロの診断や補完、絞り込みを含む表示文言は [言語ごとの辞書](../../app/web/src/shared/i18n) に置く。`ja.ts` を基準に、ほかの言語は `satisfies Messages` で同じキーを持つ。UI や Worker 内に言語別の表を増やさない。[未使用キーの検査](../../app/web/tests/unit/architecture/message-usage.test.ts)は分割代入も調べる。
+
+言語メニューに並べる各言語の自称と、別の言語で作ったブックの既定名を識別する [既定名一覧](../../app/web/src/shared/i18n/defaultNames.ts)は、現在の言語にかかわらず全言語分が必要なため、辞書と分ける。
 
 - キーの過不足は型チェックで、関数の引数の数は[翻訳テスト](../../app/web/src/shared/i18n/i18n.test.ts)で検証する
 - 値を差し込む文は、関数にする。語順が言語で違うため。単数と複数で表現が変わる言語では、関数の中で書き分ける

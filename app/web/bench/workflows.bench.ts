@@ -1,6 +1,6 @@
 // npm run bench -- workflows で操作ごとの経過時間とプロセスのメモリを記録する。
 // 同じ入力で前後を比較する。RSS は前後の実測値であり、その処理だけの確保量ではない。
-import { recordPerformance, type Measurement } from "../scripts/performance";
+import { recordPerformance, type Measurement } from "../tools/metrics/performance";
 import { openAsBlob } from "node:fs";
 import { expect, test } from "vitest";
 import { tableFromClipboardHtml, tableToClipboard } from "../src/engine/io/clipboard/tableClipboard";

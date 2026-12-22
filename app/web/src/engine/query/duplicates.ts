@@ -1,5 +1,5 @@
+import type { JobControl } from "../jobControl";
 import type { EngineResultMap } from "../../shared/protocol";
-import type { JobControl } from "../search/find";
 import { TextColumn, type Column, type TypedColumn } from "../store/column";
 import type { Table } from "../store/table";
 

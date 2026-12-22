@@ -8,7 +8,7 @@
 // - それ以外（ほかのテキスト・選択肢・真偽値、空のセルを含むとき、差がそろわないとき）：選んだ値を順にくり返す
 
 import type { ColumnMeta } from "../../shared/schema";
-import { plainNumber, roundSignificant } from "../io/parseNumber";
+import { plainNumber, roundSignificant } from "./parseNumber";
 import { MS_PER_DAY, numberDigitsProblem, numberInRange, ymdFromDays, type CellRaw } from "./values";
 import { msg } from "../../shared/i18n";
 

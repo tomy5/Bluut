@@ -8,7 +8,7 @@ import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { Workbook } from "../../../src/engine/workbook";
 import { macroBook } from "../../../src/macro/api";
 import { DEBUG_PORT } from "../../../src/macro/bluutTypes";
-import { MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../scripts/macroSample";
+import { MACRO_SAMPLE_BOOK, MACRO_SAMPLE_DIR } from "../../../tools/samples/macroSample";
 
 // マクロのコマンド（src/cli/bluut.ts）を、まとめた dist-cli/bluut.js で通しで動かす。
 // 一時フォルダにブックとマクロを作り、型の確かめ・権限を絞った実行・書き戻しを確かめる

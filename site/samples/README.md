@@ -84,7 +84,7 @@ CSV は原則として UTF-8 の BOM 付きです。文字コードの違いを�
 | 受注 | 担当者 | `LOOKUP([担当], 社員名簿[社員番号], 社員名簿[氏名], "（未登録）")` | 6行目の担当 0400 は社員名簿にないので「（未登録）」 |
 | 受注 | 担当を確認 | `EXISTS([担当], 社員名簿[社員番号])` | 社員名簿にあるか（6行目だけ FALSE）。在庫・社員名簿の名前を変えると、式の中の名前も変わる。使っているあいだは在庫・社員名簿を削除できない |
 
-このブックの定義は [formulaSample.ts](../../app/web/scripts/formulaSample.ts) にあります。定義やファイル形式を変更した場合は、`app/web/` で `npm run samples` を実行して再生成します。
+このブックの定義は [formulaSample.ts](../../app/web/tools/samples/formulaSample.ts) にあります。定義やファイル形式を変更した場合は、`app/web/` で `npm run samples` を実行して再生成します。
 
 ## マクロを試す
 
@@ -96,7 +96,7 @@ CSV は原則として UTF-8 の BOM 付きです。文字コードの違いを�
 
 | 用途 | 行数・列数 | コマンド |
 | --- | --- | --- |
-| 紹介ページのデモ | 10万行 × 20列（約18MB） | `node scripts/gen-csv.ts 100000 ../../site/samples/large/売上_10万行.csv` |
-| 性能測定 | 100万行 × 20列（約184MB） | `node scripts/gen-csv.ts` |
+| 紹介ページのデモ | 10万行 × 20列（約18MB） | `node tools/samples/gen-csv.ts 100000 ../../site/samples/large/売上_10万行.csv` |
+| 性能測定 | 100万行 × 20列（約184MB） | `node tools/samples/gen-csv.ts` |
 
 支店や商品、金額、日時、顧客コードなどの列を含みます。評価には空欄があり、メモにはカンマや改行も含みます。10万行のデータはビルド時に、100万行のデータは `npm run bench` または `npm run bench:browser` の実行時に、ファイルがなければ自動で生成されます。

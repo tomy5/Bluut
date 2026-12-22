@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { saveSample } from "../../../scripts/performance";
+import { saveSample } from "../../../tools/metrics/performance";
 
 it("性能履歴は追記し、実行環境・行数・単位が異なる値を同じ線で結ばない", ({ onTestFinished }) => {
   const dir = mkdtempSync(join(tmpdir(), "bluut-performance-"));

@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { build, type Plugin } from "vite";
 import { fileURLToPath } from "node:url";
-import { buildDate } from "./scripts/buildDate.ts";
+import { buildDate } from "./tools/packaging/buildDate.ts";
 
 // Vite は Worker ごとに別々にビルドする。実行環境は分けたまま、コンパイラの配布ファイルだけを共有する。
 function sharedCompiler() {
@@ -101,7 +101,7 @@ const INTRO_SAMPLES: readonly [string, string][] = [
 ];
 
 function ensureLargeSample() {
-  execFileSync(process.execPath, ["scripts/gen-csv.ts", "100000", "../../site/samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
+  execFileSync(process.execPath, ["tools/samples/gen-csv.ts", "100000", "../../site/samples/large/売上_10万行.csv", "--if-missing"], { stdio: "ignore" });
 }
 
 /** 紹介ページ、ハンドブックとその素材、サンプルは、Service Worker の取り置きの一覧を作ったあとに写す */

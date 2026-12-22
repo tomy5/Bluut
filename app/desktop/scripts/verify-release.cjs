@@ -20,7 +20,7 @@ function verifyMac() {
       "from pathlib import Path",
       "verify = runpy.run_path(sys.argv[1])['verify']",
       "if verify(Path(sys.argv[2])) != sys.argv[3]: raise SystemExit('Mac version mismatch')",
-    ].join("\n"), path.join(__dirname, "../release-mac.py"), path.join(dir, "Bluut.app"), version], { stdio: "inherit" });
+    ].join("\n"), path.join(__dirname, "release-mac.py"), path.join(dir, "Bluut.app"), version], { stdio: "inherit" });
     console.log(path.basename(archive), version);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -58,6 +58,9 @@ function verifyWindows() {
     // ビルド用の依存を混入させず、監査した実行用の版だけを同梱する。
     // 一覧の照合は / に統一し、抽出時は ASAR が使う OS 固有の区切りに戻す。
     const entries = asar.listPackage(archive).map(file => file.split(path.sep).join("/").replace(/^\//, ""));
+    assert.equal(pkg.main, require("../package.json").main);
+    for (const file of require("../package.json").files) assert.ok(entries.includes(file), file);
+    assert.ok(entries.includes("web/index.html"));
     const bundled = entries.filter(file => /^(?:node_modules\/(?:@[^/]+\/)?[^/]+\/)+package\.json$/.test(file))
       .map(file => JSON.parse(asar.extractFile(archive, path.normalize(file))));
     const expected = Object.entries(require("../package-lock.json").packages)

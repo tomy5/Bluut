@@ -1,9 +1,9 @@
-import { filterKindLabel, filterLabels } from "../shared/filterLabels";
+import { filterKindLabel } from "./filterLabels";
 import { msg } from "../shared/i18n";
 import type { TableInfo, ColumnFilter } from "../shared/protocol";
 
 export function filterSummary(table: TableInfo, filters: ColumnFilter[], groups: ColumnFilter[][]): string {
-  const t = filterLabels();
+  const t = msg.advancedFilter;
   const describe = ({ columnId, condition: c }: ColumnFilter) => {
     const field = table.columns.find(column => column.id === columnId)?.name ?? msg.check.columnNotFound;
     const value = "text" in c ? c.text : "value" in c ? c.value

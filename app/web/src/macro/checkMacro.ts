@@ -1,15 +1,15 @@
+import { msg } from "../shared/i18n";
 /// <reference path="./raw.d.ts" />
 // CLI と同じ API 型を使い、ブラウザではメモリ上のファイルだけを読む。DOM・Node の型は与えない。
 import { macroFunctions } from "./entries";
 import { withBreakpoints } from "./breakpoints";
 import ts from "typescript-browser";
 import type { Workbook } from "../engine/workbook";
-import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { macroLibraries, macroOptions } from "./language";
 import { MacroError } from "./valueConversion";
 
 export function compileMacro(source: string, wb?: Workbook, lines?: number[], step = false, selected?: string): string {
-  const m = runtimeMessages();
+  const m = msg.macroRuntime;
   if (source.length > 64_000) throw new MacroError(m.source);
   const target = ts.ScriptTarget.ES2022;
   const script = ts.createSourceFile("macro.ts", source, target, true);

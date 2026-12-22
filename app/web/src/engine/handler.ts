@@ -1,10 +1,8 @@
-import { debugMessages } from "../shared/i18n/debug";
 import { checkedScripts } from "./scripts";
-import { scriptMessages } from "../shared/i18n/bookScripts";
 import { writeCsv } from "./io/csv/csvWriter";
 import { setLocale } from "../shared/i18n";
 import { MAX_TEXT_LENGTH } from "../shared/textLimit";
-import { MAX_FRACTION_DIGITS, MAX_SIGNIFICANT_DIGITS } from "./io/parseNumber";
+import { MAX_FRACTION_DIGITS, MAX_SIGNIFICANT_DIGITS } from "./types/parseNumber";
 import type { Delimiter } from "../shared/csvTokenizer";
 import { TYPE_LABELS } from "../shared/schema";
 import {
@@ -232,7 +230,7 @@ export function createEngine(options: EngineOptions = {}) {
     lastContent = null;
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
     if (format !== "bluut" && wb.hasScripts) {
-      return { ok: false, message: scriptMessages().format };
+      return { ok: false, message: msg.bookScripts.format };
     }
     // 未編集の再試行でも、前の保存完了・中止を区別する。
     const at = ++revision;
@@ -675,7 +673,7 @@ export function createEngine(options: EngineOptions = {}) {
         try {
           // マクロの編集中に変わった関数は保持し、マクロが入れ替わっていたら反映しない。
           if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
-            return { ok: false, message: debugMessages().offline };
+            return { ok: false, message: msg.debug.offline };
           }
           const scripts = checkedScripts(request.expectedMacros
             ? { functions: wb.scripts?.functions ?? "", macros: request.scripts.macros }
@@ -690,17 +688,17 @@ export function createEngine(options: EngineOptions = {}) {
           wb.setScripts(scripts, functions);
           return { ok: true, workbook: wb.info() };
         } catch (e) {
-          return { ok: false, message: e instanceof Error ? e.message : scriptMessages().invalid };
+          return { ok: false, message: e instanceof Error ? e.message : msg.bookScripts.invalid };
         }
       }
       case "runMacro": {
         let failureLog = "";
         try {
           if (request.expectedMacros && JSON.stringify(request.expectedMacros) !== JSON.stringify(wb.scripts?.macros ?? [])) {
-            return { ok: false, message: debugMessages().offline };
+            return { ok: false, message: msg.debug.offline };
           }
           const source = "source" in request ? request.source : wb.scripts?.macros.find((m) => m.name === request.name)?.source;
-          if (!source?.trim()) return { ok: false, message: scriptMessages().missing };
+          if (!source?.trim()) return { ok: false, message: msg.bookScripts.missing };
           const { runMacro } = await import("../macro/runtime");
           const copy = wb.macroCopy();
           let changed = false;
@@ -715,7 +713,7 @@ export function createEngine(options: EngineOptions = {}) {
           if (changed && request.mode === "workbook") wb.applyMacro(copy);
           return { ok: true, workbook: wb.info(), log };
         } catch (e) {
-          return { ok: false, log: failureLog, message: e instanceof Error ? e.message : scriptMessages().invalid };
+          return { ok: false, log: failureLog, message: e instanceof Error ? e.message : msg.bookScripts.invalid };
         } finally {
           request.debug?.port.close();
         }

@@ -24,8 +24,8 @@
 #### 日本語版（売上データ編）
 
 1. [短編の台本](intro-short-ja.md)で画面操作とナレーション兼字幕を確認し、VOICEVOX のエンジンを起動する。
-2. 収録素材を更新する場合は、[長編の台本](intro-long-ja.md)を使って `sh video-production/build-sales.sh` を実行する。長編の出力先は `../../out/Bluut-intro-ja-v4.mp4`。短編では million・products・sales の生映像と収録時刻を使う。
-3. `python3 video-production/short-demo.py` で映像と音声を合成する。映像は 1280×720、25fps。100万行の場面は実時間で見せる。素材の場所は環境変数 `TAKES`、音声エンジンのポートは `VOICE_PORT` で指定できる。
+2. 収録素材を更新する場合は、[長編の台本](intro-long-ja.md)を使って `sh tools/media/video/build-sales.sh` を実行する。長編の出力先は `../../out/Bluut-intro-ja-v4.mp4`。短編では million・products・sales の生映像と収録時刻を使う。
+3. `python3 tools/media/video/short-demo.py` で映像と音声を合成する。映像は 1280×720、25fps。100万行の場面は実時間で見せる。素材の場所は環境変数 `TAKES`、音声エンジンのポートは `VOICE_PORT` で指定できる。
 4. `../../out/film/Bluut-ja.mp4` と同名の字幕ファイルを確認する。プレビューの作成だけでは公開版を上書きしない。採用した映像を `../../site/videos/intro-ja.mp4` にコピーし、売上明細を開いた場面から表紙を作る。
 
 ```sh
@@ -34,7 +34,7 @@ ffmpeg -y -ss 5 -i ../../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../../site/
 
 #### 英語版（問い合わせ編）
 
-`EN_ONLY=1 npm run docs:video` で英語版だけを撮る。`video-production/intro.spec.ts` で 1280×720 の操作を録画し、`video-production/build.ts` で冒頭の待ち時間を除き、音声のない mp4 と表紙の jpg を生成する。`EN_ONLY` を省くと日本語版も問い合わせ編に置き換わり、VOICEVOX のユーザー辞書も更新される。
+`EN_ONLY=1 npm run docs:video` で英語版だけを撮る。`tools/media/video/intro.spec.ts` で 1280×720 の操作を録画し、`tools/media/video/build.ts` で冒頭の待ち時間を除き、音声のない mp4 と表紙の jpg を生成する。`EN_ONLY` を省くと日本語版も問い合わせ編に置き換わり、VOICEVOX のユーザー辞書も更新される。
 
 ### 置き場
 
@@ -87,6 +87,6 @@ jpg は小さいので git に入れる。
 
 ### 日本語版のナレーション
 
-- `video-production/short-demo.py` が台本を文ごとに分け、VOICEVOX の春日部つむぎ（ノーマル）で読み上げる。読みの調整は音声用の文字列だけに適用する。
-- `../../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`video-production/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
+- `tools/media/video/short-demo.py` が台本を文ごとに分け、VOICEVOX の春日部つむぎ（ノーマル）で読み上げる。読みの調整は音声用の文字列だけに適用する。
+- `../../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`tools/media/video/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
 - 動画の最後と紹介ページの動画の下に「VOICEVOX:春日部つむぎ」と表示する。

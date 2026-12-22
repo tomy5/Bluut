@@ -8,7 +8,6 @@ import type { WorkerGroup } from "./parallel";
 import { sortOrderParallel } from "./query/sort";
 import type { BookScripts } from "../shared/protocol";
 import type { CustomFunctions } from "./formula/custom";
-import { scriptMessages } from "../shared/i18n/bookScripts";
 // ワークブック：テーブルの集まりと、編集の操作。
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
 
@@ -38,7 +37,7 @@ import {
 } from "../shared/schema";
 import { copyRange, pasteRange } from "./operations/clipboard";
 import { allSummaries, selectionSummary, type SummaryContext } from "./query/summary";
-import { isSavedFilters } from "../shared/filterPresets";
+import { isSavedFilters } from "./query/filterPresets";
 import type { GroupSpec } from "../shared/group";
 import { groupTable } from "./query/group";
 import { History, type Command } from "./history";
@@ -113,7 +112,7 @@ export class Workbook {
       undo();
       throw error;
     }
-    this.commit({ label: scriptMessages().edit, undo, redo });
+    this.commit({ label: msg.bookScripts.edit, undo, redo });
   }
 
   /** 実行前の表には触れず、全操作に成功した場合にだけ作業用の表へ切り替える。 */

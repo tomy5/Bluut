@@ -86,7 +86,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 
 ### 配布用の zip
 
-`app/web/` で `npm run package` を実行すると、[package.ts](../../app/web/scripts/package.ts) がビルド後に `app/web/release/bluut-<バージョン>.zip` を作る。
+`app/web/` で `npm run package` を実行すると、[package.ts](../../app/web/tools/packaging/package.ts) がビルド後に `app/web/release/bluut-<バージョン>.zip` を作る。
 
 - 中身は bluut/ のフォルダに、dist/ のうちアプリ、ハンドブック（docs/）、その画像（images/icon.svg と images/overview.png）、LICENSE・NOTICE・README.txt。samples/ を同梱し、about/・videos/ と .map は入れない
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
@@ -135,7 +135,7 @@ Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json �
 
 MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightningcss は、Vite が CSS の処理に使う。配るものにも、Bluut のコードにも入らない。
 
-`npm run licenses` を実行すると、`scripts/licenses.ts` が配布物に含める依存パッケージと開発専用の依存パッケージを分けて一覧表示する。
+`npm run licenses` を実行すると、`tools/packaging/licenses.ts` が配布物に含める依存パッケージと開発専用の依存パッケージを分けて一覧表示する。
 
 ### ライセンスのテスト
 
@@ -162,7 +162,7 @@ vite.config.ts の buildInfo が、ビルドのときに define の `__APP_BUILD
 | --- | --- |
 | バージョン | `app/web/package.json` の `version` |
 | コミット | `git rev-parse --short HEAD`。git がなければ空 |
-| ビルドした日 | [ビルド時刻を日本時間に変換](../../app/web/scripts/buildDate.ts)し、`YYYY-MM-DD` で記録する。GitHub Actions と手元で日付の切り替わりをそろえるため |
+| ビルドした日 | [ビルド時刻を日本時間に変換](../../app/web/tools/packaging/buildDate.ts)し、`YYYY-MM-DD` で記録する。GitHub Actions と手元で日付の切り替わりをそろえるため |
 | released | そのバージョンそのもののビルドか |
 
 released は、次のどれかなら true にする。
@@ -215,7 +215,7 @@ PWA は独立したウィンドウで開き、初回のキャッシュ作成後�
 
 ### manifest とアイコン
 
-manifest は public/manifest.webmanifest。`npm run icons` で、app/web/scripts/gen-icons.ts が Playwright の Chromium を使って各サイズの画像を書き出す。
+manifest は public/manifest.webmanifest。`npm run icons` で、app/web/tools/packaging/gen-icons.ts が Playwright の Chromium を使って各サイズの画像を書き出す。
 
 [Chrome 144 以降のアイコン更新](https://developer.chrome.com/blog/improvements-to-web-app-updates)に対応するため、ビルド時にアプリとファイルの各アイコンの URL に画像の SHA-256 の先頭12桁を付ける。画像が変わったときだけ URL が変わる。Service Worker はこの URL でも画像をキャッシュする。インストール済みのアプリでは、新しいアイコンの適用に利用者の確認が必要な場合がある。
 

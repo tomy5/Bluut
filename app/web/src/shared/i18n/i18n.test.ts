@@ -3,15 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, detectLocale, isDefaultColumnName, isDefaultTableName, LOCALES, locale, msg, setLocale } from ".";
 import { Workbook } from "../../engine/workbook";
 import { ja } from "./ja";
-import { scriptMessages } from "./bookScripts";
-import { functionErrors } from "./custom";
-import { debugMessages } from "./debug";
-import { runtimeMessages } from "./macroRuntime";
-
-// ブック内のコードに関する文言は msg とは別の表で管理している。
-const scriptTexts = () => ({
-  bookScripts: scriptMessages(), custom: functionErrors(), debug: debugMessages(), runtime: runtimeMessages(),
-});
 const languages = LOCALES.map(({ id }) => id);
 const translations = languages.filter((id) => id !== "ja");
 
@@ -35,11 +26,9 @@ describe("表示言語", () => {
   });
 
   it("どの言語の表も、日本語の表と同じキーを持つ（型でも確かめているが、関数の引数の数も見る）", async () => {
-    const scriptKeys = shape(scriptTexts());
     for (const id of translations) {
       await setLocale(id);
       expect(shape(msg), id).toEqual(shape(ja));
-      expect(shape(scriptTexts()), id).toEqual(scriptKeys);
     }
   });
 
@@ -49,7 +38,6 @@ describe("表示言語", () => {
       const empty: string[] = [];
       const check = (text: string, path: string) => { if (!text.trim()) empty.push(path); };
       eachText(msg, check, "", false);
-      eachText(scriptTexts(), check, "", false);
       expect(empty.filter((key) => !/^guide\.sample\.\d+\.value$/.test(key)), id).toEqual([]);
     }
   });
@@ -69,7 +57,6 @@ describe("表示言語", () => {
       const found: string[] = [];
       const check = (text: string, key: string) => { if (/[ぁ-ゖァ-ヺ]/.test(text)) found.push(key); };
       eachText(msg, check);
-      eachText(scriptTexts(), check);
       expect(found, id).toEqual([]);
     }
   });
@@ -198,7 +185,6 @@ describe("括弧書きの説明", () => {
         if (!ALLOWED_PARENS.includes(path) && hasParens(text)) found.push(`${id}：${path}`);
       };
       eachText(msg, check);
-      eachText(scriptTexts(), check);
     }
     expect(found).toEqual([]);
   });
@@ -215,7 +201,6 @@ describe("定着した言葉", () => {
       if (!path.endsWith("Keywords") && hasReplacedWord(text)) found.push(path);
     };
     eachText(ja, check);
-    eachText(scriptTexts(), check);
     expect(found).toEqual([]);
   });
 });

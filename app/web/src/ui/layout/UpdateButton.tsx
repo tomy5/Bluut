@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { msg } from "../../shared/i18n";
-import type { UpdateState } from "../../shared/desktopUpdate";
+import type { UpdateState } from "./desktopUpdate";
 
 export function UpdateButton() {
   const [update, setUpdate] = useState<UpdateState | null>(null);

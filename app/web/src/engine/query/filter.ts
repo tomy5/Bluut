@@ -8,6 +8,7 @@
 // - 「重複する値」（duplicated）は、ほかの列の条件を通った行の中で比べる。健康診断の窓が、見えている行だけを数えるのと合わせるため。
 //   duplicated の条件が2つの列にあるときは、どちらも duplicated 以外の条件を通った行の中で比べる
 
+import type { JobControl } from "../jobControl";
 import {
   MAX_FILTER_VALUES,
   type ColumnFilter,
@@ -19,7 +20,7 @@ import { TextColumn, type TypedColumn } from "../store/column";
 import { filterFitsType, type Table, type TableColumn } from "../store/table";
 import { editText, isoDate, MS_PER_DAY, parseInput, parseYmdAscii, type ParseContext } from "../types/values";
 import { compileSearch, foldWidth } from "../search/matcher";
-import { BLOCK_ROWS, type JobControl, type MatchRunner } from "../search/find";
+import { BLOCK_ROWS, type MatchRunner } from "../search/find";
 import { TYPE_LABELS } from "../../shared/schema";
 import { msg } from "../../shared/i18n";
 import { edgeSpaceTest, markDuplicates } from "./dataCheck";

@@ -1,4 +1,4 @@
-import type {} from "../../../src/shared/desktopUpdate";
+import type {} from "../../../src/ui/layout/desktopUpdate";
 import { expect, test } from "../fixtures";
 import { COLUMN_NUMBER_Y, openApp, clickCell, importCsv, SMALL_CSV } from "../helpers";
 

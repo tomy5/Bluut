@@ -1,11 +1,11 @@
+import { msg } from "../shared/i18n";
 import type { BookScripts } from "../shared/protocol";
-import { scriptMessages } from "../shared/i18n/bookScripts";
 
 /** ファイルを開く時点ではマクロをコードとして解釈しない。文字列の形式とサイズだけを確かめる。 */
 export function checkedScripts(value: unknown): BookScripts | undefined {
   if (value === undefined) return undefined;
   const input = value as BookScripts;
-  const invalid = () => new Error(scriptMessages().invalid);
+  const invalid = () => new Error(msg.bookScripts.invalid);
   if (!input || typeof input.functions !== "string" || input.functions.length > 32768 ||
       !Array.isArray(input.macros) || input.macros.length > 32) throw invalid();
   const seen = new Set<string>();

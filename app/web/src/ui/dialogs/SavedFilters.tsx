@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { ColumnFilter, SavedFilter, TableInfo } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
-import { filterLabels } from "../../shared/filterLabels";
 import { filterSummary } from "../filterSummary";
 import { Modal } from "../components/Modal";
 import { SaveIcon } from "../components/icons";
@@ -38,7 +37,7 @@ function Presets({ table, draft, onChange, onClose }: {
     catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   };
-  return <Modal title={draft ? filterLabels().save : t.manage} onClose={() => { if (!busy) onClose(); }} footer={<>
+  return <Modal title={draft ? msg.advancedFilter.save : t.manage} onClose={() => { if (!busy) onClose(); }} footer={<>
     <button className="btn" disabled={busy} onClick={onClose}>{msg.common.cancel}</button>
     <button className="btn primary" disabled={busy || !valid} onClick={() => void submit()}>
       {overwrite ? msg.app.overwrite : draft ? msg.commands.save : msg.validation.apply}

@@ -6,7 +6,7 @@ import type { ColumnMeta, ColumnType, CurrencyCode, DatePattern, DatetimePattern
 import { CURRENCIES, DATETIME_PATTERNS, DATE_PATTERNS, DEFAULT_FORMAT, TIME_PATTERNS, isKnownTimePattern } from "../../shared/schema";
 import type { Column } from "../store/column";
 import { MS_PER_DAY, daysFromYmd, formatDate, formatDatetime, formatTime, formatValue, isoDatetime, isoTime, parseTime, partsFromDatetime, ymdFromDays } from "../types/values";
-import { roundAgainst, roundSignificant } from "../io/parseNumber";
+import { roundAgainst, roundSignificant } from "../types/parseNumber";
 import { FormulaError, columnRefText, parse, type BinaryOp, type Node } from "./parse";
 import { msg } from "../../shared/i18n";
 import { aggregateUsage, functionUsage } from "../../shared/formula/formulaGuide";

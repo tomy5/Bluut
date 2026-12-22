@@ -40,14 +40,14 @@ npm run dev
 | `npm run bench:browser` | ブラウザで大きな表を操作し、読み込み・検索などの時間を計測する |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
-| `npm run docs:screenshots` | 人向けの説明（`../../site/images/`）に載せる画面の写真を撮る（`tests/screenshots/`） |
+| `npm run docs:screenshots` | 人向けの説明（`../../site/images/`）に載せる画面の写真を撮る（`tools/media/screenshots/`） |
 | `npm run docs:video` | 問い合わせ編の動画と表紙を生成する。日本語版を上書きしないよう、[撮影手順](../docs/marketing/video.md#撮り方)に従って言語を指定する |
 | `npm run docs:video:upload` | GitHub Releases の media にある公開動画を差し替える。[公開前の許可と手順](../docs/marketing/video.md#動画)を確認する |
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に5区分の日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
 | `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG を作り、アプリの SVG を紹介ページと文書にコピーする |
-| `npm run package` | 社内のサーバーに置くための zip を作る（`scripts/package.ts`） |
+| `npm run package` | 社内のサーバーに置くための zip を作る（`tools/packaging/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
 | `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/bluut.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.bluut>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.bluut>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.bluut>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Bluut：マクロをデバッグ」で F5）。Node 25 以上が要る |
 | `npm run vscode:package` | Bluut の VS Code 拡張を作る（`src/vscode/` と `dist-cli/bluut.js` を `dist-vscode/` に並べ、`release/bluut-macro-<バージョン>.vsix` にする）。入れ方は `code --install-extension release/bluut-macro-<バージョン>.vsix`。入れると、マクロの .ts を開いて F5 で動かせる |
@@ -89,7 +89,7 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 
 `npm run bench -- workflows`、`npm run bench -- endurance --execArgv=--expose-gc`、`npm run bench:browser` で生成したグラフは `../../out/performance.html` で確認できる。
 
-計測に使う100万行の CSV は `../../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `scripts/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
+計測に使う100万行の CSV は `../../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `tools/samples/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
 
 ## フォルダ構成
 
@@ -102,10 +102,12 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 | `../../docs/` | [設計・開発・制作資料](../docs/README.md) |
 | `../../site/` | ハンドブック、共有画像、[紹介ページ](../site/about/index.html)、[紹介動画の制作・配信](../docs/marketing/video.md#紹介動画)、[サンプル](../site/samples/README.md) |
 | `src/` | アプリのコード（`ui/` 画面の外枠、`grid/` 表の描画、`engine/` Worker で動く計算、`macro/` マクロの API と型定義、`cli/` マクロのコマンド、`vscode/` VS Code の拡張、`shared/` 両方で使う型、`pwa/` オフライン用） |
-| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`screenshots/` 説明用の写真の撮影、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
+| `tests/` | `e2e/` 画面のテスト、`perf/` ブラウザでの計測、`unit/` 構成のテスト、`fixtures/` テストで使うデータ |
 | `bench/` | Node での性能計測 |
-| `video-production/` | 紹介動画の撮影設定、操作台本、字幕と音声原稿、動画の生成 |
-| `scripts/` | 計測用の大きな CSV（`gen-csv.ts`）・アイコン・社内向けの zip などを作るスクリプト |
+| `tools/media/` | `screenshots/` 公開用の画面撮影、`video/` 紹介動画の収録・字幕・音声・合成 |
+| `tools/metrics/` | コード量の集計と性能の測定結果の記録 |
+| `tools/samples/` | 計測用の CSV と配布用のサンプルブックの生成 |
+| `tools/packaging/` | ビルド日、アイコン、ライセンス、社内配布用の zip と VS Code 拡張の作成 |
 | `public/` | アイコンなど、そのまま公開するファイル |
 | `index.html`、`*.config.ts`、`tsconfig*.json` | 入口のページと、ビルド・テスト・型チェックの設定 |
 

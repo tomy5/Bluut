@@ -1,3 +1,4 @@
+import type { JobControl } from "../jobControl";
 import { ensureWorkers, requestWorker, terminateWorkers, type WorkerGroup } from "../parallel";
 // 健康診断：表の列ごとに、空のセル・文字列の両端の空白・重複する値・数式エラー・入力規則違反の件数を数える（ディスカッション #81）。
 //
@@ -12,7 +13,6 @@ import { countDuplicates } from "./countDuplicates";
 import type { DataCheckStatusResult, DataCheckColumn, DuplicateValues, DuplicateCount } from "../../shared/protocol";
 import { TextColumn, type TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
-import type { JobControl } from "../search/find";
 
 /** 先頭か末尾が空白か。\s は半角・全角の空白、タブ、改行を含む */
 const SPACE = /\s/;

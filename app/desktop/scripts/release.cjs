@@ -110,7 +110,7 @@ function main(args) {
     run(web, "npm", "run", "build");
     run(web, "npm", "run", "vscode:package");
     run(desktop, "npm", "run", "package:mac");
-    run(desktop, "python3", "release-mac.py");
+    run(desktop, "python3", "scripts/release-mac.py");
     if (windows) run(desktop, "npm", "run", "package:win");
   }
   run(desktop, process.execPath, "scripts/verify-release.cjs", windows ? "all" : "mac");

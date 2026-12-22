@@ -2,7 +2,6 @@
 // 引数とローカル変数から値を返す式に変換する。外部の API や任意のプロパティにはアクセスさせない。
 import { validFunctionName, type FunctionInfo } from "../../shared/functionInfo";
 import type * as TS from "typescript-browser";
-import { functionErrors } from "../../shared/i18n/custom";
 import { msg } from "../../shared/i18n";
 import { MAX_TEXT_LENGTH } from "../../shared/textLimit";
 import { FUNCTION_NAMES, RowError } from "./compile";
@@ -32,12 +31,12 @@ export const functionMathNames = [...math.keys(), "min", "max", "pow"];
 // 保存時は位置を含む文言を表示し、エディタでは同じ位置に移動できるようにする。
 export class FunctionError extends FormulaError {
   constructor(readonly reason: string, readonly position?: { start: number; length: number; line: number; column: number }) {
-    super(position ? `${functionErrors().location(position.line, position.column)}  ${reason}` : reason);
+    super(position ? `${msg.functionErrors.location(position.line, position.column)}  ${reason}` : reason);
   }
 }
 
 function bounded(value: string): string {
-  if (value.length > MAX_TEXT_LENGTH) throw new RowError(functionErrors().limit);
+  if (value.length > MAX_TEXT_LENGTH) throw new RowError(msg.functionErrors.limit);
   return value;
 }
 
@@ -47,19 +46,19 @@ function finite(value: number): number {
 }
 
 export async function compileFunctions(source: string): Promise<CustomFunctions> {
-  if (source.length > 32_768) throw new FunctionError(functionErrors().limit);
+  if (source.length > 32_768) throw new FunctionError(msg.functionErrors.limit);
   if (!source.trim()) return new Map();
   const ts = (await import("typescript-browser")).default;
   try {
     return compile(ts, source);
   } catch (error) {
-    if (error instanceof RangeError) throw new FunctionError(functionErrors().limit);
+    if (error instanceof RangeError) throw new FunctionError(msg.functionErrors.limit);
     throw error;
   }
 }
 
 function compile(ts: typeof TS, source: string): CustomFunctions {
-  const errors = functionErrors();
+  const errors = msg.functionErrors;
   const file = ts.createSourceFile("functions.ts", source, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TS);
   function failAt(start: number, length: number, reason: string): never {
     const { line, character } = file.getLineAndCharacterOfPosition(start);
@@ -122,7 +121,7 @@ function compile(ts: typeof TS, source: string): CustomFunctions {
         let text = head;
         for (const { value, suffix } of spans) {
           const part = String(value.read(s));
-          if (text.length + part.length + suffix.length > MAX_TEXT_LENGTH) throw new RowError(functionErrors().limit);
+          if (text.length + part.length + suffix.length > MAX_TEXT_LENGTH) throw new RowError(msg.functionErrors.limit);
           text += part + suffix;
         }
         return text;
@@ -219,7 +218,7 @@ function compile(ts: typeof TS, source: string): CustomFunctions {
         const length = arg(0, "number"), fill = node.arguments.length > 1 && arg(1, "text");
         return { kind: "text", read: s => {
           const input = text(s), size = Number(length.read(s));
-          if (size > MAX_TEXT_LENGTH) throw new RowError(functionErrors().limit);
+          if (size > MAX_TEXT_LENGTH) throw new RowError(msg.functionErrors.limit);
           return input.padStart(size, fill ? String(fill.read(s)) : " ");
         } };
       }
@@ -243,7 +242,7 @@ function compile(ts: typeof TS, source: string): CustomFunctions {
       if (a.kind === "text" && op === K.PlusToken) {
         return { kind: "text", read: (s) => {
           const x = String(a.read(s)), y = String(b.read(s));
-          if (x.length + y.length > MAX_TEXT_LENGTH) throw new RowError(functionErrors().limit);
+          if (x.length + y.length > MAX_TEXT_LENGTH) throw new RowError(msg.functionErrors.limit);
           return x + y;
         } };
       }

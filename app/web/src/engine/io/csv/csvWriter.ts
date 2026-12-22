@@ -13,7 +13,7 @@ import { TextColumn, type Column } from "../../store/column";
 import type { Table } from "../../store/table";
 import { MS_PER_DAY, isoDatetime, isoTime, toPercent, ymdFromDays } from "../../types/values";
 import type { Delimiter } from "../../../shared/csvTokenizer";
-import { plainNumber } from "../parseNumber";
+import { plainNumber } from "../../types/parseNumber";
 
 export { plainNumber };
 

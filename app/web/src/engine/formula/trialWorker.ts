@@ -1,6 +1,5 @@
 import type { FunctionTrial, TrialResult } from "../../shared/functionTrial";
-import { setLocale } from "../../shared/i18n";
-import { functionErrors } from "../../shared/i18n/custom";
+import { msg, setLocale } from "../../shared/i18n";
 import { RowError } from "./compile";
 import { compileFunctions } from "./custom";
 
@@ -11,11 +10,11 @@ self.onmessage = async ({ data }: MessageEvent<FunctionTrial>) => {
     await setLocale(data.locale);
     const fn = (await compileFunctions(data.source)).get(data.name);
     if (!fn || fn.info.params.length !== data.args.length ||
-      fn.info.params.some((p, i) => typeof data.args[i] !== p.type)) throw new Error(functionErrors().mismatch);
+      fn.info.params.some((p, i) => typeof data.args[i] !== p.type)) throw new Error(msg.functionErrors.mismatch);
     const value = fn.evaluate(data.args);
     result = value instanceof RowError ? { error: value.message } : { value: JSON.stringify(value) };
   } catch (error) {
-    result = { error: error instanceof Error ? error.message : functionErrors().syntax };
+    result = { error: error instanceof Error ? error.message : msg.functionErrors.syntax };
   }
   self.postMessage(result);
 };

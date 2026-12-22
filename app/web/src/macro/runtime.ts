@@ -1,7 +1,7 @@
+import { msg } from "../shared/i18n";
 // TypeScript は型検査と変換だけに使う。利用者のコードが動くのは、実行ごとに破棄する QuickJS の中だけ。
 import type { MacroPause, MacroResume, MacroVariable } from "../shared/protocol";
 import type { Workbook } from "../engine/workbook";
-import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { COLUMN_TYPES } from "../shared/schema";
 import { macroBook, type MacroBook, type MacroTable } from "./api";
 import { MacroError } from "./valueConversion";
@@ -154,7 +154,7 @@ const columns = (v: unknown): v is Columns => Array.isArray(v) && v.every((c) =>
 
 /** ホストでの処理は QuickJS のメモリ・時間制限の外なので、呼び出し回数と処理するセル数も制限する。 */
 function bridge(book: MacroBook) {
-  const m = runtimeMessages();
+  const m = msg.macroRuntime;
   let calls = 4096;
   let cells = 2_000_000;
   let log = "";
@@ -227,7 +227,7 @@ export async function runMacro(
   const lineCount = source.split(/\r\n?|\n|\u2028|\u2029/).length;
   const { newQuickJSWASMModuleFromVariant } = await import("quickjs-emscripten-core");
   const wasm = await newQuickJSWASMModuleFromVariant(import("@jitl/quickjs-wasmfile-release-sync"));
-  const m = runtimeMessages();
+  const m = msg.macroRuntime;
   const api = bridge(macroBook(wb, undefined, onChange));
   const vm = wasm.newContext();
   let deadline = performance.now() + 3000;

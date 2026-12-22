@@ -1,6 +1,6 @@
 // Bluut の VS Code 拡張の宣言（package.json）と、拡張の一覧・設定に出る言葉（package.nls*.json）を作る。
 // 言葉は i18n の表（msg.vscode）から作る（VS Code の nls は、既定が英語で、ほかの言語 を言語ごとのファイルに書く）。
-// scripts/vscodePackage.ts が、ビルドのときに使う
+// tools/packaging/vscodePackage.ts が、ビルドのときに使う
 
 import de from "../shared/i18n/de";
 import it from "../shared/i18n/it";

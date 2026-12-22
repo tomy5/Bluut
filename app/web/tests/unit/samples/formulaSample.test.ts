@@ -8,10 +8,10 @@ import { Table } from "../../../src/engine/store/table";
 import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { checkColumn, visibleSlots } from "../../../src/engine/query/dataCheck";
-import { FORMULA_SAMPLE, FORMULA_SAMPLE_FILE, HEALTH_SAMPLE, HEALTH_SAMPLE_FILE } from "../../../scripts/formulaSample";
+import { FORMULA_SAMPLE, FORMULA_SAMPLE_FILE, HEALTH_SAMPLE, HEALTH_SAMPLE_FILE } from "../../../tools/samples/formulaSample";
 
 // 計算列のサンプル（site/samples/bluut/15_数式.bluut）が、現行バージョンで開けて、思ったとおりに計算されるかを確かめる
-// WRITE_SAMPLES=1 のとき（npm run samples）は、scripts/formulaSample.ts から作り直して書き出す
+// WRITE_SAMPLES=1 のとき（npm run samples）は、tools/samples/formulaSample.ts から作り直して書き出す
 
 const path = fileURLToPath(new URL(`../../../../../site/samples/bluut/${FORMULA_SAMPLE_FILE}`, import.meta.url));
 

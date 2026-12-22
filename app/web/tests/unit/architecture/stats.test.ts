@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartDays, classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../../scripts/stats";
+import { chartDays, classify, countLines, languageOf, lastPerDay, statePerHour, localDate, parseCommits, toCsv, CATEGORIES, LANGUAGES, type CommitCounts } from "../../../tools/metrics/stats";
 
 // コードの量の推移（npm run stats）の数え方
 describe("stats", () => {
@@ -18,10 +18,13 @@ describe("stats", () => {
       for (const file of ["bench/csv.bench.ts", "tests/perf/search.spec.ts", "tests/fixtures/sales.csv"]) {
         expect(group(root + file)).toBe("tests");
       }
-      for (const dir of ["videos", "video-production", "tests/docs", "tests/screenshots"]) {
+      for (const dir of ["videos", "video-production", "tests/docs", "tests/screenshots", "tools/media/screenshots", "tools/media/video"]) {
         expect(group(root + dir + "/intro.spec.ts")).toBe("media");
       }
     }
+    expect(group("app/desktop/src/main.cjs")).toBe("app");
+    expect(group("app/desktop/src/display.test.cjs")).toBe("tests");
+    expect(group("app/desktop/scripts/package-win.cjs")).toBe("tools");
     for (const root of ["desktop/", "app/desktop/"]) {
       expect(group(root + "main.cjs")).toBe("app");
       expect(group(root + "display.test.cjs")).toBe("tests");
@@ -35,7 +38,8 @@ describe("stats", () => {
       "docs/marketing/intro-short-ja.md", "samples/csv/a.csv", "site/samples/macros/example.ts"]) {
       expect(group(path), path).toBe("media");
     }
-    for (const path of ["app/web/scripts/licenses.ts", ".github/workflows/ci.yml", "app/web/package.json"]) {
+    for (const path of ["app/web/scripts/licenses.ts", "app/web/tools/packaging/licenses.ts",
+      "app/web/tools/metrics/stats.ts", "app/web/tools/samples/gen-csv.ts", ".github/workflows/ci.yml", "app/web/package.json"]) {
       expect(group(path)).toBe("tools");
     }
   });

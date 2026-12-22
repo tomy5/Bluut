@@ -1,5 +1,5 @@
+import { msg } from "../shared/i18n";
 import ts from "typescript-browser";
-import { runtimeMessages } from "../shared/i18n/macroRuntime";
 import { MacroError } from "./valueConversion";
 
 // 型検査済みのコードにだけ停止点を挿入する。待機中も呼び出しスタックは QuickJS に残す。
@@ -26,7 +26,7 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
     const edits: { at: number; end: number; text: string }[] = [];
     function insert(at: number, text: string, end = at) {
       remaining -= text.length;
-      if (remaining < 0) throw new MacroError(runtimeMessages().limit);
+      if (remaining < 0) throw new MacroError(msg.macroRuntime.limit);
       edits.push({ at, end, text });
     }
     if (name) insert(keyword.end, "* " + name, fn.name!.end);
@@ -91,7 +91,7 @@ export function withBreakpoints(entry: ts.FunctionDeclaration, checker: ts.TypeC
       for (let line = first; line <= last; line++) wanted.delete(line);
     }
   }
-  if (wanted.size) throw new MacroError(runtimeMessages().breakpoint + " " + [...wanted].join(", "));
+  if (wanted.size) throw new MacroError(msg.macroRuntime.breakpoint + " " + [...wanted].join(", "));
   return `const ${callers} = [];
     let ${limit} = ${step ? 0 : -1};
     function* ${call}(name, line, generator) {

@@ -12,11 +12,10 @@
 // 履歴の時点（ディスカッション #107）は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
 // 時点のデータは、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
-import { isSavedFilters } from "../../../shared/filterPresets";
+import { isSavedFilters } from "../../query/filterPresets";
 import type { SavedFilter, BookScripts } from "../../../shared/protocol";
 import { ruleError } from "../../validation";
 import { checkedScripts } from "../../scripts";
-import { scriptMessages } from "../../../shared/i18n/bookScripts";
 import {
   CHOICE_COLORS,
   COLUMN_TYPES,
@@ -559,7 +558,7 @@ function fileScripts(value: unknown): BookScripts | undefined {
   try {
     return checkedScripts(value);
   } catch {
-    throw new FileFormatError(scriptMessages().invalid);
+    throw new FileFormatError(msg.bookScripts.invalid);
   }
 }
 
@@ -587,7 +586,7 @@ function checkManifest(raw: unknown): FileManifest {
     const hasRule = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.validation !== undefined)));
     const hasTime = states.some((s) => s.tables.some((t) => t.columns.some((c) => c.type === "time")) || s.constants?.some((c) => c.type === "time"));
     if (hasRule || hasTime !== (raw.version === TIME_VERSION)) throw new FileFormatError(msg.bluut.badVersion(String(raw.version)));
-    if (!hasTime && states.some((s) => s.scripts) !== (raw.version === SCRIPT_VERSION)) throw new FileFormatError(scriptMessages().invalid);
+    if (!hasTime && states.some((s) => s.scripts) !== (raw.version === SCRIPT_VERSION)) throw new FileFormatError(msg.bookScripts.invalid);
   }
   const next = raw.nextSnapshotNumber;
   if (next !== undefined && (typeof next !== "number" || !Number.isInteger(next) || next < 1)) throw new FileFormatError(msg.bluut.invalid(msg.bluut.snapshots, msg.bluut.field_number));
@@ -874,7 +873,7 @@ export async function readBluutInto(wb: Workbook, file: Blob, onProgress?: ZipPr
     const source = manifest.scripts?.functions;
     const functions = source?.trim() ? await import("../../formula/custom")
       .then(({ compileFunctions }) => compileFunctions(source))
-      .catch((e: unknown) => { throw new FileFormatError(e instanceof Error ? e.message : scriptMessages().invalid); }) : undefined;
+      .catch((e: unknown) => { throw new FileFormatError(e instanceof Error ? e.message : msg.bookScripts.invalid); }) : undefined;
     wb.tables = tables;
     wb.installScripts(manifest.scripts, functions);
     // 元表の削除後に同じ ID を再発行すると、無関係な表で更新されてしまう。

@@ -41,7 +41,7 @@ function summary(name: string, rows: number): string {
 
 マクロをブックに反映するときとライブラリに保存するときは、補完用の Worker で TypeScript の整形を行う。行番号を保つため、変更は空白とタブに限り、字下げは半角スペース2つとする。構文エラーや整形の失敗、整形後の文字数上限超過時は原文を使う。
 
-[ライブラリ](../../app/web/src/ui/dialogs/MacroLibrary.tsx)は利用者が保存したモジュール名とコードだけを端末の `localStorage` に記録する。読み込むと新規の下書きになる。同名のモジュールがブックにある場合は新規作成時と同じ規則で名前を付ける。ライブラリを更新・削除してもブック内のコードは変えない。
+[ライブラリ](../../app/web/src/ui/scripts/MacroLibrary.tsx)は利用者が保存したモジュール名とコードだけを端末の `localStorage` に記録する。読み込むと新規の下書きになる。同名のモジュールがブックにある場合は新規作成時と同じ規則で名前を付ける。ライブラリを更新・削除してもブック内のコードは変えない。
 
 エディタ内の検索と取り消しは表の操作から独立させる。下書きの編集中にエディタで保存キーを押した場合は「ブックに反映」の案内を出す。最小化中は表を操作でき、実行キーはマクロに送らない。
 
@@ -219,7 +219,7 @@ VS Code の言語から選び、コマンドにも BLUUT_LANG で渡す。文言
 
 ### ビルドと配り方
 
-`npm run vscode:package` が、app/web/release/bluut-macro-<バージョン>.vsix を作る。scripts/vscodePackage.ts。
+`npm run vscode:package` が、app/web/release/bluut-macro-<バージョン>.vsix を作る。tools/packaging/vscodePackage.ts。
 
 - 拡張は、vite.vscode.config.ts で CommonJS の extension.cjs にする。コマンドの bluut.js と、宣言・nls・README・LICENSE・NOTICE・アイコンをまとめる
 - .vsix は ZIP なので、エンジンの writeZipSync で作る。src/vscode/vsix.ts。node_modules は入れない

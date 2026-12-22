@@ -1,5 +1,5 @@
 import { test, type Page } from "@playwright/test";
-import { recordPerformance, type Measurement } from "../../scripts/performance";
+import { recordPerformance, type Measurement } from "../../tools/metrics/performance";
 
 export function recordBrowser(page: Page, rows: number, values: Measurement[]) {
   const browser = page.context().browser()!;

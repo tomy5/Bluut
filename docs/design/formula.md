@@ -359,7 +359,7 @@ GridView の onPointerDown が、セルの入力中なら CellEditor.pickColumn�
 
 site/samples/bluut/15_数式.bluut は、見積の明細・在庫・社員名簿・受注のブック。計算できない行も、わざと入れてある。
 
-- サンプルの内容は app/web/scripts/formulaSample.ts に定義し、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
+- サンプルの内容は app/web/tools/samples/formulaSample.ts に定義し、`npm run samples` で作る。.bluut の形が変わると開けなくなるので、手では作らない
 - tests/unit/samples/formulaSample.test.ts が、現行バージョンで開けることと、内容が生成時と一致することを確認する。差異があれば原因を調べ、サンプルの更新が必要な場合に再生成する
 
 | テスト | 確かめること |

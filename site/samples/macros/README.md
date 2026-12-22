@@ -137,6 +137,6 @@ npm run macro -- types ~/macros ~/macros/売上.bluut                # 表や列
 
 ## 例を作り直す
 
-Bluut を開発する人向け。`売上.bluut` と型定義・設定のファイルは、手で直さず、`app/web/` の中で `npm run samples` を打って作り直す。元は `app/web/scripts/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
+Bluut を開発する人向け。`売上.bluut` と型定義・設定のファイルは、手で直さず、`app/web/` の中で `npm run samples` を打って作り直す。元は `app/web/tools/samples/macroSample.ts` にある。アプリのバージョンが変わって開けなくなったときや、`tests/unit/samples/macroSample.test.ts` が落ちたときも、これで直る。
 
 マクロの `.ts` と、この README は手で書く。5つのマクロの結果は `tests/unit/macro/macro-cli.test.ts` が確かめる。
