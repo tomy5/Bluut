@@ -594,6 +594,8 @@ export function createEngine(options: EngineOptions = {}) {
           wb.updateColumn(request.tableId, request.columnId, request.changes);
           if (request.changes.width !== undefined) editedWidths.setManual(wb.table(request.tableId), request.columnId, true);
         });
+      case "selectionSummary":
+        return wb.selectionSummary(request.tableId, request.columnId, request.rowStart, request.rowEnd);
       case "summaryPreview":
         return { results: wb.summaryPreview(request.tableId, request.columnId) };
       case "widestTexts":

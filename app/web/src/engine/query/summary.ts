@@ -1,4 +1,4 @@
-import type { SummaryResult } from "../../shared/protocol";
+import type { EngineResultMap, SummaryResult } from "../../shared/protocol";
 import { DEFAULT_FORMAT, summaryKindsFor, type ColumnMeta, type SummaryKind } from "../../shared/schema";
 import { RowError, columnShapeOf, type ValueType } from "../formula/compile";
 import { FormulaError, referencedColumns } from "../formula/parse";
@@ -124,6 +124,19 @@ export function allSummaries(table: Table, column: TableColumn, rows: number): P
   return out;
 }
 
+/** 選択した列だけを表示順に1回走査する。中央値用の配列や重複判定用の集合は不要。 */
+export function selectionSummary(table: Table, column: TableColumn, rowStart: number, rowEnd: number): EngineResultMap["selectionSummary"] {
+  const end = Math.min(rowEnd, table.viewCount());
+  const stats = accumulate(table, column, end, false, false, Math.max(0, rowStart));
+  const { count, excluded } = stats;
+  if (!count || (column.meta.type !== "number" && column.meta.type !== "currency")) return { count, excluded };
+  return {
+    count, excluded,
+    sum: format(table, column, "sum", stats).text,
+    average: format(table, column, "average", stats).text,
+  };
+}
+
 function compute(table: Table, column: TableColumn, kind: SummaryKind, rows: number): SummaryResult {
   return format(table, column, kind, accumulate(table, column, rows, kind === "median", kind === "distinct"));
 }
@@ -142,7 +155,7 @@ type Stats = {
 };
 
 /** 見えている行の値をなめて、集計に要る数を集める（中央値・種類の数は、要るときだけ集める） */
-function accumulate(table: Table, column: TableColumn, rows: number, median: boolean, wantDistinct: boolean): Stats {
+function accumulate(table: Table, column: TableColumn, rowEnd: number, median: boolean, wantDistinct: boolean, rowStart = 0): Stats {
   const { meta, data, errors } = column;
   let excluded = 0;
   let empty = 0;
@@ -155,8 +168,8 @@ function accumulate(table: Table, column: TableColumn, rows: number, median: boo
   const numeric = meta.type !== "text";
   const values = numeric ? (data as TypedColumn).values : null;
   const text = numeric ? null : (data as TextColumn);
-  const collected = median && values ? new Float64Array(rows) : null;
-  for (let r = 0; r < rows; r++) {
+  const collected = median && values ? new Float64Array(rowEnd - rowStart) : null;
+  for (let r = rowStart; r < rowEnd; r++) {
     const slot = table.viewSlot(r);
     if (errors && (errors.at[slot] ?? 0) !== 0) {
       excluded++;

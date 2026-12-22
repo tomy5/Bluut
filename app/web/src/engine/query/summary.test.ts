@@ -191,3 +191,28 @@ describe("集計行", () => {
     expect(back.tableInfo(back.tables[0]!.id).summary).toEqual({ [id(t, "単価")]: { text: "¥167" } });
   });
 });
+
+describe("選択範囲の集計", () => {
+  it("指定した行だけを対象にし、空欄は平均と件数から除く", () => {
+    const { wb, t } = book();
+    expect(wb.selectionSummary(t.id, id(t, "単価"), 1, 4)).toEqual({ count: 2, sum: "¥380", average: "¥190", excluded: 0 });
+    expect(wb.selectionSummary(t.id, id(t, "済"), 1, 4)).toEqual({ count: 2, excluded: 0 });
+    expect(wb.selectionSummary(t.id, id(t, "商品"), 2, 5)).toEqual({ count: 1, excluded: 0 });
+    expect(wb.tableInfo(t.id).summary).toEqual({});
+  });
+
+  it("絞り込み後の表示順で選択し、末尾の入力行を数えない", async () => {
+    const { wb, t } = book();
+    const filters = [{ columnId: id(t, "商品"), condition: { kind: "equals" as const, text: "りんご" } }];
+    t.setFilter(filters, await matchRows(t, predicateForAll(t, filters, defaultContext()), { shouldStop: () => false, pause: () => Promise.resolve() }));
+    expect(wb.selectionSummary(t.id, id(t, "数量"), 0, 3)).toEqual({ count: 2, sum: "7.0", average: "3.5", excluded: 0 });
+  });
+
+  it("計算できない行は件数に含めず、全件エラーのときは合計・平均を返さない", () => {
+    const { wb, t } = book();
+    const [col] = wb.addColumns(t.id, COLUMNS.length, 1);
+    wb.setFormula(t.id, col!, "[単価] * [数量]");
+    expect(wb.selectionSummary(t.id, col!, 0, 4)).toEqual({ count: 2, sum: "¥510", average: "¥255", excluded: 2 });
+    expect(wb.selectionSummary(t.id, col!, 1, 3)).toEqual({ count: 0, excluded: 2 });
+  });
+});

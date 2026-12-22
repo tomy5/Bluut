@@ -1341,6 +1341,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         </main>
       </div>
       <StatusBar
+        engine={engine}
         status={status}
         activeTable={activeTable}
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}

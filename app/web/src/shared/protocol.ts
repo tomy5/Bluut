@@ -9,7 +9,7 @@ import { msg } from "./i18n";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 65;
+export const ENGINE_PROTOCOL_VERSION = 66;
 
 // ---- 絞り込み ----
 
@@ -448,6 +448,7 @@ export type EngineRequestBody =
   | { type: "setColumnWidths"; tableId: string; widths: ColumnWidth[] }
   | { type: "countChoiceUse"; tableId: string; columnId: string; optionId: number }
   /** 列の、選べる集計すべての結果（集計の一覧に、選んだら出る値を並べるため。絞り込み中は見えている行だけ） */
+  | { type: "selectionSummary"; tableId: string; columnId: string; rowStart: number; rowEnd: number }
   | { type: "summaryPreview"; tableId: string; columnId: string }
   | { type: "previewTypeChange"; tableId: string; columnId: string; columnType: ColumnType }
   | { type: "changeType"; tableId: string; columnId: string; columnType: ColumnType }
@@ -614,6 +615,7 @@ export type EngineResultMap = {
   setEditedWidths: Record<string, never>;
   setColumnWidths: { workbook: WorkbookInfo };
   countChoiceUse: { count: number };
+  selectionSummary: { count: number; excluded: number; sum?: string; average?: string };
   summaryPreview: { results: Partial<Record<SummaryKind, SummaryResult>> };
   previewTypeChange: TypeChangePreview;
   changeType: { workbook: WorkbookInfo };

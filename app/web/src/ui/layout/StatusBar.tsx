@@ -4,12 +4,15 @@ import { msg } from "../../shared/i18n";
 import type { CellRange, TableInfo } from "../../shared/protocol";
 import { nf } from "../appText";
 import { CloseIcon, FilterIcon, LockIcon } from "../components/icons";
+import type { EngineClient } from "../engineClient";
+import { SelectionSummary } from "./SelectionSummary";
 import { ZoomControl } from "./ZoomControl";
 
 /** 計算エンジン（Worker）の状態 */
 export type EngineStatus = { kind: "connecting" } | { kind: "ready" } | { kind: "failed"; message: string };
 
 export function StatusBar({
+  engine,
   status,
   activeTable,
   tableName,
@@ -24,6 +27,7 @@ export function StatusBar({
   onCloseError,
   onZoom,
 }: {
+  engine: EngineClient | null;
   status: EngineStatus;
   activeTable: TableInfo | null;
   /** 左パネルを閉じているときに出す、開いているテーブルの名前。開いているときは null */
@@ -86,6 +90,12 @@ export function StatusBar({
         <span data-testid="selection-size">
           {msg.app.selectionSize(nf.format(range.rowEnd - range.rowStart), nf.format(range.colEnd - range.colStart))}
         </span>
+      )}
+      {engine && status.kind === "ready" && activeTable && range && selectedCells > 1 && range.rowStart < activeTable.rowCount && range.colStart < activeTable.columns.length && (
+        <SelectionSummary
+          key={JSON.stringify([activeTable.id, range.colStart, range.colEnd])}
+          engine={engine} table={activeTable} range={range}
+        />
       )}
       {/* エラーは知らせと同じ並びに出す（表の上に帯を出すと、表が下へずれるため）。閉じるまで残す */}
       {error && (

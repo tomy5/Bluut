@@ -20,6 +20,12 @@ test.skipIf(!existsSync(FILE))("集計行（100万行×20列）", async ({ bench
   wb.addTable(table);
   const idOf = (name: string) => table.columns.find((c) => c.meta.name === name)!.meta.id;
 
+  const amount = idOf("金額");
+  // フッターの選択範囲。UIでの入力待ちや通信時間は含まない。
+  await bench("選択範囲の合計・平均・件数（100万行）", () => {
+    wb.selectionSummary("t1", amount, 0, table.viewCount());
+  }).run({ ...once, iterations: 10, warmupIterations: 2 });
+
   const cases: [string, SummaryKind][] = [
     ["金額", "sum"],
     ["金額", "average"],

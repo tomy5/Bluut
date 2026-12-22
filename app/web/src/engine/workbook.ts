@@ -38,7 +38,7 @@ import {
   type SummaryKind,
 } from "../shared/schema";
 import { copyRange, pasteRange } from "./operations/clipboard";
-import { allSummaries, type SummaryContext } from "./query/summary";
+import { allSummaries, selectionSummary, type SummaryContext } from "./query/summary";
 import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
 import { makeConstant, type BookConstant } from "./store/constant";
@@ -1384,6 +1384,12 @@ export class Workbook {
         cleared.redo();
       },
     }, lookOnly ? null : table);
+  }
+
+  selectionSummary(tableId: string, columnId: string, rowStart: number, rowEnd: number) {
+    const table = this.table(tableId);
+    const { column } = this.column(table, columnId);
+    return selectionSummary(table, column, rowStart, rowEnd);
   }
 
   /** 列の、選べる集計すべての結果（集計の一覧に、選んだら出る値を並べるため。絞り込み中は見えている行だけ） */

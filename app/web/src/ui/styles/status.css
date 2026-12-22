@@ -118,3 +118,28 @@
     min-width: min(50vw, 200px);
   }
 }
+
+.statusbar:has(.selection-summary) {
+  overflow-x: auto;
+}
+
+.selection-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.selection-summary b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.selection-summary select {
+  max-width: 12em;
+  height: 22px;
+  background: var(--subtle);
+  color: var(--text);
+  font: inherit;
+  border: 0;
+  border-radius: 4px;
+}
