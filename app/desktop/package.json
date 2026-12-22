@@ -23,6 +23,7 @@
     "tar@7": "8.1.10",
     "minimatch@9": "11.0.19",
     "minimatch@10": "11.0.19",
-    "@electron/asar@3": "4.3.4"
+    "@electron/asar@3": "4.3.4",
+    "plist": "5.0.1"
   }
 }

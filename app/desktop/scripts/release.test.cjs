@@ -43,3 +43,11 @@ test("Windows 版と更新情報は指定した場合だけ配布する", () => 
     "out/win-x64/nsis/latest.yml", vsix,
   ]);
 });
+
+test("配布ツールの依存に GHSA-rwwr-mcmf-whxp の対象となる plist を含めない", () => {
+  for (const [path, pkg] of Object.entries(require("../package-lock.json").packages)) {
+    if (!path.endsWith("node_modules/plist")) continue;
+    const [major, minor, patch] = pkg.version.split(".").map(Number);
+    assert.ok(major > 5 || (major === 5 && (minor > 0 || patch >= 1)), path + "@" + pkg.version);
+  }
+});
