@@ -253,6 +253,7 @@ export default {
     violations: "Validation errors",
     found: (count: number) => `Invalid cells: ${count.toLocaleString("en")}`,
     saveWarning: (count: number) => `Invalid cells in this workbook: ${count.toLocaleString("en")}. Save anyway?`,
+    formulaExport: (count: string) => `Rows with formula errors: ${count}. Failed results will be exported as blank cells.`,
     saveAnyway: "Save anyway",
     incomplete: "Some validation rules could not be checked.",
     menu: "Data validation…",

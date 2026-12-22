@@ -6,7 +6,7 @@ import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { macroBook } from "../../../src/macro/api";
-import { activeTable, cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, clickCell, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
 /** ファイル（内容は文字かバイト）を置き、「開く」で選ぶ */
@@ -580,4 +580,28 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   const back = await savedBook(page, "履歴.bluut");
   expect(back.snapshots.map((s) => [s.number, s.memo])).toEqual([[1, "締め前"]]);
   expect(back.table(back.tables[0]!.id).readRows(0, 1)).toEqual([["200"]]);
+});
+
+test("CSVの初回上書きで数式エラーの行数もまとめて確認し、中止時は元のファイルと未保存状態を守る", async ({ page }) => {
+  const original = "a,z\n-2.5,0\n-7,3\n";
+  await openLocalFile(page, "test.csv", original);
+  await page.keyboard.press("ArrowRight");
+  await startFormulaColumn(page);
+  const input = page.getByRole("complementary", { name: "列の設定" }).getByRole("textbox", { name: "数式" });
+  await input.fill("[a]/[z]");
+  await expect(page.getByTestId("formula-type")).toBeVisible();
+  await input.press("ControlOrMeta+Enter");
+  await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellError(0, 2))).toBeTruthy();
+  await page.keyboard.press("ControlOrMeta+s");
+  const confirm = page.getByRole("dialog");
+  await expect(confirm).toContainText("値だけを書きます");
+  await expect(confirm).toContainText("計算できない行が1行あります");
+  await expect(confirm).toContainText("空欄");
+  await confirm.getByRole("button", { name: "やめる" }).click();
+  expect(await fileText(page, "test.csv")).toBe(original);
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  await page.keyboard.press("ControlOrMeta+s");
+  await confirm.getByRole("button", { name: "上書き保存" }).click();
+  await expect.poll(() => fileText(page, "test.csv")).toContain("\r\n-2.5,0,\r\n-7,3,-2.");
+  await expect(confirm).toHaveCount(0);
 });

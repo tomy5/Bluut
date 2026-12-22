@@ -27,6 +27,8 @@ function fakeEngine(initial: BookInfo = { name: "Book", named: false }) {
       progress?.(1, 2);
       signal?.throwIfAborted();
       switch (body.type) {
+        case "exportErrorRows":
+          return { count: 2 };
         case "fileContent":
           if (hold) await hold();
           return { ok: true, file: new Blob(["x"]), fileName: `${book.name}.${body.format}`, revision: ++revision, renamed: [] };
@@ -236,6 +238,48 @@ function localBook(answers: Answers = {}, options: Parameters<typeof fakeLocal>[
   const u = fakeUi(e.engine, answers);
   return { e, f, u, files: new BookFiles(f.access, u.ui) };
 }
+
+describe("BookFiles：計算できない行の書き出し", () => {
+  it.each(["csv", "tsv", "xlsx"] as const)("%s のダウンロード中止でファイルと保存状態を変えない", async (format) => {
+    const e = fakeEngine({ name: "売上", named: true });
+    const f = fakeDownloadOnly();
+    const u = fakeUi(e.engine, { confirm: [false], bookName: ["売上"] });
+    u.ui.tables = () => [{ formulaErrors: { c3: 2 } }];
+    const files = new BookFiles(f.access, u.ui);
+    const before = files.getState();
+    await files.download(format);
+    expect(u.confirms).toHaveLength(1);
+    expect(u.confirms[0]!.paragraphs.join("")).toContain("計算できない行が2行あります");
+    expect(f.downloads).toEqual([]);
+    expect(files.getState()).toEqual(before);
+    expect(e.requests).toContainEqual(format === "xlsx" ? { type: "exportErrorRows" } : { type: "exportErrorRows", tableId: "t1" });
+  });
+
+  it.each(["csv", "tsv", "xlsx"] as const)("%s に再度上書きする場合も入力規則と数式エラーを一緒に確認する", async (format) => {
+    const { u, f, files } = localBook({ confirm: [false, true] });
+    const target = opened("test." + format, format, { overwriteChecked: true });
+    files.bookOpened(target);
+    u.ui.tables = () => [{ formulaErrors: { c3: 2 }, violations: { c1: 1 } }];
+    expect(await files.save()).toBe(false);
+    expect(u.confirms[0]!.paragraphs.join("")).toContain(msg.validation.saveWarning(1));
+    expect(u.confirms[0]!.paragraphs.join("")).toContain("計算できない行が2行あります");
+    expect(f.written).toEqual([]);
+    expect(files.getState().target).toEqual(target);
+    expect(await files.save()).toBe(true);
+    expect(u.confirms).toHaveLength(2);
+    expect(f.written).toEqual([target.name]);
+  });
+
+  it("Bluut 形式では数式エラーがあっても行数の照会も確認も行わない", async () => {
+    const { u, f, e, files } = localBook();
+    files.bookOpened(opened("test.bluut", "bluut"));
+    u.ui.tables = () => [{ formulaErrors: { c3: 2 } }];
+    expect(await files.save()).toBe(true);
+    expect(u.confirms).toEqual([]);
+    expect(e.types()).not.toContain("exportErrorRows");
+    expect(f.written).toEqual(["test.bluut"]);
+  });
+});
 
 describe("BookFiles：保存前の入力規則の確認", () => {
   it("テーブルをまたいでセル数を合計し、取り消したときは保存先も尋ねない", async () => {

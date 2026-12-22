@@ -500,6 +500,8 @@ export type EngineRequestBody =
   | { type: "fileSaved"; revision: number; name: string; keepBlanks?: boolean }
   /** ダウンロードの前に、使う人が入力した名前をブックに付ける */
   | { type: "setBookName"; name: string }
+  /** 値だけを書き出したときに数式エラーが空欄になる行数。tableId 省略時はブック全体 */
+  | { type: "exportErrorRows"; tableId?: string }
   /** テーブル1つを CSV（UTF-8・BOM 付き）にする。値は書式を付けない元の値 */
   /** delimiter が "\t" なら TSV（.tsv）にする */
   | { type: "exportCsv"; tableId: string; delimiter?: "," | "\t" }
@@ -651,6 +653,7 @@ export type EngineResultMap = {
   discardSave: { ok: true };
   fileSaved: { ok: true; book: BookInfo; saved: boolean; workbook?: WorkbookInfo };
   setBookName: { book: BookInfo };
+  exportErrorRows: { count: number };
   exportCsv: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
   /** renamed：Excel の決まりに合わせて変えたシート名・テーブル名 */
   exportXlsx: { ok: true; file: Blob; fileName: string; renamed: RenamedName[] } | { ok: false; message: string };

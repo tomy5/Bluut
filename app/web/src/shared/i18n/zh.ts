@@ -253,6 +253,7 @@ export default {
     violations: "输入规则违规",
     found: (count: number) => `有 ${count.toLocaleString("zh")} 个单元格不符合输入规则。`,
     saveWarning: (count: number) => `工作簿中有 ${count.toLocaleString("zh")} 个单元格不符合输入规则。仍要保存吗？`,
+    formulaExport: (count: string) => `有 ${count} 行存在公式错误。出错的结果将导出为空白单元格。`,
     saveAnyway: "仍然保存",
     incomplete: "部分输入规则无法检查。",
     menu: "数据验证…",
