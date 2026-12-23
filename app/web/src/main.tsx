@@ -36,6 +36,8 @@ if (import.meta.env.PROD && !window.bluutFiles && "serviceWorker" in navigator) 
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register(`${base}sw.js`, { scope: base })
+      // 遷移開始時に閉じかけていたタブを、画面の読み込み後にもう一度確認する。
+      .then((registration) => registration.active?.postMessage("bluut:collect-caches"))
       .catch((error: unknown) => console.warn("Service Worker を登録できませんでした", error));
   });
 }

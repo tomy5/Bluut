@@ -53,14 +53,15 @@ async function collectCaches(activating) {
     return path === appPath || path === `${appPath}index.html`;
   }).map((client) => client.id));
   for (const name of previous) {
-    const cache = await caches.open(name);
-    const readers = await cache.match(readersKey);
+    // 別の回収処理が削除したキャッシュを open で作り直さない。
+    const readers = await caches.match(readersKey, { cacheName: name });
     if (readers) {
       if ((await readers.json()).some((id) => live.has(id))) continue;
     } else {
       // 通常の遷移では、まだインストール中の新版を旧版とみなさない。
       if (!activating) continue;
-      if (live.size && await cache.match(scope, { ignoreVary: true })) {
+      if (live.size && await caches.match(scope, { cacheName: name, ignoreVary: true })) {
+        const cache = await caches.open(name);
         await cache.put(readersKey, new Response(JSON.stringify([...live])));
         continue;
       }
@@ -71,6 +72,10 @@ async function collectCaches(activating) {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(collectCaches(true).then(() => self.clients.claim()));
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "bluut:collect-caches") event.waitUntil(collectCaches(false));
 });
 
 async function matchAsset(request) {

@@ -20,7 +20,13 @@ async function openWithSample(page: Page, query: string, status = 200): Promise<
   return requested;
 }
 
+// 初回の自動復旧案内は viewport.spec.ts で検証する。サンプル読み込みの通知とは分ける。
+async function skipFirstRecoveryNotice(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("bluut.recoveryNotice:", "1"));
+}
+
 test("?sample= に一覧の名前があれば、アプリと同じ場所のサンプルを取ってきて開き、アドレスから ?sample= を消す", async ({ page }) => {
+  await skipFirstRecoveryNotice(page);
   const requested = await openWithSample(page, "sample=sales-100k");
   await expect(page.getByTestId("book-name")).toHaveText("売上_10万行");
   await expect(page.getByTestId("notice")).toHaveCount(0);
@@ -35,6 +41,7 @@ test("?sample= に一覧の名前があれば、アプリと同じ場所のサ�
 test(".bluut のサンプルも開ける。表がいくつあっても、そのまま開く", async ({ page }) => {
   await withoutFilePickers(page);
   const requested: string[] = [];
+  await skipFirstRecoveryNotice(page);
   // ビルドの中の本物の 15_数式.bluut をそのまま使う
   page.on("request", (r) => {
     if (r.url().includes("/samples/")) requested.push(decodeURIComponent(new URL(r.url()).pathname));
