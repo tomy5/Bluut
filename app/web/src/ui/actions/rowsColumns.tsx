@@ -192,6 +192,12 @@ export function rowColumnActions(
     }
   };
 
+  const fillBlanks = async () => {
+    if (!engine || !activeTable || !dataRange || switching.current) return;
+    const r = await tableOp(engine.request({ type: "fillBlanks", tableId: activeTable.id, range: dataRange }));
+    if (r) setNotice(r.filled ? msg.app.blanksFilled(nf.format(r.filled)) : msg.app.noBlanksToFill);
+  };
+
   /** 選んだ範囲の Web のアドレスの %xx（日本語などの部分だけ）を読める形に戻す */
   const decodeUrls = async () => {
     if (!engine || !activeTable || !dataRange || switching.current) return;
@@ -226,6 +232,7 @@ export function rowColumnActions(
     deleteColumns,
     insertNow,
     fillDown,
+    fillBlanks,
     decodeUrls,
     pasteFromClipboard,
   };

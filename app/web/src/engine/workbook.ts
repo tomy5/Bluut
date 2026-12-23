@@ -1147,6 +1147,79 @@ export class Workbook {
     return { decoded: changes.size, failed, firstFailed };
   }
 
+  /** 選択内で値の直後に続く空欄を、表示順でひとまとまりずつ返す。 */
+  private *blankRuns(table: Table, r: CellRange, { data }: TableColumn) {
+    let source = -1;
+    for (let row = r.rowStart; row < r.rowEnd; row++) {
+      const slot = table.viewSlot(row);
+      if (!data.isNull(slot)) {
+        source = slot;
+      } else if (source !== -1) {
+        const start = row;
+        while (row + 1 < r.rowEnd && data.isNull(table.viewSlot(row + 1))) row++;
+        yield { start, end: row + 1, source };
+      }
+    }
+  }
+
+  /** 連続した空欄には同じ値を入れるので、入力規則はひとまとまりにつき1回調べる。 */
+  *blankFillInputs(tableId: string, range: CellRange, col: number): Generator<string> {
+    const table = this.editable(tableId);
+    const column = table.columns[col]!;
+    const { meta } = column;
+    for (const { source } of this.blankRuns(table, this.clampRange(table, range), column)) {
+      yield editText(meta, column.data.get(source));
+    }
+  }
+
+  fillBlanks(tableId: string, cellRange: CellRange): number {
+    const table = this.editable(tableId);
+    const r = this.clampRange(table, cellRange);
+    if (r.rowEnd <= r.rowStart || r.colEnd <= r.colStart) return 0;
+    const columns = table.columns.slice(r.colStart, r.colEnd);
+    const formula = columns.find((c) => c.meta.formula !== undefined);
+    if (formula) throw new EditError(formulaCellMessage(formula.meta.name));
+    // 補完前は必ず空欄なので、値の前後を保持せず、変える位置だけを列ごとに1ビットで記録する。
+    const length = r.rowEnd - r.rowStart;
+    const targets = new Map<TableColumn, Uint8Array>();
+    let filled = 0;
+    for (const column of columns) {
+      let bits: Uint8Array | undefined;
+      for (const { start, end } of this.blankRuns(table, r, column)) {
+        bits ??= new Uint8Array(Math.ceil(length / 8));
+        for (let i = start - r.rowStart; i < end - r.rowStart; i++) bits[i >>> 3]! |= 1 << (i & 7);
+        filled += end - start;
+      }
+      if (bits) targets.set(column, bits);
+    }
+    if (!filled) return 0;
+
+    // 絞り込みを変えても元の順でやり直せるよう、実行時の表示順を全列で共有する。
+    const slots = new Uint32Array(length);
+    for (let i = 0; i < length; i++) slots[i] = table.viewSlot(r.rowStart + i);
+    const apply = (undo: boolean) => {
+      for (const [{ data }, bits] of targets) {
+        for (let i = 1; i < length; i++) {
+          if (!(bits[i >>> 3]! & (1 << (i & 7)))) continue;
+          const slot = slots[i]!;
+          data.set(slot, undo ? null : data.get(slots[i - 1]!));
+          table.touch(slot);
+        }
+      }
+    };
+    const bytes = slots.byteLength + targets.size * Math.ceil(length / 8);
+    const undo = () => apply(true);
+    const redo = () => apply(false);
+    try {
+      redo();
+    } catch (e) {
+      undo();
+      throw e;
+    }
+    this.commit({ label: msg.history.fillBlanks, bytes, undo, redo }, table);
+    return filled;
+  }
+
   /**
    * 選んだ範囲（縦に続いたセル）の値の続きを、その下から表の最後の行まで入れる（列ごとに。決め方は types/series.ts）。
    * 絞り込み中は見えている行だけに入れる。下に値の入ったセルがあれば、overwrite でなければ何も変えずにその数を返す

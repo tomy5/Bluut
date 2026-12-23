@@ -1856,3 +1856,57 @@ it("一括取り込みはファイルごとに文字コードを確認し確定�
   if (!r.ok) throw new Error(r.message);
   expect(r.tableIds.map(id => engine.workbook.table(id).readRows(0, 1)[0])).toEqual([["Málaga"], ["\ue000"]]);
 });
+
+describe("空欄を上の値で埋める", () => {
+  it("選択内で列ごとに値を引き継ぎ、再実行しても1回で戻せる", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "行,支店,個数,欄外\n1,京都,9,外\n2,,0,\n3,東京,,\n4,,,\n5,,3,\n6,大阪,,\n7,,,\n");
+    const rows = () => send({ type: "getRows", tableId, start: 0, count: 7 });
+    const before = await rows();
+    const fill = { type: "fillBlanks", tableId, range: { rowStart: 1, rowEnd: 6, colStart: 1, colEnd: 3 } } as const;
+    const { filled, workbook } = await send(fill);
+    expect(filled).toBe(5);
+    expect(workbook.tables[0]!.columns.map((c) => c.type)).toEqual(["number", "text", "number", "text"]);
+    const after = await rows();
+    expect(after.columns).toEqual([
+      ["1", "2", "3", "4", "5", "6", "7"],
+      ["京都", "", "東京", "東京", "東京", "大阪", ""],
+      ["9", "0", "0", "0", "3", "3", ""],
+      ["外", "", "", "", "", "", ""],
+    ]);
+    expect((await send(fill)).filled).toBe(0);
+    expect((await send({ type: "undo" })).workbook.undoLabel).toBeNull();
+    expect(await rows()).toEqual(before);
+    await send({ type: "redo" });
+    expect(await rows()).toEqual(after);
+  });
+
+  it("並べ替え後の表示順で埋め、非表示の行は参照も変更もしない", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "順,区分,支店\n5,対象,\n3,除外,\n1,対象,東京\n4,除外,大阪\n2,対象,\n");
+    await send({ type: "sortRows", tableId, keys: [{ columnId: "c1", direction: "asc" }] });
+    const filter = { type: "setFilter", tableId, columnId: "c2" } as const;
+    expect(await send({ ...filter, condition: { kind: "values", values: ["対象"], empty: false } })).toMatchObject({ ok: true });
+    const range = { rowStart: 0, rowEnd: 3, colStart: 2, colEnd: 3 };
+    expect((await send({ type: "fillBlanks", tableId, range })).filled).toBe(2);
+    await send({ ...filter, condition: null });
+    expect((await send({ type: "getRows", tableId, start: 0, count: 5 })).columns[2]).toEqual(["東京", "東京", "", "大阪", "東京"]);
+  });
+
+  it.each(["入力規則違反", "計算列"])("後の列に%sがあれば先の列も変更しない", async (reason) => {
+    const { send, raw } = setup();
+    const { tableId } = await importSales(send, "行,支店,個数\n1,東京,1\n2,,\n");
+    const columnId = "c3";
+    if (reason === "計算列") {
+      expect(await send({ type: "setFormula", tableId, columnId, formula: "[行] * 2" })).toMatchObject({ ok: true });
+    } else {
+      const changes = { validation: { kind: "number", min: 5 } } as const;
+      expect(await send({ type: "updateColumn", tableId, columnId, changes })).toMatchObject({ ok: true });
+    }
+    const rows = () => send({ type: "getRows", tableId, start: 0, count: 2 });
+    const before = await rows();
+    const range = { rowStart: 0, rowEnd: 2, colStart: 1, colEnd: 3 };
+    expect(await raw({ type: "fillBlanks", tableId, range })).toMatchObject({ kind: "error" });
+    expect(await rows()).toEqual(before);
+  });
+});

@@ -598,6 +598,12 @@ export function createEngine(options: EngineOptions = {}) {
         const done = wb.decodeUrls(request.tableId, request.range);
         return { workbook: wb.info(), ...done };
       }
+      case "fillBlanks": {
+        const { tableId, range } = request;
+        await validateColumns(tableId, range.colStart, range.colEnd, (col) => wb.blankFillInputs(tableId, range, col));
+        const filled = wb.fillBlanks(tableId, range);
+        return { workbook: wb.info(), filled };
+      }
       case "fillDown":
         try {
           const { tableId, range } = request;

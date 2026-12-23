@@ -72,6 +72,9 @@ export function gridMenu(
       reason: canDeleteColumns ? null : WHY.deleteColumnsSelect,
       onSelect: () => deleteColumns(selectedColumnIds()),
     };
+    const fillItems: MenuItem[] = selectedRows >= 2 && selectedCols > 0
+      ? [{ kind: "item", label: msg.commands.fillBlanks, reason: ctx.fillBlanksReason, onSelect: () => void rowColumns.fillBlanks() }]
+      : [];
     const decodeItem: MenuItem = { kind: "item", label: msg.commands.decode, title: msg.commands.decodeDescription, reason: ctx.decodeReason, onSelect: () => void decodeUrls() };
     const filterOffItems: MenuItem[] = activeTable?.filter
       ? [{ kind: "item", label: msg.app.clearFilterMenu, onSelect: () => void clearFilter() }]
@@ -90,6 +93,7 @@ export function gridMenu(
             onSelect: () => void toggleHideRepeats(),
           },
           { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: ctx.fitReason, onSelect: fitting.fitSelectedColumns },
+          ...fillItems,
           ...(showDecode ? [decodeItem] : []),
           {
             kind: "item",
@@ -104,6 +108,7 @@ export function gridMenu(
         return [
           { kind: "item", label: msg.commands.filterByCell, reason: onEmptyColumn || selection.anchor.row >= (activeTable?.rowCount ?? 0) ? WHY.filterSelectCell : null, onSelect: () => void filterByCell() },
           ...filterOffItems,
+          ...fillItems,
           ...(showDecode ? [decodeItem] : []),
           { kind: "separator" },
           ...rowItems,

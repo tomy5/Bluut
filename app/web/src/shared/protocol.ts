@@ -451,6 +451,8 @@ export type EngineRequestBody =
   | { type: "trimEdgeSpace"; tableId: string; columnId: string }
   | { type: "canDecodeUrls"; tableId: string; range: CellRange }
   | { type: "decodeUrls"; tableId: string; range: CellRange }
+  /** 選択範囲内の空欄だけを、同じ列の直近の上の値で埋める */
+  | { type: "fillBlanks"; tableId: string; range: CellRange }
   /** 選んだ範囲の値の続きを、その下から最後の行まで入れる。値のあるセルがあれば、overwrite でなければ数だけ返す */
   | { type: "fillDown"; tableId: string; range: CellRange; overwrite?: boolean }
   | { type: "copyCells"; confirmed?: boolean; tableId: string; range: CellRange }
@@ -642,6 +644,7 @@ export type EngineResultMap = {
   canDecodeUrls: { available: boolean };
   /** decoded：読める形に戻したセルの数。failed：UTF-8 として読めず変えなかったセルの数（firstFailed はその最初の場所） */
   decodeUrls: { workbook: WorkbookInfo; decoded: number; failed: number; firstFailed: string | null };
+  fillBlanks: { workbook: WorkbookInfo; filled: number };
   /** filled：入れたセルの数。needOverwrite：上書きする値のあるセルの数（何も変えていない） */
   fillDown:
     | { ok: true; workbook: WorkbookInfo; filled: number }
