@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyUiFont, FONT_FAMILY, MONO_FAMILY, theme } from "../../../src/grid/theme";
+import { FONT_FAMILY, MONO_FAMILY, theme } from "../../../src/grid/theme";
 
 // フォントは src/grid/theme.ts と src/ui/app.css で揃える
 import { css } from "./appStyles";
@@ -15,23 +15,14 @@ describe("フォント", () => {
     expect(block(":root")).toContain(`font-family: ${FONT_FAMILY};`);
   });
 
-  it("Windows の日本語画面だけ BIZ UDPゴシックを優先し、言語を切り替えると見出しも元に戻る", () => {
-    const fallback = FONT_FAMILY;
-    try {
-      const windows = applyUiFont("ja", "Win32");
-      expect(windows).toBe(`"BIZ UDPGothic", "BIZ UDPゴシック", ${fallback}`);
-      expect(theme.headerFont).toBe(`600 13px ${windows}`);
-      expect(theme.sortNumberFont).toBe(`600 10px ${windows}`);
-      expect(block(".column-name-input")).toContain("font-family: inherit;");
-      expect(theme.font).toBe(`13px ${MONO_FAMILY}`);
-      expect(theme.columnNumberFont).toBe(theme.font);
-      expect(applyUiFont("en", "Win32")).toBe(fallback);
-      expect(theme.headerFont).toBe(`600 13px ${fallback}`);
-      expect(applyUiFont("ja", "MacIntel")).toBe(fallback);
-      expect(applyUiFont("ja", "Linux x86_64")).toBe(fallback);
-    } finally {
-      applyUiFont("ja", "");
-    }
+  it("UI と列名は同梱の Noto Sans JP、セルと列番号は等幅フォントを使う", () => {
+    expect(FONT_FAMILY.startsWith('"Noto Sans JP"')).toBe(true);
+    expect(css).toContain('url("/fonts/NotoSansJP.woff2")');
+    expect(theme.headerFont).toBe(`600 13px ${FONT_FAMILY}`);
+    expect(theme.sortNumberFont).toBe(`600 10px ${FONT_FAMILY}`);
+    expect(block(".column-name-input")).toContain("font-family: inherit;");
+    expect(theme.font).toBe(`13px ${MONO_FAMILY}`);
+    expect(theme.columnNumberFont).toBe(theme.font);
   });
 
   it("等幅のフォントの指定（--mono-font）はセルと同じ。セルの入力欄はそれを使う", () => {

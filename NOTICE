@@ -13,6 +13,9 @@ which is shipped with the application (Help > About Bluut).
 - TypeScript (Apache License 2.0), Copyright Microsoft Corporation.
 - QuickJS (MIT License), Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
 - quickjs-emscripten (MIT License), Copyright (c) 2019-2024 Jake Teton-Landis.
+- Noto Sans JP (SIL Open Font License, Version 1.1), Copyright 2014-2021 Adobe
+  (https://github.com/google/fonts/tree/main/ofl/notosansjp). Converted to WOFF2.
+  The license text is also in app/web/public/fonts/NotoSansJP-OFL.txt.
 - Noto Sans Mono (SIL Open Font License, Version 1.1), Copyright 2022 The Noto Project Authors
   (https://github.com/notofonts/latin-greek-cyrillic). The license text is also in app/web/public/fonts/OFL.txt.
 - Outfit (SIL Open Font License, Version 1.1), Copyright 2021 The Outfit Project Authors

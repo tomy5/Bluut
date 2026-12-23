@@ -22,13 +22,21 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* 表示言語の決定前は src/grid/theme.ts の SYSTEM_FONT と同じ書体を使う */
+/* UI と Canvas の列見出しで同じ可変フォントを使う。 */
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/NotoSansJP.woff2") format("woff2");
+}
+
 :root {
   --focus-outline: 2px solid var(--accent);
   --menu-shadow: 0 8px 24px var(--shadow);
   --editor-shadow: 0 4px 12px var(--shadow-soft);
   --script-gutter: 58px;
-  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  font-family: "Noto Sans JP", system-ui, sans-serif;
   font-size: 13px;
   --mono-font: "Noto Sans Mono", "BIZ UDGothic", "Hiragino Sans", "Yu Gothic UI", Meiryo, monospace;
   color: var(--text);

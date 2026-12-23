@@ -34,7 +34,7 @@ export function toMarkdown(deps: readonly Dependency[]): string {
     "",
     `## 配るアプリに入るもの（${runtime.length}個）`,
     "",
-    "このほかに、フォントの Noto Sans Mono（SIL Open Font License 1.1）が入っています。ライセンスの全文は、アプリの licenses.txt にあります。",
+    "このほかに、フォントの Noto Sans JP、Noto Sans Mono、Outfit（SIL Open Font License 1.1）が入っています。ライセンスの全文は、アプリの licenses.txt にあります。",
     "",
     table(runtime),
     "",

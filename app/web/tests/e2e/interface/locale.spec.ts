@@ -200,12 +200,12 @@ test("高さが限られた画面でも言語一覧の最後までキーボー�
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
 });
 
-test("Windows の日本語 UI は BIZ UDPゴシックを優先し、セルの等幅フォントは変えない", async ({ page }) => {
+test("Windows でも日本語・英語の UI は Noto Sans JP、セルは Noto Sans Mono を使う", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "Win32" }));
   await page.goto("/?debug&lang=ja");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
-  await expect(page.getByRole("tab", { name: "操作", exact: true })).toHaveCSS("font-family", /^"BIZ UDPGothic"/);
+  await expect(page.getByRole("tab", { name: "操作", exact: true })).toHaveCSS("font-family", /^"Noto Sans JP"/);
   await expect(page.getByTestId("cell-editor")).toHaveCSS("font-family", /^"Noto Sans Mono"/);
   await page.goto("/?debug&lang=en");
-  await expect(page.getByRole("tab", { name: "Actions", exact: true })).not.toHaveCSS("font-family", /BIZ UDPGothic/);
+  await expect(page.getByRole("tab", { name: "Actions", exact: true })).toHaveCSS("font-family", /^"Noto Sans JP"/);
 });

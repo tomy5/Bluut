@@ -17,7 +17,7 @@
 
 ### 画面と表示言語
 
-- 左にテーブル一覧、右に表を配置する。UI はシステムフォント、表の値は等幅で表示する。英数字は同梱の Noto Sans Mono、日本語・中国語は OS の等幅・ゴシックを使い、`src/grid/theme.ts` と `src/ui/app.css` でそろえる。Excel の本文は日本語で BIZ UDゴシック、その他の言語で Noto Sans Mono を使う。
+- 左にテーブル一覧、右に表を配置する。UI と列見出しは同梱の Noto Sans JP、表の値は等幅で表示する。英数字は同梱の Noto Sans Mono、日本語・中国語は OS の等幅・ゴシックを使い、`src/grid/theme.ts` と `src/ui/styles/tokens.css` でそろえる。Excel の本文は日本語で BIZ UDゴシック、その他の言語で Noto Sans Mono を使う。
 - 画面文言とエラーは `app/web/src/shared/i18n/messages/ja.ts` を基準に全言語で同じキーを用意する。表示言語で並び順や数値・日付の書式を変えない。日付は ISO 形式を使う。
 - すべての言語で画面文言に括弧書きの説明を加えない。必要な補足は別の文か行に分ける。ショートカット表記と数式の括弧は対象外。
 

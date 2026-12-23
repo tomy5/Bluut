@@ -250,7 +250,7 @@ export class GridView {
     this.layout.setRowNumberWidth(Math.max(48, Math.ceil(this.ctx.measureText(digits).width) + theme.cellPaddingX * 2));
   }
 
-  /** アプリに入れたフォント（Noto Sans Mono）を読み込み終えたら、測り直して描き直す（読み込む前はほかのフォントで描いているため） */
+  /** アプリに入れたフォント（Noto Sans JP・Noto Sans Mono）を読み込み終えたら、測り直して描き直す（読み込む前はほかのフォントで描いているため） */
   private readonly onFontsLoaded = (): void => {
     this.measureRowNumbers();
     this.invalidate();

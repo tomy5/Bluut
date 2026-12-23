@@ -76,7 +76,8 @@ test("途中のパスに置いても、CSV を開き、フォント・アイコ�
   await expect(page.getByTestId("book-name")).toHaveText("sales-small");
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
 
-  // 表の値のフォント（Noto Sans Mono）とアイコンが届く
+  // 端末のフォントだけで表示できても、同梱の書体を読み込めなければ失敗にする。
+  expect(await page.evaluate(async () => (await document.fonts.load('600 13px "Noto Sans JP"', "操作")).length)).toBe(1);
   await expect.poll(() => page.evaluate(() => document.fonts.check('13px "Noto Sans Mono"'))).toBe(true);
   const favicon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
   expect(favicon).toBe(`${origin}${BASE}icon.svg`);
@@ -89,7 +90,7 @@ test("途中のパスに置いても、CSV を開き、フォント・アイコ�
   const about = page.getByRole("dialog", { name: "Bluut について" });
   const licenses = new URL((await about.locator('a[href*="licenses.txt"]').getAttribute("href"))!, page.url()).href;
   expect(licenses).toBe(`${origin}${BASE}licenses.txt`);
-  expect((await request.get(licenses)).ok()).toBe(true);
+  expect(await (await request.get(licenses)).text()).toContain("Noto Sans JP");
 
   // Service Worker はこの場所を受け持つ
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.scope)).toBe(`${origin}${BASE}`);

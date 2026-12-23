@@ -127,7 +127,7 @@ Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json �
 
 ### 配るアプリに入るもの
 
-画面に React（MIT）、フォントに Noto Sans Mono（OFL 1.1）を使う。コードの解析と型検査には TypeScript 6（Apache-2.0）、マクロの実行には QuickJS とその WebAssembly 用ライブラリ（MIT）を使う。開発用の TypeScript 7 と区別するため、ブラウザ版は `typescript-browser` の名前で導入する。Web 版では TypeScript のコンパイラを単独のファイルにビルドし、各 Worker から同じ URL で読み込む。実行環境は分離し、オフラインで初めてマクロを使う場合に備えて配布ファイルを取り置く。
+画面に React（MIT）、フォントに Noto Sans JP、Noto Sans Mono、Outfit（OFL 1.1）を使う。コードの解析と型検査には TypeScript 6（Apache-2.0）、マクロの実行には QuickJS とその WebAssembly 用ライブラリ（MIT）を使う。開発用の TypeScript 7 と区別するため、ブラウザ版は `typescript-browser` の名前で導入する。Web 版では TypeScript のコンパイラを単独のファイルにビルドし、各 Worker から同じ URL で読み込む。実行環境は分離し、オフラインで初めてマクロを使う場合に備えて配布ファイルを取り置く。
 
 - ビルドのとき、vite.config.ts の licenses プラグインが package-lock.json から集めて、licenses.txt にする。「Bluut について」の「ライセンス」から、オフラインでも開ける
 - NOTICE に同梱するソフトウェアとフォントの著作権表示をまとめる

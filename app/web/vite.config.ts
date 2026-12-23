@@ -203,6 +203,7 @@ function licensesText(): string {
   ].join("\n");
   const assets = [
     ["GitHub Octicons mark-github-16（MIT）", "=".repeat(60), readFileSync("src/ui/components/octicons-LICENSE.txt", "utf-8").trim()].join("\n\n"),
+    ["Noto Sans JP（SIL Open Font License 1.1。Google Fonts から。public/fonts/NotoSansJP.woff2）", "=".repeat(60), readFileSync("public/fonts/NotoSansJP-OFL.txt", "utf-8").trim()].join("\n\n"),
     ["Noto Sans Mono（SIL Open Font License 1.1。Google Fonts から。public/fonts/NotoSansMono-*.woff2）", "=".repeat(60), readFileSync("public/fonts/OFL.txt", "utf-8").trim()].join("\n\n"),
     ["Outfit Bold（SIL Open Font License 1.1。Google Fonts から。public/fonts/Outfit-Bold-bluut.woff2）", "=".repeat(60), readFileSync("public/fonts/Outfit-OFL.txt", "utf-8").trim()].join("\n\n"),
   ];

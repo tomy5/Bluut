@@ -54,10 +54,11 @@ test("一度開けば、ネットにつながっていなくても開いて使�
           engine: names.some((n) => /\/assets\/worker-.*\.js$/.test(n)),
           compilers: names.filter((n) => /^\/assets\/typescript-.*\.js$/.test(n)).length,
           licenses: names.includes("/licenses.txt"),
+          uiFont: names.includes("/fonts/NotoSansJP.woff2"),
         };
       }),
     )
-    .toEqual({ controlled: true, page: true, app: true, engine: true, compilers: 1, licenses: true });
+    .toEqual({ controlled: true, page: true, app: true, engine: true, compilers: 1, licenses: true, uiFont: true });
 
   await context.setOffline(true);
   const iconsAvailable = await page.evaluate(async () => {
@@ -68,6 +69,7 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
+  expect(await page.evaluate(async () => (await document.fonts.load('13px "Noto Sans JP"', "表")).length)).toBe(1);
   // 入力もできる（計算エンジンが動いている）
   // 公開版の起動ではテスト用の API を使わず、初期表示の先頭セルを押す。
   await page.getByRole("grid", { name: "表" }).click({ position: { x: 80, y: HEADER_HEIGHT + ROW_HEIGHT / 2 } });
