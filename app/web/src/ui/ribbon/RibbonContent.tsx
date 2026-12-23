@@ -12,6 +12,7 @@ import { RibbonCommand, type QuickAccessMenuOpener, type RibbonItem } from "./Ri
 export function RibbonContent({
   tab,
   choiceDetection, onToggleDetection,
+  recoveryEnabled, hasRecovery, onRecovery,
   healthDots, onToggleDot,
   items,
   onMenu,
@@ -23,6 +24,9 @@ export function RibbonContent({
   tab: RibbonTab;
   choiceDetection: ChoiceDetection;
   onToggleDetection: (key: keyof ChoiceDetection) => void;
+  recoveryEnabled: boolean;
+  hasRecovery: boolean;
+  onRecovery: (action: "toggle" | "restore" | "delete") => void;
   healthDots: HealthDots;
   onToggleDot: (key: keyof HealthDots) => void;
   items: Record<string, RibbonItem>;
@@ -54,6 +58,24 @@ export function RibbonContent({
                 { value: "colors", title: msg.ribbon.autoChoiceColors, checked: choiceDetection.colors },
               ]}
               onChoose={onToggleDetection}
+            />
+            <RibbonDropdown
+              icon={
+                <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2 4 5v6c0 5 3 8.5 8 11 5-2.5 8-6 8-11V5Z" />
+                  <path d="M9 10a3.5 3.5 0 1 1 0 4M9 7.5V10h2.5" />
+                </svg>
+              }
+              label={msg.recovery.label}
+              menuLabel={msg.recovery.label}
+              disabledReason={null}
+              options={[
+                { value: "toggle", title: msg.recovery.toggle, checked: recoveryEnabled },
+                { value: "restore", title: msg.recovery.restore, disabled: !hasRecovery },
+                { value: "delete", title: msg.recovery.delete, disabled: !hasRecovery },
+              ]}
+              onChoose={onRecovery}
             />
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.save}>

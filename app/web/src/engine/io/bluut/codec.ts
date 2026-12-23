@@ -207,6 +207,7 @@ const savedColumns = new WeakMap<Table, WeakMap<Column, SavedColumn>>();
 function describeBook(
   source: Pick<BluutSource, "tables" | "constants">,
   reuse?: (hash: string) => PackedBlob | undefined,
+  isolate = false,
 ) {
   if (!LITTLE_ENDIAN) throw new FileFormatError(msg.bluut.cantSaveEndian);
   const parts: { column: FileColumn; part: Part }[] = [];
@@ -267,6 +268,15 @@ function describeBook(
     ...(c.memo !== "" && { memo: c.memo }),
     value: c.data.isNull(0) ? null : c.data.get(0),
   }));
+  // 復旧記録では圧縮中の編集を許す。値は encodeColumn でコピー済み。
+  // 列定義の入れ子も分離し、後でハッシュを書き込む files だけ元の列定義と共有する。
+  if (isolate) {
+    const copy = structuredClone({ tables, constants });
+    for (const [i, t] of tables.entries()) for (const [j, c] of t.columns.entries()) {
+      if (c.files) copy.tables[i]!.columns[j]!.files = c.files;
+    }
+    return { ...copy, parts, blobs, reusedBytes, updates };
+  }
   return { tables, constants, parts, blobs, reusedBytes, updates };
 }
 
@@ -282,9 +292,10 @@ export async function packBook(
   known: ReadonlyMap<string, PackedBlob> = new Map(),
   onProgress?: ZipProgress,
   previous?: ReadonlyMap<string, PackedBlob>,
+  isolate = false,
 ): Promise<PackedBook> {
   const reuse = (hash: string) => known.get(hash) ?? previous?.get(hash);
-  const { tables, constants, parts, blobs, reusedBytes, updates } = describeBook(source, reuse);
+  const { tables, constants, parts, blobs, reusedBytes, updates } = describeBook(source, reuse, isolate);
   const total = parts.reduce((n, p) => n + p.part.data.length, reusedBytes);
   let done = reusedBytes;
   if (blobs.size) onProgress?.(done, total);
@@ -349,7 +360,8 @@ function validTime(value: number): boolean {
 }
 
 /** 定義とデータを ZIP の項目にする（manifest を先頭に、データが続く）。時点のデータも入れる */
-function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>, nextNumber = 1) {
+export function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>, nextNumber = 1):
+  [{ name: string; data: Uint8Array }, ...{ name: string; packed: PackedBlob }[]] {
   const blobs = new Map(book.blobs);
   for (const name of snapshotBlobNames(snapshots)) {
     if (blobs.has(name)) continue;
@@ -381,16 +393,18 @@ export async function writeBluut(source: BluutSource, options: { now?: Date; onP
   const book = await packBook(source, known, options.onProgress, options.cache);
   const file = await writeZip(entriesOf(book, source.snapshots ?? [], known, source.nextSnapshotNumber), { ...(options.now && { now: options.now }) });
   // 履歴と独立した直近1回の保存用。現在の内容に含まれない部品は持ち越さない。
-  if (options.cache) {
-    options.cache.clear();
-    let remaining = 64 * 1024 * 1024;
-    for (const [hash, part] of book.blobs) {
-      if (known.has(hash) || part.body.length > remaining) continue;
-      options.cache.set(hash, part);
-      remaining -= part.body.length;
-    }
-  }
+  if (options.cache) rememberParts(options.cache, book, known);
   return file;
+}
+
+export function rememberParts(cache: Map<string, PackedBlob>, book: PackedBook, known: ReadonlyMap<string, PackedBlob>): void {
+  cache.clear();
+  let remaining = 64 * 1024 * 1024;
+  for (const [hash, part] of book.blobs) {
+    if (known.has(hash) || part.body.length > remaining) continue;
+    cache.set(hash, part);
+    remaining -= part.body.length;
+  }
 }
 
 /**

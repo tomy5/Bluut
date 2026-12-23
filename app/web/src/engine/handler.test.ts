@@ -435,6 +435,62 @@ describe("createEngine", () => {
   });
 });
 
+describe("自動復旧", () => {
+  const meta = { name: "作業中", rows: 2, time: 123, generation: "initial" };
+
+  function recoveryEngine() {
+    const events: EngineEvent[] = [];
+    let version: Awaited<ReturnType<NonNullable<EngineOptions["recovery"]>["readRecovery"]>>;
+    const store: NonNullable<EngineOptions["recovery"]> = {
+      writeRecovery: async (_key, meta, manifest, parts) => { version = { meta, manifest, parts: new Map(parts) }; },
+      readRecovery: async () => version,
+    };
+    return { ...setup({ recovery: store, onEvent: e => events.push(e) }), store, events };
+  }
+
+  it("空行・空列・空の表と履歴も含め、圧縮中の編集と混ぜずに未保存のコピーを開く", async () => {
+    const { send, events, store } = recoveryEngine();
+    const { tableId } = await importSales(send, "金額\n10\n");
+    await send({ type: "addSnapshot", memo: "元の値", appVersion: "1" });
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "20" });
+    await send({ type: "addRows", tableId, at: 1 });
+    await send({ type: "addColumns", tableId, at: 1 });
+    await send({ type: "createTable" });
+    const recording = send({ type: "recordRecovery", key: "draft", meta });
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "30" });
+    await send({ type: "setSnapshotMemo", snapshotNumber: 1, memo: "別名" });
+    expect(await recording).toEqual({ ok: true });
+    const read = vi.spyOn(store, "readRecovery");
+    const restored = await send({ type: "restoreRecovery", key: "draft", previous: true });
+    expect(read).toHaveBeenCalledWith("draft", true);
+    expect(restored).toMatchObject({ ok: true, meta, workbook: { snapshots: [{ memo: "元の値" }] } });
+    if (!restored.ok) return;
+    expect(restored.workbook.tables.map(t => [t.rowCount, t.columns.length])).toEqual([[2, 2], [1, 1]]);
+    expect(await send({ type: "getEditText", tableId, row: 0, columnId: "c1" })).toEqual({ text: "20" });
+    expect(events.slice(-2)).toEqual([{ type: "saveStatus", status: "unsaved" }, { type: "recoveryChange", reset: true, dirty: true }]);
+    await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "50" });
+    await send({ type: "undo" });
+    expect(events.at(-1)).toEqual({ type: "recoveryChange", reset: false, dirty: true });
+    expect(await send({ type: "snapshotFile", snapshotNumber: 1 })).toMatchObject({ ok: true });
+  });
+
+  it("復旧処理の失敗は開いている表や通常保存を妨げない", async () => {
+    const { send, store, events } = recoveryEngine();
+    const { tableId } = await importSales(send, "金額\n10\n");
+    await send({ type: "setColumnWidths", tableId, widths: [{ columnId: "c1", width: 200 }] });
+    expect(events.at(-1)).toEqual({ type: "recoveryChange", reset: false, dirty: true });
+    const prepared = await send({ type: "fileContent", format: "bluut" });
+    if (!prepared.ok) throw new Error(prepared.message);
+    store.writeRecovery = async () => { throw new Error("quota"); };
+    store.readRecovery = async () => ({ meta, manifest: Uint8Array.of(0), parts: new Map() });
+    expect(await send({ type: "recordRecovery", key: "draft", meta })).toEqual({ ok: false });
+    expect(await send({ type: "restoreRecovery", key: "draft", previous: false })).toEqual({ ok: false });
+    expect(await send({ type: "getEditText", tableId, row: 0, columnId: "c1" })).toEqual({ text: "10" });
+    expect(await send({ type: "fileSaved", name: "売上", revision: prepared.revision })).toMatchObject({ saved: true });
+    expect(events.at(-1)).toEqual({ type: "recoveryChange", reset: false, dirty: false });
+  });
+});
+
 describe("ブックと保存", () => {
   it("起動するといつも新しいブックを開き、自動では保存しない", async () => {
     const events: EngineEvent[] = [];

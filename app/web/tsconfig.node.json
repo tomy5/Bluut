@@ -3,7 +3,8 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "lib": ["ES2022", "DOM"],
-    "types": ["node", "vscode"]
+    "jsx": "react-jsx",
+    "types": ["node", "vscode", "vite/client"]
   },
   "include": ["vite.config.ts", "vite.cli.config.ts", "vite.vscode.config.ts", "src/cli", "src/vscode", "playwright*.config.ts", "tests", "bench", "tools", "src/**/*.test.ts"]
 }

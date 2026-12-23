@@ -1,3 +1,4 @@
+import type { RecoveryMeta, readRecovery, writeRecovery } from "../shared/recovery";
 import { checkedScripts } from "./scripts";
 import { writeCsv } from "./io/csv/csvWriter";
 import { setLocale } from "../shared/i18n";
@@ -27,8 +28,8 @@ import { createSearchHandlers } from "./handlers/search";
 import { openTables, importFiles, openFile, copyTable, pasteTable } from "./handlers/imports";
 import { cancelled, yieldToEvents } from "./handlers/control";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
-import { FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/codec";
-import { ZipError, type PackedBlob } from "./io/zip";
+import { entriesOf, MANIFEST_NAME, readBluutInto, rememberParts, FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/codec";
+import { writeZip, ZipError, type PackedBlob } from "./io/zip";
 import { EditedWidths } from "./query/widest";
 import { defaultContext } from "./types/values";
 import { inputError, inspectColumn, refreshViolations, ruleError } from "./validation";
@@ -45,6 +46,7 @@ export type Emit = (message: EngineMessage) => void;
 export type EngineOptions = {
   /** リクエストと関係なく画面へ知らせる */
   onEvent?: (event: EngineEvent) => void;
+  recovery?: { readRecovery: typeof readRecovery; writeRecovery: typeof writeRecovery };
   dataCheckWorkers?: WorkerGroup;
   formulaWorkers?: WorkerGroup;
   sortWorkers?: WorkerGroup;
@@ -75,6 +77,7 @@ export function createEngine(options: EngineOptions = {}) {
   let wb = new Workbook(defaultContext);
   const editedWidths = new EditedWidths();
   let saveCache = new Map<string, PackedBlob>();
+  let recoveryCache = new Map<string, PackedBlob>();
   /** 開いているブックの名前（開いたファイル・保存したファイルの名前から拡張子を除いたもの） */
   let bookName = NEW_BOOK_NAME;
   /** ブックに名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。付いていなければヘッダーに名前を出さない */
@@ -98,6 +101,10 @@ export function createEngine(options: EngineOptions = {}) {
   let lastContent: { revision: number; stamp: ContentStamp; blanks: Blanks["inTables"] } | null = null;
   const notify = (event: EngineEvent) => options.onEvent?.(event);
 
+  const recoveryChange = (reset: boolean) => {
+    if (options.recovery) notify({ type: "recoveryChange", reset, dirty: status !== "saved" });
+  };
+
   /** 型に合わない入力などを、エラーではなく結果として返す操作 */
   function tryEdit(edit: () => void): EditResult {
     try {
@@ -114,38 +121,44 @@ export function createEngine(options: EngineOptions = {}) {
   /**
    * ブックを切り替え、最初のテーブルを開く。テーブルがなければ（新しいブック）空の表を1つ用意する。開いたところを「保存済み」とする
    */
-  function switchBook(next: Workbook, name: string, named: boolean, calculated = false) {
+  function switchBook(next: Workbook, name: string, named: boolean, calculated = false, recovered = false) {
     // 計算列は式だけを保存しているので、開いたら計算する（TODAY() も今日の日付になる）
     if (!calculated) next.recalc();
     const activeTableId = next.tables[0]?.id ?? next.createTable(false);
     // 開いたときの状態を「保存したとき」とする。ここから内容が変われば「未保存」にする
     // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
     next.markSaved();
+    // 復旧したコピーには保存済みの状態がない。編集を元に戻しても未保存のままにする。
+    if (recovered) next.history.markIrreversible();
     const workbook = next.info();
     lastContent = null;
     next.autoColors = wb.autoColors;
     wb = next;
     cutVersion++;
     saveCache = new Map();
+    recoveryCache = new Map();
     bookName = name;
     bookNamed = named;
-    status = "saved";
+    status = currentStatus();
     wb.onChange = () => {
       revision++;
       cutVersion++;
       reportStatus();
+      recoveryChange(false);
     };
     // 見た目の設定は、ファイルに書いているあいだに変わったかの見分け（revision）には数えない
     wb.onViewChange = () => {
       cutVersion++;
       reportStatus();
+      recoveryChange(false);
     };
-    notify({ type: "saveStatus", status: "saved" });
+    notify({ type: "saveStatus", status });
+    recoveryChange(true);
     return { workbook, activeTableId, book: bookInfo() };
   }
 
   let opened = false;
-  /** 起動したとき。いつも新しいブックを開く（ブラウザの中には保存しないので、前の内容は持たない） */
+  /** 起動時は空のブックを開き、利用者が選んだ場合にだけ復元する */
   function open(): EngineResult {
     if (!opened) {
       const result = newBook();
@@ -163,6 +176,44 @@ export function createEngine(options: EngineOptions = {}) {
   function activateImport(next: Workbook, fileName: string, calculated = false) {
     const base = fileName.replace(/\.[^.]*$/, "").trim().slice(0, MAX_BOOK_NAME);
     return switchBook(next, base || NEW_BOOK_NAME, true, calculated);
+  }
+
+  // 通常保存と別に、空行・空列・空テーブル・未入力の定数を含む現在のブックを記録する。
+  async function recordRecovery(key: string, meta: RecoveryMeta) {
+    if (!options.recovery) return { ok: false };
+    try {
+      // await 以降は次の操作が進む。履歴で変更できるのは時点のメモと一覧。列の圧縮データは不変。
+      const snapshots = wb.snapshots.map(snapshot => ({ ...snapshot }));
+      const known = new Map(wb.blobs);
+      const nextNumber = wb.nextSnapshotNumber;
+      const cache = recoveryCache;
+      const source = { tables: wb.tables, constants: wb.constants, scripts: structuredClone(wb.scripts) };
+      const book = await packBook(source, known, undefined, cache, true);
+      const [manifest, ...entries] = entriesOf(book, snapshots, known, nextNumber);
+      const parts = new Map(entries.map(entry => [entry.name, entry.packed]));
+      await options.recovery.writeRecovery(key, meta, manifest.data, parts);
+      rememberParts(cache, book, known);
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  async function restoreRecovery(key: string, previous: boolean): Promise<EngineResult> {
+    if (!options.recovery) return { ok: false };
+    try {
+      const { meta, manifest, parts } = await options.recovery.readRecovery(key, previous);
+      const file = await writeZip([{ name: MANIFEST_NAME, data: manifest }, ...Array.from(parts, ([name, packed]) => ({ name, packed }))]);
+      const next = new Workbook(defaultContext);
+      await readBluutInto(next, file);
+      if (options.formulaWorkers) await next.recalcParallel(options.formulaWorkers);
+      const name = meta.name.trim().slice(0, MAX_BOOK_NAME);
+      const opened = switchBook(next, name || NEW_BOOK_NAME, !!name, !!options.formulaWorkers, true);
+      const activeTableId = next.tables.find(t => t.id === meta.view?.tableId)?.id ?? opened.activeTableId;
+      return { ok: true, ...opened, activeTableId, meta };
+    } catch {
+      return { ok: false };
+    }
   }
 
   // ---- 履歴の時点（ディスカッション #107） ----
@@ -283,6 +334,7 @@ export function createEngine(options: EngineOptions = {}) {
     const cleaned = !keepBlanks && revision === at && wb.removeSavedBlanks(blanks);
     status = currentStatus();
     notify({ type: "saveStatus", status });
+    recoveryChange(false);
     return { ok: true, book: bookInfo(), saved: !wb.contentChanged(), ...(cleaned && { workbook: wb.info() }) };
   }
 
@@ -408,6 +460,10 @@ export function createEngine(options: EngineOptions = {}) {
         return open();
       case "newBook":
         return newBook();
+      case "recordRecovery":
+        return recordRecovery(request.key, request.meta);
+      case "restoreRecovery":
+        return restoreRecovery(request.key, request.previous);
       case "saveFile":
         return saveFile(onProgress);
       case "addSnapshot":

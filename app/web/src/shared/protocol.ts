@@ -6,11 +6,12 @@ import { COLUMN_TYPES, type InputRule, type ChoiceOption, type ColumnFormat, typ
 import type { SortKey } from "./sortKeys";
 import type { Locale } from "./i18n";
 import { msg } from "./i18n";
+import type { RecoveryMeta } from "./recovery";
 import type { GroupSpec } from "./group";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 70;
+export const ENGINE_PROTOCOL_VERSION = 71;
 
 // ---- 絞り込み ----
 
@@ -506,6 +507,8 @@ export type EngineRequestBody =
    */
   | { type: "pasteTable"; inferChoices?: boolean; afterTableId: string | null; html: string; text: string; truncateLongText?: boolean }
   | { type: "newBook" }
+  | { type: "recordRecovery"; key: string; meta: RecoveryMeta }
+  | { type: "restoreRecovery"; key: string; previous: boolean }
   /** 今のブックをBluut 形式（.bluut）に変換する */
   | { type: "saveFile" }
   /** 今の状態を、メモを添えて履歴に残す（ディスカッション #107・#116）。appVersion は残した Bluut のバージョン */
@@ -570,6 +573,7 @@ export type EngineRequestBody =
 /** Worker の実行順と画面側の応答監視で共用する。診断は先行操作を待つが後続を待たせない。 */
 export function requestLane(type: EngineRequestBody["type"]) {
   if (type === "find" || type === "cancelFind") return "parallel";
+  if (type === "recordRecovery") return "recovery";
   if (type === "dataCheckStatus" || type === "duplicateColumns") return type;
   return "serial";
 }
@@ -676,6 +680,8 @@ export type EngineResultMap = {
   /** needTruncate は openCsv と同じ */
   pasteTable: { ok: true; tableId: string; workbook: WorkbookInfo; notice: string | null } | { ok: false; message: string; needTruncate?: boolean };
   newBook: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo };
+  recordRecovery: { ok: boolean };
+  restoreRecovery: { ok: true; workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo; meta: RecoveryMeta } | { ok: false };
   saveFile: { ok: true; file: Blob; fileName: string } | { ok: false; message: string };
   addSnapshot: EditResult;
   setSnapshotMemo: EditResult;
@@ -714,7 +720,9 @@ export type EngineResultMap = {
 export type EngineResult = EngineResultMap[keyof EngineResultMap];
 
 /** Worker から画面へ、リクエストと関係なく知らせること */
-export type EngineEvent = { type: "saveStatus"; status: SaveStatus };
+export type EngineEvent =
+  | { type: "saveStatus"; status: SaveStatus }
+  | { type: "recoveryChange"; reset: boolean; dirty: boolean };
 
 /** 編集された列の幅を画面側で測り直すための候補。ブック本体には残さない。 */
 export type EditedWidthSamples = { tableIndex: number; columns: { index: number; texts: string[] }[] };

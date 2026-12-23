@@ -1,0 +1,29 @@
+.recovery-books {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.recovery-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.recovery-option:hover {
+  background: var(--hover);
+}
+
+.recovery-option:has(:checked) {
+  background: var(--selected);
+}
+
+.recovery-option small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

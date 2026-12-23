@@ -74,8 +74,8 @@ function openWindow(file, url = home) {
   wc.on("will-prevent-unload", event => {
     const ja = app.getLocale().startsWith("ja");
     const choice = dialog.showMessageBoxSync(win, {
-      type: "warning", message: ja ? "未保存の変更を破棄しますか？" : "Discard unsaved changes?",
-      buttons: ja ? ["キャンセル", "破棄"] : ["Cancel", "Discard"], defaultId: 0, cancelId: 0
+      type: "warning", message: ja ? "保存せずに閉じますか？" : "Close without saving?",
+      buttons: ja ? ["キャンセル", "保存せずに閉じる"] : ["Cancel", "Close without saving"], defaultId: 0, cancelId: 0
     });
     if (choice === 1) event.preventDefault();
   });

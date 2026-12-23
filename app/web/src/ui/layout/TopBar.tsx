@@ -68,7 +68,7 @@ export function TopBar({
               {fileTarget.name}
             </span>
           )}
-          <span key={saveBlocked?.attempt} className={`save-status ${state}`} data-testid="save-status" data-status={state} role={state === "blocked" ? "alert" : undefined}>
+          <span key={saveBlocked?.attempt} className={`save-status ${state}`} title={state === "blocked" ? saveBlocked?.reason : undefined} data-testid="save-status" data-status={state} role={state === "blocked" ? "alert" : undefined}>
             {/* 保存先のファイルがなく、まだ保存（ダウンロード）していないブックで、変更がなければ何も出さない */}
             {headerTask
               ? headerTask.label + (headerTask.total > 0 && headerTask.loaded < headerTask.total ? ` ${Math.floor((headerTask.loaded / headerTask.total) * 100)}%` : "")

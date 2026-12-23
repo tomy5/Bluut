@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { msg } from "../shared/i18n";
+import { readRecovery, writeRecovery } from "../shared/recovery";
 import { createEngine } from "./handler";
 import { WorkerRunner } from "./search/runner";
 import { requestLane } from "../shared/protocol";
@@ -11,6 +12,7 @@ const post = (message: EngineMessage) => self.postMessage(message);
 
 const concurrency = Math.min(3, Math.max(0, (navigator.hardwareConcurrency || 1) - 1));
 const engine = createEngine({
+  recovery: { readRecovery, writeRecovery },
   onEvent: (event) => post({ id: 0, kind: "event", event }),
   formulaWorkers: {
     concurrency,
@@ -63,6 +65,11 @@ self.addEventListener("message", (event: MessageEvent<EngineCommand>) => {
   const lane = requestLane(request.type);
   if (lane === "parallel") {
     void respond(request);
+    return;
+  }
+  // 直前の編集までを同期的に取り出す。圧縮と書き込みの完了は後続の操作を待たせない。
+  if (lane === "recovery") {
+    queue = queue.then(() => { void respond(request); });
     return;
   }
   // 順番待ちの間に届く中止も受け取る。
