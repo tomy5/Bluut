@@ -396,6 +396,16 @@ describe("BookFiles：Chrome・Edge の保存（手元のファイル）", () =>
     expect(f.written).toEqual(["別名.bluut"]);
   });
 
+  it("表の取り込み中は元の CSV の上書き確認も保存先の選択も始めない", async () => {
+    const { f, u, files } = localBook({ busy: true, saveStatus: "unsaved" });
+    files.bookOpened(opened("売上.csv", "csv"));
+    expect(await files.save()).toBe(false);
+    expect(await files.saveAs()).toBe(false);
+    expect(u.confirms).toEqual([]);
+    expect(f.picks).toEqual([]);
+    expect(f.written).toEqual([]);
+  });
+
   it("表示だけを変更した Bluut ファイルは上書き対象になる", async () => {
     const { f, files } = localBook({ saveStatus: "viewUnsaved" });
     files.bookOpened(opened("売上.bluut", "bluut"));

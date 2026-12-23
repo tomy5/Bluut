@@ -143,15 +143,17 @@ test("配信更新後も旧タブで未保存の値と初回のマクロ編集�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 0)).toBe("123");
 
-  await page.evaluate(() => navigator.serviceWorker.addEventListener("controllerchange", () => {
-    document.body.dataset.updated = "true";
-  }, { once: true }));
+  const oldController = await page.evaluateHandle(() => navigator.serviceWorker.controller);
   root = next;
   const fresh = await context.newPage();
   await openAt(fresh);
   await fresh.evaluate(async () => (await navigator.serviceWorker.ready).update());
-  await page.waitForFunction(async () => document.body.dataset.updated === "true" &&
-    (await navigator.serviceWorker.ready).active?.state === "activated");
+  // waitForFunction は Promise 自体を真と判定するため、同期的に旧タブの制御元を確認する。
+  await page.waitForFunction((previous) => {
+    const current = navigator.serviceWorker.controller;
+    return current !== previous && current?.state === "activated";
+  }, oldController);
+  await oldController.dispose();
   expect((await context.request.get(origin + BASE + "assets/" + oldFile)).status()).toBe(404);
   await fresh.reload();
   await fresh.locator('[data-engine-status="ready"]').waitFor({ state: "attached" });
@@ -161,9 +163,13 @@ test("配信更新後も旧タブで未保存の値と初回のマクロ編集�
   expect((await response).fromServiceWorker()).toBe(true);
   expect(await cellText(page, 0, 0)).toBe("123");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");
+  const versions = (tab: Page) => tab.evaluate(async p => (await caches.keys()).filter(k => k.startsWith(p)), prefix);
+  const beforeClose = await versions(page);
+  expect(beforeClose).toContain(oldCache);
+  expect(beforeClose).toHaveLength(2);
   await page.close();
   await fresh.close();
   const reopened = await context.newPage();
   await openAt(reopened);
-  await expect.poll(() => reopened.evaluate(() => caches.keys())).not.toContain(oldCache);
+  await expect.poll(() => versions(reopened)).toEqual(beforeClose.filter(k => k !== oldCache));
 });

@@ -594,7 +594,8 @@ export class BookFiles {
 
   /** 保存先選択・確認も含めて順に処理する。別名保存をまたいで通常保存をまとめない。 */
   private enqueueSave(asNew: boolean): Promise<boolean> {
-    if (!this.ui.engine()) return Promise.resolve(false);
+    // 取り込み中は画面の表数が古い。ショートカットからもその状態で保存形式を決めない。
+    if (!this.ui.engine() || this.ui.isBusy()) return Promise.resolve(false);
     const previous = this.savingRun;
     if (!asNew && previous && previous === this.queuedSave) return previous;
     const generation = this.bookGeneration;

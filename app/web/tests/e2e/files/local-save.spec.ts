@@ -230,6 +230,8 @@ test("CSV に表を取り込んで保存すると Bluut 形式を提案し、キ
   const original = "支店,金額\n東京,1200\n";
   await openLocalFile(page, "売上.csv", original);
   await page.getByTestId("import-file-input").setInputFiles(csv("担当.csv", "氏名\n田中\n"));
+  // 未保存の通知は列幅の調整より先に届く。取り込んだ表が画面に反映されてから保存する。
+  await expect(activeTable(page)).toHaveText("担当");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   await page.keyboard.press("ControlOrMeta+s");
   await expect.poll(async () => (await fs(page)).savePickers).toEqual([{ suggestedName: "売上.bluut", first: ".bluut" }]);
