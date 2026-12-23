@@ -121,13 +121,13 @@ export function ColumnNameEditor({
   );
 }
 
-export function TableNameEditor({ name, active, onDone }: { name: string; active: boolean; onDone: (name: string | null) => void }) {
+export function TableNameEditor({ name, active, onDone }: { name: string; active: boolean; onDone: (name: string | null, returnFocus: boolean) => void }) {
   const [value, setValue] = useState(name);
   const done = useRef(false);
-  const finish = (result: string | null) => {
+  const finish = (result: string | null, returnFocus: boolean) => {
     if (done.current) return;
     done.current = true;
-    onDone(result === null || result.trim() === "" || result === name ? null : result);
+    onDone(result === null || result.trim() === "" || result === name ? null : result, returnFocus);
   };
   return (
     <input
@@ -141,11 +141,14 @@ export function TableNameEditor({ name, active, onDone }: { name: string; active
         e.currentTarget.setSelectionRange(end, end);
       }}
       onChange={(e) => setValue(e.target.value)}
-      onBlur={() => finish(value)}
+      onBlur={() => finish(value, false)}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing) return;
-        if (e.key === "Enter") finish(value);
-        if (e.key === "Escape") finish(null);
+        if (e.key === "Enter" || e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(e.key === "Enter" ? value : null, true);
+        }
       }}
     />
   );

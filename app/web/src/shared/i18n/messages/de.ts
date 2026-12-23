@@ -804,6 +804,7 @@ Klicken Sie, um zu ändern`,
     sentenceEnd: (a: string) => `${a}.`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}: ${text}`,
+    actionUnavailable: "Aktion nicht verfügbar",
     listSeparator: ", ",
     renamedSheet: (from: string, to: string) => `Seite „${from}“ → „${to}“`,
     renamedTable: (from: string, to: string) => `Tabelle „${from}“ → „${to}“`,
@@ -1635,6 +1636,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
       ],
     ],
     listKeys: [
+      ["F2", "Tabellennamen bearbeiten"],
       [
         "{mod}C",
         "Gesamte Tabelle kopieren. In Excel und anderen Programmen wird sie als Text mit Tabulatoren eingefügt.",

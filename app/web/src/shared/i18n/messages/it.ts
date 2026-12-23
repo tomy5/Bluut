@@ -806,6 +806,7 @@ Clicca per cambiare`,
     sentenceEnd: (a: string) => `${a}.`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}: ${text}`,
+    actionUnavailable: "Azione non disponibile",
     listSeparator: ", ",
     renamedSheet: (from: string, to: string) => `Scheda "${from}" → "${to}"`,
     renamedTable: (from: string, to: string) => `Tabella "${from}" → "${to}"`,
@@ -1637,6 +1638,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
       ],
     ],
     listKeys: [
+      ["F2", "Modifica il nome della tabella"],
       [
         "{mod}C",
         "Copia l’intera tabella. In Excel e negli altri programmi i valori sono separati da tabulazioni.",

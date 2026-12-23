@@ -100,8 +100,9 @@ export function TableList({
                 key={t.id}
                 name={t.name}
                 active={t.id === activeId}
-                onDone={(name) => {
+                onDone={(name, returnFocus) => {
                   setRenamingId(null);
+                  if (returnFocus) setFocusTableItem(t.id);
                   if (name !== null) void renameTable(t.id, name);
                 }}
               />
@@ -114,6 +115,7 @@ export function TableList({
                   tableDrop?.gap === i ? " drop-before" : ""
                 }${tableDrop?.gap === tables.length && i === tables.length - 1 ? " drop-after" : ""}`}
                 aria-current={t.id === activeId ? "page" : undefined}
+                aria-keyshortcuts="F2"
                 onPointerDown={(e) => {
                   if (e.shiftKey || e.metaKey || e.ctrlKey) return;
                   startTableDrag(e, t.id);
@@ -145,6 +147,11 @@ export function TableList({
                 }}
                 onKeyDown={(e) => {
                   const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+                  if (plain && !e.shiftKey && e.key === "F2" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    startTableRename(t.id);
+                    return;
+                  }
                   // ↑↓：上下のテーブルを開く。Shift+↑↓：選ぶ範囲を広げる・縮める（開いているテーブルは変えない）
                   if (plain && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
                     e.preventDefault();

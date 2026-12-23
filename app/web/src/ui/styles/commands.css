@@ -210,7 +210,7 @@
   font-size: 12px;
 }
 
-/* 読み上げにだけ使う見出し */
+/* 読み上げにだけ使う見出しや通知 */
 .visually-hidden {
   position: absolute;
   width: 1px;

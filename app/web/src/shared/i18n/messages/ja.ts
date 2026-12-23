@@ -825,6 +825,7 @@ export const ja = {
     sentenceEnd: (a: string) => `${a}。`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}：${text}`,
+    actionUnavailable: "この操作は使えません",
     listSeparator: "、",
     renamedSheet: (from: string, to: string) => `シート名「${from}」→「${to}」`,
     renamedTable: (from: string, to: string) => `テーブル名「${from}」→「${to}」`,
@@ -1666,6 +1667,7 @@ export const ja = {
       ],
     ],
     listKeys: [
+      ["F2", "テーブル名を編集する"],
       [
         "{mod}C",
         "テーブルをまるごとコピー。Excel などにはタブ区切りの文字で貼れる",

@@ -32,7 +32,7 @@ export type ActionBase = {
   apply: (next: WorkbookInfo, activate?: string) => void;
   fail: (e: unknown) => void;
   setError: (text: string | null) => void;
-  setNotice: Setter<string | null>;
+  setNotice: (text: string | null) => void;
   setConfirm: Setter<ConfirmRequest | null>;
   /** 列の設定を開け閉めする */
   setPanelOpen: (open: boolean) => void;

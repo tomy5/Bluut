@@ -806,6 +806,7 @@ Haz clic para cambiar`,
     sentenceEnd: (a: string) => `${a}.`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}: ${text}`,
+    actionUnavailable: "Acción no disponible",
     listSeparator: ", ",
     renamedSheet: (from: string, to: string) => `Hoja “${from}” → “${to}”`,
     renamedTable: (from: string, to: string) => `Tabla "${from}" → "${to}"`,
@@ -1635,6 +1636,7 @@ Haz clic para cambiar`,
       ],
     ],
     listKeys: [
+      ["F2", "Editar el nombre de la tabla"],
       [
         "{mod}C",
         "Copia toda la tabla. Se pega en Excel y otros programas como texto separado por tabulaciones.",

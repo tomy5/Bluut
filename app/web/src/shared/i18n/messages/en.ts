@@ -800,6 +800,7 @@ export default {
     sentenceEnd: (a: string) => `${a}.`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}: ${text}`,
+    actionUnavailable: "Action unavailable",
     listSeparator: ", ",
     renamedSheet: (from: string, to: string) => `sheet “${from}” → “${to}”`,
     renamedTable: (from: string, to: string) => `table “${from}” → “${to}”`,
@@ -1629,6 +1630,7 @@ export default {
       ],
     ],
     listKeys: [
+      ["F2", "Edit the table name"],
       [
         "{mod}C",
         "Copy the whole table. It pastes into Excel and others as tab-separated text",

@@ -1,5 +1,6 @@
 // 下の欄：表の大きさ・絞り込み・読み取り専用・選んだ範囲・エラーと知らせ・エンジンの状態・表示倍率
 
+import { useEffect, useState } from "react";
 import { msg } from "../../shared/i18n";
 import type { CellRange, TableInfo } from "../../shared/protocol";
 import { nf } from "../appText";
@@ -20,6 +21,7 @@ export function StatusBar({
   range,
   error,
   notice,
+  blocked,
   loadSeconds,
   zoom,
   onEditFilter,
@@ -38,6 +40,7 @@ export function StatusBar({
   range: CellRange | null;
   error: string | null;
   notice: string | null;
+  blocked: { text: string } | null;
   /** ファイルを読み込んで、見えている範囲が描けるまでの秒数 */
   loadSeconds: number | null;
   zoom: number;
@@ -116,11 +119,7 @@ export function StatusBar({
           </button>
         </span>
       )}
-      {notice && (
-        <span className="notice" role="status" data-testid="notice" title={notice}>
-          {notice}
-        </span>
-      )}
+      <StatusNotice text={notice} blocked={blocked} />
       {loadSeconds !== null && (
         <span data-testid="load-time" data-seconds={loadSeconds.toFixed(3)}>
           {msg.app.loadTime(loadSeconds.toFixed(1))}
@@ -134,5 +133,30 @@ export function StatusBar({
       {/* Excel と同じく右下に置く */}
       <ZoomControl zoom={zoom} onChange={onZoom} />
     </footer>
+  );
+}
+
+// モーダルを閉じた直後は、背後のステータスバーがまだ読み上げの対象に戻っていない。
+// 常設の領域を空にした状態で一度描画し、同じ理由でも新しい通知として届ける。
+function StatusNotice({ text, blocked }: { text: string | null; blocked: { text: string } | null }) {
+  const [announced, setAnnounced] = useState<typeof blocked>(null);
+  useEffect(() => {
+    if (!blocked) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setAnnounced(blocked));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [blocked]);
+  return (
+    <>
+      {text && (
+        <span className="notice" role={blocked ? undefined : "status"} aria-hidden={blocked ? true : undefined} data-testid="notice" title={text}>
+          {text}
+        </span>
+      )}
+      <span className="visually-hidden" role="status" aria-atomic="true">
+        {blocked && blocked === announced && text && msg.app.labeled(msg.app.actionUnavailable, text)}
+      </span>
+    </>
   );
 }

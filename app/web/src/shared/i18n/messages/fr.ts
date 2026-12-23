@@ -800,6 +800,7 @@ export default {
     sentenceEnd: (a: string) => `${a}.`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label} : ${text}`,
+    actionUnavailable: "Action indisponible",
     listSeparator: ", ",
     renamedSheet: (from: string, to: string) => `feuille « ${from} » → « ${to} »`,
     renamedTable: (from: string, to: string) => `tableau « ${from} » → « ${to} »`,
@@ -1629,6 +1630,7 @@ export default {
       ],
     ],
     listKeys: [
+      ["F2", "Modifier le nom du tableau"],
       [
         "{mod}C",
         "Copier tout le tableau. Il se colle dans Excel et ailleurs en texte séparé par des tabulations",

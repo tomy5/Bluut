@@ -800,6 +800,7 @@ export default {
     sentenceEnd: (a: string) => `${a}。`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}：${text}`,
+    actionUnavailable: "此操作不可用",
     listSeparator: "、",
     renamedSheet: (from: string, to: string) => `工作表名“${from}”→“${to}”`,
     renamedTable: (from: string, to: string) => `表名“${from}”→“${to}”`,
@@ -1629,6 +1630,7 @@ export default {
       ],
     ],
     listKeys: [
+      ["F2", "编辑表名"],
       [
         "{mod}C",
         "复制整个表。可以以制表符分隔的文本粘贴到 Excel 等",

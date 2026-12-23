@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
 test("リボンの使えないボタンを押すと、表を変えずに理由を出す。Tab で移って Enter でも同じ", async ({ page }) => {
   const thousands = await ribbonButton(page, "桁区切り");
   await expect(thousands).toBeDisabled();
+  await expect(thousands).toHaveAccessibleDescription("桁区切りは数値の列で切り替えられます。通貨の列はいつも区切ります");
   // リボンのタブを押したので、表を選び直してから
   await clickCell(page, 0, 0, W);
   const reason = "桁区切りを付ける：桁区切りは数値の列で切り替えられます。通貨の列はいつも区切ります";
@@ -112,4 +113,41 @@ test("最後の1列をショートカットで削除しようとすると理由�
   await expect(page.getByTestId("table-size")).toHaveText("2行 × 1列");
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyR");
   await expect(page.getByTestId("error")).toContainText("すべての列は削除できません");
+});
+
+// 文字が同じでも、ダイアログを閉じた後に常設の通知領域へ毎回新しい通知を届ける。
+test("「操作を探す」で同じ無効な操作を続けて選んでも、閉じた後に毎回読み上げを更新する", async ({ page }) => {
+  await clickCell(page, 0, 0, W);
+  const reason = "桁区切りを付ける：桁区切りは数値の列で切り替えられます。通貨の列はいつも区切ります";
+  const live = page.locator('footer [role="status"][aria-atomic="true"]');
+  await expect(live).toHaveCount(1);
+  const readings: string[] = [];
+  await page.exposeFunction("recordReading", (text: string) => readings.push(text));
+  await live.evaluate((region) => {
+    let closed = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[role="dialog"]')) closed = false;
+      else requestAnimationFrame(() => { closed = true; });
+    }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(() => {
+      if (region.textContent) (window as Window & { recordReading?: (s: string) => void }).recordReading?.(
+        closed ? region.textContent : "ダイアログ終了と同時",
+      );
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+  });
+  for (const count of [1, 2]) {
+    await page.keyboard.press("ControlOrMeta+KeyK");
+    const input = page.getByRole("combobox", { name: "操作を探す" });
+    await input.fill("桁区切りを付ける");
+    await expect(page.getByRole("option", { name: /桁区切りを付ける/ })).toBeDisabled();
+    await input.press("Enter");
+    await expect(page.getByTestId("cell-editor")).toBeFocused();
+    await expect(notice(page)).toHaveText(reason);
+    await expect(notice(page)).toHaveAttribute("aria-hidden", "true");
+    await expect.poll(() => readings).toEqual(Array(count).fill("この操作は使えません：" + reason));
+  }
+  await page.keyboard.press("ControlOrMeta+KeyK");
+  await page.getByRole("combobox", { name: "操作を探す" }).press("Escape");
+  await expect(page.getByTestId("cell-editor")).toBeFocused();
+  expect(readings).toHaveLength(2);
 });

@@ -218,7 +218,7 @@ test("「操作を探す」で名前を打って Enter で実行する。Esc で
   await page.keyboard.press("Escape");
   await expect(palette).toBeHidden();
 
-  // 上の「操作を探す」ボタンからも開ける。ショートカットキーのない操作（テーブルの名前の変更）も選べる
+  // 上の「操作を探す」ボタンからも開ける。テーブル一覧にフォーカスがなくても名前の変更を選べる
   await page.getByRole("button", { name: /操作を探す/ }).click();
   await page.keyboard.type("テーブルの名前");
   await page.keyboard.press("Enter");

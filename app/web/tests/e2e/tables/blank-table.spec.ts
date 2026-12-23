@@ -555,6 +555,42 @@ test("左サイドパネルでテーブルを複数選び、まとめて削除�
   await expect(activeTable(page)).toHaveText(/テーブル2|テーブル4/);
 });
 
+test("一覧の F2 はフォーカスのあるテーブル名を編集し、Esc・Enter のあとも一覧で操作できる", async ({ page }) => {
+  await page.getByRole("button", { name: "新しいテーブル" }).click();
+  await expect(activeTable(page)).toHaveText("テーブル2");
+  const list = page.getByRole("navigation", { name: "テーブル" });
+  const first = list.getByRole("button", { name: "テーブル1" });
+  const input = list.getByRole("textbox", { name: "テーブル名の変更" });
+  await first.focus();
+  await page.keyboard.press("Shift+F2");
+  await expect(input).toHaveCount(0);
+  await page.keyboard.press("F2");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("テーブル1");
+  await input.fill("取り消す名前");
+  await input.press("Escape");
+  await expect(first).toBeFocused();
+
+  await page.keyboard.press("F2");
+  await expect(input).toBeFocused();
+  await page.keyboard.type("A");
+  await input.press("Enter");
+  const renamed = list.getByRole("button", { name: "テーブル1A" });
+  await expect(renamed).toBeFocused();
+  await expect(activeTable(page)).toHaveText("テーブル2");
+
+  // 一覧をクリックしてからでも編集でき、ほかのテーブルを押せばそちらに移る。
+  await renamed.click();
+  await page.keyboard.press("F2");
+  await expect(input).toHaveValue("テーブル1A");
+  await input.fill("売上");
+  const second = list.getByRole("button", { name: "テーブル2" });
+  await second.click();
+  await expect(second).toBeFocused();
+  await expect(activeTable(page)).toHaveText("テーブル2");
+  await expect(list.getByRole("button", { name: "売上" })).toBeVisible();
+});
+
 test("左サイドパネルの右クリックで、名前を変え、テーブルをコピーする", async ({ page }) => {
   await importCsv(page, SMALL_CSV);
   const list = page.getByRole("navigation", { name: "テーブル" });

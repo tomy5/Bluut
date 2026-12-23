@@ -89,6 +89,16 @@ test("左サイドパネルの右クリックで切り替えられる。読み�
   await expect(activeTable(page)).toHaveText("売上");
 });
 
+test("一覧の F2 で読み取り専用のテーブル名を編集しようとすると、理由を出して一覧に留まる", async ({ page }) => {
+  await toggleReadOnly(page);
+  await expect(list(page).getByTestId("table-lock")).toBeVisible();
+  const item = list(page).getByRole("button", { name: /売上/ });
+  await item.press("F2");
+  await expect(notice(page)).toHaveText(MESSAGE);
+  await expect(page.getByRole("textbox", { name: "テーブル名の変更" })).toHaveCount(0);
+  await expect(item).toBeFocused();
+});
+
 test("読み取り専用のテーブルは、名前を変えられない（入力欄を開かずに理由を出す）", async ({ page }) => {
   const item = list(page).getByRole("button", { name: /売上/ });
   const nameInput = page.getByRole("textbox", { name: "テーブル名の変更" });

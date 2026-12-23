@@ -806,6 +806,7 @@ ${key}클릭하여 열기`,
     sentenceEnd: (a: string) => `${a}.`,
     /** 「保存：…」のように、操作の名前と知らせをつなぐ */
     labeled: (label: string, text: string) => `${label}: ${text}`,
+    actionUnavailable: "사용할 수 없는 작업입니다",
     listSeparator: ", ",
     renamedSheet: (from: string, to: string) => `시트 '${from}' → '${to}'`,
     renamedTable: (from: string, to: string) => `테이블 "${from}" → "${to}"`,
@@ -1637,6 +1638,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
       ],
     ],
     listKeys: [
+      ["F2", "테이블 이름 편집"],
       [
         "{mod}C",
         "전체 테이블을 복사하세요. 탭 구분 텍스트로 Excel 및 기타 프로그램에 붙여넣을 수 있습니다.",
