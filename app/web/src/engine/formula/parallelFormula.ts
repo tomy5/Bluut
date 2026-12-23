@@ -3,7 +3,7 @@ import { ensureWorkers, requestWorker, terminateWorkers, type WorkerGroup } from
 import { createColumn, TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { compileFormula, type Compiled } from "./compile";
-import { parse, type Node } from "./parse";
+import type { Node } from "./parse";
 
 // 送信するのは独立した行の数値だけ。エラーは親で再評価して言語と行番号を保つ。
 function evaluateRange(formula: Compiled, start: number, end: number): FormulaValues | null {
@@ -44,7 +44,7 @@ export async function parallelFormula(table: Table, column: TableColumn, formula
     || formula.hasCustom || formula.volatile || formula.hasAggregate || formula.lookupTargets.size || formula.tableRefs.size
     || formula.constRefs.size || !formula.refs.size || formula.refs.size > 4) return false;
   const source = column.meta.formula!;
-  if (operations(parse(source)) < 4) return false;
+  if (operations(formula.tree) < 4) return false;
   const inputs = table.columns.filter(c => formula.refs.has(c.meta.id));
   if (inputs.some(c => !(c.data instanceof TypedColumn) || c.errors || c.meta.type === "choice")) return false;
   // スロット順に分割し、空値ビットの境界を合わせる。親も末尾の区間を計算する。

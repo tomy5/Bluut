@@ -1,6 +1,6 @@
 import { msg } from "../../shared/i18n";
 import { initialChoiceColor, MAX_CHOICES, TYPE_LABELS, type ColumnMeta, type ColumnType } from "../../shared/schema";
-import { createColumn, type Column } from "../store/column";
+import { swapBytes, createColumn, type Column } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
 import { convertColumn } from "../types/convert";
 import { inferType } from "../types/infer";
@@ -53,6 +53,12 @@ export class CellChanges {
     this.size++;
   }
 
+  get bytes(): number {
+    let total = this.first?.bytes ?? 0;
+    this.others?.forEach(part => { total += part.bytes; });
+    return total;
+  }
+
   get firstWasBlank(): boolean {
     return this.first?.before[0] === null;
   }
@@ -71,6 +77,14 @@ export class CellChanges {
 class ColumnChanges {
   constructor(readonly column: Column) {}
 
+  private textBytes = 0;
+
+  get bytes(): number {
+    // 値の前後を保持する配列は伸長時の余りを含めて1セル32バイト、
+    // 飛び飛びの行番号は各8バイト。文字列は UTF-16 で見積もる。
+    return 32 * this.before.length + 8 * (this.slots?.length ?? 0) + this.textBytes;
+  }
+
   private firstSlot = 0;
   private slots?: number[];
   readonly before: (CellRaw | null)[] = [];
@@ -84,7 +98,10 @@ class ColumnChanges {
       for (let i = 0; i < index; i++) this.slots.push(this.firstSlot + i);
     }
     this.slots?.push(slot);
-    this.before.push(this.column.value(slot));
+    const old = this.column.value(slot);
+    if (typeof old === "string") this.textBytes += old.length * 2;
+    if (typeof value === "string") this.textBytes += value.length * 2;
+    this.before.push(old);
     this.after.push(value);
     this.column.set(slot, value);
   }
@@ -133,6 +150,7 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
     if (next.failures) return null;
     next.meta.width = before.meta.width;
     const step = {
+      bytes: swapBytes(before.data, next.data),
       undo: () => { column.meta = before.meta; column.data = before.data; },
       redo: () => { column.meta = next.meta; column.data = next.data; },
     };
@@ -163,7 +181,7 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
     column.data = state.data;
   };
   apply(after);
-  const step = { undo: () => apply(before), redo: () => apply(after) };
+  const step = { bytes: swapBytes(before.data, data), undo: () => apply(before), redo: () => apply(after) };
   // 再判定した候補の ID は採番し直すため、同じ番号でも以前の候補とは別物。
   const filters = updateChoiceFilters(table, before.meta, { ...after.meta, options: [] });
   return { step: filters ? combine([step, filters]) : step, decided };

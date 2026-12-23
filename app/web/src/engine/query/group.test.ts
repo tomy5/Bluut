@@ -30,7 +30,7 @@ describe("集計表", () => {
     ]);
     source.order.set([3, 1, 2, 0, 4]);
     source.setFilter([{ columnId: "c2", condition: { kind: "notEmpty" } }], Uint8Array.of(1, 0, 1, 1, 1));
-    for (const c of source.columns) c.errors = { at: Uint32Array.of(0, 0, 0, 0, 1), count: 1, messages: ["E"] };
+    for (const c of source.columns) c.errors = { at: Uint32Array.of(0, 0, 0, 0, 1), count: 1, messages: ["E"], ids: new Map([["E", 1]]), uses: [1], free: [] };
     const { table, errors } = groupTable(source, spec("rows", "sum"), "t2", "結果");
     expect(errors).toBe(1);
     expect(table.readRows(0, 5)).toEqual([["B", "A"], ["1", "2"], ["6", "8"]]);

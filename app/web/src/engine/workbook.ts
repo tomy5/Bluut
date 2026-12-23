@@ -41,7 +41,7 @@ import { bindSavedChoices, isSavedFilters, updateChoiceFilters } from "./query/f
 import type { GroupSpec } from "../shared/group";
 import { groupRowCount, groupTable } from "./query/group";
 import { History, type Command } from "./history";
-import { createColumn, type Column } from "./store/column";
+import { swapBytes, createColumn, type Column } from "./store/column";
 import { makeConstant, type BookConstant } from "./store/constant";
 import { Table, type SortKey, type TableColumn } from "./store/table";
 import { sortLabel } from "../shared/sortKeys";
@@ -112,12 +112,17 @@ export class Workbook {
       undo();
       throw error;
     }
-    this.commit({ label: msg.bookScripts.edit, undo, redo });
+    const bytes = (s?: BookScripts) => s ? 2 * (s.functions.length + s.macros.reduce((n, m) => n + m.source.length, 0)) : 0;
+    this.commit({ label: msg.bookScripts.edit, bytes: Math.max(bytes(before), bytes(scripts)), undo, redo });
   }
+
+  /** マクロの作業用ブックだけで、書き込んだ表を記録する。 */
+  private macroEdits?: Set<Table>;
 
   /** 実行前の表には触れず、全操作に成功した場合にだけ作業用の表へ切り替える。 */
   macroCopy(): Workbook {
     const copy = new Workbook(this.context);
+    copy.macroEdits = new Set();
     copy.autoColors = this.autoColors;
     copy.tables = this.tables.map((source) => {
       const table = copyTableData(source, source.id, source.name);
@@ -143,11 +148,38 @@ export class Workbook {
   }
 
   applyMacro(copy: Workbook): void {
-    copy.checkGroups();
-    this.tables = copy.tables;
+    const edited = copy.macroEdits;
+    if (!edited?.size) return;
+    // 以前の操作は元の Table を参照する。変更した表だけを入れ替え、
+    // やり直し時もコードの再実行や作業用ブックの履歴は必要ない。
+    const before = new Map(this.tables.map(t => [t.id, t]));
+    const pairs = [...edited].flatMap(next => {
+      const previous = before.get(next.id);
+      return previous ? [{ previous, next }] : [];
+    });
+    let stored = copy.tables.map(t => edited.has(t) ? t : before.get(t.id)!);
+    const swap = () => {
+      // 列の構成はマクロで変えられない。履歴外の表示設定は現在の表から引き継ぐ。
+      for (const { previous, next } of pairs) {
+        const [from, to] = this.tables.includes(previous) ? [previous, next] : [next, previous];
+        to.frozenColumns = from.frozenColumns;
+        to.rowStripes = from.rowStripes;
+        to.columnStripes = from.columnStripes;
+        from.columns.forEach(({ meta }, i) => {
+          const dest = to.columns[i]!.meta;
+          dest.width = meta.width;
+          if (meta.hideRepeats === undefined) delete dest.hideRepeats;
+          else dest.hideRepeats = meta.hideRepeats;
+        });
+      }
+      [this.tables, stored] = [stored, this.tables];
+    };
     this.nextTableId = copy.nextTableId;
-    this.history.markIrreversible();
-    this.changed();
+    swap();
+    const previous = pairs.map(p => p.previous);
+    const next = [...edited];
+    const bytes = (tables: Table[]) => tables.reduce((n, t) => n + t.estimatedBytes, 0);
+    this.commit({ label: msg.history.macro, bytes: Math.max(bytes(previous), bytes(next)), undo: swap, redo: swap }, [...next, ...previous]);
   }
   /** 履歴の時点（古い順。ディスカッション #107） */
   snapshots: FileSnapshot[] = [];
@@ -194,6 +226,7 @@ export class Workbook {
       ...(this.hasScripts && { hasScripts: true }),
       snapshots: this.snapshots.map(snapshotInfo),
       snapshotBytes: snapshotBytes(this.snapshots, this.blobs),
+      ...(this.history.capacityDrop && { capacityDrop: this.history.capacityDrop }),
       undoLabel: this.history.undoLabel,
       redoLabel: this.history.redoLabel,
       blank: this.isBlank(),
@@ -411,8 +444,13 @@ export class Workbook {
    * neutralAfterRecalc：計算し直したあとで、内容を変えない操作かを決める（変更を知らせる前に決める）
    */
   private commit(command: Command, table: Table | readonly Table[] | null = null, neutralAfterRecalc?: () => boolean): void {
-    if (table) this.commandTables.set(command, table instanceof Table ? [table] : table);
-    this.history.push(command);
+    if (table) {
+      const affected = table instanceof Table ? [table] : table;
+      this.commandTables.set(command, affected);
+      if (this.macroEdits) for (const t of affected) this.macroEdits.add(t);
+    }
+    // 作業用ブック内では個々の操作を取り消せないため、大規模な差分を保持しない。
+    if (!this.macroEdits) this.history.push(command);
     this.recalc(command);
     this.checkGroups(command);
     if (neutralAfterRecalc) command.neutral = neutralAfterRecalc();
@@ -497,7 +535,7 @@ export class Workbook {
       names.add(table.name);
     }
     add();
-    this.commit({ label, undo: remove, redo: add, neutral: tables.every((t) => this.tableNeverInFile(t)) });
+    this.commit({ label, bytes: tables.reduce((n, t) => n + t.estimatedBytes, 0), undo: remove, redo: add, neutral: tables.every((t) => this.tableNeverInFile(t)) });
   }
 
   /** 新しいテーブルの名前（ほかと重ならない「テーブルN」） */
@@ -562,7 +600,7 @@ export class Workbook {
         this.constants = this.constants.filter((c) => !added.includes(c));
       };
       add();
-      this.commit({ label: msg.history.pasteTable, undo: remove, redo: add });
+      this.commit({ label: msg.history.pasteTable, bytes: table.estimatedBytes, undo: remove, redo: add });
     }
     const notices: string[] = [];
     if (added.length > 0) notices.push(msg.workbook.constantsAdded(added.map((c) => `{${c.meta.name}}`).join(msg.workbook.listSeparator)));
@@ -679,7 +717,7 @@ export class Workbook {
     const redo = () => { this.tables[index] = table; };
     redo();
     const label = JSON.stringify(spec) === JSON.stringify(previous.group) ? msg.group.refresh : msg.group.edit;
-    this.commit({ label, undo: () => { this.tables[index] = previous; }, redo });
+    this.commit({ label, bytes: Math.max(previous.estimatedBytes, table.estimatedBytes), undo: () => { this.tables[index] = previous; }, redo });
     return { tableId: table.id, errors };
   }
 
@@ -715,7 +753,7 @@ export class Workbook {
       this.tables = this.tables.filter((t) => t !== copy);
     };
     add();
-    this.commit({ label: msg.history.copyTable, undo: remove, redo: add, neutral: this.tableNeverInFile(copy) });
+    this.commit({ label: msg.history.copyTable, bytes: copy.estimatedBytes, undo: remove, redo: add, neutral: this.tableNeverInFile(copy) });
     return copy.id;
   }
 
@@ -793,12 +831,7 @@ export class Workbook {
     this.commit({
       label: doomed.length === 1 ? msg.history.deleteTable : msg.history.deleteTables(doomed.length),
       neutral,
-      undo: () => {
-        for (let i = steps.length - 1; i >= 0; i--) steps[i]!.undo();
-      },
-      redo: () => {
-        for (const step of steps) step.redo();
-      },
+      ...combine(steps),
     });
   }
 
@@ -809,6 +842,7 @@ export class Workbook {
     };
     remove();
     return {
+      bytes: table.estimatedBytes,
       undo: () => {
         this.tables.splice(index, 0, table);
       },
@@ -948,7 +982,7 @@ export class Workbook {
       }
       changes.record(column.data, table.viewSlot(row), parsed.value);
     }
-    if (changes.size > 0) this.commit({ label, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+    if (changes.size > 0) this.commit({ label, ...combine([changes]) }, table);
     return { applied: changes.size, ...skipped.summary() };
   }
 
@@ -1015,7 +1049,7 @@ export class Workbook {
       }
     }
     if (changes.size === 0) return;
-    this.commit({ label: msg.history.clearCells, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+    this.commit({ label: msg.history.clearCells, ...combine([changes]) }, table);
   }
 
   /** 健康診断と同じ表示行だけを対象にし、入力規則の確認と書き込みで同じ値を使う。 */
@@ -1037,7 +1071,7 @@ export class Workbook {
     const { data } = this.column(table, columnId).column;
     const changes = new CellChanges(table);
     for (const [slot, text] of this.trimmedCells(tableId, columnId)) changes.record(data, slot, text || null);
-    if (changes.size > 0) this.commit({ label: msg.filter.kinds.edgeSpace, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+    if (changes.size > 0) this.commit({ label: msg.filter.kinds.edgeSpace, ...combine([changes]) }, table);
   }
 
   // 連続データとデコードは、規則がある列だけ書き込み前に変更予定の値を列挙する。
@@ -1109,7 +1143,7 @@ export class Workbook {
         changes.record(data, slot, result);
       }
     }
-    if (changes.size > 0) this.commit({ label: msg.history.decode, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+    if (changes.size > 0) this.commit({ label: msg.history.decode, ...combine([changes]) }, table);
     return { decoded: changes.size, failed, firstFailed };
   }
 
@@ -1153,7 +1187,7 @@ export class Workbook {
       throw e;
     }
     const filled = (shown - r.rowEnd) * columns.length;
-    if (changes.size > 0) this.commit({ label: msg.history.fillSeries, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+    if (changes.size > 0) this.commit({ label: msg.history.fillSeries, ...combine([changes]) }, table);
     return { filled, overwrite: 0 };
   }
 
@@ -1355,6 +1389,7 @@ export class Workbook {
       };
       apply();
       this.commit({
+        bytes: before.byteLength + after.byteLength,
         label: sortLabel(keys.map((k, i) => ({ name: columns[i]!.name, direction: k.direction }))),
         undo: () => {
           table.setOrder(before);
@@ -1544,6 +1579,7 @@ export class Workbook {
     const filters = updateChoiceFilters(table, before, after);
     this.commit({
       label: Object.keys(changes).every((k) => k === "summary") ? msg.history.changeSummary : msg.history.changeColumnSettings,
+      bytes: cleared.bytes,
       undo: () => {
         cleared.undo();
         filters?.undo();
@@ -1680,6 +1716,7 @@ export class Workbook {
     }
     const filters = updateChoiceFilters(table, before.meta, after.meta);
     return {
+      bytes: swapBytes(before.data, after.data),
       undo: () => { apply(before); filters?.undo(); },
       redo: () => { apply(after); filters?.redo(); },
     };
@@ -1963,7 +2000,7 @@ export class Workbook {
     };
     apply(after);
     const label = formula === null ? msg.history.removeFormula : before.meta.formula === undefined ? msg.history.makeFormula : msg.history.changeFormula;
-    return { label, undo: () => apply(before), redo: () => apply(after) };
+    return { label, bytes: swapBytes(before.data, after.data), undo: () => apply(before), redo: () => apply(after) };
   }
 
   /** 左から count 列を固定する（元に戻す記録には残さない） */
@@ -2014,9 +2051,9 @@ export class Workbook {
       const after = { ...column.meta };
       delete after.autoType;
       column.meta = after;
-      this.commit({ label, undo: () => { changes.undo(); column.meta = before; }, redo: () => { changes.redo(); column.meta = after; } }, table);
+      this.commit({ label, bytes: changes.bytes, undo: () => { changes.undo(); column.meta = before; }, redo: () => { changes.redo(); column.meta = after; } }, table);
     } else {
-      this.commit({ label, undo: () => changes.undo(), redo: () => changes.redo() }, table);
+      this.commit({ label, ...combine([changes]) }, table);
     }
     return changes.size;
   }
@@ -2079,7 +2116,7 @@ export class Workbook {
       this.tables = this.tables.filter((t) => t !== table);
     };
     add();
-    this.commit({ label, undo: remove, redo: add });
+    this.commit({ label, undo: remove, redo: add }, table);
     return table.id;
   }
 

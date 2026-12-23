@@ -4,7 +4,7 @@ import { meta, testTable } from "../../tests/unit/engine/tableFixtures";
 import { writeBluut } from "./io/bluut/codec";
 import { makeConstant } from "./store/constant";
 import type { Table } from "./store/table";
-import { HISTORY_LIMIT } from "./history";
+import { HISTORY_BYTES, HISTORY_LIMIT } from "./history";
 import { EditError, Workbook } from "./workbook";
 
 const ctx = () => ({ currentYear: 2026 });
@@ -1256,6 +1256,7 @@ describe("最後の行まで続きを入れる", () => {
     expect(wb.fillDown("t1", { rowStart: 0, rowEnd: 2, colStart: 1, colEnd: 2 }, false)).toEqual({ filled: 4, overwrite: 0 });
     expect(amounts()).toEqual(["¥100", "¥200", "¥300", "¥400", "¥500", "¥600"]);
     expect(wb.info().undoLabel).toBe("続きを入れる");
+    expect(wb.history.nextUndo?.bytes).toBe(4 * 32);
     wb.undo();
     expect(amounts()).toEqual(["¥100", "¥200", "", "", "", ""]);
   });
@@ -1522,5 +1523,109 @@ describe("集計表の対象行の変化", () => {
     wb.setCell("t2", 1, "c2", "入力");
     expect(preview()).toEqual([["大阪", ""], ["1", "2"]]);
     expect(result.groupStale).toBe(false);
+  });
+});
+
+describe("アプリ内のマクロを元に戻す", () => {
+  it("集計元をマクロで変更しても保存条件を維持し、要更新の印を元に戻せる", () => {
+    const saved = [{ name: "りんご", filters: [{ columnId: "c1", condition: { kind: "eq" as const, value: "りんご" } }], groups: [] }];
+    wb.setSavedFilters("t1", saved);
+    const { tableId } = wb.applyGroup({ sourceId: "t1", keys: ["c1"], metrics: [{ kind: "rows", columnId: "", name: "行数" }] });
+    const copy = wb.macroCopy();
+    copy.setColumnValues("t1", "c1", ["桃", "梨", "柿"]);
+    wb.applyMacro(copy);
+    expect(wb.table("t1").savedFilters).toEqual(saved);
+    expect(wb.table(tableId).groupStale).toBe(true);
+    wb.undo();
+    expect(wb.table(tableId).groupStale).toBe(false);
+    wb.redo();
+    expect(wb.table(tableId).groupStale).toBe(true);
+    expect(wb.table("t1").savedFilters).toEqual(saved);
+  });
+
+  it("マクロで変えた表の大きい側と通常の編集を同じ容量枠に含める", () => {
+    // 大きな表を実際に確保せず、実行前の表がちょうど収まるだけの履歴を積む。
+    const table = wb.table("t1");
+    wb.history.push({ label: "前の操作", bytes: HISTORY_BYTES - table.estimatedBytes, undo() {}, redo() {} });
+    wb.markSaved();
+    const copy = wb.macroCopy();
+    copy.appendRows("t1", 5000);
+    wb.applyMacro(copy);
+    expect(wb.info().capacityDrop).toBe(1);
+    const retained = wb.history.nextUndo!.bytes;
+    expect(retained).toBeGreaterThan(table.estimatedBytes);
+    wb.undo();
+    expect(wb.contentChanged()).toBe(false);
+    expect(wb.history.nextUndo).toBeNull();
+    expect(wb.history.nextRedo!.bytes).toBe(retained);
+    wb.redo();
+    expect(wb.table("t1").rowCount).toBe(5003);
+  });
+
+  it("複数の操作と追加した表をまとめて戻し、実行前後の履歴と保存時点を保つ", () => {
+    wb.setCell("t1", 0, "c1", "いちご");
+    wb.markSaved();
+    const copy = wb.macroCopy();
+    copy.setColumnValues("t1", "c1", ["桃", "梨", "柿"]);
+    copy.appendRows("t1", 1);
+    const id = copy.addTableWithColumns("明細", [{ name: "商品", type: "text" }]);
+    wb.applyMacro(copy);
+    expect(wb.contentChanged()).toBe(true);
+    const after = wb.contentStamp();
+    wb.setCell("t1", 0, "c1", "栗");
+    wb.addTableWithColumns("別表", [{ name: "番号", type: "number" }]);
+    wb.undo();
+    wb.undo();
+    expect(wb.undo()).toBe("マクロ");
+    expect(wb.contentChanged()).toBe(false);
+    expect(wb.tables).toHaveLength(1);
+    expect(cells(wb)[0]![0]).toBe("いちご");
+    wb.undo();
+    expect(cells(wb)[0]![0]).toBe("りんご");
+    wb.markSaved(after);
+    expect(wb.contentChanged()).toBe(true);
+    wb.redo();
+    wb.redo();
+    expect(wb.contentChanged()).toBe(false);
+    expect(cells(wb)[0]).toEqual(["桃", "梨", "柿", ""]);
+    expect(wb.table(id).name).toBe("明細");
+    expect(wb.tables).toHaveLength(2);
+    wb.redo();
+    wb.redo();
+    expect(cells(wb)[0]![0]).toBe("栗");
+    expect(wb.tables).toHaveLength(3);
+  });
+
+  it("変更した表の読み取り専用を守り、変更対象外の表と見た目の設定を保つ", () => {
+    const other = sales("t2");
+    wb.addTable(other);
+    wb.setReadOnly("t2", true);
+    const copy = wb.macroCopy();
+    copy.appendRows("t1", 1);
+    wb.applyMacro(copy);
+    wb.setReadOnly("t1", true);
+    expect(() => wb.undo()).toThrow();
+    wb.setReadOnly("t1", false);
+    wb.setFrozen("t1", 2);
+    wb.undo();
+    expect(wb.table("t1").frozenColumns).toBe(2);
+    expect(wb.table("t2")).toBe(other);
+    wb.setReadOnly("t1", true);
+    expect(() => wb.redo()).toThrow();
+    wb.setReadOnly("t1", false);
+    wb.setFrozen("t1", 1);
+    wb.redo();
+    expect(wb.table("t1").frozenColumns).toBe(1);
+  });
+
+  it("変更がない実行はやり直しの記録を消さない", () => {
+    wb.setCell("t1", 0, "c1", "りんご2");
+    wb.undo();
+    const copy = wb.macroCopy();
+    copy.setColumnValues("t1", "c1", ["りんご", "みかん", "ぶどう"]);
+    wb.applyMacro(copy);
+    expect(wb.history.nextUndo).toBeNull();
+    wb.redo();
+    expect(cells(wb)[0]![0]).toBe("りんご2");
   });
 });

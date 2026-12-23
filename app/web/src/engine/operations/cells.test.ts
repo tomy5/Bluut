@@ -14,6 +14,14 @@ describe("CellChanges", () => {
     return { changes, values, qty: table.columns[0]!.data, name: table.columns[1]!.data };
   }
 
+  it("複数列の差分で値の前後の文字列と不連続な行番号を数える", () => {
+    const { changes, qty, name } = setup();
+    changes.record(qty, 0, 5);
+    changes.record(name, 0, "ABC");
+    changes.record(name, 2, null);
+    expect(changes.bytes).toBe(3 * 32 + 2 * 8 + ("AABCC".length * 2));
+  });
+
   it("矩形の一部だけを飛ばして同じセルも再編集したとき、列ごとに元の順で復元する", () => {
     const { changes, values, qty, name } = setup();
     for (let i = 0; i < 6; i++) {

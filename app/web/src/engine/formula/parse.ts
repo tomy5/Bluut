@@ -261,8 +261,8 @@ export function closeParens(source: string): string {
 const COMPARE = new Set(["=", "<>", "<", "<=", ">", ">="]);
 
 /** 数式を構文木にする。書き方が正しくなければ FormulaError */
-export function parse(source: string): Node {
-  const tokens = tokenize(source);
+export function parse(source: string | readonly Token[]): Node {
+  const tokens = typeof source === "string" ? tokenize(source) : source;
   if (tokens.length === 1) throw new FormulaError(msg.formula.empty, 0);
   let p = 0;
   const peek = () => tokens[p]!;
@@ -487,10 +487,10 @@ export function renameTableInFormula(source: string, from: string, to: string): 
 }
 
 /** 数式が参照している列（table は、テーブル名を付けて書いたときのテーブル名。重なりは1つに） */
-export function referencedColumns(source: string): { table: string | undefined; name: string }[] {
-  let tokens: Token[];
+export function referencedColumns(source: string | readonly Token[]): { table: string | undefined; name: string }[] {
+  let tokens: readonly Token[];
   try {
-    tokens = tokenize(source);
+    tokens = typeof source === "string" ? tokenize(source) : source;
   } catch {
     return [];
   }

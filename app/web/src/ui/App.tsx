@@ -175,6 +175,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [error, setError] = useState<string | { save: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 貼り付け件数など同時に返る通知を上書きしない。
+  const capacityNotice = workbook.capacityDrop && msg.history.capacityDropped(workbook.capacityDrop);
+  const statusNotice = capacityNotice && notice ? msg.app.sentences(capacityNotice, notice) : capacityNotice || notice;
   /** 使えない操作をしようとしたとき、理由を下の欄に出す（ショートカットキー・押せないボタン・右クリックのメニュー） */
   const saveAttempt = useRef(0);
   const [saveBlocked, setSaveBlocked] = useState<{ reason: string; attempt: number } | null>(null);
@@ -1444,7 +1447,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         tableName={sidebarCollapsed ? (activeTable?.name ?? null) : null}
         range={range}
         error={typeof error === "string" ? error : error?.save ?? null}
-        notice={engineWaiting ? waitingNotice(engineWaiting) : notice}
+        notice={engineWaiting ? waitingNotice(engineWaiting) : statusNotice}
         loadSeconds={loadSeconds}
         zoom={zoom}
         onClearFilter={() => void clearFilter()}

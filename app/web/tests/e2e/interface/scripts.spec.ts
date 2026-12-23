@@ -294,7 +294,7 @@ test("名前のない下書きは F5 で確認なしに試せる。ブックで�
 
   const commit = dialog.getByRole("button", { name: "ブックで実行", exact: true });
   await commit.click();
-  await expect(dialog.getByRole("alert")).toContainText("元に戻せなくなります");
+  await expect(dialog.getByRole("alert")).toContainText("一度に取り消せます");
   await dialog.getByRole("button", { name: "やめる" }).click();
   await expect(source).toHaveValue(double);
   await expect.poll(() => cellText(page, 0, 0)).toBe("129");
@@ -352,6 +352,13 @@ test("保存したマクロはブックを開いた時や確認を取り消し�
   await expect(dialog.getByRole("status")).toContainText("更新完了");
   await expect(dialog.getByTestId("macro-console")).toContainText("更新完了");
   await closeMacro(dialog);
+  await expect.poll(() => cellText(page, 0, 0)).toBe("258");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("-40");
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("129");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("-20");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect.poll(() => cellText(page, 0, 0)).toBe("258");
   await expect.poll(() => cellText(page, 1, 0)).toBe("-40");
 });

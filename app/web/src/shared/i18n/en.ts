@@ -144,7 +144,7 @@ export default {
     removeFunctions: "Delete all custom functions from this workbook?",
     removeMacro: (name: string) => `Delete the module “${name}”?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "The current code will run without being saved. " : "") + `If “${name}” changes this workbook, you cannot undo those changes or earlier edits. Only run code you trust.`,
+      (draft ? "The current code will run without being saved. " : "") + `You can undo all changes made by “${name}” in one step. Only run code you trust.`,
     discard: "Discard and close",
     discardWarning: "Discard changes you have not applied to this workbook?",
     pending: "Working…",
@@ -356,6 +356,8 @@ export default {
     csv: "CSV, comma-separated",
     tsv: "TSV, tab-separated",
     openable: "Bluut, Excel, CSV, TSV",
+    invalidLink: "Cannot open the link target. Check that it points to an existing file in a supported format.",
+    saveLink: "Save As cannot target a symbolic link. Choose the actual file.",
     noPermission: (file: string) => `No permission to write to “${file}”. Save again and choose “Allow” when the browser asks`,
     notFound: (file: string) => `“${file}” can’t be found. It may have been moved or deleted. Save it again with Save As`,
     diskFull: (file: string) => `Couldn’t save to “${file}” because the disk is full`,
@@ -1379,6 +1381,7 @@ export default {
     needDateTime: (name: string, type: string) => `The argument of ${name} needs a date-time or time, but got ${type}`,
   },
   history: {
+    capacityDropped: (count: number) => `Older undo entries were removed to limit memory use. You can undo the last ${count} actions.`,
     addTable: "Add Table",
     pasteTable: "Paste Table",
     createTable: "Create Table",

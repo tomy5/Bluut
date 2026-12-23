@@ -147,7 +147,7 @@ export const ja = {
     removeFunctions: "このブックのユーザー定義関数をすべて削除しますか？",
     removeMacro: (name: string) => `モジュール「${name}」を削除しますか？`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "編集中のコードを保存せずに実行します。" : "") + `「${name}」がブックを変更すると、その変更やそれまでの操作を元に戻せなくなります。信頼できるコードだけを実行してください。`,
+      (draft ? "編集中のコードを保存せずに実行します。" : "") + `「${name}」による変更は「元に戻す」で一度に取り消せます。信頼できるコードだけを実行してください。`,
     discard: "破棄して閉じる",
     discardWarning: "ブックに反映していない変更を破棄しますか？",
     pending: "処理中…",
@@ -375,6 +375,8 @@ export const ja = {
     csv: "カンマ区切りの CSV",
     tsv: "タブ区切りの TSV",
     openable: "Bluut・Excel・CSV・TSV",
+    invalidLink: "リンク先を開けません。対応形式のファイルがリンク先にあるか確認してください",
+    saveLink: "リンクは別名保存の保存先に指定できません。実際のファイルを選んでください",
     noPermission: (file: string) => `「${file}」に書き込む許可がありませんでした。もう一度保存して、ブラウザの確認で「許可」を選んでください`,
     notFound: (file: string) => `「${file}」が見つかりません。移動または削除された可能性があります。「名前を付けて保存」で保存し直してください`,
     diskFull: (file: string) => `ディスクの空きが足りないため、「${file}」に保存できませんでした`,
@@ -1413,6 +1415,7 @@ export const ja = {
   },
   /** 元に戻す・やり直す操作の名前（engine/workbook.ts） */
   history: {
+    capacityDropped: (count: number) => `容量の上限に達したため古い履歴を削除しました。直近${count}件の操作を元に戻せます`,
     addTable: "テーブルの追加",
     pasteTable: "テーブルの貼り付け",
     createTable: "テーブルの作成",

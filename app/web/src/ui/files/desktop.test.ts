@@ -72,3 +72,14 @@ it("分割読み込みの最後が欠けたら部分データを渡さず、再�
   expect(opened?.file.size).toBe(chunk + 1);
   expect(await opened?.file.slice(-1).text()).toBe("*");
 });
+
+it("リンクを扱えない場合は開く操作と別名保存を区別して案内する", async () => {
+  const { api } = setup();
+  const access = desktopAccess({
+    ...api,
+    open: async () => ({ error: "BLUUT_BAD_LINK" }),
+    save: async () => ({ error: "BLUUT_SAVE_LINK" }),
+  }, () => {});
+  await expect(access.pickToOpen()).rejects.toThrow("リンク先を開けません");
+  await expect(access.pickToSave("表.csv", "csv")).rejects.toThrow("実際のファイルを選んでください");
+});

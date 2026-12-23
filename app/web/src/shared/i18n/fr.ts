@@ -144,7 +144,7 @@ export default {
     removeFunctions: "Supprimer toutes les fonctions personnalisées de ce classeur ?",
     removeMacro: (name: string) => `Supprimer le module « ${name} » ?`,
     runWarning: (name: string, draft: boolean) =>
-      (draft ? "Le code en cours de modification sera exécuté sans être enregistré. " : "") + `Si « ${name} » modifie ce classeur, vous ne pourrez annuler ni ces modifications ni les précédentes. N’exécutez que du code de confiance.`,
+      (draft ? "Le code en cours de modification sera exécuté sans être enregistré. " : "") + `Vous pouvez annuler en une seule fois toutes les modifications de « ${name} ». N’exécutez que du code de confiance.`,
     discard: "Abandonner et fermer",
     discardWarning: "Abandonner les modifications qui n’ont pas été appliquées au classeur ?",
     pending: "Traitement en cours…",
@@ -356,6 +356,8 @@ export default {
     csv: "CSV, séparateur virgule",
     tsv: "TSV, séparateur tabulation",
     openable: "Bluut, Excel, CSV, TSV",
+    invalidLink: "Impossible d’ouvrir la cible du lien. Vérifiez que le fichier existe et que son format est pris en charge.",
+    saveLink: "Enregistrer sous ne permet pas de choisir un lien symbolique. Sélectionnez le fichier cible.",
     noPermission: (file: string) => `Pas d’autorisation d’écrire dans « ${file} ». Enregistrez à nouveau et choisissez « Autoriser » quand le navigateur le demande`,
     notFound: (file: string) => `« ${file} » est introuvable. Il a peut-être été déplacé ou supprimé. Enregistrez-le à nouveau avec Enregistrer sous`,
     diskFull: (file: string) => `Impossible d’enregistrer dans « ${file} » : le disque est plein`,
@@ -1379,6 +1381,7 @@ export default {
     needDateTime: (name: string, type: string) => `L’argument de ${name} attend une date avec heure ou une heure, mais reçoit ${type}`,
   },
   history: {
+    capacityDropped: (count: number) => `Les actions les plus anciennes ont été supprimées pour limiter la mémoire utilisée. Actions annulables : ${count}.`,
     addTable: "Ajouter un tableau",
     pasteTable: "Coller le tableau",
     createTable: "Créer un tableau",

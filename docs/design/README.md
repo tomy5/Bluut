@@ -33,7 +33,7 @@ Bluut は Web 版とデスクトップ版のどちらでもブックを端末内
 | 2. 「保存済み」の表示中は、画面の内容と最後に保存した内容が一致する | 保存中の編集・元に戻す・書き込みの失敗を組み合わせ、保存状態を確認する：[handler.test.ts](../../app/web/src/engine/handler.test.ts) | [未保存状態の判定](workbook.md#未保存状態の判定) |
 | 3. 保存や読み込みに失敗しても、元のファイルと開いているブックを失わない | 書き込みを途中で失敗させる：[localFile.test.ts](../../app/web/src/ui/files/localFile.test.ts)。不正なファイルの読み込みを試す：[codec.test.ts](../../app/web/src/engine/io/bluut/codec.test.ts) | [書き込みと失敗時の処理](files.md#書き込みと失敗時の処理) |
 | 4. 利用者に知らせずに値を変更・破棄しない。型に合わない入力は止め、読み込みや型の変更で変わる値は知らせる | 合わない値や桁の多い値を入れ、理由と件数を見る：[handler.test.ts](../../app/web/src/engine/handler.test.ts)・[csvLoader.test.ts](../../app/web/src/engine/io/csv/csvLoader.test.ts)・[workbook.test.ts](../../app/web/src/engine/workbook.test.ts) | [データモデル](data.md) |
-| 5. 表の値・行・列を変える操作は、直近100件まで「元に戻す」で取り消せる | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/web/src/engine/workbook.test.ts)・[history.test.ts](../../app/web/src/engine/history.test.ts) | [元に戻す](workbook.md#元に戻す) |
+| 5. 表の値・行・列を変える操作は、直近100件・推定256 MiBまで取り消せる。直前の1件は容量を超えても残す | 操作ごとに戻し、前の表と比べる：[workbook.test.ts](../../app/web/src/engine/workbook.test.ts)・[history.test.ts](../../app/web/src/engine/history.test.ts) | [元に戻す](workbook.md#元に戻す) |
 | 6. 利用者のデータを外部に送信しない | ふだんの操作を一通り行い、外部への通信の有無を確認する：[no-external-traffic.spec.ts](../../app/web/tests/e2e/distribution/no-external-traffic.spec.ts) | [通信する先](distribution.md#通信する先) |
 | 7. 表示言語を変えても、値・計算結果・並び順・日付の書式が変わらない | 同じ CSV と数式をすべての対応言語で読み込んで比べる：[handler.test.ts](../../app/web/src/engine/handler.test.ts) | [表示言語](languages.md) |
 
@@ -42,7 +42,7 @@ Bluut は Web 版とデスクトップ版のどちらでもブックを端末内
 - **条件1**：絞り込みの表示状態（[名前を付けた条件](data-operations.md#絞り込み)は保存）と、[数式に関わらない空の行・列・テーブル](files.md#空のものはファイルに入れない)は、ファイルに入れない
 - **条件2**：空の行・列・テーブルを追加・削除・移動しただけでは、未保存の変更とみなさない。縞・列幅・列の固定・グループ化だけを変えたときは、[次の保存で .bluut に設定を保存できる場合のみ未保存と表示し、閉じる際の確認は省略する](workbook.md#見た目の設定だけの変更)。また、CSV・TSV・Excel 形式では、その形式で残せない数式や設定は、「保存済み」でもファイルに入らない。残るものは[ハンドブックの比較表](../../site/handbook/index.html#screens-files-formats)にある
 - **条件3**：Safari・Firefox の保存はダウンロードになる。ファイルが本当に保存されたかは、アプリからは分からない
-- **条件5**：マクロによる変更は、アプリの「元に戻す」では戻せない
+- **条件5**：VS Code やターミナルから実行した外部マクロによる変更は、アプリの「元に戻す」では戻せない
 
 ## 作業別の参照先
 

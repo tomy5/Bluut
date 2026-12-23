@@ -15,10 +15,10 @@ function check(ok) {
   if (!ok) throw new Error("Invalid file operation");
 }
 
-async function inspect(file) {
+async function inspect(file, allowLink = false) {
   try {
     const info = await fs.lstat(file, { bigint: true });
-    check(info.isFile());
+    check(info.isFile() || (allowLink && info.isSymbolicLink()));
     return info;
   } catch (error) {
     if (error.code === "ENOENT") return null;
@@ -55,13 +55,29 @@ function createFiles() {
 
   async function grant(input, saving = false) {
     check(typeof input === "string" && path.isAbsolute(input) && !input.includes("\0"));
-    const name = path.basename(input);
-    const ext = path.extname(name).toLowerCase();
-    check(READ.has(ext) && !name.includes(":") && !input.endsWith(path.sep));
+    check(READ.has(path.extname(input).toLowerCase()) && !path.basename(input).includes(":") && !input.endsWith(path.sep));
     const dir = await fs.realpath(path.dirname(input));
     check((await fs.stat(dir)).isDirectory());
-    const file = path.join(dir, name);
-    const selected = await inspect(file);
+    let file = path.join(dir, path.basename(input));
+    let selected = await inspect(file, true);
+    if (selected?.isSymbolicLink()) {
+      // 別名保存のダイアログではリンク先の上書きは承認されていない。
+      if (saving) throw Object.assign(new Error("Save link"), { code: "BLUUT_SAVE_LINK" });
+      try {
+        const target = await fs.realpath(file);
+        check(READ.has(path.extname(target).toLowerCase()) && !path.basename(target).includes(":"));
+        const info = await inspect(target);
+        check(info && unchanged(selected, await inspect(file, true)));
+        check(unchanged(info, await fs.stat(file, { bigint: true })));
+        // ID 発行後はリンクをたどり直さない。形式・書き込み権限・ロックも実ファイルにそろえる。
+        file = target;
+        selected = info;
+      } catch {
+        throw Object.assign(new Error("Invalid link"), { code: "BLUUT_BAD_LINK" });
+      }
+    }
+    const name = path.basename(file);
+    const ext = path.extname(name).toLowerCase();
     check(!disposing);
     const id = randomUUID();
     const key = process.platform === "win32" ? file.toLowerCase() : file;
