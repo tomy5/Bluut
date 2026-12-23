@@ -76,6 +76,10 @@ export async function duplicateCounts(table: Table, control: JobControl): Promis
   return result;
 }
 
+export type DuplicateArgs = [
+  order: Uint32Array, n: number, columns: { type: string; data: Column }[], isBlankRow: (position: number) => boolean,
+];
+
 /**
  * 重複している行を探す。表示順 order の先頭 n 行を上から見て、比べる列の値がすべて同じ行が前にあれば、その行を重複とする
  * （今の並びで一番上の行を残す）。比べ方は見たとおり：文字は大文字と小文字・前後の空白も区別し、空のセルどうしは同じ。
@@ -88,18 +92,20 @@ export async function duplicateCounts(table: Table, control: JobControl): Promis
  * 結果は重ねる順によらない（すべての列が同じ行どうしが同じ組になる）。
  * 返すのは、重複している行の表示順の位置（昇順）。
  */
-export function duplicatePositions(...args: Parameters<typeof scanPositions>): number[] {
-  const scan = scanPositions(...args);
+export function duplicatePositions(...args: DuplicateArgs): number[] {
+  const rows: number[] = [];
+  const scan = scanPositions(args, (_, removed) => rows.push(removed));
   let step = scan.next();
   while (!step.done) step = scan.next();
-  return step.value;
+  return rows;
 }
 
-/** 削除時は同期処理のまま、プレビュー時だけ途中で中止を受け付ける。 */
+/** 削除とプレビューで同じ順に残す行と消す行を通知する。プレビューでは削除位置の全件を保持しない。 */
 export function* scanPositions(
-  order: Uint32Array, n: number, columns: { type: string; data: Column }[], isBlankRow: (position: number) => boolean,
-): Generator<void, number[]> {
-  if (n === 0 || columns.length === 0) return [];
+  [order, n, columns, isBlankRow]: DuplicateArgs,
+  found: (kept: number, removed: number) => void,
+): Generator<void, number> {
+  if (n === 0 || columns.length === 0) return 0;
   // 比べる列がすべて空の行
   const blank = new Uint8Array(n).fill(1);
   const ordered = [...columns.filter((c) => c.type !== "text"), ...columns.filter((c) => c.type === "text")];
@@ -107,7 +113,7 @@ export function* scanPositions(
   // 最初の列は値の番号がそのまま組の番号になる。0 は空のセル用。
   const firstColumn = ordered[0]!;
   const initial = yield* valueIds(order, n, firstColumn.type, firstColumn.data, blank);
-  if (initial.count - 1 === n) return [];
+  if (initial.count - 1 === n) return 0;
   const group = initial.ids;
   let groups = initial.count;
   for (let c = 1; c < ordered.length; c++) {
@@ -115,7 +121,7 @@ export function* scanPositions(
     if (n < 16384 && c % Math.ceil(16384 / n) === 0) yield;
     const column = ordered[c]!;
     const ids = yield* valueIds(order, n, column.type, column.data, blank);
-    if (ids.count - 1 === n) return [];
+    if (ids.count - 1 === n) return 0;
     const seen = new Map<number, number>();
     const width = ids.count + 1;
     for (let i = 0; i < n; i++) {
@@ -130,18 +136,23 @@ export function* scanPositions(
     }
     groups = seen.size;
     // どの行もほかの行と違う：重複はない（残りの列を見ないので blank は途中までだが、重複がなければ要らない）
-    if (groups === n) return [];
+    if (groups === n) return 0;
   }
-  const first = new Uint8Array(groups);
-  const out: number[] = [];
+  // 0 は未出。先頭の行位置に 1 を足して保持する。
+  const first = new Uint32Array(groups);
+  let count = 0;
   for (let i = 0; i < n; i++) {
     if (i && (i & 16383) === 0) yield;
     if (blank[i] && !isBlankRow(i)) continue;
     const g = group[i]!;
-    if (first[g]) out.push(i);
-    else first[g] = 1;
+    if (first[g]) {
+      found(first[g]! - 1, i);
+      count++;
+    } else {
+      first[g] = i + 1;
+    }
   }
-  return out;
+  return count;
 }
 
 /** 1列の、表示順の位置ごとの値の番号（空のセルは 0、値は 1 から）。値のあるセルの行は blank を 0 にする */

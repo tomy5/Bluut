@@ -6,7 +6,7 @@ import { constantInfo, constantUsers, updateConstantStep } from "./operations/co
 import { checkSnapshotSize, snapshotBytes, snapshotInfo } from "./operations/snapshots";
 import type { WorkerGroup } from "./parallel";
 import { sortOrderParallel } from "./query/sort";
-import type { BookScripts } from "../shared/protocol";
+import type { BookScripts, DuplicatePreview } from "../shared/protocol";
 import type { CustomFunctions } from "./formula/custom";
 // ワークブック：テーブルの集まりと、編集の操作。
 // 操作はすべてここを通り、元に戻す記録（History）と、保存が必要な印（変更のあったチャンク・メタ情報）を残す。
@@ -56,7 +56,7 @@ import { ruleError } from "./validation";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
 import { decodeWebAddress } from "../shared/links";
-import { duplicatePositions, scanPositions } from "./query/duplicates";
+import { duplicatePositions, scanPositions, type DuplicateArgs } from "./query/duplicates";
 import { widestTexts } from "./query/widest";
 import { copiedTableName, defaultConstantName, defaultTableName, isDefaultTableName, msg } from "../shared/i18n";
 
@@ -963,11 +963,13 @@ export class Workbook {
     tableId: string,
     edits: readonly { col: number; row: number; text: string }[],
     label: string,
+    preview?: (row: number, col: number, before: string, after: string) => void,
   ): { applied: number; rejected: number; firstError: string | null; tooLong: number; firstTooLong: string | null } {
     const table = this.editable(tableId);
     const ctx = this.context();
     const changes = new CellChanges(table);
     const skipped = new Skipped();
+    let applied = 0;
     for (const { col, row, text } of edits) {
       const column = table.columns[col];
       if (!column || row < 0 || row >= table.viewCount()) continue;
@@ -980,10 +982,19 @@ export class Workbook {
         skipped.add(parsed, table, row, column.meta.name);
         continue;
       }
-      changes.record(column.data, table.viewSlot(row), parsed.value);
+      const slot = table.viewSlot(row);
+      const before = column.data.value(slot);
+      // 「1」を「01」にするなど、型変換で同じ値になれば件数にも履歴にも含めない。
+      if (before === parsed.value) continue;
+      applied++;
+      if (!preview) changes.record(column.data, slot, parsed.value);
+      else if (applied <= 3) {
+        preview(table.viewPosition(row), col, before === null ? "" : editText(column.meta, before),
+          parsed.value === null ? "" : editText(column.meta, parsed.value));
+      }
     }
     if (changes.size > 0) this.commit({ label, ...combine([changes]) }, table);
-    return { applied: changes.size, ...skipped.summary() };
+    return { applied, ...skipped.summary() };
   }
 
   /**
@@ -1392,7 +1403,7 @@ export class Workbook {
    * 重複している行（columnIds の列の値がすべて同じ行が上にある行）の、表示順の位置。テーブル全体を見る（絞り込みによらない）。
    * 比べられるのは入力の列だけ（計算列は入力の列から決まるので比べない）
    */
-  private duplicateArgs(table: Table, columnIds: string[]): Parameters<typeof scanPositions> {
+  private duplicateArgs(table: Table, columnIds: string[]): DuplicateArgs {
     if (columnIds.length === 0) throw new EditError(msg.workbook.chooseDuplicateColumns);
     const seen = new Set<string>();
     const columns = columnIds.map((id) => {
@@ -1407,14 +1418,28 @@ export class Workbook {
 
   async previewDuplicates(tableId: string, columnIds: string[], pause: () => Promise<void>, signal?: AbortSignal) {
     const table = this.table(tableId);
-    const scan = scanPositions(...this.duplicateArgs(table, columnIds));
+    const args = this.duplicateArgs(table, columnIds);
+    const columns = columnIds.slice(0, 2).map((id) => this.column(table, id).column);
+    const examples: DuplicatePreview["examples"] = [];
+    const scan = scanPositions(args, (kept, removed) => {
+      if (examples.length >= 3) return;
+      const slot = table.order[kept]!;
+      const values = columns.map(({ data, meta }) => {
+        if (data.isNull(slot)) return "";
+        const text = editText(meta, data.get(slot));
+        if (text.length <= 48) return text;
+        // UTF-16 のサロゲートペアを途中で切らない。
+        return text.slice(0, 48).replace(/[\uD800-\uDBFF]$/, "") + "…";
+      });
+      examples.push({ kept, removed, values });
+    });
     let step = scan.next();
     while (!step.done) {
       await pause();
       signal?.throwIfAborted();
       step = scan.next();
     }
-    return { duplicates: step.value.length, remaining: table.rowCount - step.value.length };
+    return { duplicates: step.value, remaining: table.rowCount - step.value, examples };
   }
 
   /** 重複している行の数と、消したあとに残る行の数（消す前に見せる） */

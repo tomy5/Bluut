@@ -83,6 +83,7 @@ describe("列の入力規則", () => {
     const before = await rows();
     const replace = { tableId, query: { query: "A20|鉛筆", regex: true }, replacement: "B01" };
     expect((await send({ type: "replaceCell", ...replace, row: 1, col: 1 })).ok).toBe(false);
+    expect((await send({ type: "previewReplaceAll", ...replace })).ok).toBe(false);
     expect((await send({ type: "replaceAll", ...replace })).ok).toBe(false);
     expect(await rows()).toEqual(before);
   });

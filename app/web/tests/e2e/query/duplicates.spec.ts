@@ -21,13 +21,20 @@ test("比べる列を選ぶと消す行の数が出る。削除すると一番�
   await expect(dialog(page).getByTestId("duplicate-column-count")).toHaveText(["3", "2"]);
   // 初めはすべての列で比べる
   await expect(count).toHaveText("重複している 2 行を削除します。残るのは 3 行です");
+  const examples = dialog(page).getByTestId("duplicate-preview").locator("tbody tr");
+  await expect(examples).toHaveCount(2);
+  await expect(examples.first().locator("th, td")).toHaveText(["1", "2", /東京.*100/]);
+  await expect(examples.last().locator("th, td")).toHaveText(["1", "4", /東京.*100/]);
   // 金額を外すと、支店だけで比べる
   await dialog(page).getByRole("checkbox", { name: "金額" }).uncheck();
   await expect(count).toHaveText("重複している 3 行を削除します。残るのは 2 行です");
+  await expect(examples).toHaveCount(3);
+  await expect(examples.last().locator("th, td")).toHaveText(["3", "5", "大阪"]);
   // すべて外すと、削除できない
   await dialog(page).getByRole("checkbox", { name: "支店" }).uncheck();
   await expect(count).toHaveText("比べる列を選んでください");
   await expect(dialog(page).getByTestId("duplicate-dialog-apply")).toBeDisabled();
+  await expect(examples).toHaveCount(0);
   // すべての列に戻して削除する
   await dialog(page).getByTestId("duplicate-all").check();
   await expect(count).toHaveText("重複している 2 行を削除します。残るのは 3 行です");
@@ -40,6 +47,26 @@ test("比べる列を選ぶと消す行の数が出る。削除すると一番�
   await page.keyboard.press("ControlOrMeta+KeyZ");
   await expect(size(page)).toHaveText("5行 × 2列");
   await expect.poll(() => columnText(page, 0, 4)).toEqual(["東京", "東京", "大阪", "東京"]);
+});
+
+test("絞り込んでも隠れた行の重複例が出る。閉じても表と履歴を変えない", async ({ page }) => {
+  await clickCell(page, 0, 1);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-min").fill("300");
+  await page.getByTestId("filter-min").press("Enter");
+  await expect(size(page)).toContainText("2 / 5行を表示");
+
+  await (await ribbonButton(page, "重複を削除")).click();
+  await expect(dialog(page)).toContainText("隠れている行も含めて");
+  const examples = dialog(page).getByTestId("duplicate-preview").locator("tbody tr");
+  await expect(examples).toHaveCount(2);
+  await expect(examples.last().locator("th, td")).toHaveText(["1", "4", /東京.*100/]);
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await expect(size(page)).toContainText("2 / 5行を表示");
+  await page.getByTestId("filter-clear-all").click();
+  await expect.poll(() => columnText(page, 1, 5)).toEqual(["100", "100", "300", "100", "400"]);
+  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
 });
 
 test("重複がなければ、そう出して削除できない", async ({ page }) => {

@@ -415,6 +415,18 @@ export default {
     allVisibleRows: "所有可见行",
     showRows: (count: string, column: string, check: string) => `查看“${column}”中${check}的 ${count} 行`,
   },
+  changePreview: {
+    row: "行",
+    column: "列",
+    before: "替换前",
+    after: "替换后",
+    keep: "保留行",
+    remove: "删除行",
+    sample: "示例值",
+    visible: "仅处理可见行。",
+    skipped: "无法替换的单元格",
+    checking: "正在检查更改",
+  },
   duplicateDialog: {
     title: "删除重复项",
     run: "删除",

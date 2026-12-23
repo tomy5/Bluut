@@ -415,6 +415,18 @@ export default {
     allVisibleRows: "Toutes les lignes visibles",
     showRows: (count: string, column: string, check: string) => `Afficher les ${count} lignes de « ${column} » : ${check}`,
   },
+  changePreview: {
+    row: "Ligne",
+    column: "Colonne",
+    before: "Avant",
+    after: "Après",
+    keep: "Ligne à garder",
+    remove: "Ligne à supprimer",
+    sample: "Exemples de valeurs",
+    visible: "Seules les lignes visibles sont concernées.",
+    skipped: "Cellules impossibles à remplacer",
+    checking: "Vérification des modifications",
+  },
   duplicateDialog: {
     title: "Supprimer les doublons",
     run: "Supprimer",
