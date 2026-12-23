@@ -96,7 +96,7 @@
 
 @media (max-width: 720px) {
   .statusbar {
-    gap: 8px;
+    gap: clamp(2px, 10vw - 32px, 8px);
     padding-inline: 6px;
     overflow-x: auto;
   }
@@ -110,10 +110,14 @@
   }
 
   .statusbar .zoom-control input[type="range"] {
-    width: clamp(52px, 14vw, 100px);
+    width: clamp(32px, 20vw - 32px, 100px);
   }
 
-  .statusbar .notice,
+  /* 初回の自動復旧の案内などが長くても表示倍率を押し出さない。全文は title に残す。 */
+  .statusbar .notice {
+    min-width: 3em;
+  }
+
   .statusbar .statusbar-error {
     min-width: min(50vw, 200px);
   }

@@ -165,9 +165,9 @@ test("エラーは下の欄に出し、表をずらさない。「×」で閉じ
   await expect(error).toBeHidden();
 });
 
-test("URL のない列の右クリックには6項目だけを表示し、グループ化すると解除に変わる", async ({ page }) => {
+test("URL のない列の右クリックには空欄補完を含む7項目を表示し、グループ化すると解除に変わる", async ({ page }) => {
   const menu = page.getByRole("menu", { name: "列のメニュー" });
-  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値にあわせる", "入力規則…", "列を削除"];
+  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値にあわせる", "空欄を上の値で埋める", "入力規則…", "列を削除"];
   await clickHeader(page, 2, "right");
   await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化"));
   await menu.getByRole("menuitem", { name: "グループ化" }).click();
