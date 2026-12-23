@@ -1074,6 +1074,7 @@ export default {
     needTruncate: (list: string, limit: string) => `${list}超过每个单元格 ${limit} 个字符的上限`,
     truncated: (list: string, limit: string) => `${list}超过 ${limit} 个字符，已截断为 ${limit} 个字符读取`,
     mixedDecimals: (list: string) => `已将${list}读为数值，并省略了 1.10 等小数末尾的 0。如果是编号或代码，覆盖文件将丢失原始写法。`,
+    convertedTimeZones: (list: string) => `已将${list}转换为本地时间。不会保存原始的 UTC 时差。`,
     yearless: (list: string) => `${list}列中有 12/5 这样不含年份的日期，因此按文本读取。年份不明，且 12/5 是月/日还是日/月因国家而异。如需改为日期，请将列的类型改为“日期”。将按今年的月/日读取`,
     droppedCurrency: (list: string) => `${list}列中部分金额未标明货币，因此按数值导入。如果所有金额使用同一种货币，请点击列名左侧的图标，选择“货币”`,
     mixedUnits: (list: string) => `${list}列混有不同货币或百分比的值，因此不改变值，作为文本列读取。如需合计或计算，请在原文件中按货币或百分比分成不同的列`,

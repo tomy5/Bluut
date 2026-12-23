@@ -135,13 +135,13 @@ async function loadDelimited(
       const failed = new Set(failures.map((f) => f.columnName));
       imported = await importCsv(file, specs.map((spec, i) => (failed.has(preview.columns[i]!.name) ? { type: "text" } : spec)), options);
     }
-    const { table, rounded, tooLong, mixedDecimals, inferredShiftJis } = imported;
+    const { table, inferredShiftJis, ...changes } = imported;
     const yearless = preview.columns.filter((c) => c.yearless).map((c) => c.name);
     const failedNames = new Set(failures.map((f) => f.columnName));
     const assumedCurrency = preview.columns
       .filter((c) => c.assumedCurrency && !failedNames.has(c.name))
       .map((c) => ({ name: c.name, currency: c.format.currency }));
-    const notices = importNotices([{ failures, rounded, tooLong, mixedDecimals, yearless, assumedCurrency }], truncateLongText);
+    const notices = importNotices([{ ...changes, failures, yearless, assumedCurrency }], truncateLongText);
     if ("needTruncate" in notices) return notices;
     const notice = notices.list.length > 0 ? notices.list.join(msg.handler.sentenceSeparator) : null;
     return { table, notice, inferredShiftJis };
@@ -174,12 +174,12 @@ async function readExcel(
       uncalculated += grid.uncalculated;
     }
     for (const { grid, region } of regions) {
-      const { table, failures, rounded, tooLong, mixedDecimals, yearless, assumedCurrency, droppedCurrency, mixedUnits, errorRows } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText, inferChoices });
+      const { table, errorRows, ...changes } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText, inferChoices });
       tables.push(table);
       errors += errorsIn(grid, region);
       skippedErrorRows += errorRows;
       merges += mergesIn(grid, region);
-      parts.push({ failures, rounded, tooLong, mixedDecimals, yearless: yearless ?? [], assumedCurrency: assumedCurrency ?? [], droppedCurrency: droppedCurrency ?? [], mixedUnits: mixedUnits ?? [], ...(regions.length > 1 && { tableName: table.name }) });
+      parts.push({ ...changes, ...(regions.length > 1 && { tableName: table.name }) });
     }
     if (tables.length === 0) return fail(msg.handler.noTableValues);
     const notices = importNotices(parts, truncateLongText);

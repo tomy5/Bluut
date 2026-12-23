@@ -1082,6 +1082,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     needTruncate: (list: string, limit: string) => `${list} superano il limite di ${limit} caratteri per cellula`,
     truncated: (list: string, limit: string) => `${list} ha superato ${limit} caratteri ed è stato tagliato a ${limit}`,
     mixedDecimals: (list: string) => `I valori di ${list} sono stati letti come numeri senza gli zeri finali dei decimali come 1.10. Sovrascrivendo il file si perde la forma originale di identificativi o codici.`,
+    convertedTimeZones: (list: string) => `Conversione all’ora locale: ${list}. Le differenze originali rispetto a UTC non verranno salvate.`,
     yearless: (list: string) => `Le date senza anno, come 12/5, in ${list} sono state mantenute come testo. L'anno è sconosciuto e se 12/5 è mese/giorno o giorno/mese dipende dal paese. Per renderle date, cambia il tipo di colonna in Data. Vengono lette come mese/giorno di quest'anno.`,
     droppedCurrency: (list: string) => `${list}: alcuni importi non indicavano la valuta, quindi i valori sono stati importati come numeri. Se la valuta è la stessa per tutti gli importi, fai clic sull’icona a sinistra del nome della colonna e scegli “Valuta”.`,
     mixedUnits: (list: string) => `${list} mescola diverse valute o percentuali con altri numeri, quindi è stato letto come una colonna di testo con i valori invariati. Per calcolare il totale o eseguire calcoli, dividilo nel file originale in una colonna per valuta o percentuale.`,

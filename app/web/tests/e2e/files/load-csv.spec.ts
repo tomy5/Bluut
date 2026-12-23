@@ -176,5 +176,16 @@ test("版番号の末尾の0が失われる可能性を列名とともに知ら�
   await importCsv(page, csv("version.csv", "版番号\n1.10\n1.20\n1.9\n"));
   await expect(page.getByTestId("notice")).toContainText("「版番号」");
   await expect(page.getByTestId("notice")).toContainText("元の表記");
-  expect(await cellText(page, 0, 0)).toBe("1.1");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("1.1");
+});
+
+test.describe("時差付きCSV", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+  test("日時を現地時刻に直し、列名と変換件数を知らせる", async ({ page }) => {
+    await openApp(page);
+    await importCsv(page, csv("time.csv", "受信日時\n2024-01-05T09:00:00Z\n2024-01-05 10:00:00\n"));
+    await expect(page.getByTestId("notice")).toContainText("「受信日時」の1件");
+    await expect(page.getByTestId("notice")).toContainText("時差");
+    await expect.poll(() => cellText(page, 0, 0)).toMatch(/^2024-01-05 18:00(:00)?$/);
+  });
 });

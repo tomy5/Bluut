@@ -1074,6 +1074,7 @@ export default {
     needTruncate: (list: string, limit: string) => `${list} dépassent la limite de ${limit} caractères par cellule`,
     truncated: (list: string, limit: string) => `${list} dépassaient ${limit} caractères et ont été coupées à ${limit}`,
     mixedDecimals: (list: string) => `Les valeurs de ${list} ont été lues comme des nombres sans les zéros finaux des décimaux comme 1.10. Écraser le fichier fera perdre la forme originale des identifiants ou codes.`,
+    convertedTimeZones: (list: string) => `Conversion en heure locale : ${list}. Les décalages UTC d’origine ne seront pas enregistrés.`,
     yearless: (list: string) => `Les dates sans année, comme 12/5, de ${list} ont été lues comme du texte. L’année est inconnue, et 12/5 se lit mois/jour ou jour/mois selon le pays. Pour en faire des dates, changez le type de la colonne en Date. Elles seront lues comme mois/jour de cette année`,
     droppedCurrency: (list: string) => `${list} : certains montants n’indiquaient pas de devise. Les valeurs ont donc été importées comme nombres. Si la devise est la même pour tous les montants, cliquez sur l’icône à gauche du nom de la colonne et choisissez « Monétaire »`,
     mixedUnits: (list: string) => `${list} mélangeait des devises différentes ou des pourcentages avec d’autres nombres : la colonne a été lue comme texte, sans modifier les valeurs. Pour totaliser ou calculer, séparez dans le fichier d’origine les devises et les pourcentages en colonnes distinctes`,

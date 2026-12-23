@@ -155,6 +155,42 @@ describe("グループ別集計", () => {
 });
 
 describe("createEngine", () => {
+  it("複数のCSVを取り込むときも、時差変換と末尾の0の通知はそれぞれのファイルに対応する", async () => {
+    const { send } = setup();
+    const files = [
+      new File(["時刻\n2024-01-05T09:00:00Z\n"], "clock.csv"),
+      new File(["番号\n1.10\n1.9\n"], "version.csv"),
+    ];
+    const result = await send({ type: "importFiles", files, afterTableId: null, inferChoices: true });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.notice?.split("\n")).toEqual([
+      expect.stringMatching(/^clock\.csv: .*「時刻」の1件.*時差/),
+      expect.stringMatching(/^version\.csv: .*「番号」.*元の表記/),
+    ]);
+  });
+
+  it("時差付きの日時だけを列ごとに数え、同じ瞬間は同じ現地時刻に変換する", async () => {
+    const { send } = setup();
+    const { result, tableId } = await importSales(send,
+      "開始,終了,現地\n2024-01-05T09:00:00Z,2024-01-05T07:00:00-02:00,2024-01-05 09:00:00\n" +
+      "2024-01-05T18:00:00+09:00,2024-01-05 09:00:00,2024-01-05 18:00:00\n");
+    expect(result.notice).toContain("「開始」の2件");
+    expect(result.notice).toContain("「終了」の1件");
+    expect(result.notice).toContain("時差");
+    expect(result.notice).not.toContain("「現地」");
+    const read = (row: number) => send({ type: "getEditText", tableId, row, columnId: "c1" });
+    expect(await read(0)).toEqual(await read(1));
+    expect((await importSales(send, "日時\n2024-01-05T09:00:00\n")).result.notice).toBeNull();
+  });
+
+  it("Excelの文字列から変換した時差付きの日時も知らせる", async () => {
+    const { send } = setup();
+    const { file } = await writeXlsx([testTable("t1", "表", [[meta("c1", "コード", "text"), ["2024-01-05T09:00:00Z","2024-01-05 12:00:00"]]])]);
+    const opened = await send({ type: "openExcel", file, fileName: "test.xlsx" });
+    if (!opened.ok) throw new Error(opened.message);
+    expect(opened.notice).toContain("「コード」の1件");
+  });
+
   it("Excelの文字列から変換した番号も知らせる", async () => {
     const { send } = setup();
     const { file } = await writeXlsx([testTable("t1", "表", [[meta("c1", "コード", "text"), ["1.10","1.9"]]])]);

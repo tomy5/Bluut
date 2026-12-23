@@ -15,6 +15,7 @@ export type ImportNoticePart = {
   tooLong: ImportRounded[];
   yearless?: string[];
   mixedDecimals?: string[];
+  zoneConversions?: ImportRounded[];
   /** 通貨が1つに決まらない記号（¥・$）から、その通貨として読んだ列 */
   assumedCurrency?: AssumedCurrency[];
   /** 通貨のない数が混ざっていたため、通貨を外して数値の列にした列（Excel） */
@@ -40,6 +41,8 @@ export function importNotices(parts: readonly ImportNoticePart[], truncateLongTe
   }
   const decimals = parts.flatMap((p) => (p.mixedDecimals ?? []).map((name) => column(p, name)));
   if (decimals.length) list.push(msg.io.mixedDecimals(decimals.join(msg.io.listSeparator)));
+  const converted = parts.flatMap((p) => (p.zoneConversions ?? []).map((r) => msg.io.cellsIn(column(p, r.columnName), count(r.count))));
+  if (converted.length) list.push(msg.io.convertedTimeZones(converted.join(msg.io.listSeparator)));
   const yearless = parts.flatMap((p) => (p.yearless ?? []).map((name) => column(p, name)));
   if (yearless.length > 0) list.push(msg.io.yearless(yearless.join(msg.io.listSeparator)));
   // 「¥」を円、「$」を米ドルとして読んだ列（通貨ごとにまとめる）
