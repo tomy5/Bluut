@@ -2,12 +2,12 @@
 //
 // ビルドのとき（vite.config.ts の serviceWorker プラグイン）に、下の PRECACHE と CACHE の印を
 // そのビルドのファイルの一覧と版に置き換えて dist/sw.js にする。ビルドが変われば sw.js の内容も変わるので、
-// ブラウザが新しいバージョンに入れ替え、古い取り置きは消える。
+// ブラウザが新しいバージョンに入れ替え、古い画面が使うファイルはそのまま残す。
 //
 // - 入れたときに、画面・計算エンジン・アイコンなどアプリのファイルをすべて取り置く
 // - 画面（index.html）はネットを先に使い、つながらないときだけ取り置きを使う（更新がすぐ届くように）
 // - assets/ のファイルは名前にハッシュが付いていて内容が変わらないので、取り置きを先に使う
-// - ブックのデータは IndexedDB にあり、ここでは扱わない
+// - ブックのデータはキャッシュにも IndexedDB にも保存しない
 
 const PRECACHE = __PRECACHE__;
 const scope = self.registration.scope;
@@ -21,28 +21,66 @@ const sitePaths = ["about/", "docs/", "images/", "videos/", "samples/"].map((pat
  * 取り置きを探すときは Vary を見ない。画面は crossorigin 付きで読み込む（Origin の見出しが付く）ので、
  * サーバーが「Vary: Origin」を返すと、同じファイルなのに取り置きが見つからなくなるため
  */
-const MATCH = { ignoreVary: true };
+const MATCH = { ignoreVary: true, cacheName: CACHE };
+
+// 更新時に開いていたタブの ID を旧キャッシュに記録する。Worker が停止したり、さらに
+// 更新されたりしても、その時点のタブがすべて閉じるまで遅延読み込み用のファイルを残す。
+const readersKey = new URL("sw.js", scope).href; // Worker 自身はキャッシュ対象外
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) =>
-        cache.addAll([scope, ...PRECACHE.map((file) => new URL(file, scope).href)].map((url) => new Request(url, { cache: "reload" }))),
-      )
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE).then(async (cache) => {
+      const urls = [scope, ...PRECACHE.map((file) => new URL(file, scope).href)];
+      await cache.addAll(urls.map((url) => new Request(url, { cache: "reload" })));
+      // 過去の版への切り戻しでキャッシュを再利用する場合は、古い ID を捨てる。
+      await cache.delete(readersKey);
+      await self.skipWaiting();
+    }),
   );
 });
 
+function previousCaches(keys) {
+  return keys.filter((name) => name.startsWith(cachePrefix) && name !== CACHE);
+}
+
+async function collectCaches(activating) {
+  if (!activating && self.registration.installing) return;
+  const previous = previousCaches(await caches.keys());
+  if (!previous.length) return;
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const live = new Set(windows.filter((client) => {
+    const path = new URL(client.url).pathname;
+    return path === appPath || path === `${appPath}index.html`;
+  }).map((client) => client.id));
+  for (const name of previous) {
+    const cache = await caches.open(name);
+    const readers = await cache.match(readersKey);
+    if (readers) {
+      if ((await readers.json()).some((id) => live.has(id))) continue;
+    } else {
+      // 通常の遷移では、まだインストール中の新版を旧版とみなさない。
+      if (!activating) continue;
+      if (live.size && await cache.match(scope, { ignoreVary: true })) {
+        await cache.put(readersKey, new Response(JSON.stringify([...live])));
+        continue;
+      }
+    }
+    await caches.delete(name);
+  }
+}
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      // 消すのは前の版の Bluut の取り置きだけ。同じ場所（tomy5.github.io）のほかのページの取り置きには触れない
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(cachePrefix) && key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil(collectCaches(true).then(() => self.clients.claim()));
 });
+
+async function matchAsset(request) {
+  const current = await caches.match(request, MATCH);
+  if (current) return current;
+  for (const cacheName of previousCaches(await caches.keys())) {
+    const old = await caches.match(request, { ...MATCH, cacheName });
+    if (old) return old;
+  }
+}
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
@@ -53,6 +91,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // アプリの画面のときだけ。紹介ページなどを開いたときに、その内容をアプリの画面として取り置かないように
     if (url.pathname !== appPath && url.pathname !== `${appPath}index.html`) return;
+    event.waitUntil(collectCaches(false));
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -66,7 +105,7 @@ self.addEventListener("fetch", (event) => {
   if (!isCacheable(url)) return;
   if (url.pathname.startsWith(assetsPath)) {
     event.respondWith(
-      caches.match(request, MATCH).then(
+      matchAsset(request).then(
         (hit) =>
           hit ??
           fetch(request).then((response) => {
