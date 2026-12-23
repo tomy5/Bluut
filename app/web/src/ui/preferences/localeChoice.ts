@@ -2,6 +2,7 @@
 // 初めて開いたときはブラウザの言語に合わせる（訳がそろった言語の中から）。URL に ?lang=en のように書くと、その言語で開く
 // （訳がそろう前の言語も選べる。言語を足すときの確かめ用）。
 
+import { applyUiFont } from "../../grid/theme";
 import { LOCALES, READY_LOCALES, detectLocale, isLocale, type Locale } from "../../shared/i18n";
 
 /** localStorage のキー */
@@ -42,4 +43,5 @@ export function saveLocale(locale: Locale): void {
 /** ページの言語（<html lang>。読み上げや、漢字の形の選び方に使われる） */
 export function applyLocaleToPage(locale: Locale): void {
   document.documentElement.lang = LOCALES.find((l) => l.id === locale)!.html;
+  document.documentElement.style.fontFamily = applyUiFont(locale, navigator.platform);
 }

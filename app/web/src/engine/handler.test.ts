@@ -231,7 +231,53 @@ describe("createEngine", () => {
     const pending = engine.handle({ ...request, id: 100 }, () => {}, controller.signal);
     controller.abort();
     expect(await pending).toMatchObject({ kind: "error", cancelled: true });
-    expect(await send({ ...request })).toEqual({ ok: true, duplicates: 49999, remaining: 1 });
+    expect(await send({ ...request })).toEqual({
+      ok: true, duplicates: 49999, remaining: 1,
+      examples: [
+        { kept: 0, removed: 1, values: ["A"] },
+        { kept: 0, removed: 2, values: ["A"] },
+        { kept: 0, removed: 3, values: ["A"] },
+      ],
+    });
+  });
+
+  it("重複の例は非表示行を含む並びと選択した列の順を使い、実際に消す行と一致する", async () => {
+    const { engine, send } = setup();
+    const t = testTable("d", "支店", [
+      [meta("a", "支店", "text"), ["東京", "大阪", "東京", null, null, null]],
+      [meta("b", "金額", "number"), [100, 200, 100, null, null, null]],
+      [meta("c", "番号", "number"), [1, 2, 3, 4, null, null]],
+    ]);
+    t.setOrder(Uint32Array.of(2, 3, 4, 0, 1, 5));
+    t.setFilter([{ columnId: "c", condition: { kind: "values", values: ["1"], empty: false } }], Uint8Array.of(1, 0, 0, 0, 0, 0));
+    engine.workbook.tables.push(t);
+    const before = engine.workbook.info();
+    const target = { tableId: t.id, columnIds: ["b", "a"] };
+    expect(await send({ type: "countDuplicates", ...target })).toEqual({
+      ok: true, duplicates: 2, remaining: 4,
+      examples: [
+        { kept: 0, removed: 3, values: ["100", "東京"] },
+        { kept: 2, removed: 5, values: ["", ""] },
+      ],
+    });
+    expectUnchanged(before, engine.workbook.info());
+    expect(await send({ type: "removeDuplicates", ...target })).toMatchObject({ ok: true, removed: 2 });
+    expect(t.order.slice(0, t.rowCount)).toEqual(Uint32Array.of(2, 3, 4, 1));
+    expect(await send({ type: "countDuplicates", ...target })).toEqual({ ok: true, duplicates: 0, remaining: 4, examples: [] });
+  });
+
+  it("重複の判定は全選択列で行い、例だけ先頭2列と短い文字に絞る", async () => {
+    const { engine, send } = setup();
+    const prefix = "a".repeat(47);
+    const t = testTable("d", "商品", [
+      [meta("a", "商品名", "text"), Array(3).fill(prefix + "😀商品")],
+      [meta("b", "個数", "number"), [0, 0, 0]],
+      [meta("c", "分類", "text"), ["A", "B", "B"]],
+    ]);
+    engine.workbook.tables.push(t);
+    expect(await send({ type: "countDuplicates", tableId: t.id, columnIds: ["a", "b", "c"] })).toEqual({
+      ok: true, duplicates: 1, remaining: 2, examples: [{ kept: 1, removed: 2, values: [prefix + "…", "0"] }],
+    });
   });
 
   it("各入力列を単独で指定した削除件数と一括取得の件数が一致する", async () => {
@@ -829,6 +875,40 @@ describe("検索と置換", () => {
     expect(bad).toMatchObject({ ok: true, applied: 0, rejected: 1 });
   });
 
+  it("一括置換の確認は実行と同じ型検査を行い、変更例を3件まで返し、表と履歴を変えない", async () => {
+    const { send, engine } = setup();
+    const { tableId } = await importSales(send, "金額,備考\n100,100枚\n120,120枚\n140,140枚\n160,160枚\n");
+    const request = { tableId, query: { query: "^(1)", regex: true }, replacement: "約$1" };
+    const before = engine.workbook.info();
+    const rows = () => send({ type: "getRows", tableId, start: 0, count: 4 });
+    const original = await rows();
+    const preview = await send({ type: "previewReplaceAll", ...request });
+    expect(preview).toMatchObject({
+      ok: true, applied: 4, rejected: 4, tooLong: 0,
+      examples: ["100枚", "120枚", "140枚"].map((value, row) => ({ row, col: 1, before: value, after: "約" + value })),
+    });
+    expect(preview).not.toHaveProperty("workbook");
+    expectUnchanged(before, engine.workbook.info());
+    expect(await rows()).toEqual(original);
+    expect(await send({ type: "replaceAll", ...request })).toMatchObject({ ok: true, applied: 4, rejected: 4 });
+    expect((await rows()).columns[1]).toEqual(["約100枚", "約120枚", "約140枚", "約160枚"]);
+    await send({ type: "undo" });
+    expect(await rows()).toEqual(original);
+  });
+
+  it("型変換で元の値に戻るときは変更しない。長文は変わる部分を抜粋し、消去は空欄で示す", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "数,文\n1," + "😀".repeat(60) + "東京\n2,東京\n");
+    const same = { tableId, query: { query: "1", regex: false }, replacement: "01" };
+    expect(await send({ type: "previewReplaceAll", ...same })).toMatchObject({ ok: true, applied: 0, examples: [] });
+    expect(await send({ type: "replaceAll", ...same })).toMatchObject({ ok: true, applied: 0, workbook: { undoLabel: null } });
+    const preview = await send({ type: "previewReplaceAll", tableId, query: { query: "東京", regex: false }, replacement: "" });
+    expect(preview).toMatchObject({ ok: true, applied: 2, examples: [
+      { row: 0, col: 1, before: "…" + "😀".repeat(8) + "東京", after: "…" + "😀".repeat(8) },
+      { row: 1, col: 1, before: "東京", after: "" },
+    ] });
+  });
+
   it("replaceAll：全部を置き換え、1回の「元に戻す」で全部戻る", async () => {
     const { send } = setup();
     await send({ type: "open" });
@@ -865,7 +945,17 @@ describe("絞り込み", () => {
     expect([wb.tables[0]!.rowCount, wb.tables[0]!.filter, wb.undoLabel]).toEqual([5, undefined, null]);
   });
 
-  it.each(["setFilter", "replaceAll"] as const)("%s の進捗通知で中断しても、条件・表示行・値・履歴が変わらない", async (type) => {
+  it("絞り込み中の置換例には、表に表示される元の行番号を使う", async () => {
+    const { send, tableId } = await filtered();
+    const preview = await send({ type: "previewReplaceAll", tableId, query: { query: "00", regex: false }, replacement: "23" });
+    expect(preview).toMatchObject({ ok: true, applied: 3, examples: [
+      { row: 0, col: 1, before: "100", after: "123" },
+      { row: 2, col: 1, before: "300", after: "323" },
+      { row: 4, col: 1, before: "500", after: "523" },
+    ] });
+  });
+
+  it.each(["setFilter", "replaceAll", "previewReplaceAll"] as const)("%s の進捗通知で中断しても、条件・表示行・値・履歴が変わらない", async (type) => {
     const { engine, send } = setup();
     await send({ type: "open" });
     const { tableId } = await importSales(send, `支店,金額\n大阪,200\n${"東京,100\n".repeat(20_000)}`);

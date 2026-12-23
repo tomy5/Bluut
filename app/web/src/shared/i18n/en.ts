@@ -412,6 +412,18 @@ export default {
     allVisibleRows: "All visible rows",
     showRows: (count: string, column: string, check: string) => `Show the ${count} rows of “${column}”: ${check}`,
   },
+  changePreview: {
+    row: "Row",
+    column: "Column",
+    before: "Before",
+    after: "After",
+    keep: "Keep row",
+    remove: "Delete row",
+    sample: "Sample values",
+    visible: "Only visible rows are included.",
+    skipped: "Cells that cannot be replaced",
+    checking: "Checking changes",
+  },
   duplicateDialog: {
     title: "Remove duplicates",
     run: "Remove",

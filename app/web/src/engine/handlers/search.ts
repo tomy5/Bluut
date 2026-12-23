@@ -3,10 +3,25 @@ import { compileSearch } from "../search/matcher";
 import { LocalRunner } from "../search/runner";
 import type { WorkerGroup } from "../parallel";
 import { msg } from "../../shared/i18n";
-import type { FindFirst, FindFrom, FindQuery, FindResult, ReplaceResult } from "../../shared/protocol";
+import type { FindFirst, FindFrom, FindQuery, FindResult, ReplacePreviewResult, ReplaceResult } from "../../shared/protocol";
 import type { Workbook } from "../workbook";
 import { inputError } from "../validation";
 import { cancelled, yieldToEvents } from "./control";
+
+/** 長文では最初に変わる箇所の前後を抜き出す。絵文字などの途中では切らない。 */
+function replacementExample(row: number, col: number, before: string, after: string) {
+  if (Math.max(before.length, after.length) <= 80) return { row, col, before, after };
+  let at = 0;
+  while (at < before.length && before[at] === after[at]) at++;
+  const segmenter = new Intl.Segmenter();
+  const excerpt = (text: string) => {
+    const segments = segmenter.segment(text);
+    const start = segments.containing(Math.max(0, at - 16))?.index ?? 0;
+    const end = segments.containing(at + 64)?.index ?? text.length;
+    return (start ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+  };
+  return { row, col, before: excerpt(before), after: excerpt(after) };
+}
 
 export function createSearchHandlers(
   currentBook: () => Workbook,
@@ -87,8 +102,8 @@ export function createSearchHandlers(
     }
   }
 
-  /** テーブル全体の当たる所を置き換える。先に全部の新しい文字を作ってから、1回の「元に戻す」にまとめて書く */
-  async function replaceAll(tableId: string, query: FindQuery, replacement: string, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<ReplaceResult> {
+  /** 表示中の行の当たる所を置き換える。先に全部の新しい文字を作ってから、1回の「元に戻す」にまとめて書く */
+  async function replaceAll(tableId: string, query: FindQuery, replacement: string, onProgress: (done: number, total: number) => void, signal: AbortSignal | undefined, preview: boolean): Promise<ReplaceResult | ReplacePreviewResult> {
     const compiled = compileSearch(query);
     if (!compiled.ok) return { ok: false, message: compiled.message };
     const wb = currentBook();
@@ -112,6 +127,13 @@ export function createSearchHandlers(
       }
       if (signal) await yieldToEvents();
       if (signal?.aborted) return cancelled();
+      if (preview) {
+        const examples: ReturnType<typeof replacementExample>[] = [];
+        const counts = wb.applyReplacements(tableId, edits, msg.history.replaceAll, (row, col, before, after) => {
+          examples.push(replacementExample(row, col, before, after));
+        });
+        return { ok: true, ...counts, examples };
+      }
       // ここから先は履歴と表を一括で更新するため、中止しない。
       const applied = wb.applyReplacements(tableId, edits, msg.history.replaceAll);
       return { ok: true, workbook: wb.info(), ...applied };

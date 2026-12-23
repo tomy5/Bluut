@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import type { DuplicatePreview } from "../../shared/protocol";
 import { Modal } from "../components/Modal";
 import { msg } from "../../shared/i18n";
 
 type Column = { id: string; name: string };
 /** 重複の数（消す前に見せる）。数えられなければ理由 */
-export type DuplicateCount = { duplicates: number; remaining: number } | { message: string };
+export type DuplicateCount = DuplicatePreview | { message: string };
 
 /**
  * 重複を削除する窓。比べる列を選ぶ（初めはすべての入力の列）。選んだ列の値がすべて同じ行を重複とみなし、
@@ -29,19 +30,19 @@ export function DuplicateDialog({
   onClose: () => void;
 }) {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(columns.map((c) => c.id)));
-  const [result, setResult] = useState<DuplicateCount | null>(null);
+  const [preview, setPreview] = useState<{ key: string; result: DuplicateCount } | null>(null);
   const ids = columns.filter((c) => chosen.has(c.id)).map((c) => c.id);
   const key = ids.join("\u0000");
 
+  const result = preview?.key === key ? preview.result : null;
+  const labels = msg.changePreview;
+
   useEffect(() => {
-    if (ids.length === 0) {
-      setResult(null);
-      return;
-    }
+    if (ids.length === 0) return;
     const controller = new AbortController();
-    setResult(null);
+    setPreview(null);
     void count(ids, controller.signal).then((r) => {
-      if (!controller.signal.aborted) setResult(r);
+      if (!controller.signal.aborted) setPreview({ key, result: r });
     });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,6 +123,22 @@ export function DuplicateDialog({
                 ? msg.duplicateDialog.none
                 : msg.duplicateDialog.count(result.duplicates.toLocaleString("ja-JP"), result.remaining.toLocaleString("ja-JP"))}
       </p>
+      {ready && (
+        <table className="change-preview" data-testid="duplicate-preview">
+          <thead>
+            <tr><th scope="col">{labels.keep}</th><th scope="col">{labels.remove}</th><th scope="col">{labels.sample}</th></tr>
+          </thead>
+          <tbody>
+            {result.examples.map(({ kept, removed, values }) => (
+              <tr key={removed}>
+                <td>{(kept + 1).toLocaleString("ja-JP")}</td>
+                <td>{(removed + 1).toLocaleString("ja-JP")}</td>
+                <td>{values.map(v => v || "(" + msg.dataCheck.empty + ")").join(" · ")}{ids.length > values.length && " …"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Modal>
   );
 }

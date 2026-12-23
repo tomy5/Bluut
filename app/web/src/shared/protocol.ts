@@ -409,9 +409,29 @@ export type FindResult =
   /** 新しい検索が来た、または探している途中で表が変わったので、やめた */
   | { status: "stopped" };
 
-export type ReplaceResult =
-  | { ok: true; workbook: WorkbookInfo; applied: number; rejected: number; firstError: string | null; tooLong: number; firstTooLong: string | null }
-  | { ok: false; message: string; cancelled?: true };
+type ReplaceCounts = {
+  ok: true;
+  applied: number;
+  rejected: number;
+  firstError: string | null;
+  tooLong: number;
+  firstTooLong: string | null;
+};
+type ReplaceFailure = { ok: false; message: string; cancelled?: true };
+
+export type ReplaceResult = (ReplaceCounts & { workbook: WorkbookInfo }) | ReplaceFailure;
+export type ReplacePreviewResult =
+  | (ReplaceCounts & {
+      /** 行は絞り込み前の並び、列は左から。どちらも0始まり。 */
+      examples: { row: number; col: number; before: string; after: string }[];
+    })
+  | ReplaceFailure;
+
+export type DuplicatePreview = {
+  duplicates: number;
+  remaining: number;
+  examples: { kept: number; removed: number; values: string[] }[];
+};
 
 export type EngineRequestBody =
   | { type: "ping" }
@@ -542,7 +562,9 @@ export type EngineRequestBody =
   | { type: "cancelFind" }
   /** 1つのセルの当たる所を置き換える（row は表示順、col は左から何列目か） */
   | { type: "replaceCell"; tableId: string; row: number; col: number; query: FindQuery; replacement: string }
-  /** テーブル全体の当たる所を置き換える。1回の「元に戻す」で全部戻る */
+  /** 表示中の行だけを対象に、置換予定の件数と例を返す。値と履歴は変えない */
+  | { type: "previewReplaceAll"; tableId: string; query: FindQuery; replacement: string }
+  /** 表示中の行をまとめて置換する。1回の「元に戻す」で全部戻る */
   | { type: "replaceAll"; tableId: string; query: FindQuery; replacement: string }
   /**
    * 列の絞り込みの条件を変える（condition が null ならその列の条件を消す）。ほかの列の条件と合わせて絞り込み直す。
@@ -636,7 +658,7 @@ export type EngineResultMap = {
   sortRows: { workbook: WorkbookInfo };
   duplicateCounts: { counts: Record<string, number> };
   duplicateColumns: { status: "done"; columns: number[] } | { status: "stopped" };
-  countDuplicates: { ok: true; duplicates: number; remaining: number } | { ok: false; message: string };
+  countDuplicates: ({ ok: true } & DuplicatePreview) | { ok: false; message: string };
   removeDuplicates: { ok: true; workbook: WorkbookInfo; removed: number } | { ok: false; message: string };
   addColumns: { columnIds: string[]; workbook: WorkbookInfo };
   deleteColumns: EditResult;
@@ -696,6 +718,7 @@ export type EngineResultMap = {
   find: FindResult;
   cancelFind: Record<string, never>;
   replaceCell: ReplaceResult;
+  previewReplaceAll: ReplacePreviewResult;
   replaceAll: ReplaceResult;
   previewFilter: { ok: true; count: number } | { ok: false; message: string };
   applyFilter: EditResult;

@@ -1300,7 +1300,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                   handleRef={findRef}
                   commitEdit={() => grid.current?.commitEdit() ?? Promise.resolve(true)}
                   onReplaced={(r, all) => {
-                    apply(r.workbook);
+                    if ("workbook" in r) apply(r.workbook);
                     const errors: string[] = [];
                     if (r.rejected > 0) errors.push(msg.app.replaceRejected(nf.format(r.rejected), r.firstError ?? ""));
                     if (r.tooLong > 0) errors.push(tooLongMessage(r.tooLong, r.firstTooLong, "replace"));
@@ -1471,6 +1471,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
       {duplicateDialog && activeTable && (
         <DuplicateDialog
+          key={JSON.stringify([activeTable.id, activeTable.revision])}
           columns={activeTable.columns.filter((c) => c.formula === undefined)}
           filtered={!!activeTable.filter}
           count={countDuplicates}

@@ -432,6 +432,18 @@ export const ja = {
     allVisibleRows: "表示中の全件",
     showRows: (count: string, column: string, check: string) => `「${column}」の${check}の ${count} 行を見る`,
   },
+  changePreview: {
+    row: "行",
+    column: "列",
+    before: "変更前",
+    after: "変更後",
+    keep: "残す行",
+    remove: "削除する行",
+    sample: "値の例",
+    visible: "表示中の行だけが対象です。",
+    skipped: "置換できないセル",
+    checking: "変更内容を確認中",
+  },
   duplicateDialog: {
     title: "重複を削除",
     run: "削除する",
