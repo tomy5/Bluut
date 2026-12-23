@@ -1477,3 +1477,50 @@ describe("重複を削除", () => {
     expect(() => wb.removeDuplicates("d1", ["c1"])).toThrow(EditError);
   });
 });
+
+describe("集計表の対象行の変化", () => {
+  function setupGroup(note: string | null, filtered = false) {
+    const source = testTable("t2", "支店別", [
+      [meta("c1", "支店", "text"), ["大阪", null, null, "東京"]],
+      [meta("c2", "メモ", "text"), ["済", null, note, "済"]],
+    ]);
+    wb.addTable(source);
+    // 絞り込み時は東京を隠し、表示の末尾と元表の末尾を変える。
+    if (filtered) source.setFilter([{ columnId: "c1", condition: { kind: "notEquals", text: "東京" } }], Uint8Array.of(1, 1, 1, 0));
+    else wb.deleteRows("t2", 3, 4);
+    const plan = { sourceId: "t2", keys: ["c1"], metrics: [{ kind: "rows" as const, columnId: "", name: "行数" }] };
+    const result = wb.table(wb.applyGroup(plan).tableId);
+    return { result, preview: () => wb.buildGroup(plan, result.id).table.readRows(0, 3) };
+  }
+
+  it.each([false, true])("末尾の空行に値を入れると途中の空行も集計対象になり、取り消すと印も戻る（絞り込み %s）", filtered => {
+    const { result, preview } = setupGroup(null, filtered);
+    expect(preview()).toEqual([["大阪"], ["1"]]);
+    wb.setCell("t2", 2, "c2", "追加");
+    expect(preview()).toEqual([["大阪", ""], ["1", "2"]]);
+    expect(result.groupStale).toBe(true);
+    wb.undo();
+    expect(result.groupStale).toBe(false);
+    wb.redo();
+    expect(result.groupStale).toBe(true);
+  });
+
+  it.each(["消去", "列削除"])("末尾の行を空にする操作を検出する（%s）", action => {
+    const { result, preview } = setupGroup("追加");
+    expect(preview()).toEqual([["大阪", ""], ["1", "2"]]);
+    if (action === "消去") wb.setCell("t2", 2, "c2", "");
+    else wb.deleteColumns("t2", ["c2"]);
+    expect(preview()).toEqual([["大阪"], ["1"]]);
+    expect(result.groupStale).toBe(true);
+    wb.undo();
+    expect(result.groupStale).toBe(false);
+  });
+
+  it("対象行が変わらないメモの修正や途中の空欄への入力には印を付けない", () => {
+    const { result, preview } = setupGroup("追加");
+    wb.setCell("t2", 2, "c2", "訂正");
+    wb.setCell("t2", 1, "c2", "入力");
+    expect(preview()).toEqual([["大阪", ""], ["1", "2"]]);
+    expect(result.groupStale).toBe(false);
+  });
+});

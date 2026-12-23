@@ -11,13 +11,22 @@ function invalid(): never {
   throw new EditError(msg.group.invalid);
 }
 
+/** 集計と要更新の判定で同じ末尾を使う。集計に使う列のエラーは空値でも除外件数に含める。 */
+export function groupRowCount(source: Table, checks: Uint32Array[]): number {
+  const end = source.dataRows();
+  if (checks.length) {
+    for (let n = source.viewCount(); n > end; n--) {
+      const slot = source.viewSlot(n - 1);
+      if (checks.some(at => at[slot])) return n;
+    }
+  }
+  return end;
+}
+
 /** 元の表示順で同じグループの行を連続した領域に詰める。行ごとのオブジェクトや、指標ごとの行リストは作らない。 */
 function partition(source: Table, keys: TableColumn[], inputs: Set<TableColumn>) {
   const checks = [...inputs].flatMap(c => c.errors ? [c.errors.at] : []);
-  // 計算エラーも内部では空値。末尾の空行を省くときにも除外件数には含める。
-  let rows = source.viewCount();
-  while (rows > 0 && source.isBlankRow(source.viewPosition(rows - 1))
-    && !checks.some(at => at[source.viewSlot(rows - 1)])) rows--;
+  const rows = groupRowCount(source, checks);
   const groups = new Map<CellRaw | null, number>();
   const single = keys.length === 1 ? keys[0]!.data : null;
   const groupAt = new Uint32Array(rows);

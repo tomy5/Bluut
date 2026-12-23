@@ -357,3 +357,18 @@ describe("Table.sortedOrder（複数の列）", () => {
     expect(slots(t.sortedOrder([{ columnIndex: 0, direction: "asc" }]))).toEqual([0, 1, 2]);
   });
 });
+
+it("末尾の空行の判定は値、並び順、絞り込みの変化を反映する", () => {
+  const t = numbered(4);
+  const data = t.columns[0]!.data;
+  data.set(2, null);
+  data.set(3, null);
+  expect(t.dataRows()).toBe(2);
+  expect(t.dataRows()).toBe(2);
+  t.setOrder(Uint32Array.of(2, 0, 1, 3));
+  expect(t.dataRows()).toBe(3);
+  t.setFilter([{ columnId: "c1", condition: { kind: "empty" } }], Uint8Array.of(0, 0, 1, 1));
+  expect(t.dataRows()).toBe(0);
+  data.set(3, 5);
+  expect(t.dataRows()).toBe(2);
+});

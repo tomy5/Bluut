@@ -213,10 +213,26 @@ export class Table {
     return rows;
   }
 
+  // 集計表の更新判定と画面用の情報取得で、同じ長い空行の区間を何度も走査しない。
+  private trailingBlanks?: {
+    order: number; shown: number; rows: number; columns: { data: Column; version: number }[];
+  } | undefined;
+
   /** 見えている行のうち、値の入っている最後の行まで（その下は空の行だけ）。下から探し、値が見つかれば止める */
   dataRows(): number {
-    let n = this.viewCount();
+    const cached = this.trailingBlanks;
+    if (cached && cached.order === this.orderVersion && cached.shown === this.shownVersion &&
+        cached.columns.length === this.columns.length &&
+        cached.columns.every(({ data, version }, i) => data === this.columns[i]!.data && version === data.version)) {
+      return cached.rows;
+    }
+    const count = this.viewCount();
+    let n = count;
     while (n > 0 && this.isBlankRow(this.viewPosition(n - 1))) n--;
+    this.trailingBlanks = n === count ? undefined : {
+      order: this.orderVersion, shown: this.shownVersion, rows: n,
+      columns: this.columns.map(({ data }) => ({ data, version: data.version })),
+    };
     return n;
   }
 

@@ -93,3 +93,21 @@ test("集計条件の選択・展開・プレビュー更新で操作位置が�
   await expect(dialog.locator("tbody tr").first().locator("td")).toHaveText(["東京", "A", "50", "25", "25"]);
   expect(await bounds()).toEqual(before);
 });
+
+test("末尾のメモを消すと集計の対象が減り、元に戻すと要更新の印が消える", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, csv("支店別.csv", "支店,メモ\n大阪,記入済\n,未確定\n"));
+  const list = page.getByRole("navigation", { name: "テーブル" });
+  const group = list.getByRole("button").filter({ hasText: "支店別_集計" });
+  await clickCell(page, 0, 0);
+  await (await ribbonButton(page, "集計表を作成")).click();
+  await page.getByRole("dialog").getByRole("button", { name: "作成", exact: true }).click();
+  await expect(group.getByTestId("group-current")).toBeVisible();
+  await list.getByRole("button").first().click();
+  await clickCell(page, 1, 1);
+  await page.keyboard.press("Delete");
+  await expect.poll(() => cellText(page, 1, 1)).toBe("");
+  await expect(group.getByTestId("group-stale")).toBeVisible();
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect(group.getByTestId("group-current")).toBeVisible();
+});

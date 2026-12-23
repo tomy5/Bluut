@@ -39,7 +39,7 @@ import { copyRange, pasteRange } from "./operations/clipboard";
 import { allSummaries, selectionSummary, type SummaryContext } from "./query/summary";
 import { bindSavedChoices, isSavedFilters, updateChoiceFilters } from "./query/filterPresets";
 import type { GroupSpec } from "../shared/group";
-import { groupTable } from "./query/group";
+import { groupRowCount, groupTable } from "./query/group";
 import { History, type Command } from "./history";
 import { createColumn, type Column } from "./store/column";
 import { makeConstant, type BookConstant } from "./store/constant";
@@ -587,7 +587,7 @@ export class Workbook {
     return table.id;
   }
 
-  // 更新の要否は元表の版だけで判定する。表示のたびに全行を再集計しない。
+  // 元表の版と集計範囲で判定し、表示のたびに全行を再集計しない。
   private readonly groupInputs = new WeakMap<Table, { filter: number | undefined; values: unknown[] }>();
   private readonly groupChanges = new WeakMap<Command, Map<Table, number | undefined>>();
 
@@ -599,9 +599,14 @@ export class Workbook {
       const current: unknown[] = [source?.orderVersion, source?.rowCount];
       if (source) {
         const ids = new Set([...spec.keys, ...spec.metrics.map(m => m.columnId)]);
+        const checks: Uint32Array[] = [];
         for (const c of source.columns) {
-          if (ids.has(c.meta.id)) current.push(c.meta.id, c.meta.name, c.meta.type, c.meta.options, c.data, c.data.version, c.errors?.count);
+          if (!ids.has(c.meta.id)) continue;
+          current.push(c.meta.id, c.meta.name, c.meta.type, c.meta.options, c.data, c.data.version, c.errors?.count);
+          if (c.errors) checks.push(c.errors.at);
         }
+        // 対象外の列だけを編集しても、末尾の空行が増減すると集計する範囲が変わる。
+        current.push(groupRowCount(source, checks));
       }
       const before = this.groupInputs.get(result);
       const filter = source?.filterRevision;
