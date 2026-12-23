@@ -1,4 +1,4 @@
-import { expect, test } from "../fixtures";
+import { expect, test, type Page } from "../fixtures";
 import { cellText, csv, importCsv, openApp } from "../helpers";
 import { macroEditor } from "./macroEditor";
 
@@ -33,4 +33,44 @@ test("マクロの下書きだけを編集して閉じても、名前と未完�
   await expect(draft.getByTestId("macro-name")).toHaveValue(initialName);
   await expect(draft.getByTestId("script-source")).toHaveValue(initialCode);
   await expect.poll(() => cellText(next, 0, 0)).toBe("42");
+});
+
+async function switchWithDraft(page: Page) {
+  const context = page.context();
+  await page.clock.install();
+  await openApp(page);
+  await importCsv(page, csv("在庫.csv", "数量\n42\n"));
+  const editor = await macroEditor(page);
+  const code = "function main(book: Book) { const pending = ";
+  await editor.getByTestId("script-source").fill(code);
+  await editor.getByRole("button", { name: "最小化" }).click();
+  await page.clock.fastForward(10_000);
+  await expect.poll(async () => JSON.stringify(await context.storageState({ indexedDB: true }))).toContain(code);
+
+  await importCsv(page, csv("別の表.csv", "金額\n21\n"));
+  await expect.poll(() => cellText(page, 0, 0)).toBe("21");
+  await page.clock.fastForward(60_000);
+  return code;
+}
+
+test("最小化した下書きは別のブックを開いた後も元のブックと一緒に復旧できる", async ({ page, context }) => {
+  const code = await switchWithDraft(page);
+  await page.close();
+
+  const next = await context.newPage();
+  await next.goto("/?debug");
+  const dialog = next.getByRole("dialog", { name: "ブックの復旧" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "復旧する" }).click();
+  await expect(next.getByTestId("script-source")).toHaveValue(code);
+  await expect.poll(() => cellText(next, 0, 0)).toBe("42");
+});
+
+test("ブック切り替え後に明示的に破棄した下書きは復旧記録からも消える", async ({ page, context }) => {
+  const code = await switchWithDraft(page);
+  const editor = await macroEditor(page);
+  await expect(editor.getByTestId("script-source")).toHaveValue(code);
+  await editor.getByRole("button", { name: "閉じる" }).click();
+  await editor.getByRole("button", { name: "破棄して閉じる" }).click();
+  await expect.poll(async () => JSON.stringify(await context.storageState({ indexedDB: true }))).not.toContain(code);
 });

@@ -29,7 +29,7 @@ test("健康診断の起動から支店列の件数表示まで（100万行×20�
     }));
     if (i > 0) times.push(Math.round(elapsed));
     await expect(results).toHaveAccessibleName("健康診断：支店");
-    await expect(results.getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*1,000,000/);
+    await expect(results.getByRole("button", { name: /重複する値/ })).toHaveText(/重複する値\s*全件/);
     await page.keyboard.press("Escape");
     await results.waitFor({ state: "hidden" });
   }

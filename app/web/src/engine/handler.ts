@@ -77,7 +77,6 @@ export function createEngine(options: EngineOptions = {}) {
   let wb = new Workbook(defaultContext);
   const editedWidths = new EditedWidths();
   let saveCache = new Map<string, PackedBlob>();
-  let recoveryCache = new Map<string, PackedBlob>();
   /** 開いているブックの名前（開いたファイル・保存したファイルの名前から拡張子を除いたもの） */
   let bookName = NEW_BOOK_NAME;
   /** ブックに名前が付いているか（ファイルを開いた・保存した・ダウンロードの前に名前を付けた）。付いていなければヘッダーに名前を出さない */
@@ -136,7 +135,6 @@ export function createEngine(options: EngineOptions = {}) {
     wb = next;
     cutVersion++;
     saveCache = new Map();
-    recoveryCache = new Map();
     bookName = name;
     bookNamed = named;
     status = currentStatus();
@@ -178,20 +176,40 @@ export function createEngine(options: EngineOptions = {}) {
     return switchBook(next, base || NEW_BOOK_NAME, true, calculated);
   }
 
+  // 復旧時は絞り込みが解除される。記録する表と同じ順序に、圧縮を始める前に変換する。
+  function recoveryPosition(meta: RecoveryMeta): RecoveryMeta {
+    const view = meta.view;
+    if (!view) return meta;
+    const table = wb.tables.find(t => t.id === view.tableId);
+    if (!table?.filtered) return meta;
+    const { selection } = view;
+    const visible = table.viewCount();
+    const mapRow = (row: number) => row >= visible ? table.rowCount : table.viewPosition(row);
+    const anchor = { ...selection.anchor, row: mapRow(selection.anchor.row) };
+    const focus = { ...selection.focus, row: mapRow(selection.focus.row) };
+    // 非表示だった行まで選択・上書きしないよう、飛び飛びの範囲は入力起点だけにする。
+    const contiguous = focus.row - anchor.row === selection.focus.row - selection.anchor.row;
+    return { ...meta, view: { ...view, revealSelection: true,
+      selection: contiguous ? { ...selection, anchor, focus } : { anchor, focus: anchor } } };
+  }
+
   // 通常保存と別に、空行・空列・空テーブル・未入力の定数を含む現在のブックを記録する。
   async function recordRecovery(key: string, meta: RecoveryMeta) {
     if (!options.recovery) return { ok: false };
     try {
       // await 以降は次の操作が進む。履歴で変更できるのは時点のメモと一覧。列の圧縮データは不変。
+      const position = recoveryPosition(meta);
       const snapshots = wb.snapshots.map(snapshot => ({ ...snapshot }));
       const known = new Map(wb.blobs);
       const nextNumber = wb.nextSnapshotNumber;
-      const cache = recoveryCache;
+      // 保存待ちの間に予約された復旧でも、同じ行順・版の圧縮済み列を再利用する。
+      // ブック切り替え後のキャッシュとは分けるため、非同期処理の前に参照を固定する。
+      const cache = saveCache;
       const source = { tables: wb.tables, constants: wb.constants, scripts: structuredClone(wb.scripts) };
       const book = await packBook(source, known, undefined, cache, true);
       const [manifest, ...entries] = entriesOf(book, snapshots, known, nextNumber);
       const parts = new Map(entries.map(entry => [entry.name, entry.packed]));
-      await options.recovery.writeRecovery(key, meta, manifest.data, parts);
+      await options.recovery.writeRecovery(key, position, manifest.data, parts);
       rememberParts(cache, book, known);
       return { ok: true };
     } catch {

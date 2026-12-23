@@ -17,6 +17,8 @@ export function acquire(key: string): Promise<Release | null> {
 type Owner = { key: string; release?: Release };
 export class RecoverySession {
   private owner: Owner | undefined;
+  // 別のブックを開いても、接続が切れたエディターの下書きは元の記録と一緒に保護する。
+  private detached: Owner | undefined;
   private dirty = false;
   private draft: RecoveryDraft | undefined;
   private timer: number | undefined;
@@ -39,7 +41,11 @@ export class RecoverySession {
 
   change(reset: boolean, dirty: boolean) {
     if (reset) {
-      this.draft = undefined;
+      if (this.draft) {
+        this.detached = this.owner;
+        this.owner = undefined;
+        this.draft = undefined;
+      }
       void this.discard();
     }
     this.dirty = dirty;
@@ -47,6 +53,11 @@ export class RecoverySession {
   }
 
   changeDraft(draft?: RecoveryDraft) {
+    if (!draft && this.detached) {
+      this.remove(this.detached);
+      this.detached = undefined;
+      return;
+    }
     if (draft?.index === this.draft?.index && draft?.name === this.draft?.name && draft?.source === this.draft?.source) return;
     this.draft = draft;
     this.schedule();
@@ -69,6 +80,8 @@ export class RecoverySession {
     this.cancel();
     this.owner?.release?.();
     this.owner = undefined;
+    this.detached?.release?.();
+    this.detached = undefined;
   }
 
   discard() {
@@ -76,12 +89,14 @@ export class RecoverySession {
     const owner = this.owner;
     this.owner = undefined;
     this.warn(false);
-    if (owner) {
-      // 進行中の書き込み完了後に消す。終了後の書き戻しや他タブでの誤復旧を防ぐ。
-      this.pending = this.pending.then(() => deleteRecovery(owner.key))
-        .catch(() => this.warn(true)).finally(() => owner.release?.());
-    }
+    if (owner) this.remove(owner);
     return this.pending;
+  }
+
+  private remove(owner: Owner) {
+    // 進行中の書き込み完了後に消す。終了後の書き戻しや他タブでの誤復旧を防ぐ。
+    this.pending = this.pending.then(() => deleteRecovery(owner.key))
+      .catch(() => this.warn(true)).finally(() => owner.release?.());
   }
 
   private schedule() {

@@ -29,13 +29,19 @@ export function copyTableData(source: Table, id: string, name: string): Table {
 export function tablesWithoutBlanks(source: readonly Table[], blanks: Blanks): Table[] {
   const { tables, inTables } = blanks;
   const dropped = new Set(tables);
+  // 集計は途中の空行を数えるが、末尾の連続した空行は数えない。
+  // 保存失敗時に画面へ影響させないよう、保存用の集計表だけに印を付ける。
+  const changedSources = new Set(inTables
+    .filter(({ table, rows }) => rows.length && rows[0]! < table.rowCount - rows.length)
+    .map(({ table }) => table.id));
   return source
     .filter((t) => !dropped.has(t))
     .map((table) => {
       const blank = inTables.find((b) => b.table === table);
-      if (!blank) return table;
+      const stale = table.group && changedSources.has(table.group.sourceId);
+      if (!blank && !stale) return table;
       const copy = new Table(table.id, table.name);
-      const removedColumns = new Set(blank.columns);
+      const removedColumns = new Set(blank?.columns);
       copy.columns = table.columns.filter((c) => !removedColumns.has(c));
       copy.frozenColumns = table.columns.slice(0, table.frozenColumns).filter((c) => !removedColumns.has(c)).length;
       copy.rowStripes = table.rowStripes;
@@ -43,10 +49,10 @@ export function tablesWithoutBlanks(source: readonly Table[], blanks: Blanks): T
       copy.readOnly = table.readOnly;
       copy.savedFilters = table.savedFilters;
       copy.group = table.group;
-      copy.groupStale = table.groupStale;
+      copy.groupStale = table.groupStale || !!stale;
       copy.groupFiltered = table.groupFiltered;
       copy.nextColumnId = table.nextColumnId;
-      copy.loadOrder(table.order.subarray(0, table.rowCount), table.slotCount, blank.rows);
+      copy.loadOrder(table.order.subarray(0, table.rowCount), table.slotCount, blank?.rows ?? []);
       return copy;
     });
 }

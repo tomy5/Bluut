@@ -82,6 +82,25 @@ describe("グループ別集計", () => {
     sourceId, keys: ["c1"], metrics: [{ kind: "sum" as const, columnId: "c2", name: "合計" }],
   });
 
+  it.each([[1, true], [2, false]] as const)("保存で空行（位置 %i）を除くとき、対象が変わる集計だけ開き直しても要更新になる", async (at, stale) => {
+    const { send, engine } = setup();
+    const { tableId } = await importSales(send, "支店,金額\n東京,10\n大阪,30");
+    await send({ type: "addRows", tableId, at });
+    const { tableId: targetId } = await send({ type: "applyGroup", spec: spec(tableId) });
+    const result = () => engine.workbook.table(targetId);
+    const saved = await send({ type: "fileContent", format: "bluut" });
+    if (!saved.ok) throw new Error(saved.message);
+    expect(result().groupStale).toBe(false);
+    expect(engine.workbook.table(tableId).rowCount).toBe(3);
+    await send({ type: "fileSaved", revision: saved.revision, name: "支店" });
+    expect(await send({ type: "openFile", file: saved.file, fileName: "支店.bluut" })).toMatchObject({ ok: true });
+    expect(engine.workbook.table(tableId).rowCount).toBe(2);
+    expect(result().groupStale).toBe(stale);
+    await send({ type: "applyGroup", targetId, spec: spec(tableId) });
+    expect(result().rowCount).toBe(2);
+    expect(result().groupStale).toBe(false);
+  });
+
   it("集計の作成・更新で結果列だけを測り、保存済みの集計表は測り直さない", async () => {
     const { send, raw } = setup();
     const { tableId } = await importSales(send, "支店,金額\n東京,10\n大阪,30\n東京,5");
@@ -512,7 +531,26 @@ describe("createEngine", () => {
 });
 
 describe("自動復旧", () => {
-  const meta = { name: "作業中", rows: 2, time: 123, generation: "initial" };
+  const recoveryMeta = { name: "作業中", rows: 2, time: 123, generation: "initial" };
+
+  it("通常保存の直後に始まる復旧記録は同じ列を再処理せず、以降の編集は反映する", async () => {
+    const { send, engine } = recoveryEngine();
+    const { tableId } = await importSales(send, "支店,金額\n東京,10\n大阪,30");
+    const digest = vi.spyOn(crypto.subtle, "digest");
+    try {
+      expect(await send({ type: "fileContent", format: "bluut" })).toMatchObject({ ok: true });
+      expect(digest).toHaveBeenCalled();
+      digest.mockClear();
+      expect(await send({ type: "recordRecovery", key: "draft", meta: recoveryMeta })).toEqual({ ok: true });
+      expect(digest).not.toHaveBeenCalled();
+      await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "55" });
+      expect(await send({ type: "recordRecovery", key: "draft", meta: recoveryMeta })).toEqual({ ok: true });
+      expect(await send({ type: "restoreRecovery", key: "draft", previous: false })).toMatchObject({ ok: true });
+      expect(engine.workbook.table(tableId).readRows(0, 2)[1]).toEqual(["55", "30"]);
+    } finally {
+      digest.mockRestore();
+    }
+  });
 
   function recoveryEngine() {
     const events: EngineEvent[] = [];
@@ -524,6 +562,36 @@ describe("自動復旧", () => {
     return { ...setup({ recovery: store, onEvent: e => events.push(e) }), store, events };
   }
 
+  it("復旧時は非表示行を巻き込む選択だけ入力起点の1セルに縮める", async () => {
+    const { send, store } = recoveryEngine();
+    const { tableId } = await importSales(send, "支店\n大阪\n東京\n名古屋\n東京\n東京\n");
+    await send({ type: "setFilter", tableId, columnId: "c1", condition: { kind: "equals", text: "東京" } });
+    const point = (row: number) => ({ row, col: 0 });
+    const record = async (from: number, to: number) => {
+      const selection = { anchor: point(from), focus: point(to) };
+      const view = { tableId, transposed: false, scroll: { x: 0, y: 0 }, selection };
+      expect(await send({ type: "recordRecovery", key: "draft", meta: { ...recoveryMeta, view } })).toEqual({ ok: true });
+      return (await store.readRecovery("draft", false)).meta.view?.selection;
+    };
+    expect(await record(1, 0)).toEqual({ anchor: point(3), focus: point(3) });
+    expect(await record(1, 2)).toEqual({ anchor: point(3), focus: point(4) });
+  });
+
+  it("大きな文字列列を遅れて符号化しても、復旧するのは記録開始時の値だけ", async () => {
+    const { send, engine } = recoveryEngine();
+    const rows = 40_000;
+    const table = testTable("t1", "明細", [
+      [meta("c1", "品番", "text"), Array.from({ length: rows }, (_, i) => "品番" + i)],
+      [meta("c2", "金額", "number"), Array(rows).fill(10)],
+    ]);
+    engine.workbook.loadTables([table]);
+    const recording = send({ type: "recordRecovery", key: "draft", meta: { ...recoveryMeta, rows } });
+    for (const column of table.columns) column.data.set(rows - 1, null);
+    expect(await recording).toEqual({ ok: true });
+    expect(await send({ type: "restoreRecovery", key: "draft", previous: false })).toMatchObject({ ok: true });
+    expect(engine.workbook.table("t1").readRows(rows - 1, 1)).toEqual([["品番39999"], ["10"]]);
+  });
+
   it("空行・空列・空の表と履歴も含め、圧縮中の編集と混ぜずに未保存のコピーを開く", async () => {
     const { send, events, store } = recoveryEngine();
     const { tableId } = await importSales(send, "金額\n10\n");
@@ -532,14 +600,14 @@ describe("自動復旧", () => {
     await send({ type: "addRows", tableId, at: 1 });
     await send({ type: "addColumns", tableId, at: 1 });
     await send({ type: "createTable" });
-    const recording = send({ type: "recordRecovery", key: "draft", meta });
+    const recording = send({ type: "recordRecovery", key: "draft", meta: recoveryMeta });
     await send({ type: "setCell", tableId, row: 0, columnId: "c1", input: "30" });
     await send({ type: "setSnapshotMemo", snapshotNumber: 1, memo: "別名" });
     expect(await recording).toEqual({ ok: true });
     const read = vi.spyOn(store, "readRecovery");
     const restored = await send({ type: "restoreRecovery", key: "draft", previous: true });
     expect(read).toHaveBeenCalledWith("draft", true);
-    expect(restored).toMatchObject({ ok: true, meta, workbook: { snapshots: [{ memo: "元の値" }] } });
+    expect(restored).toMatchObject({ ok: true, meta: recoveryMeta, workbook: { snapshots: [{ memo: "元の値" }] } });
     if (!restored.ok) return;
     expect(restored.workbook.tables.map(t => [t.rowCount, t.columns.length])).toEqual([[2, 2], [1, 1]]);
     expect(await send({ type: "getEditText", tableId, row: 0, columnId: "c1" })).toEqual({ text: "20" });
@@ -558,8 +626,8 @@ describe("自動復旧", () => {
     const prepared = await send({ type: "fileContent", format: "bluut" });
     if (!prepared.ok) throw new Error(prepared.message);
     store.writeRecovery = async () => { throw new Error("quota"); };
-    store.readRecovery = async () => ({ meta, manifest: Uint8Array.of(0), parts: new Map() });
-    expect(await send({ type: "recordRecovery", key: "draft", meta })).toEqual({ ok: false });
+    store.readRecovery = async () => ({ meta: recoveryMeta, manifest: Uint8Array.of(0), parts: new Map() });
+    expect(await send({ type: "recordRecovery", key: "draft", meta: recoveryMeta })).toEqual({ ok: false });
     expect(await send({ type: "restoreRecovery", key: "draft", previous: false })).toEqual({ ok: false });
     expect(await send({ type: "getEditText", tableId, row: 0, columnId: "c1" })).toEqual({ text: "10" });
     expect(await send({ type: "fileSaved", name: "売上", revision: prepared.revision })).toMatchObject({ saved: true });

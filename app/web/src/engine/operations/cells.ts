@@ -6,7 +6,7 @@ import { convertColumn } from "../types/convert";
 import { inferType } from "../types/infer";
 import type { CellRaw, ParseContext } from "../types/values";
 import { updateChoiceFilters } from "../query/filterPresets";
-import { combine, EditError, type Step } from "./steps";
+import { combine, EditError, restoreMeta, type Step } from "./steps";
 
 /** 貼り付け・置換で入れなかったセルを、理由（型に合わない・10万字を超える）ごとに数える */
 export class Skipped {
@@ -151,8 +151,8 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
     next.meta.width = before.meta.width;
     const step = {
       bytes: swapBytes(before.data, next.data),
-      undo: () => { column.meta = before.meta; column.data = before.data; },
-      redo: () => { column.meta = next.meta; column.data = next.data; },
+      undo: () => { restoreMeta(column, before.meta); column.data = before.data; },
+      redo: () => { restoreMeta(column, next.meta); column.data = next.data; },
     };
     step.redo();
     const filters = updateChoiceFilters(table, before.meta, next.meta);
@@ -177,7 +177,7 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
     data,
   };
   const apply = (state: { meta: ColumnMeta; data: Column }) => {
-    column.meta = state.meta;
+    restoreMeta(column, state.meta);
     column.data = state.data;
   };
   apply(after);

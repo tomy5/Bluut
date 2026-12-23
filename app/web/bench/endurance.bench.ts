@@ -61,6 +61,24 @@ test("同じエンジンで10万行×20列のCSVと空のブックを5往復", {
   save();
 });
 
+test("行追加と取り消しで使用しない領域が積み上がらない", async ({ bench }) => {
+  const { engine, memory, save } = scenario(1);
+  const table = testTable("t", "明細", Array.from({ length: 20 }, (_, i) =>
+    [meta("c" + i, "列" + i, "number"), [i]]));
+  engine.workbook.loadTables([table]);
+  await bench("5,000行追加と Undo を60回", () => {
+    for (let i = 1; i <= 60; i++) {
+      engine.workbook.addRows(table.id, 1, 5000);
+      expect(table.rowCount).toBe(5001);
+      engine.workbook.undo();
+      expect(table.rowCount).toBe(1);
+      expect(table.slotCount).toBe(1);
+      if (i === 1 || i === 60) memory("行追加と取り消し " + i + "回後");
+    }
+  }).run(once);
+  save();
+});
+
 test("10万行の同一列に貼付と一括置換を繰り返し、全操作を戻してやり直す", { timeout: 120_000 }, async ({ bench }) => {
   const { engine, send, memory, elapsed, save } = scenario();
   await send({ type: "openCsv", file: new Blob(["値\n", "100\n".repeat(rows)]), fileName: "履歴.csv" });

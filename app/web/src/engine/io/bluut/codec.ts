@@ -122,7 +122,19 @@ const HASH_PATTERN = /^[0-9a-f]{64}$/;
 const encoder = new TextEncoder();
 const json = (value: unknown) => encoder.encode(JSON.stringify(value));
 
-function nullBitmap(table: Table, data: Column): Uint8Array {
+function inSlotOrder(table: Table): boolean {
+  for (let r = 0; r < table.rowCount; r++) if (table.slot(r) !== r) return false;
+  return true;
+}
+
+function nullBitmap(table: Table, data: Column, direct: boolean): Uint8Array {
+  if (direct) {
+    const bits = data.nullBytes(0, table.rowCount);
+    // 保存対象の末尾より後ろ（削除した行など）のビットは持ち出さない。
+    const tail = table.rowCount & 7;
+    if (tail) bits[bits.length - 1]! &= (1 << tail) - 1;
+    return bits;
+  }
   const bits = new Uint8Array((table.rowCount + 7) >>> 3);
   for (let r = 0; r < table.rowCount; r++) if (data.isNull(table.slot(r))) bits[r >>> 3]! |= 1 << (r & 7);
   return bits;
@@ -131,10 +143,18 @@ function nullBitmap(table: Table, data: Column): Uint8Array {
 type Part = { kind: BlobKind; data: Uint8Array };
 
 /** 1列を、表示順に並べた値として、データの種類ごとのバイト列にする */
-function encodeColumn(table: Table, data: Column, out: Part[]): ColumnEncoding {
+function encodeColumn(table: Table, data: Column, out: Part[], direct: boolean,
+  deferred: (() => void)[] | undefined): ColumnEncoding {
   const n = table.rowCount;
-  out.push({ kind: "null", data: nullBitmap(table, data) });
+  const bits = nullBitmap(table, data, direct);
+  out.push({ kind: "null", data: bits });
+  // 空値のスロットには削除済みの値があり得る。連続した有効値だけを一括コピーする。
+  const dense = direct && !bits.some(Boolean);
   if (data instanceof TypedColumn) {
+    if (dense) {
+      out.push({ kind: "bin", data: new Uint8Array(data.values.slice(0, n).buffer) });
+      return data.storage;
+    }
     const values = TypedColumn.allocate(data.storage, n);
     const source = data.values;
     for (let r = 0; r < n; r++) values[r] = data.isNull(table.slot(r)) ? 0 : source[table.slot(r)]!;
@@ -143,9 +163,16 @@ function encodeColumn(table: Table, data: Column, out: Part[]): ColumnEncoding {
   }
   const text = data as TextColumn;
   if (text.encoding === "plain") {
-    const strings = new Array<string>(n);
-    for (let r = 0; r < n; r++) strings[r] = text.isNull(table.slot(r)) ? "" : text.get(table.slot(r));
-    out.push({ kind: "strings", data: json(strings) });
+    const strings = dense ? text.plainSlice(0, n) : new Array<string>(n);
+    if (!dense) {
+      for (let r = 0; r < n; r++) strings[r] = text.isNull(table.slot(r)) ? "" : text.get(table.slot(r));
+    }
+    // 不変の文字列への参照だけを先に確定し、復旧用の大きな JSON 化は編集に制御を返してから行う。
+    if (deferred && n >= 32_768) {
+      const part: Part = { kind: "strings", data: new Uint8Array() };
+      out.push(part);
+      deferred.push(() => { part.data = json(strings); });
+    } else out.push({ kind: "strings", data: json(strings) });
     return "strings";
   }
   // 辞書：使っている値だけを、出てくる順に番号を振り直して書く（消した値をファイルに残さない）
@@ -214,52 +241,56 @@ function describeBook(
   const updates: (() => void)[] = [];
   const blobs = new Map<string, PackedBlob>();
   let reusedBytes = 0;
-  const tables = source.tables.map((t): FileTable => ({
-    id: t.id,
-    name: t.name,
-    rowCount: t.rowCount,
-    frozenColumns: t.frozenColumns,
-    ...(t.rowStripes && { rowStripes: true }),
-    ...(t.columnStripes && { columnStripes: true }),
-    ...(t.readOnly && { readOnly: true }),
-    ...(t.savedFilters.length > 0 && { savedFilters: t.savedFilters }),
-    // 絞り込みの適用状態は保存しないため、表示行だけの集計は開き直すと元表と範囲が異なる。
-    ...(t.group && { group: t.group, groupStale: t.groupStale || t.groupFiltered, groupFiltered: t.groupFiltered }),
-    nextColumnId: t.nextColumnId,
-    columns: t.columns.map(({ meta: { choiceInference: _inference, ...meta }, data }): FileColumn => {
-      // 計算列は式だけを書き、値は開いたときに再計算する。
-      if (meta.formula !== undefined) return { ...meta, encoding: "formula" };
-      const saved = reuse && savedColumns.get(t)?.get(data);
-      if (reuse && saved && saved.orderVersion === t.orderVersion && saved.version === data.version) {
-        const hashes = Object.values(saved.files);
-        const packed = hashes.map(reuse);
-        if (packed.every((blob) => blob !== undefined)) {
-          packed.forEach((blob, i) => {
-            blobs.set(hashes[i]!, blob);
-            reusedBytes += blob.size;
-          });
-          return { ...meta, encoding: saved.encoding, files: { ...saved.files } };
-        }
-      }
-      const own: Part[] = [];
-      const column: FileColumn = { ...meta, encoding: encodeColumn(t, data, own), files: {} };
-      if (reuse) {
-        // 非同期処理中に編集されても、符号化時点の版にだけハッシュを紐付ける。
-        const { orderVersion } = t;
-        const { version } = data;
-        updates.push(() => {
-          let cache = savedColumns.get(t);
-          if (!cache) {
-            cache = new WeakMap();
-            savedColumns.set(t, cache);
+  const deferred: (() => void)[] = [];
+  const tables = source.tables.map((t): FileTable => {
+    let direct: boolean | undefined;
+    return {
+      id: t.id,
+      name: t.name,
+      rowCount: t.rowCount,
+      frozenColumns: t.frozenColumns,
+      ...(t.rowStripes && { rowStripes: true }),
+      ...(t.columnStripes && { columnStripes: true }),
+      ...(t.readOnly && { readOnly: true }),
+      ...(t.savedFilters.length > 0 && { savedFilters: t.savedFilters }),
+      // 絞り込みの適用状態は保存しないため、表示行だけの集計は開き直すと元表と範囲が異なる。
+      ...(t.group && { group: t.group, groupStale: t.groupStale || t.groupFiltered, groupFiltered: t.groupFiltered }),
+      nextColumnId: t.nextColumnId,
+      columns: t.columns.map(({ meta: { choiceInference: _inference, ...meta }, data }): FileColumn => {
+        // 計算列は式だけを書き、値は開いたときに再計算する。
+        if (meta.formula !== undefined) return { ...meta, encoding: "formula" };
+        const saved = reuse && savedColumns.get(t)?.get(data);
+        if (reuse && saved && saved.orderVersion === t.orderVersion && saved.version === data.version) {
+          const hashes = Object.values(saved.files);
+          const packed = hashes.map(reuse);
+          if (packed.every((blob) => blob !== undefined)) {
+            packed.forEach((blob, i) => {
+              blobs.set(hashes[i]!, blob);
+              reusedBytes += blob.size;
+            });
+            return { ...meta, encoding: saved.encoding, files: { ...saved.files } };
           }
-          cache.set(data, { orderVersion, version, encoding: column.encoding, files: { ...column.files } });
-        });
-      }
-      for (const part of own) parts.push({ column, part });
-      return column;
-    }),
-  }));
+        }
+        const own: Part[] = [];
+        const column: FileColumn = { ...meta, encoding: encodeColumn(t, data, own, direct ??= inSlotOrder(t), isolate ? deferred : undefined), files: {} };
+        if (reuse) {
+          // 非同期処理中に編集されても、符号化時点の版にだけハッシュを紐付ける。
+          const { orderVersion } = t;
+          const { version } = data;
+          updates.push(() => {
+            let cache = savedColumns.get(t);
+            if (!cache) {
+              cache = new WeakMap();
+              savedColumns.set(t, cache);
+            }
+            cache.set(data, { orderVersion, version, encoding: column.encoding, files: { ...column.files } });
+          });
+        }
+        for (const part of own) parts.push({ column, part });
+        return column;
+      }),
+    };
+  });
   const constants: FileConstant[] = (source.constants ?? []).map((c) => ({
     id: c.meta.id,
     name: c.meta.name,
@@ -275,9 +306,9 @@ function describeBook(
     for (const [i, t] of tables.entries()) for (const [j, c] of t.columns.entries()) {
       if (c.files) copy.tables[i]!.columns[j]!.files = c.files;
     }
-    return { ...copy, parts, blobs, reusedBytes, updates };
+    return { ...copy, parts, blobs, reusedBytes, updates, deferred };
   }
-  return { tables, constants, parts, blobs, reusedBytes, updates };
+  return { tables, constants, parts, blobs, reusedBytes, updates, deferred };
 }
 
 /** 書いたブック：定義と、使うデータ（名前 → 圧縮データ） */
@@ -295,7 +326,11 @@ export async function packBook(
   isolate = false,
 ): Promise<PackedBook> {
   const reuse = (hash: string) => known.get(hash) ?? previous?.get(hash);
-  const { tables, constants, parts, blobs, reusedBytes, updates } = describeBook(source, reuse, isolate);
+  const { tables, constants, parts, blobs, reusedBytes, updates, deferred } = describeBook(source, reuse, isolate);
+  while (deferred.length) {
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    deferred.shift()!();
+  }
   const total = parts.reduce((n, p) => n + p.part.data.length, reusedBytes);
   let done = reusedBytes;
   if (blobs.size) onProgress?.(done, total);

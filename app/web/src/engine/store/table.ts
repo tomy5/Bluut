@@ -311,6 +311,12 @@ export class Table {
     return first;
   }
 
+  /** 行追加の取り消し専用。追加の逆順なので、削除履歴が指すスロットは必ず first より前にある。 */
+  releaseSlots(first: number): void {
+    for (const { data } of this.columns) data.truncate(first);
+    this.slotCount = first;
+  }
+
   /** 表示順の at 行目の前に、スロットを差し込む */
   insertRows(at: number, slots: ArrayLike<number>): void {
     const n = slots.length;

@@ -5,6 +5,7 @@ export type RecoveryMeta = {
   name: string; rows: number; time: number; generation: string;
   view?: {
     tableId: string; transposed: boolean; scroll: { x: number; y: number };
+    revealSelection?: boolean;
     selection: { anchor: Point; focus: Point; axis?: "row" | "column" };
   };
   draft?: RecoveryDraft;

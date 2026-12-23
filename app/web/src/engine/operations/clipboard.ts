@@ -4,7 +4,7 @@ import { msg } from "../../shared/i18n";
 import { quoteTsv } from "../../shared/tsv";
 import { clipboardColumn } from "../io/clipboard/columnText";
 import type { Table } from "../store/table";
-import { parseInput, type ParseContext } from "../types/values";
+import { parseInput, type ParseContext, type CellRaw } from "../types/values";
 import { CellChanges, Skipped, decideTypeStep, typeNotice, type Decided } from "./cells";
 import { insertColumnsStep, insertRowsStep } from "./structure";
 import { combine, EditError, type Step } from "./steps";
@@ -27,7 +27,9 @@ export function pasteRange(
   const rowsAdded = Math.max(0, row + values.length - shownRows);
   const steps: Step[] = [];
   if (columnsAdded > 0) steps.push(insertColumnsStep(table, table.columns.length, columnsAdded).step);
+  const first = table.slotCount;
   if (rowsAdded > 0) steps.push(insertRowsStep(table, table.rowCount, rowsAdded));
+  const original = rowsAdded ? table.columns.slice(col, col + width).map(c => c.data) : [];
   const decided: Decided[] = [];
   for (let j = 0; j < width; j++) {
     const column = table.columns[col + j]!;
@@ -43,6 +45,7 @@ export function pasteRange(
   const cache = table.columns.slice(col, col + width).map(({ meta }) =>
     values.length >= 1024 && meta.type !== "text" ? new Map<string, ReturnType<typeof parseInput>>() : null);
   let applied = 0;
+  let addedTextBytes = 0;
   const previous = new Array<ReturnType<typeof parseInput>>(width);
   for (let i = 0; i < values.length; i++) {
     const slot = table.viewSlot(row + i);
@@ -65,11 +68,34 @@ export function pasteRange(
         skipped.add(parsed, table, row + i, meta.name);
         continue;
       }
-      // 追加行は insertRowsStep が同じスロットを外して戻すため、セル別の履歴は不要。
-      if (row + i >= shownRows) data.set(slot, parsed.value);
-      else changes.record(data, slot, parsed.value);
+      // 追加行は列単位で退避するため、セル別の履歴は不要。
+      if (row + i >= shownRows) {
+        data.set(slot, parsed.value);
+        if (typeof parsed.value === "string" && data === original[j]) addedTextBytes += parsed.value.length * 2;
+      } else changes.record(data, slot, parsed.value);
       applied++;
     }
+  }
+  if (rowsAdded) {
+    // 追加行は取り消して領域を解放するときだけ退避する。自動判定で入れ替えた
+    // 列は型の変更手順が保持し、計算列は再計算で戻る。
+    const columns = original.filter((data, j) => {
+      const column = table.columns[col + j]!;
+      return data === column.data && column.meta.formula === undefined;
+    });
+    let saved: (CellRaw | null)[][] = [];
+    steps.push({
+      bytes: rowsAdded * columns.length * 8 + addedTextBytes,
+      undo: () => {
+        saved = columns.map(data => Array.from({ length: rowsAdded }, (_, i) => data.value(first + i)));
+      },
+      redo: () => {
+        columns.forEach((data, j) => {
+          saved[j]!.forEach((value, i) => { if (value !== null) data.set(first + i, value); });
+        });
+        saved = [];
+      },
+    });
   }
   if (changes.size) steps.push(changes);
   return {

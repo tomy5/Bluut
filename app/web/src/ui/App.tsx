@@ -405,14 +405,16 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const tablesRef = useRef(tables);
   tablesRef.current = tables;
   /** 外で変わったファイルを読み直したとき、表が描けたあとで戻す表示（開いていた表・スクロールの位置・選んだセル） */
-  const keptView = useRef<{ tableId: string; scroll: { x: number; y: number }; selection: Selection; transposed: boolean } | null>(null);
+  const keptView = useRef<NonNullable<RecoveryMeta["view"]> | null>(null);
   // GridHost が新しい表を受け取ったあと（子の effect が先に動く）に戻す。行や列が減っていれば、選ぶ範囲は収まるように縮める
   useEffect(() => {
     const kept = keptView.current;
     if (!kept || !grid.current || activeTable?.id !== kept.tableId) return;
     keptView.current = null;
+    // 絞り込み解除で選択位置が移動する場合だけ、選んだセルが見えるように補正する。
+    if (kept.revealSelection) grid.current.scrollTo(kept.scroll.x, kept.scroll.y);
     grid.current.select(kept.selection);
-    grid.current.scrollTo(kept.scroll.x, kept.scroll.y);
+    if (!kept.revealSelection) grid.current.scrollTo(kept.scroll.x, kept.scroll.y);
   }, [activeTable]);
   const {
     files, csvSource, openFileInput, FILE_SAVE, headerTask,

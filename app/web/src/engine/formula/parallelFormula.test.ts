@@ -33,6 +33,9 @@ it("再計算は区間の端、依存列、元に戻す操作で逐次計算と�
     created++;
     return new LocalWorker() as unknown as Worker;
   } };
+  // 行の挿入を取り消した後も、欠番がない列は並列計算できる。
+  wb.addRows("t", 1, 1);
+  wb.undo();
   await wb.setFormula("t", "c", "[計] + 10", workers);
   await wb.setFormula("t", "b", "([金額] + 2) * 3 - 4 + 5", workers);
   expect(created).toBe(3);

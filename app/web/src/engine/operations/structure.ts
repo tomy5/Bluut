@@ -17,8 +17,14 @@ export function insertRowsStep(table: Table, at: number, count: number): Step {
   table.insertRows(at, slots);
   return {
     bytes: slots.length * 8,
-    undo: () => table.removeRows(range(at, at + count)),
-    redo: () => table.insertRows(at, slots),
+    undo: () => {
+      table.removeRows(range(at, at + count));
+      table.releaseSlots(first);
+    },
+    redo: () => {
+      table.allocateSlots(count);
+      table.insertRows(at, slots);
+    },
   };
 }
 

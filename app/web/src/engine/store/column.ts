@@ -96,6 +96,15 @@ export abstract class Column {
     this.length = n;
   }
 
+  /** 末尾を切り詰める。配列の容量は次の追加で再利用する。 */
+  truncate(n: number): void {
+    if (n >= this.length) return;
+    if (n & 7) this.nullBits[n >>> 3]! &= (1 << (n & 7)) - 1;
+    this.nullBits.fill(0, (n + 7) >>> 3, (this.length + 7) >>> 3);
+    this.length = n;
+    this.version++;
+  }
+
   /** 空値のビット配列のうち、スロット from から to の手前まで（from は 8 の倍数） */
   nullBytes(from: number, to: number): Uint8Array {
     return this.nullBits.slice(from >>> 3, (to + 7) >>> 3);
@@ -228,6 +237,57 @@ export class TextColumn extends Column {
     return this.plain ? this.plain[slot]! : this.dict[this.codes![slot]!]!;
   }
 
+  // 同じ値の一括変更で辞書を何度も作り直さないよう、古い番号ごとに一度だけ数える。
+  private retired = new Set<number>();
+  private retiredChars = 0;
+
+  override set(slot: number, value: CellRaw | null): void {
+    if (this.codes && !this.isNull(slot)) {
+      const old = this.codes[slot]!;
+      if (this.dict[old] !== value) this.retire(old);
+    }
+    super.set(slot, value);
+    if (value === null && this.plain) this.setPlain(slot, "");
+    this.compactIfNeeded();
+  }
+
+  override truncate(n: number): void {
+    if (n >= this.length) return;
+    if (this.plain) {
+      for (let i = n; i < this.length; i++) this.characters -= this.plain[i]!.length;
+      this.plain.length = n;
+    } else {
+      for (let i = n; i < this.length; i++) if (!this.isNull(i)) this.retire(this.codes![i]!);
+      this.codes!.fill(0, n, this.length);
+    }
+    super.truncate(n);
+    this.compactIfNeeded();
+  }
+
+  private retire(code: number): void {
+    if (this.retired.has(code)) return;
+    this.retired.add(code);
+    this.retiredChars += this.dict[code]!.length;
+  }
+
+  private compactIfNeeded(): void {
+    // 少数の編集では全行を調べない。長文は項目数が少なくても回収する。
+    if (!this.codes || (this.retired.size < Math.max(128, this.length / 8) &&
+        this.retiredChars < Math.max(65536, this.length * 4))) return;
+    const remap = new Uint32Array(this.dict.length);
+    const dict = [""];
+    // 表示外でも削除の取り消しに使うスロットは残す。
+    for (let i = 0; i < this.length; i++) {
+      const old = this.codes[i]!;
+      if (this.isNull(i) || this.dict[old] === "") this.codes[i] = 0;
+      else {
+        if (!remap[old]) remap[old] = dict.push(this.dict[old]!) - 1;
+        this.codes[i] = remap[old]!;
+      }
+    }
+    this.loadDictionary(dict);
+  }
+
   /** 保存用：辞書と番号、または文字列の配列 */
   dictionary(): readonly string[] {
     return this.dict;
@@ -250,6 +310,8 @@ export class TextColumn extends Column {
   loadDictionary(dict: string[]): void {
     this.plain = null;
     this.codes ??= new Uint32Array(INITIAL_CAPACITY);
+    this.retired.clear();
+    this.retiredChars = 0;
     this.dict = dict;
     this.characters = dict.reduce((n, s) => n + s.length, 0);
     this.lookup = new Map(dict.map((v, i) => [v, i]));
@@ -312,10 +374,12 @@ export class TextColumn extends Column {
     const codes = this.codes!;
     this.characters = 0;
     for (let r = 0; r < this.length; r++) {
-      const value = this.dict[codes[r]!]!;
+      const value = this.isNull(r) ? "" : this.dict[codes[r]!]!;
       plain[r] = value;
       this.characters += value.length;
     }
+    this.retired.clear();
+    this.retiredChars = 0;
     this.plain = plain;
     this.codes = null;
     this.lookup = null;

@@ -1,7 +1,7 @@
 import { recordBrowser } from "./metrics";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { downloadAs, ribbonButton, withoutFilePickers } from "../e2e/helpers";
+import { downloadAs, openColumnMenu, ribbonButton, withoutFilePickers } from "../e2e/helpers";
 
 // docs/design/performance.md に従い、CSV の読み込み時間は記録だけに使う。スクロールの目標は60fps。
 // フェーズ2の完了条件：1セルの編集から再描画まで50ms
@@ -213,17 +213,16 @@ test("100万行×20列の読み込みとスクロール、編集・書き出し�
   const jumps = await measureJumps(page, 20);
 
   // 「グループ化」を支店・担当者の2列でオンにして、速く回す・飛ぶ（Worker で上の行と比べ、描くときに隠すかを判定する分が増える）
-  const selectColumns = (from: number, to: number) =>
-    page.evaluate(([a, b]) => window.__bluut!.grid!.select({ anchor: { row: 0, col: a! }, focus: { row: 0, col: b! } }), [from, to]);
-  const hideButton = await ribbonButton(page, "グループ化");
-  await selectColumns(2, 3);
-  await hideButton.click();
-  await expect(hideButton).toHaveAttribute("aria-pressed", "true");
+  async function groupColumns(label: string) {
+    await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 2 }, focus: { row: 0, col: 3 } }));
+    const menu = await openColumnMenu(page, 2);
+    await menu.getByRole("menuitem", { name: label, exact: true }).click({ timeout: 5000 });
+    await expect(menu).toBeHidden();
+  }
+  await groupColumns("グループ化");
   const hiddenFast = await measureScroll(page, 2000, 3000);
   const hiddenJumps = await measureJumps(page, 20);
-  await selectColumns(2, 3);
-  await hideButton.click();
-  await expect(hideButton).toHaveAttribute("aria-pressed", "false");
+  await groupColumns("グループ化を解除");
 
   // 行と列の縞模様をオンにし、一番縮小して速く回す（塗る四角が一番多い）
   const stripeButtons = [await ribbonButton(page, "行の縞"), await ribbonButton(page, "列の縞")];

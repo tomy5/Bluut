@@ -8,7 +8,7 @@ import { swapBytes, createColumn } from "../store/column";
 import { MAX_CONSTANT_MEMO, type BookConstant } from "../store/constant";
 import type { Table, TableColumn } from "../store/table";
 import { editText, formatValue, parseInput, type ParseContext } from "../types/values";
-import { EditError, type Step } from "./steps";
+import { EditError, restoreMeta, type Step } from "./steps";
 
 export function constantInfo(tables: readonly Table[], c: BookConstant): ConstantInfo {
   const raw = c.data.isNull(0) ? null : c.data.get(0);
@@ -103,7 +103,7 @@ export function updateConstantStep(
     constant.data = state.data;
     constant.memo = state.memo;
     constant.untouched = state.untouched;
-    for (const r of rewritten) r.column.meta = forward ? r.after : r.before;
+    for (const r of rewritten) restoreMeta(r.column, forward ? r.after : r.before);
   };
   apply(after, true);
   // 型・通貨を変えて、使っている数式が成り立たなくなるなら変えない

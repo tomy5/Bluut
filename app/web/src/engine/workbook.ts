@@ -1,4 +1,4 @@
-import { EditError, combine, type Step } from "./operations/steps";
+import { EditError, combine, restoreMeta, type Step } from "./operations/steps";
 import { CellChanges, Skipped, decideTypeStep, typeNotice, withNewChoice } from "./operations/cells";
 import { insertColumnsStep, insertRowsStep, range, removeColumnsStep, removeRowsStep } from "./operations/structure";
 import { copyTableData, tablesWithoutBlanks, type Blanks } from "./operations/tables";
@@ -59,6 +59,37 @@ import { decodeWebAddress } from "../shared/links";
 import { duplicatePositions, scanPositions } from "./query/duplicates";
 import { widestTexts } from "./query/widest";
 import { copiedTableName, defaultConstantName, defaultTableName, isDefaultTableName, msg } from "../shared/i18n";
+
+/** マクロの作業用コピーの初期スロット番号は、実行直前の表示順（絞り込み前の行番号）に対応する。 */
+function transferMacroFilter(previous: Table, next: Table, from: Table, to: Table): void {
+  if (!from.filtered) {
+    to.setFilter([], null);
+    return;
+  }
+  // 並べ替え・削除でも同じ行の表示を維持する。復活した行や新しい行は通常の行追加と同じく見せる。
+  const unmatched = 2;
+  const shown = new Uint8Array(to.slotCount).fill(unmatched);
+  to.setFilter(from.filters, shown, from.groups);
+  to.filterOutdated = from.filterOutdated;
+  const ids = new Set([...from.filters, ...from.groups.flat()].map(f => f.columnId));
+  const checked = from.columns.flatMap((c, i) => ids.has(c.meta.id) ? [{ from: c.data, to: to.columns[i]!.data }] : []);
+  for (let row = 0; row < next.rowCount; row++) {
+    const slot = next.slot(row);
+    if (slot >= previous.rowCount) continue;
+    const original = previous.slot(slot);
+    const a = from === previous ? original : slot;
+    const b = to === previous ? original : slot;
+    shown[b] = Number(from.isShown(a));
+    if (shown[b] && (from.touched.has(a) || checked.some(c => c.from.value(a) !== c.to.value(b)))) to.touch(b);
+  }
+  for (let row = 0; row < to.rowCount; row++) {
+    const slot = to.slot(row);
+    if (shown[slot] === unmatched) {
+      shown[slot] = 1;
+      to.touch(slot);
+    }
+  }
+}
 
 /** 列の幅を、決まった範囲の整数に収める */
 function clampWidth(width: number): number {
@@ -155,21 +186,23 @@ export class Workbook {
     const before = new Map(this.tables.map(t => [t.id, t]));
     const pairs = [...edited].flatMap(next => {
       const previous = before.get(next.id);
-      return previous ? [{ previous, next }] : [];
+      return previous ? [{ previous, next, filter: previous.filterRevision }] : [];
     });
     let stored = copy.tables.map(t => edited.has(t) ? t : before.get(t.id)!);
     const swap = () => {
       // 列の構成はマクロで変えられない。履歴外の表示設定は現在の表から引き継ぐ。
-      for (const { previous, next } of pairs) {
+      for (const pair of pairs) {
+        const { previous, next } = pair;
         const [from, to] = this.tables.includes(previous) ? [previous, next] : [next, previous];
+        // 実行後に絞り込み直したときだけ、条件と表示行を反対側の表にも移す。
+        if (pair.filter !== from.filterRevision) transferMacroFilter(previous, next, from, to);
+        pair.filter = to.filterRevision;
         to.frozenColumns = from.frozenColumns;
         to.rowStripes = from.rowStripes;
         to.columnStripes = from.columnStripes;
         from.columns.forEach(({ meta }, i) => {
-          const dest = to.columns[i]!.meta;
-          dest.width = meta.width;
-          if (meta.hideRepeats === undefined) delete dest.hideRepeats;
-          else dest.hideRepeats = meta.hideRepeats;
+          const dest = to.columns[i]!;
+          restoreMeta(dest, dest.meta, undefined, meta);
         });
       }
       [this.tables, stored] = [stored, this.tables];
@@ -796,7 +829,7 @@ export class Workbook {
     }
     const apply = (forward: boolean) => {
       table.name = forward ? next : before;
-      for (const r of rewritten) r.column.meta = forward ? r.after : r.before;
+      for (const r of rewritten) restoreMeta(r.column, forward ? r.after : r.before);
     };
     apply(true);
     this.commit({
@@ -923,7 +956,7 @@ export class Workbook {
         const metaBefore = column.meta;
         const metaAfter = withNewChoice(column.meta, input.trim(), this.autoColors);
         column.meta = metaAfter;
-        steps.push({ undo: () => (column.meta = metaBefore), redo: () => (column.meta = metaAfter) });
+        steps.push({ undo: () => restoreMeta(column, metaBefore), redo: () => restoreMeta(column, metaAfter) });
         parsed = parseInput(column.meta, input, this.context());
       }
       if (!parsed.ok) throw new EditError(parsed.message, parsed.notInChoices);
@@ -1284,7 +1317,7 @@ export class Workbook {
           const renamed = name ? { ...before, name, width: headerFitWidth(name, before.width) } : before;
           const after = rewriteFormulas(renamed, (source) => renameColumnsInFormula(source, names, scope));
           if (after === before) continue;
-          steps.push({ undo: () => (column.meta = before), redo: () => (column.meta = after) });
+          steps.push({ undo: () => restoreMeta(column, before, after.width), redo: () => restoreMeta(column, after, before.width) });
         }
       }
     }
@@ -1583,12 +1616,12 @@ export class Workbook {
       undo: () => {
         cleared.undo();
         filters?.undo();
-        column.meta = before;
-        for (const r of rewritten) r.column.meta = r.before;
+        restoreMeta(column, before);
+        for (const r of rewritten) restoreMeta(r.column, r.before);
       },
       redo: () => {
-        column.meta = after;
-        for (const r of rewritten) r.column.meta = r.after;
+        restoreMeta(column, after);
+        for (const r of rewritten) restoreMeta(r.column, r.after);
         cleared.redo();
         filters?.redo();
       },
@@ -1660,7 +1693,7 @@ export class Workbook {
       const before = column.meta;
       const after = { ...before, autoType: false };
       column.meta = after;
-      this.commit({ label: msg.history.changeType, undo: () => (column.meta = before), redo: () => (column.meta = after) }, table);
+      this.commit({ label: msg.history.changeType, undo: () => restoreMeta(column, before), redo: () => restoreMeta(column, after) }, table);
       return;
     }
     if (column.meta.validation?.kind === "number" && type !== "number" && type !== "currency") {
@@ -1677,7 +1710,7 @@ export class Workbook {
     const after = { meta, data };
     const type = meta.type;
     const apply = (state: { meta: ColumnMeta; data: Column }) => {
-      column.meta = state.meta;
+      restoreMeta(column, state.meta, state === before ? after.meta.width : before.meta.width);
       column.data = state.data;
     };
     apply(after);
@@ -1800,8 +1833,8 @@ export class Workbook {
     column.meta = after;
     this.commit({
       label: formula === null ? msg.history.removeSummaryFormula : before.summaryFormula === undefined ? msg.history.setSummaryFormula : msg.history.changeSummaryFormula,
-      undo: () => (column.meta = before),
-      redo: () => (column.meta = after),
+      undo: () => restoreMeta(column, before),
+      redo: () => restoreMeta(column, after),
     });
   }
 
@@ -1991,7 +2024,7 @@ export class Workbook {
       after = { meta, data };
     }
     const apply = (state: { meta: ColumnMeta; data: Column }) => {
-      column.meta = state.meta;
+      restoreMeta(column, state.meta);
       if (column.data !== state.data) {
         column.data = state.data;
         state.data.ensureLength(table.slotCount);
@@ -2051,7 +2084,7 @@ export class Workbook {
       const after = { ...column.meta };
       delete after.autoType;
       column.meta = after;
-      this.commit({ label, bytes: changes.bytes, undo: () => { changes.undo(); column.meta = before; }, redo: () => { changes.redo(); column.meta = after; } }, table);
+      this.commit({ label, bytes: changes.bytes, undo: () => { changes.undo(); restoreMeta(column, before); }, redo: () => { changes.redo(); restoreMeta(column, after); } }, table);
     } else {
       this.commit({ label, ...combine([changes]) }, table);
     }

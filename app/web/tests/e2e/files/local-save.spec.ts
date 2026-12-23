@@ -6,7 +6,7 @@ import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { macroBook } from "../../../src/macro/api";
-import { activeTable, cellText, clickCell, csv, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, clickCell, csv, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
 /** ファイル（内容は文字かバイト）を置き、「開く」で選ぶ */
@@ -114,10 +114,13 @@ test("書き込みに失敗したら空行と空列を残し、保存し直せ�
 
 test("書き込み中に全文を書き始めたら、保存が済んでも書き込み先の行をずらさない", async ({ page }) => {
   await typeFirstCell(page, "東京");
+  await expect.poll(() => selection(page)).toMatchObject({ anchor: { row: 0, col: 0 } });
   await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyA");
   const size = page.getByTestId("table-size");
   await expect(size).toHaveText("2行 × 1列");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("東京");
   await clickCell(page, 1, 0);
+  await expect.poll(() => selection(page)).toMatchObject({ anchor: { row: 1, col: 0 } });
   await setFs(page, { nextSave: "全文.bluut", holdWrite: true });
   await (await ribbonButton(page, "保存")).click();
   await waitForWrite(page);

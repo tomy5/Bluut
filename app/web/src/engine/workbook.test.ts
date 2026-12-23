@@ -218,8 +218,10 @@ describe("貼り付け", () => {
     expect(wb.pasteCells("t1", 3, 2, [["保留"]]).rejected).toBe(0);
     expect(status.meta.type).toBe("text");
     expect(cells(wb)[2]).toEqual(["未着手", "完了", "完了", "保留"]);
+    wb.updateColumn("t1", "c3", { width: 410, hideRepeats: true });
     wb.undo();
     expect(status.meta.type).toBe("choice");
+    expect(status.meta).toMatchObject({ width: 410, hideRepeats: true });
     expect(cells(wb)[2]).toEqual(["未着手", "完了", "完了"]);
     wb.redo();
     expect(cells(wb)[2]).toEqual(["未着手", "完了", "完了", "保留"]);
@@ -556,6 +558,50 @@ describe("列", () => {
     expect(() => wb.updateColumn("t1", "c1", { name: "金額" })).toThrow("同じ名前の列がすでにあります");
     wb.updateColumn("t1", "c1", { name: "品名" });
     expect(wb.info().undoLabel).toBe("列の設定の変更");
+  });
+
+  it("選択肢名の変更後に保存した列幅とグループ化は、元に戻す・やり直すで変わらない", () => {
+    const status = () => wb.tableInfo("t1").columns[2]!;
+    const options = status().options.map(o => o.id === 2 ? { ...o, label: "完了済" } : o);
+    wb.updateColumn("t1", "c3", { options });
+    wb.setColumnWidths("t1", [{ columnId: "c3", width: 444 }]);
+    wb.updateColumn("t1", "c3", { hideRepeats: true });
+    wb.markSaved();
+
+    wb.undo();
+    expect(status().options[1]!.label).toBe("完了");
+    expect(status()).toMatchObject({ width: 444, hideRepeats: true });
+    wb.redo();
+    expect(status()).toMatchObject({ options, width: 444, hideRepeats: true });
+    expect(wb.contentChanged()).toBe(false);
+    expect(wb.viewChanged()).toBe(false);
+    wb.undo();
+    wb.updateColumn("t1", "c3", { hideRepeats: false, width: 333 });
+    wb.redo();
+    expect(status().width).toBe(333);
+    expect(status()).not.toHaveProperty("hideRepeats");
+    expect(wb.viewChanged()).toBe(true);
+  });
+
+  it("型変更後に指定した列幅とグループ化は取り消し後も残す", () => {
+    wb.changeType("t1", "c2", "text");
+    wb.updateColumn("t1", "c2", { width: 500, hideRepeats: true });
+    wb.undo();
+    expect(wb.tableInfo("t1").columns[1]).toMatchObject({ type: "currency", width: 500, hideRepeats: true });
+    wb.redo();
+    expect(wb.tableInfo("t1").columns[1]).toMatchObject({ type: "text", width: 500, hideRepeats: true });
+  });
+
+  it("定数名の変更で参照式を戻しても、計算列の表示設定は維持する", () => {
+    const id = wb.addConstant();
+    wb.updateConstant(id, { name: "税率", value: "10" });
+    wb.setFormula("t1", "c1", "{税率}");
+    wb.updateConstant(id, { name: "消費税率" });
+    wb.updateColumn("t1", "c1", { width: 400, hideRepeats: true });
+    wb.undo();
+    expect(wb.tableInfo("t1").columns[0]).toMatchObject({ formula: "{税率}", width: 400, hideRepeats: true });
+    wb.redo();
+    expect(wb.tableInfo("t1").columns[0]).toMatchObject({ formula: "{消費税率}", width: 400, hideRepeats: true });
   });
 
   it("幅は範囲内に収め、元に戻す記録には残さない", () => {
@@ -1616,6 +1662,41 @@ describe("アプリ内のマクロを元に戻す", () => {
     wb.setFrozen("t1", 1);
     wb.redo();
     expect(wb.table("t1").frozenColumns).toBe(1);
+  });
+
+  it("マクロ後の絞り込みを元の行に引き継ぎ、解除してからやり直しても復活しない", () => {
+    wb.sortRows("t1", [{ columnId: "c2", direction: "desc" }]);
+    const copy = wb.macroCopy();
+    copy.sortRows("t1", [{ columnId: "c2", direction: "asc" }]);
+    copy.appendRows("t1", 1);
+    wb.applyMacro(copy);
+    const groups = [[{ columnId: "c1", condition: { kind: "eq" as const, value: "りんご" } }]];
+    const after = wb.table("t1");
+    const shown = new Uint8Array(after.slotCount);
+    shown[after.slot(0)] = 1;
+    after.setFilter([], shown, groups);
+    wb.undo();
+    const before = wb.table("t1");
+    expect(before.groups).toEqual(groups);
+    expect(before.viewCount()).toBe(1);
+    expect(before.readRows(0, 1)[0]).toEqual(["りんご"]);
+    before.setFilter([], null);
+    wb.redo();
+    expect(wb.table("t1").filtered).toBe(false);
+    expect(wb.table("t1").viewCount()).toBe(4);
+  });
+
+  it("マクロの取り消し後に絞り込むと、やり直しで加わる行も見せて再判定の対象にする", () => {
+    const copy = wb.macroCopy();
+    copy.appendRows("t1", 1);
+    wb.applyMacro(copy);
+    wb.undo();
+    wb.table("t1").setFilter([{ columnId: "c2", condition: { kind: "notEmpty" } }], Uint8Array.of(1, 1, 0));
+    wb.redo();
+    const table = wb.table("t1");
+    expect(table.viewCount()).toBe(3);
+    expect(table.isShown(table.slot(2))).toBe(false);
+    expect(table.touched.has(table.slot(3))).toBe(true);
   });
 
   it("変更がない実行はやり直しの記録を消さない", () => {

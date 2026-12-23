@@ -106,3 +106,25 @@ describe("TextColumn", () => {
     expect(col.value(0)).toBe("b");
   });
 });
+
+it("通常配列の文字を消したら文字列への参照も外す", () => {
+  const col = new TextColumn();
+  col.loadPlain(0, ["長文".repeat(5000), "残す"]);
+  const before = col.estimatedBytes;
+  col.set(0, null);
+  expect(col.estimatedBytes).toBe(before - 20000);
+  expect(col.plainSlice(0, 2)).toEqual(["", "残す"]);
+  expect(col.value(0)).toBeNull();
+});
+
+it("辞書を再構築しても共有値・空値・空文字の区別と追加入力を保つ", () => {
+  const col = new TextColumn();
+  for (const s of ["共通", "共通", null, "", "変更"]) col.push(s);
+  for (let i = 0; i < 1000; i++) col.set(4, "文".repeat(5000) + i);
+  expect(col.estimatedBytes).toBeLessThan(1024 * 1024);
+  expect(col.dictionary()).not.toContain("変更");
+  expect(col.value(4)).toBe("文".repeat(5000) + 999);
+  col.set(4, "共通");
+  expect(col.code(4)).toBe(col.code(0));
+  expect(Array.from({ length: 5 }, (_, i) => col.value(i))).toEqual(["共通", "共通", null, "", "共通"]);
+});

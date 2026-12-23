@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 import { fileText, fs, installFakeFs, setFs } from "./fakeFs";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "ブックの復旧" });
@@ -260,4 +260,27 @@ test("無効化は他のタブにも反映され、記録済みの内容も消�
   await page.clock.fastForward(11_000);
   expect(await recordedTimes(page)).toEqual([]);
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+});
+
+test("絞り込んだ表を復旧しても、別の行に入力先が移らない", async ({ page }) => {
+  await importCsv(page, csv("支店.csv", "支店,金額\n東京,1200\n大阪,300\n東京,800\n名古屋,500\n東京,200\n"));
+  await waitForGridDrawn(page);
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  const pop = page.getByTestId("filter-popover");
+  await pop.getByRole("checkbox", { name: /大阪/ }).uncheck();
+  await pop.getByRole("checkbox", { name: /名古屋/ }).uncheck();
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("3 / 5行を表示");
+  await clickCell(page, 1, 1);
+  await page.keyboard.type("777");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 1, 1)).toBe("777");
+  await clickCell(page, 1, 1);
+  await waitForRecord(page);
+
+  const restored = await restart(page);
+  await dialog(restored).getByRole("button", { name: "復旧する" }).click();
+  await expect.poll(() => cellText(restored, 2, 1)).toBe("777");
+  expect((await selection(restored)).anchor).toEqual({ row: 2, col: 1 });
 });
