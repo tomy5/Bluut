@@ -46,7 +46,7 @@ function ConditionRow({ columns, item, change, remove }: {
         {(column.type === "boolean" ? ["TRUE", "FALSE"] : column.options.map(o => o.label)).map(value => (
           <label key={value}>
             <input type="checkbox" checked={condition.values.includes(value)} onChange={e =>
-              set({ ...condition, values: e.target.checked ? [...condition.values, value] : condition.values.filter(v => v !== value) })} />
+              set({ kind: "values", empty: condition.empty, values: e.target.checked ? [...condition.values, value] : condition.values.filter(v => v !== value) })} />
             {value}
           </label>
         ))}

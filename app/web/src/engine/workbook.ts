@@ -37,7 +37,7 @@ import {
 } from "../shared/schema";
 import { copyRange, pasteRange } from "./operations/clipboard";
 import { allSummaries, selectionSummary, type SummaryContext } from "./query/summary";
-import { isSavedFilters } from "./query/filterPresets";
+import { bindSavedChoices, isSavedFilters, updateChoiceFilters } from "./query/filterPresets";
 import type { GroupSpec } from "../shared/group";
 import { groupTable } from "./query/group";
 import { History, type Command } from "./history";
@@ -691,8 +691,8 @@ export class Workbook {
     if (!isSavedFilters(savedFilters)) throw new EditError(msg.filter.invalidPreset);
     const table = this.table(tableId);
     const before = table.savedFilters;
-    if (JSON.stringify(savedFilters) === JSON.stringify(before)) return;
-    const after = structuredClone(savedFilters);
+    const after = bindSavedChoices(structuredClone(savedFilters), table.columns.map(c => c.meta));
+    if (JSON.stringify(after) === JSON.stringify(before)) return;
     const undo = () => { table.savedFilters = before; };
     const redo = () => { table.savedFilters = after; };
     redo();
@@ -1536,10 +1536,12 @@ export class Workbook {
       if (after.width !== before.width || after.hideRepeats !== before.hideRepeats) this.changedView();
       return;
     }
+    const filters = updateChoiceFilters(table, before, after);
     this.commit({
       label: Object.keys(changes).every((k) => k === "summary") ? msg.history.changeSummary : msg.history.changeColumnSettings,
       undo: () => {
         cleared.undo();
+        filters?.undo();
         column.meta = before;
         for (const r of rewritten) r.column.meta = r.before;
       },
@@ -1547,6 +1549,7 @@ export class Workbook {
         column.meta = after;
         for (const r of rewritten) r.column.meta = r.after;
         cleared.redo();
+        filters?.redo();
       },
     }, lookOnly ? null : table);
   }
@@ -1670,7 +1673,11 @@ export class Workbook {
         throw new EditError(msg.workbook.typeUsedInSummary(column.meta.name, user.meta.name, TYPE_LABELS[type], e.message));
       }
     }
-    return { undo: () => apply(before), redo: () => apply(after) };
+    const filters = updateChoiceFilters(table, before.meta, after.meta);
+    return {
+      undo: () => { apply(before); filters?.undo(); },
+      redo: () => { apply(after); filters?.redo(); },
+    };
   }
 
   /**

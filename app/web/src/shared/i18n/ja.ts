@@ -507,6 +507,7 @@ export const ja = {
   },
   /** 絞り込み（ui/menus/FilterPopover.tsx） */
   filter: {
+    missingChoice: (column: string, label: string) => `「${column}」の選択肢「${label}」が見つかりません。条件を選び直してください`,
     invalidPreset: "保存した条件を確認してください",
     presetLoss: "保存した絞り込み条件は .bluut 形式でのみ残せます",
     editPresets: "保存した条件の変更",

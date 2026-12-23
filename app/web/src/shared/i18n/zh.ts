@@ -485,6 +485,7 @@ export default {
     type: "类型",
   },
   filter: {
+    missingChoice: (column: string, label: string) => `“${column}”中找不到选项“${label}”。请重新选择筛选值。`,
     invalidPreset: "请检查已保存的条件",
     presetLoss: "只有 .bluut 文件能保留已保存的筛选条件",
     editPresets: "更改已保存的条件",

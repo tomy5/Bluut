@@ -491,6 +491,7 @@ Haz clic para cambiar`,
     type: "Tipo",
   },
   filter: {
+    missingChoice: (column: string, label: string) => `Falta la opción «${label}» en «${column}». Vuelva a seleccionar los valores del filtro.`,
     invalidPreset: "Revisa las condiciones guardadas",
     presetLoss: "Solo los archivos .bluut conservan los filtros guardados",
     editPresets: "Modificar filtros guardados",

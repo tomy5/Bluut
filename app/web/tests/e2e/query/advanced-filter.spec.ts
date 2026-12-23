@@ -116,3 +116,29 @@ test("同名で保存すると条件が更新され、変更後の値で再適�
   await expect(size).toContainText("1 / 5");
   await expect.poll(() => columnText(page, 1, 1)).toEqual(["1200"]);
 });
+
+test("選択肢の改名を表示中の条件と保存した条件に反映する", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, csv("支店.csv", "支店\n" + "東京\n大阪\n".repeat(6)));
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-popover").getByRole("checkbox", { name: /東京/ }).uncheck();
+  await page.getByTestId("filter-apply").click();
+  const size = page.getByTestId("table-size");
+  await expect(size).toContainText("6 / 12");
+  await menu(page, "現在の条件を保存");
+  const dialog = page.getByRole("dialog", { name: "条件を保存" });
+  await dialog.getByRole("textbox").fill("関西");
+  await dialog.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "右パネルを開く" }).click();
+  const option = page.getByRole("textbox", { name: "選択肢の名前" }).nth(1);
+  await expect(option).toHaveValue("大阪");
+  await option.fill("大阪店");
+  await option.press("Enter");
+  await expect.poll(() => columnText(page, 0, 6)).toEqual(Array(6).fill("大阪店"));
+  await expect(size).toContainText("関西");
+  await page.getByTestId("filter-clear-all").click();
+  await menu(page, "関西");
+  await expect(size).toContainText("6 / 12");
+  await expect.poll(() => columnText(page, 0, 6)).toEqual(Array(6).fill("大阪店"));
+});

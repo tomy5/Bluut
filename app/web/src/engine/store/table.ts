@@ -2,6 +2,7 @@ import type { GroupSpec } from "../../shared/group";
 import type { CustomFunctions } from "../formula/custom";
 import type { ColumnMeta } from "../../shared/schema";
 import type { SavedFilter, ColumnFilter, SummaryResult, TableInfo } from "../../shared/protocol";
+import { bindChoices } from "../query/filterPresets";
 import { columnSummary, type SummaryContext } from "../query/summary";
 import { formatValue, fractionDigits, mantissaDigits, needsExponent, toPercent } from "../types/values";
 import type { Column, TypedColumn } from "./column";
@@ -541,8 +542,9 @@ export class Table {
    * 直した行・足した行の記録は消す（絞り込み直したので、条件に合わない行はもうない）
    */
   setFilter(filters: ColumnFilter[], shown: Uint8Array | null, groups: ColumnFilter[][] = []): void {
-    this.groups = groups;
-    this.filters = filters;
+    const bind = bindChoices(this.columns.map(c => c.meta));
+    this.groups = groups.map(g => g.map(bind));
+    this.filters = filters.map(bind);
     this.shown = filters.length || groups.length ? shown : null;
     this.touched.clear();
     this.filterOutdated = false;

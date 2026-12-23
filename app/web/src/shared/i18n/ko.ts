@@ -491,6 +491,7 @@ ${key}클릭하여 열기`,
     type: "형식",
   },
   filter: {
+    missingChoice: (column: string, label: string) => `‘${column}’에 ‘${label}’ 선택지가 없습니다. 필터 값을 다시 선택하세요.`,
     invalidPreset: "저장한 조건을 확인하세요",
     presetLoss: "저장한 필터는 .bluut 형식에서만 유지됩니다",
     editPresets: "저장한 필터 변경",

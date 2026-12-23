@@ -491,6 +491,7 @@ Clicca per cambiare`,
     type: "Tipo",
   },
   filter: {
+    missingChoice: (column: string, label: string) => `L’opzione «${label}» non esiste in «${column}». Seleziona di nuovo i valori del filtro.`,
     invalidPreset: "Controlla le condizioni salvate",
     presetLoss: "Solo i file .bluut conservano i filtri salvati",
     editPresets: "Modifica filtri salvati",

@@ -5,7 +5,8 @@ import type { Table, TableColumn } from "../store/table";
 import { convertColumn } from "../types/convert";
 import { inferType } from "../types/infer";
 import type { CellRaw, ParseContext } from "../types/values";
-import { EditError, type Step } from "./steps";
+import { updateChoiceFilters } from "../query/filterPresets";
+import { combine, EditError, type Step } from "./steps";
 
 /** 貼り付け・置換で入れなかったセルを、理由（型に合わない・10万字を超える）ごとに数える */
 export class Skipped {
@@ -136,7 +137,8 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
       redo: () => { column.meta = next.meta; column.data = next.data; },
     };
     step.redo();
-    return { step, decided: { name: before.meta.name, type: "text" } };
+    const filters = updateChoiceFilters(table, before.meta, next.meta);
+    return { step: filters ? combine([step, filters]) : step, decided: { name: before.meta.name, type: "text" } };
   }
   const present = values.filter((v) => v.trim() !== "");
   if (present.length === 0) return null;
@@ -161,7 +163,10 @@ export function decideTypeStep(table: Table, column: TableColumn, values: readon
     column.data = state.data;
   };
   apply(after);
-  return { step: { undo: () => apply(before), redo: () => apply(after) }, decided };
+  const step = { undo: () => apply(before), redo: () => apply(after) };
+  // 再判定した候補の ID は採番し直すため、同じ番号でも以前の候補とは別物。
+  const filters = updateChoiceFilters(table, before.meta, { ...after.meta, options: [] });
+  return { step: filters ? combine([step, filters]) : step, decided };
 }
 
 export function withNewChoice(meta: ColumnMeta, label: string, autoColors = true): ColumnMeta {

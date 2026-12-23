@@ -485,6 +485,7 @@ export default {
     type: "Type",
   },
   filter: {
+    missingChoice: (column: string, label: string) => `L’option « ${label} » manque dans « ${column} ». Sélectionnez à nouveau les valeurs du filtre.`,
     invalidPreset: "Vérifiez les conditions enregistrées",
     presetLoss: "Seuls les fichiers .bluut conservent les filtres enregistrés",
     editPresets: "Modifier les filtres enregistrés",

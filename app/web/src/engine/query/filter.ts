@@ -60,7 +60,7 @@ export function relativeDays(period: RelativePeriod, now: Date): [number, number
  */
 export function predicateFor(column: TableColumn, condition: FilterCondition, ctx: ParseContext, duplicates?: Uint8Array, now = new Date()): Predicate {
   const { meta, data } = column;
-  if (!filterFitsType(condition.kind, meta.type)) {
+  if ((condition.kind === "values" && condition.choiceIds && meta.type !== "choice") || !filterFitsType(condition.kind, meta.type)) {
     throw new FilterError(msg.check.filterWrongType(meta.name, TYPE_LABELS[meta.type]));
   }
   switch (condition.kind) {
@@ -188,7 +188,13 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
           return (slot) => data.isNull(slot) ? empty : keys.has(Math.floor(values[slot]! / MS_PER_DAY));
         }
       } else if (meta.type === "choice") {
-        for (const o of meta.options) if (wanted.has(o.label)) keys.add(o.id);
+        const ids = new Map(meta.options.map(o => [o.label, o.id]));
+        const available = new Set(ids.values());
+        for (const [i, label] of condition.values.entries()) {
+          const id = condition.choiceIds ? condition.choiceIds[i] : ids.get(label);
+          if (!id || !available.has(id)) throw new FilterError(msg.filter.missingChoice(meta.name, label));
+          keys.add(id);
+        }
       } else {
         if (wanted.has("TRUE")) keys.add(1);
         if (wanted.has("FALSE")) keys.add(0);

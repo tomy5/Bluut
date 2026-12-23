@@ -44,7 +44,8 @@ export type FilterCondition =
   | { kind: "relative"; period: RelativePeriod }
   | { kind: "contains" | "notContains" | "equals"; text: string }
   | { kind: "range"; min: string; max: string }
-  | { kind: "values"; values: string[]; empty: boolean }
+  /** 選択肢は表示名と同じ順のIDで照合する。null は削除済み、または旧記録で名前が見つからない選択肢。 */
+  | { kind: "values"; values: string[]; empty: boolean; choiceIds?: (number | null)[] }
   | { kind: "empty" }
   | { kind: "notEmpty" }
   /** 計算列の、計算できない行（赤い印のある行） */

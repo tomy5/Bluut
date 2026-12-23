@@ -489,6 +489,7 @@ Klicken Sie, um zu ändern`,
     type: "Typ",
   },
   filter: {
+    missingChoice: (column: string, label: string) => `Die Option „${label}“ fehlt in „${column}“. Wählen Sie die Filterwerte erneut aus.`,
     invalidPreset: "Gespeicherte Bedingungen prüfen",
     presetLoss: "Nur .bluut-Dateien behalten gespeicherte Filter",
     editPresets: "Gespeicherte Filter ändern",

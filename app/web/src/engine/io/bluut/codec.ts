@@ -12,7 +12,7 @@
 // 履歴の時点（ディスカッション #107）は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
 // 時点のデータは、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
-import { isSavedFilters } from "../../query/filterPresets";
+import { bindSavedChoices, isSavedFilters } from "../../query/filterPresets";
 import type { SavedFilter, BookScripts } from "../../../shared/protocol";
 import { ruleError } from "../../validation";
 import { checkedScripts } from "../../scripts";
@@ -668,7 +668,7 @@ function checkTables(raw: unknown): FileTable[] {
       ...(t.rowStripes === true && { rowStripes: true }),
       ...(t.columnStripes === true && { columnStripes: true }),
       ...(t.readOnly === true && { readOnly: true }),
-      ...(savedFilters !== undefined && { savedFilters }),
+      ...(savedFilters !== undefined && { savedFilters: bindSavedChoices(savedFilters, columns) }),
       ...(group !== undefined && { group, groupStale: t.groupStale === true, groupFiltered: t.groupFiltered === true, readOnly: true }),
       nextColumnId: isInt(t.nextColumnId, 1, 0x7fffffff) ? t.nextColumnId : columns.length + 1,
       columns,
