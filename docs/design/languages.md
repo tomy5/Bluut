@@ -43,7 +43,7 @@
 
 ### 文言の表
 
-マクロの診断や補完、絞り込みを含む表示文言は [言語ごとの辞書](../../app/web/src/shared/i18n) に置く。`ja.ts` を基準に、ほかの言語は `satisfies Messages` で同じキーを持つ。UI や Worker 内に言語別の表を増やさない。[未使用キーの検査](../../app/web/tests/unit/architecture/message-usage.test.ts)は分割代入も調べる。
+マクロの診断や補完、絞り込みを含む表示文言は [言語ごとの辞書](../../app/web/src/shared/i18n/messages) に置く。[`ja.ts`](../../app/web/src/shared/i18n/messages/ja.ts) を基準に、ほかの言語は `satisfies Messages` で同じキーを持つ。UI や Worker 内に言語別の表を増やさない。[未使用キーの検査](../../app/web/tests/unit/architecture/message-usage.test.ts)は分割代入も調べる。
 
 言語メニューに並べる各言語の自称と、別の言語で作ったブックの既定名を識別する [既定名一覧](../../app/web/src/shared/i18n/defaultNames.ts)は、現在の言語にかかわらず全言語分が必要なため、辞書と分ける。
 

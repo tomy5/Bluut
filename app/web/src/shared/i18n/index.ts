@@ -8,7 +8,7 @@
 // - 変えるのは言葉だけ。並べ替えの順・数の見せ方・日付の形は言語によらない（同じファイルはだれが開いても同じに見える）
 // - ライブラリ（i18next など）は使わない（依存を増やさない。必要なのは文言の表と切り替えだけ）
 
-import { ja } from "./ja";
+import { ja } from "./messages/ja";
 import { DEFAULT_NAMES } from "./defaultNames";
 
 export { isDefaultColumnName, isDefaultTableName } from "./defaultNames";
@@ -35,13 +35,13 @@ type Widen<T> = T extends string ? string : T extends (...args: infer A) => stri
 export type Messages = Widen<typeof ja>;
 
 const loaders: Record<Exclude<Locale, "ja">, () => Promise<{ default: Messages }>> = {
-  en: () => import("./en"),
-  zh: () => import("./zh"),
-  fr: () => import("./fr"),
-  de: () => import("./de"),
-  it: () => import("./it"),
-  ko: () => import("./ko"),
-  es: () => import("./es"),
+  en: () => import("./messages/en"),
+  zh: () => import("./messages/zh"),
+  fr: () => import("./messages/fr"),
+  de: () => import("./messages/de"),
+  it: () => import("./messages/it"),
+  ko: () => import("./messages/ko"),
+  es: () => import("./messages/es"),
 };
 
 /** 現在の表示言語の文言。`msg.ribbon.tabs.actions` のように使う */

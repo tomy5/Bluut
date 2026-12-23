@@ -1,4 +1,4 @@
-import type { RelativePeriod } from "../protocol";
+import type { RelativePeriod } from "../../protocol";
 
 // 日本語の文言（元になる表）。ほかの言語のファイルは、これと同じ形で書く（src/shared/i18n/index.ts を参照）
 

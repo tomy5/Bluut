@@ -2,14 +2,14 @@
 // 言葉は i18n の表（msg.vscode）から作る（VS Code の nls は、既定が英語で、ほかの言語 を言語ごとのファイルに書く）。
 // tools/packaging/vscodePackage.ts が、ビルドのときに使う
 
-import de from "../shared/i18n/de";
-import it from "../shared/i18n/it";
-import ko from "../shared/i18n/ko";
-import es from "../shared/i18n/es";
-import en from "../shared/i18n/en";
-import fr from "../shared/i18n/fr";
-import { ja } from "../shared/i18n/ja";
-import zh from "../shared/i18n/zh";
+import de from "../shared/i18n/messages/de";
+import it from "../shared/i18n/messages/it";
+import ko from "../shared/i18n/messages/ko";
+import es from "../shared/i18n/messages/es";
+import en from "../shared/i18n/messages/en";
+import fr from "../shared/i18n/messages/fr";
+import { ja } from "../shared/i18n/messages/ja";
+import zh from "../shared/i18n/messages/zh";
 import type { Messages } from "../shared/i18n";
 
 /** 拡張の名前（.vsix のファイル名にも使う） */

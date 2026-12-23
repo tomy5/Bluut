@@ -215,7 +215,7 @@ VS Code に入っている TypeScript を使い、コマンドに BLUUT_TSC で�
 
 ### 言葉
 
-VS Code の言語から選び、コマンドにも BLUUT_LANG で渡す。文言は i18n の `vscode` の節。拡張の一覧・設定に出る package.nls*.json は、ビルドのときに src/vscode/manifest.ts が i18n の表から作る。既定は英語。
+VS Code の言語から選び、コマンドにも BLUUT_LANG で渡す。文言は[各言語の辞書](../../app/web/src/shared/i18n/messages)の `vscode` に置く。拡張の一覧・設定に出る package.nls*.json は、ビルドのときに src/vscode/manifest.ts が i18n の表から作る。既定は英語。
 
 ### ビルドと配り方
 

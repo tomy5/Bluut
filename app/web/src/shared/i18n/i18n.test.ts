@@ -2,7 +2,7 @@ import { COLUMN_TYPES } from "../schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { copiedTableName, defaultColumnName, defaultConstantName, defaultTableName, detectLocale, isDefaultColumnName, isDefaultTableName, LOCALES, locale, msg, setLocale } from ".";
 import { Workbook } from "../../engine/workbook";
-import { ja } from "./ja";
+import { ja } from "./messages/ja";
 const languages = LOCALES.map(({ id }) => id);
 const translations = languages.filter((id) => id !== "ja");
 
