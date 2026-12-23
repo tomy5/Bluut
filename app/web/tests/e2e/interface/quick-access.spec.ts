@@ -109,7 +109,7 @@ test("ドラッグで並べ替える", async ({ page }) => {
 
 test("以前に追加した健康診断だけをツールバーから除く", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("frogel.quickAccess", JSON.stringify(["find", "dataCheck", "save"]));
+    localStorage.setItem("bluut.quickAccess", JSON.stringify(["find", "dataCheck", "save"]));
   });
   await openApp(page);
   expect(await names(page)).toEqual(["検索", "保存"]);
@@ -118,7 +118,7 @@ test("以前に追加した健康診断だけをツールバーから除く", as
 test("12個までしか入らない。超えて足そうとすると理由を出す", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
-      "frogel.quickAccess",
+      "bluut.quickAccess",
       JSON.stringify(["save", "undo", "redo", "copy", "cut", "paste", "find", "zoomIn", "zoomOut", "zoomReset", "addRowsAbove", "addRows"]),
     );
   });
@@ -178,4 +178,22 @@ test("⌘F1（Windows は Ctrl+F1）で、隠す・表示するを切り替え�
   await expect(panel(page)).toBeHidden();
   await page.keyboard.press("ControlOrMeta+F1");
   await expect(panel(page)).toBeVisible();
+});
+
+test("旧名の設定を引き継ぎ、保存済みの新しい設定を優先する", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("frogel.colorScheme", "dark");
+    localStorage.setItem("frogel.locale", "ja");
+    localStorage.setItem("frogel.quickAccess", '["save"]');
+    localStorage.setItem("frogel.ribbonCollapsed", "true");
+    localStorage.setItem("frogel.sidebarCollapsed", "true");
+    localStorage.setItem("bluut.sidebarCollapsed", "false");
+  });
+  await openApp(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(panel(page)).toBeHidden();
+  expect(await names(page)).toEqual(["保存"]);
+  expect(await page.evaluate(() =>
+    ["colorScheme", "locale", "quickAccess", "ribbonCollapsed", "sidebarCollapsed"].map(k => localStorage.getItem("bluut." + k))
+  )).toEqual(["dark", "ja", '["save"]', "true", "false"]);
 });

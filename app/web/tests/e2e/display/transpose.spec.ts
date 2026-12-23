@@ -19,7 +19,7 @@ async function clickTransposed(page: Page, row: number, col: number, shift = fal
 
 test.beforeEach(async ({ page }) => {
   // 以前クイックアクセスに登録した操作は、ホームから外れても使える。
-  await page.addInitScript(() => localStorage.setItem("frogel.quickAccess", JSON.stringify(["copy", "cut", "paste", "columnSettings"])));
+  await page.addInitScript(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["copy", "cut", "paste", "columnSettings"])));
   await openApp(page);
   await importCsv(page, csv("支店別.csv", DATA));
   await waitForGridDrawn(page);

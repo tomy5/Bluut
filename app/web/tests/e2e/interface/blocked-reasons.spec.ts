@@ -8,7 +8,7 @@ const notice = (page: Page) => page.getByTestId("notice");
 
 test.beforeEach(async ({ page }) => {
   // 以前クイックアクセスに登録した操作は、ホームから外れても使える。
-  await page.addInitScript(() => localStorage.setItem("frogel.quickAccess", JSON.stringify(["copy", "cut", "paste"])));
+  await page.addInitScript(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["copy", "cut", "paste"])));
   await openApp(page);
   await importCsv(page, csv("売上.csv", DATA));
   await waitForGridDrawn(page);

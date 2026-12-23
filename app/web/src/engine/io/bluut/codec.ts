@@ -45,6 +45,7 @@ import { makeConstant, MAX_CONSTANT_MEMO, type BookConstant } from "../../store/
 import { ZipError, ZipReader, packBytes, packBytesSync, writeZip, writeZipSync, type PackedBlob, type ZipProgress } from "../zip";
 import { msg } from "../../../shared/i18n";
 
+// 既存の .bluut を旧版・新版の双方で読めるよう、形式識別子は改名前の値を維持する。
 export const FILE_FORMAT = "frogel";
 /** 現在または履歴で使う機能に応じて、設定を保持できる最小の形式で書く。 */
 export const FILE_VERSION = 9;

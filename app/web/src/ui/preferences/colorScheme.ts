@@ -4,13 +4,14 @@
 // 起動してすぐ（画面を描く前）に読めるよう、IndexedDB ではなく localStorage を使う。
 // 同じ決め方を index.html の先頭の小さなスクリプトでも行い、読み込み中に明るい色が一瞬見えないようにしている。
 
+import { readPreference } from "./readPreference";
 import { applyColorScheme, theme } from "../../grid/theme";
 import { msg } from "../../shared/i18n";
 
 export type ColorScheme = "light" | "dark";
 
 /** localStorage のキー（index.html のスクリプトと同じ） */
-export const COLOR_SCHEME_KEY = "frogel.colorScheme";
+export const COLOR_SCHEME_KEY = "bluut.colorScheme";
 
 /** テーマの名前（画面の言語で変わる） */
 export function colorSchemeLabel(scheme: ColorScheme): string {
@@ -26,7 +27,7 @@ export function parseColorScheme(value: string | null, prefersDark: boolean): Co
 export function loadColorScheme(): ColorScheme {
   let saved: string | null = null;
   try {
-    saved = localStorage.getItem(COLOR_SCHEME_KEY);
+    saved = readPreference(localStorage, COLOR_SCHEME_KEY);
   } catch {
     // 読めないとき（プライベートブラウズなど）は OS の色
   }

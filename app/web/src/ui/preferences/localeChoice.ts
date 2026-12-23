@@ -2,10 +2,11 @@
 // 初めて開いたときはブラウザの言語に合わせる（訳がそろった言語の中から）。URL に ?lang=en のように書くと、その言語で開く
 // （訳がそろう前の言語も選べる。言語を足すときの確かめ用）。
 
+import { readPreference } from "./readPreference";
 import { LOCALES, READY_LOCALES, detectLocale, isLocale, type Locale } from "../../shared/i18n";
 
 /** localStorage のキー */
-export const LOCALE_KEY = "frogel.locale";
+export const LOCALE_KEY = "bluut.locale";
 
 export type LocaleChoice = {
   locale: Locale;
@@ -24,7 +25,7 @@ export function chooseLocale(search: string, saved: string | null, languages: re
 export function loadLocaleChoice(): LocaleChoice {
   let saved: string | null = null;
   try {
-    saved = localStorage.getItem(LOCALE_KEY);
+    saved = readPreference(localStorage, LOCALE_KEY);
   } catch {
     // 読めないとき（プライベートブラウズなど）はブラウザの言語
   }

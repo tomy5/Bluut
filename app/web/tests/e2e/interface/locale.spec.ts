@@ -142,7 +142,7 @@ test("?lang=fr で開くとフランス語。ヘッダーの右端の言語の�
   await page.getByRole("menuitemradio", { name: "日本語" }).click();
   await expect(page.getByRole("tab", { name: "表示" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  expect(await page.evaluate(() => localStorage.getItem("frogel.locale"))).toBe("ja");
+  expect(await page.evaluate(() => localStorage.getItem("bluut.locale"))).toBe("ja");
 
   await page.goto("/?debug");
   await expect(page.getByRole("tab", { name: "操作" })).toBeVisible();

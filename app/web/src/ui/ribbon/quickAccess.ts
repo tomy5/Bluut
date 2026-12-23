@@ -1,14 +1,15 @@
 // クイックアクセスツールバー（リボンの下に、よく使う操作のボタンを並べる）と、リボン・左パネルを隠すかどうか。
 // どちらもブックごとではなくブラウザに覚えさせる（テーマと同じく localStorage）
 
+import { readPreference } from "../preferences/readPreference";
 import type { HealthDots } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 
 /** localStorage のキー */
-export const QUICK_ACCESS_KEY = "frogel.quickAccess";
-export const RIBBON_COLLAPSED_KEY = "frogel.ribbonCollapsed";
+export const QUICK_ACCESS_KEY = "bluut.quickAccess";
+export const RIBBON_COLLAPSED_KEY = "bluut.ribbonCollapsed";
 const ACTIVE_BANDS_KEY = "bluut.activeBands";
-export const SIDEBAR_COLLAPSED_KEY = "frogel.sidebarCollapsed";
+export const SIDEBAR_COLLAPSED_KEY = "bluut.sidebarCollapsed";
 
 /** 初めて開いたときに入れておくボタン（Excel と同じ） */
 export const DEFAULT_QUICK_ACCESS: readonly string[] = ["save", "undo", "redo"];
@@ -22,7 +23,7 @@ export const quickAccessFull = (): string => msg.shell.quickAccessFull(MAX_QUICK
 export function loadQuickAccess(known: (id: string) => boolean, storage: Pick<Storage, "getItem"> | null = safeStorage()): string[] {
   let raw: unknown = null;
   try {
-    const text = storage?.getItem(QUICK_ACCESS_KEY);
+    const text = readPreference(storage, QUICK_ACCESS_KEY);
     raw = text == null ? null : JSON.parse(text);
   } catch {
     raw = null;
@@ -68,7 +69,7 @@ export function moveQuickAccess(ids: readonly string[], id: string, to: number):
 
 export function loadRibbonCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
   try {
-    return storage?.getItem(RIBBON_COLLAPSED_KEY) === "true";
+    return readPreference(storage, RIBBON_COLLAPSED_KEY) === "true";
   } catch {
     return false;
   }
@@ -101,7 +102,7 @@ export function saveActiveBands(enabled: boolean): void {
 /** 左パネルを閉じているか（ディスカッション #109）。読めなければ開いている */
 export function loadSidebarCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
   try {
-    return storage?.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+    return readPreference(storage, SIDEBAR_COLLAPSED_KEY) === "true";
   } catch {
     return false;
   }

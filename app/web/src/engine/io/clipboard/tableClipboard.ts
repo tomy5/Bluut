@@ -16,6 +16,7 @@ import { Workbook } from "../../workbook";
 import { FileFormatError, readBluutInto, writeBluut } from "../bluut/codec";
 import { msg } from "../../../shared/i18n";
 
+// 旧版のタブへの貼り付けでも型や数式を失わないよう、転送用の属性名は固定する。
 const ATTRIBUTE = "data-frogel";
 
 function escapeHtml(text: string): string {

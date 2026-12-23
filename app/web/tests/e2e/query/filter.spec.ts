@@ -227,7 +227,7 @@ test("絞り込み中の貼り付け・行の削除は見えている行だけ�
 });
 
 test("以前登録したクイックアクセスの「絞り込み」で選んだ列の絞り込みを開く", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("frogel.quickAccess", JSON.stringify(["filter"])));
+  await page.evaluate(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["filter"])));
   await openApp(page);
   await importCsv(page, csv("売上.csv", SALES));
   await waitForGridDrawn(page);
