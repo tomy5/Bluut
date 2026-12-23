@@ -365,6 +365,7 @@ export default {
     violations: "Erreurs de validation",
     found: (count: number) => `Cellules non valides : ${count.toLocaleString("fr")}`,
     saveWarning: (count: number) => `Cellules non valides dans le classeur : ${count.toLocaleString("fr")}. Enregistrer quand même ?`,
+    formulaExport: (count: string) => `Lignes avec des erreurs de formule : ${count}. Les résultats en erreur seront exportés sous forme de cellules vides.`,
     saveAnyway: "Enregistrer quand même",
     incomplete: "Certaines règles n’ont pas pu être vérifiées.",
     menu: "Validation des données…",

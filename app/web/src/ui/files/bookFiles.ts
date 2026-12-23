@@ -64,7 +64,7 @@ export type BookFilesUi = {
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
   /** 入力確定後の最新の全テーブル。絞り込みで隠れた行の違反も含む */
-  tables(): Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete" | "group" | "savedFilters" | "id">[];
+  tables(): Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete" | "group" | "savedFilters" | "id" | "formulaErrors" | "revision">[];
   showReason(name: string, reason: string): void;
   /** 入力中のセルを確定する。型に合わなければ false */
   commitEdit(): Promise<boolean>;
@@ -548,8 +548,7 @@ export class BookFiles {
 
   // ---- 保存 ----
 
-  /** セル確定後、保存先を尋ねる前に確認する。中止した場合は空ファイルも作らない。 */
-  private confirmValidation(): boolean | Promise<boolean> {
+  private validationWarnings(): string[] {
     let count = 0;
     let incomplete = false;
     for (const table of this.ui.tables()) {
@@ -558,11 +557,36 @@ export class BookFiles {
         for (const n of Object.values(table.violations)) count += n;
       }
     }
-    if (!count && !incomplete) return true;
     const paragraphs = [];
     if (count) paragraphs.push(msg.validation.saveWarning(count));
     if (incomplete) paragraphs.push(msg.validation.incomplete);
-    return this.ui.confirm({ title: msg.validation.violations, paragraphs, confirmLabel: msg.validation.saveAnyway });
+    return paragraphs;
+  }
+
+  private confirmValidation(): boolean | Promise<boolean> {
+    const paragraphs = this.validationWarnings();
+    return !paragraphs.length || this.ui.confirm({ title: msg.validation.violations, paragraphs, confirmLabel: msg.validation.saveAnyway });
+  }
+
+  private hasFormulaErrors(): boolean {
+    return this.ui.tables().some(t => t.formulaErrors && Object.values(t.formulaErrors).some(n => n > 0));
+  }
+
+  /** 複数の列にエラーがある行は重複させず、空行の除去も書き出しと同じ条件で行う。 */
+  private async formulaWarning(engine: BookEngine, tableId?: string): Promise<string | null> {
+    const { count } = await engine.request({ type: "exportErrorRows", ...(tableId !== undefined && { tableId }) });
+    return count ? msg.validation.formulaExport(count.toLocaleString("en-US")) : null;
+  }
+
+  /** 確認待ち中の変更に、古い件数に対する許可を流用しない。 */
+  private exportGuard() {
+    const generation = this.bookGeneration;
+    const revisions = this.ui.tables().map(t => [t.id, t.revision] as const);
+    return () => {
+      const tables = this.ui.tables();
+      return generation === this.bookGeneration && tables.length === revisions.length &&
+        tables.every((t, index) => t.id === revisions[index]![0] && t.revision === revisions[index]![1]);
+    };
   }
 
   /** 保存する。手元のファイルに保存できるなら、開いたファイルに上書きする（新しいブックなら保存先を聞く）。保存できたら true */
@@ -611,7 +635,9 @@ export class BookFiles {
         return true;
       }
     }
-    if (!(await this.confirmValidation()) || generation !== this.bookGeneration) return false;
+    // 数式エラーは形式決定後にほかの警告とまとめ、通常の入力規則違反は保存先の選択前に確認する。
+    if ((!this.access.canWriteInPlace || !this.hasFormulaErrors()) && !(await this.confirmValidation())) return false;
+    if (generation !== this.bookGeneration) return false;
     if (!this.access.canWriteInPlace) return this.downloadBook();
     if (asNew || this.needsBookFormat()) return this.saveAsFile();
     if (this.ui.hasScripts?.() && target?.format !== "bluut") return this.saveAsFile();
@@ -630,15 +656,13 @@ export class BookFiles {
     return this.enqueueSave(true);
   };
 
-  private async confirmSettingsExport(format: FileFormat, download: boolean): Promise<boolean> {
-    if (format === "bluut") return true;
+  private settingsWarnings(format: FileFormat): string[] {
+    if (format === "bluut") return [];
     const tables = this.ui.tables().filter(t => format === "xlsx" || t.id === this.ui.activeTableId());
     const paragraphs: string[] = [];
     if (tables.some(t => t.group)) paragraphs.push(msg.group.loss);
     if (tables.some(t => t.savedFilters?.length)) paragraphs.push(msg.filter.presetLoss);
-    if (!paragraphs.length) return true;
-    return this.ui.confirm({ title: FORMAT_LABELS[format], paragraphs,
-      confirmLabel: download ? msg.commands.download : msg.commands.save });
+    return paragraphs;
   }
 
   /** 選んだ形式でファイルを作り、ダウンロードする。CSV・TSV は開いているテーブルだけ */
@@ -650,15 +674,29 @@ export class BookFiles {
       return;
     }
     if (format === "bluut" && !(await this.confirmValidation())) return;
-    if (format !== "bluut" && !(await this.confirmSettingsExport(format, true))) return;
     const tableId = this.ui.activeTableId();
     const table = format === "csv" || format === "tsv";
     if (table && !tableId) {
       this.ui.error(msg.app.noTableFor(format.toUpperCase()));
       return;
     }
+    const current = this.exportGuard();
+    const paragraphs = this.settingsWarnings(format);
+    if (format !== "bluut" && this.hasFormulaErrors()) {
+      try {
+        const warning = await this.formulaWarning(engine, table ? tableId! : undefined);
+        if (!current()) return;
+        if (warning) paragraphs.push(warning);
+      } catch (e) {
+        this.ui.fail(e);
+        return;
+      }
+    }
+    if (paragraphs.length && !(await this.ui.confirm({ title: FORMAT_LABELS[format], paragraphs, confirmLabel: msg.commands.download }))) return;
+    if (!current()) return;
     // ブック全体のファイルは、ブックの名前がファイルの名前になる（CSV・TSV はテーブルの名前）
     if (!table && !(await this.ensureBookName())) return;
+    if (!current()) return;
     // 表の真ん中には出さず、ヘッダーに「書き出し中… 45%」と出す（ブックのダウンロードは「保存中…」）
     const controller = new AbortController();
     const label = table || format === "xlsx" ? msg.app.exportingProgress : msg.app.savingProgress;
@@ -852,14 +890,8 @@ export class BookFiles {
         this.ui.saveError(msg.scripts.saveFormat);
         return false;
       }
-      if (!(await this.confirmSettingsExport(format, false))) return false;
       // 形式の確認中に別のアプリが同名ファイルを作る場合もある。保存先を選んだ時点を基準にする。
       const version = await selectedVersion(access, handle);
-      // CSV・TSV は値だけになるので、書く前に確かめる（開いたファイルへの初めての上書きと同じ説明）。やめたら書かず、保存先も変えない
-      if (format === "csv" || format === "tsv") {
-        const ok = await this.ui.confirm({ title: msg.app.saveTextTitle(handle.name), paragraphs: [msg.app.overwriteText(FORMAT_LABELS[format])], confirmLabel: msg.commands.save });
-        if (!ok) return false;
-      }
       if (generation !== this.bookGeneration) return false;
       return await this.writeBook({ handle, name: handle.name, format, version, overwriteChecked: true, font: this.state.target?.font ?? null }, true);
     } catch (e) {
@@ -873,7 +905,7 @@ export class BookFiles {
   /** 同じ保存操作の中で、最後に確認した状態を保持する。 */
   private destinationCheck(access: LocalFileAccess, handle: FileHandle, checked: FileVersion | null) {
     const generation = this.bookGeneration;
-    return async (): Promise<FileVersion | null | false> => {
+    return async (ask?: ConfirmAsk): Promise<FileVersion | null | false> => {
       for (;;) {
         let now: FileVersion | null;
         try {
@@ -885,13 +917,14 @@ export class BookFiles {
         if (generation !== this.bookGeneration) return false;
         const changed = now !== null && !sameVersion(now, checked);
         checked = now;
-        if (!changed) return now;
-        const ok = await this.ui.confirm({
+        if (!changed && !ask) return now;
+        const ok = await this.ui.confirm(changed ? {
           title: msg.app.overwriteTitle(handle.name),
-          paragraphs: [msg.app.changedOutside],
+          paragraphs: [...(ask?.paragraphs ?? []), msg.app.changedOutside],
           confirmLabel: msg.app.overwrite,
           danger: true,
-        });
+        } : ask!);
+        ask = undefined;
         if (!ok || generation !== this.bookGeneration) return false;
         // 確認画面を開いている間の変更も見逃さない。
       }
@@ -899,7 +932,7 @@ export class BookFiles {
   }
 
   /**
-   * 手元のファイルに保存する。isNew は「名前を付けて保存」で選んだばかりのファイル（形式の確認は済んでいる）。
+   * 手元のファイルに保存する。isNew は「名前を付けて保存」で選んだばかりのファイル。
    * 開いたファイルに初めて上書きするとき（Excel・CSV・TSV）と、開いたあとにほかで書き換えられていたときは、先に確かめる
    */
   private async writeBook(target: FileTarget & { handle: FileHandle; format: FileFormat }, isNew: boolean): Promise<boolean> {
@@ -908,21 +941,36 @@ export class BookFiles {
     if (!engine || !access.canWriteInPlace) return false;
     const generation = this.bookGeneration;
     const { handle, format } = target;
-    if (!isNew && !target.overwriteChecked && format !== "bluut") {
-      // 元のフォントが今の言語で書き出すフォントでなければ、変えることと、その理由を書く
-      const otherFont = format === "xlsx" && target.font !== null && !isRecommendedFont(target.font) ? target.font : null;
-      const ok = await this.ui.confirm({
-        title: msg.app.overwriteTitle(target.name),
-        paragraphs:
-          format === "xlsx"
-            ? [msg.app.overwriteXlsx, ...(otherFont ? [msg.app.overwriteFont(otherFont, recommendedFontName())] : [])]
-            : [msg.app.overwriteText(FORMAT_LABELS[format])],
-        confirmLabel: msg.app.overwrite,
-      });
-      if (!ok) return false;
+    const current = this.exportGuard();
+    const paragraphs = this.settingsWarnings(format);
+    if (isNew && (format === "csv" || format === "tsv")) {
+      paragraphs.push(msg.app.overwriteText(FORMAT_LABELS[format]));
+    } else if (!isNew && !target.overwriteChecked && format !== "bluut") {
+      if (format === "xlsx") {
+        paragraphs.push(msg.app.overwriteXlsx);
+        if (target.font !== null && !isRecommendedFont(target.font)) paragraphs.push(msg.app.overwriteFont(target.font, recommendedFontName()));
+      } else paragraphs.push(msg.app.overwriteText(FORMAT_LABELS[format]));
+    }
+    if (this.hasFormulaErrors()) {
+      if (format !== "bluut") {
+        try {
+          const warning = await this.formulaWarning(engine);
+          if (!current()) return false;
+          if (warning) paragraphs.push(warning);
+        } catch (e) {
+          this.ui.saveError(message(e));
+          return false;
+        }
+      }
+      paragraphs.push(...this.validationWarnings());
     }
     const checkOutside = this.destinationCheck(access, handle, target.version);
-    if (await checkOutside() === false || generation !== this.bookGeneration) return false;
+    const ask = paragraphs.length ? {
+      title: isNew ? (format === "csv" || format === "tsv" ? msg.app.saveTextTitle(target.name) : FORMAT_LABELS[format]) : msg.app.overwriteTitle(target.name),
+      paragraphs,
+      confirmLabel: isNew ? msg.commands.save : msg.app.overwrite,
+    } : undefined;
+    if (await checkOutside(ask) === false || !current()) return false;
     let pending: number | undefined;
     const busyView = this.ui.headerProgress(msg.app.savingProgress);
     this.update({ saving: true });

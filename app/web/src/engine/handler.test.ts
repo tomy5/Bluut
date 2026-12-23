@@ -155,6 +155,20 @@ describe("グループ別集計", () => {
 });
 
 describe("createEngine", () => {
+  it("書き出しの数式エラーは絞り込みで隠れた行を含め、同じ行の複数エラーは1行として数える", async () => {
+    const { send } = setup();
+    const { tableId } = await importSales(send, "a,z\n-2.5,0\n-7,3\n");
+    for (const [i, formula] of ["[a]/[z]", "1/[z]"].entries()) {
+      const added = await send({ type: "addColumns", tableId, at: 2 + i });
+      expect(await send({ type: "setFormula", tableId, columnId: added.columnIds[0]!, formula })).toMatchObject({ ok: true });
+    }
+    await send({ type: "duplicateTable", tableId });
+    const filtered = await send({ type: "setFilter", tableId, columnId: "c2", condition: { kind: "range", min: "1", max: "" } });
+    expect(filtered).toMatchObject({ ok: true });
+    expect(await send({ type: "exportErrorRows", tableId })).toEqual({ count: 1 });
+    expect(await send({ type: "exportErrorRows" })).toEqual({ count: 2 });
+  });
+
   it("貼り付けで変わらない計算列の点を残し、同じ件数でもエラーの行が移れば引き継がない", async () => {
     const { send } = setup();
     const { tableId } = await importSales(send, "支店,数量,金額\n東京,0,10\n大阪,1,20\n");

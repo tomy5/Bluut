@@ -295,6 +295,25 @@ export function createEngine(options: EngineOptions = {}) {
     return { book: bookInfo() };
   }
 
+  /** 書き出す行の順序を使い、絞り込みで隠れた行を含め、同じ行の複数のエラーは一度だけ数える。 */
+  function exportErrorRows(tableId?: string) {
+    let count = 0;
+    for (const table of wb.tablesWithoutBlanks()) {
+      if (tableId !== undefined && table.id !== tableId) continue;
+      const errors = table.columns.flatMap(c => c.errors?.count ? [c.errors.at] : []);
+      if (!errors.length) continue;
+      for (let row = 0; row < table.rowCount; row++) {
+        const slot = table.order[row]!;
+        for (const at of errors) {
+          if (!at[slot]) continue;
+          count++;
+          break;
+        }
+      }
+    }
+    return { count };
+  }
+
   /** テーブル1つを CSV（delimiter が "\t" なら TSV）にする。ファイル名はテーブルの名前から作る */
   async function exportCsv(tableId: string, delimiter: Delimiter, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     const table = wb.tables.find((t) => t.id === tableId);
@@ -429,6 +448,8 @@ export function createEngine(options: EngineOptions = {}) {
         return fileSaved(request.revision, request.name, request.keepBlanks === true);
       case "setBookName":
         return setBookName(request.name);
+      case "exportErrorRows":
+        return exportErrorRows(request.tableId);
       case "exportCsv":
         return exportCsv(request.tableId, request.delimiter ?? ",", onProgress);
       case "exportXlsx":

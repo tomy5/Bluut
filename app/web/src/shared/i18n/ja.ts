@@ -384,6 +384,7 @@ export const ja = {
     violations: "入力規則違反",
     found: (count: number) => `入力規則違反が${count.toLocaleString("ja")}件あります。`,
     saveWarning: (count: number) => `ブック内の${count.toLocaleString("ja")}個のセルが入力規則に違反しています。このまま保存しますか？`,
+    formulaExport: (count: string) => `計算できない行が${count}行あります。計算結果は空欄で書き出されます`,
     saveAnyway: "そのまま保存",
     incomplete: "一部の入力規則を検査できませんでした。",
     menu: "入力規則…",
