@@ -991,6 +991,7 @@ export default {
       manual: "Voir la nouvelle version",
       blocked: "Enregistrez tous les classeurs et terminez les modifications",
     },
+    colorTheme: "Thème de couleurs",
     theme: "Thème",
   },
   recovery: {

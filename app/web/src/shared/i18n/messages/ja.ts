@@ -1016,6 +1016,7 @@ export const ja = {
       manual: "新しいバージョンを見る",
       blocked: "すべてのブックを保存し、編集を終えてください",
     },
+    colorTheme: "カラーテーマ",
     theme: "テーマ",
   },
   recovery: {

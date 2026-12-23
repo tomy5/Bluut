@@ -991,6 +991,7 @@ export default {
       manual: "View new version",
       blocked: "Save all workbooks and finish editing first",
     },
+    colorTheme: "Color theme",
     theme: "Theme",
   },
   recovery: {

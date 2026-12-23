@@ -25,7 +25,7 @@ async function packageWindows() {
           { from: "../../NOTICE", to: "NOTICE" },
         ],
         win: {
-          icon: "../web/dist/icon-512.png",
+          icon: "icon.ico",
           artifactName: installer ? "Bluut-Setup-x64.exe" : "Bluut-Portable-x64.exe",
           signExecutable: false,
         },

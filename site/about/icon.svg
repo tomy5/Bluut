@@ -1,10 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bluut" viewBox="0 0 128 128">
   <title>Bluut</title>
+  <style>
+    .small { display: none }
+    @media (max-width: 16px) {
+      .standard { display: none }
+      .small { display: inline }
+    }
+  </style>
   <rect width="128" height="128" rx="32" fill="#053F46"/>
-  <path fill="#50E7CE" d="M27 25a9 9 0 0 1 9-9h9v96h-9a9 9 0 0 1-9-9Z"/>
-  <g fill="none" stroke-width="18" stroke-linecap="round">
-    <path stroke="#FFF" d="M36 25h40a13 13 0 0 1 0 26H39"/>
-    <path stroke="#9CCBFF" d="M39 77h42a13 13 0 0 1 0 26H36"/>
+  <g class="standard">
+    <path fill="#50E7CE" d="M26 28Q26 18 36 18H42V110H36Q26 110 26 100Z"/>
+    <g fill="none" stroke-width="16">
+      <path stroke="#FFF" d="M46 26H75a14 14 0 0 1 0 28H46"/>
+      <path stroke="#9CCBFF" d="M46 74H79a14 14 0 0 1 0 28H46"/>
+    </g>
   </g>
-  <rect x="27" y="37" width="18" height="54" fill="#50E7CE"/>
+  <g class="small" transform="scale(8)">
+    <path fill="#50E7CE" d="M3 3Q3 2 4 2H5V14H4Q3 14 3 13Z"/>
+    <g fill="none" stroke-width="2">
+      <path stroke="#FFF" d="M6 3H9.5a1.5 1.5 0 0 1 0 3H6"/>
+      <path stroke="#9CCBFF" d="M6 9H10a2 2 0 0 1 0 4H6"/>
+    </g>
+  </g>
 </svg>

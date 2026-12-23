@@ -46,7 +46,7 @@ npm run dev
 | `npm run samples` | サンプルのブック（`../../site/samples/bluut/`・`../../site/samples/macros/`）を作り直す |
 | `npm run gen:wide` | 列の多い表を試す CSV を作る。くわしくは下にある |
 | `npm run stats` | [開発規模の推移](../docs/design/architecture.md#コードの量の推移)を集計し、リポジトリ直下の `out/` に5区分の日別グラフ（`stats-categories.html`・PNG・CSV）と従来の日別・時間別 CSV を出力する |
-| `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG を作り、アプリの SVG を紹介ページと文書にコピーする |
+| `npm run icons` | `public/icon.svg` と `public/file-icon.svg` から各サイズの PNG と Windows 用の ICO を作り、アプリの SVG を紹介ページと文書にコピーする |
 | `npm run package` | 社内のサーバーに置くための zip を作る（`tools/packaging/package.ts`） |
 | `npm run licenses` | 開発だけで使うものも含めた、ライブラリのライセンスの一覧を出す |
 | `npm run macro -- init\|types\|run\|debug …` | マクロのコマンド（`src/cli/bluut.ts` を `dist-cli/` にまとめてから動かす）。`init <フォルダ> <ブック.bluut>` でマクロを書くフォルダを作り、`types` で型定義を作り直し、`run <マクロ.ts> <ブック.bluut>` で型を確かめてから動かす（`--slow <ミリ秒>` で1手ずつ書き戻す）。`debug <マクロ.ts> <ブック.bluut>` は1手ずつ書き戻しながら VS Code のデバッガーを待つ（`init` が書く .vscode/launch.json の「Bluut：マクロをデバッグ」で F5）。Node 25 以上が要る |

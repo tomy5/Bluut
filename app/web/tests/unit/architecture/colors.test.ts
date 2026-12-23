@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHOICE_COLORS, type ChoiceColor } from "../../../src/shared/schema";
 import { DARK_CHOICE_COLORS, DARK_COLORS, LIGHT_COLORS, applyColorScheme, choiceColor, theme } from "../../../src/grid/theme";
+import { paletteColors, palettes } from "../../../src/ui/preferences/palettes";
 import { parseColorScheme } from "../../../src/ui/preferences/colorScheme";
 
 // 画面の色（明るい・暗い）。app.css の変数と、表（Canvas）の色が食い違わないことを確かめる
@@ -98,4 +99,27 @@ describe("テーマ", () => {
     expect(parseColorScheme(null, false)).toBe("light");
     expect(parseColorScheme("system", true)).toBe("dark");
   });
+});
+
+describe("カラーテーマ", () => {
+  for (const palette of palettes) {
+    for (const mode of ["light", "dark"] as const) {
+      it(`${palette.name}（${mode}）の文字と選択枠を見分けられ、データの色に影響しない`, () => {
+        const vars = mode === "light" ? light : dark;
+        const { css, grid } = paletteColors(palette, mode);
+        for (const key of Object.keys(css)) expect(vars.has("--" + key)).toBe(true);
+        expect(contrast(css.brand, css["topbar-bg"])).toBeGreaterThanOrEqual(4.5);
+        for (const fill of [css.accent, css["accent-strong"]]) {
+          expect(contrast(vars.get("--on-accent")!, fill)).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(css.accent, vars.get("--surface")!)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(css.accent, css.selected)).toBeGreaterThanOrEqual(3);
+        expect(grid.selectionLine).toBe(css.accent);
+        expect(grid.headerSelected).toBe(css.selected);
+        for (const key of ["text", "background", "findMatch", "formulaError", "checkWarning", "violation"]) {
+          expect(grid).not.toHaveProperty(key);
+        }
+      });
+    }
+  }
 });

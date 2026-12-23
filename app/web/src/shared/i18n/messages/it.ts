@@ -999,6 +999,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
       manual: "Vedi nuova versione",
       blocked: "Salva le cartelle di lavoro e termina le modifiche",
     },
+    colorTheme: "Tema colore",
     theme: "Tema",
   },
   recovery: {

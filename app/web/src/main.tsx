@@ -2,12 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
 import "./ui/app.css";
+import { loadPalette } from "./ui/preferences/palettes";
 import { applyColorSchemeToPage, loadColorScheme } from "./ui/preferences/colorScheme";
 import { applyLocaleToPage, loadLocaleChoice } from "./ui/preferences/localeChoice";
 import { locale, setLocale } from "./shared/i18n";
 
 // テーマを、表を描く前に決める（表の色は src/grid/theme.ts が持つ）
-applyColorSchemeToPage(loadColorScheme());
+applyColorSchemeToPage(loadColorScheme(), loadPalette());
 // 表の等幅フォント（アプリに入れた Noto Sans Mono）を先に読み込み始める。Canvas に描くだけでは読み込まれないため。
 // 読み込み終えたら表が描き直す（GridView の onFontsLoaded）ので、待たずに画面を出す
 void document.fonts?.load('13px "Noto Sans Mono"').catch(() => {});

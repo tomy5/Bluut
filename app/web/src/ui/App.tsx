@@ -133,7 +133,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
     choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
-    zoom, setZoom, colorScheme, toggleColorScheme,
+    zoom, setZoom, colorScheme, toggleColorScheme, palette, choosePalette,
   } = useLayout(grid);
   const choiceDetectionRef = useRef(choiceDetection);
   choiceDetectionRef.current = choiceDetection;
@@ -1224,6 +1224,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           savingInBackground={savingInBackground}
           headerTask={headerTask}
           colorScheme={colorScheme}
+          palette={palette}
+          onChoosePalette={choosePalette}
           localeChoices={localeChoices}
           uiLocale={uiLocale}
           onPalette={() => setPaletteOpen(true)}

@@ -43,7 +43,7 @@
 }
 
 .menu-item:focus-visible,
-.locale-item:focus-visible,
+.header-menu-item:focus-visible,
 .dropdown-item:focus-visible {
   outline: var(--focus-outline);
   outline-offset: -2px;

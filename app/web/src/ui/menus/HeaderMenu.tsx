@@ -1,23 +1,19 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { msg, type Locale } from "../../shared/i18n";
-import { ChevronDownIcon, GlobeIcon } from "../components/icons";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronDownIcon } from "../components/icons";
 
-/**
- * ヘッダーの右端の言語の一覧。押すとメニューを出し、選ぶと onChoose を呼ぶ。
- * ブラウザ標準の選択欄（select）は、どれも選ばずに閉じたことをページが知れない（外側のクリックは閉じるのに使われて届かない）ので、
- * 自前のメニューにしてある。選んだとき・外側を押したとき・Esc で閉じたときは、どれも onDone で表にフォーカスを戻す。
- * ボタンの上で ↓・Enter・Space を押すと今の言語の項目へ移り、↑↓ で選ぶ。Tab で離れたときは閉じるだけ
- */
-export function LocaleMenu({
-  current,
-  choices,
-  onChoose,
-  onDone,
+/** ヘッダーの表示言語と配色。開いたら現在の項目に移り、外側のクリック・Esc で閉じる。 */
+export function HeaderMenu<T extends { id: string; name: string }>({
+  current, choices, label, buttonLabel = label, title, trigger, swatch, testId, onChoose, onDone,
 }: {
-  current: Locale;
-  choices: readonly { id: Locale; name: string }[];
-  onChoose: (locale: Locale) => void;
-  /** 選ばずに閉じたとき（外側を押した・Esc・ボタンをもう一度押した）。表にフォーカスを戻す */
+  current: string;
+  choices: readonly T[];
+  label: string;
+  buttonLabel?: string;
+  title: string;
+  trigger?: ReactNode;
+  swatch?: (item: T) => ReactNode;
+  testId: string;
+  onChoose: (item: T) => void;
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -30,8 +26,10 @@ export function LocaleMenu({
     if (!open || !button.current) return;
     const box = button.current.getBoundingClientRect();
     // ヘッダーの右端にあるので、メニューの右端をボタンの右端にそろえる
-    setPosition({ right: document.documentElement.clientWidth - box.right, top: box.bottom + 2 });
-    // 開いたら今の言語の項目へ移る
+    const width = document.documentElement.clientWidth;
+    const right = width - Math.max(box.right, (menu.current?.offsetWidth ?? 0) + 4);
+    setPosition({ right: Math.max(4, right), top: box.bottom + 2 });
+    // 開いたら今の設定の項目へ移る
     const items = itemList();
     (items.find((b) => b.getAttribute("aria-checked") === "true") ?? items[0])?.focus();
   }, [open]);
@@ -63,9 +61,9 @@ export function LocaleMenu({
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
   }, [open]);
 
-  const choose = (id: Locale) => {
+  const choose = (item: T) => {
     setOpen(false);
-    onChoose(id);
+    onChoose(item);
   };
 
   const onMenuKeyDown = (e: KeyboardEvent) => {
@@ -94,11 +92,10 @@ export function LocaleMenu({
     e.stopPropagation();
   };
 
-  const currentName = choices.find((c) => c.id === current)?.name ?? current;
   return (
     <div
       ref={wrapper}
-      className="locale-menu"
+      className="header-menu"
       onBlur={(e) => {
         // Tab などでメニューの外へ移ったら閉じる（フォーカスは移った先のまま）
         if (open && !wrapper.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
@@ -107,13 +104,13 @@ export function LocaleMenu({
       <button
         ref={button}
         type="button"
-        className={`locale-button${open ? " pressed" : ""}`}
-        title={msg.language.title}
-        aria-label={msg.app.labeled(msg.language.label, currentName)}
+        className={`header-menu-button${open ? " pressed" : ""}`}
+        title={title}
+        aria-label={buttonLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        data-testid="locale-button"
+        data-testid={testId}
         onClick={() => (open ? dismiss() : setOpen(true))}
         onKeyDown={(e) => {
           if (!open && (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ")) {
@@ -125,18 +122,17 @@ export function LocaleMenu({
           }
         }}
       >
-        <GlobeIcon size={16} />
-        <span>{currentName}</span>
+        {trigger}
         <ChevronDownIcon size={14} />
       </button>
       {open && (
         <div
           ref={menu}
           id={menuId}
-          className="locale-dropdown"
+          className="header-dropdown"
           style={{ ...position, maxHeight: `calc(100dvh - ${position.top + 4}px)` }}
           role="menu"
-          aria-label={msg.language.label}
+          aria-label={label}
           onKeyDown={onMenuKeyDown}
         >
           {choices.map((c) => (
@@ -144,11 +140,13 @@ export function LocaleMenu({
               key={c.id}
               type="button"
               role="menuitemradio"
+              aria-label={c.name}
               aria-checked={c.id === current}
-              className="locale-item"
+              className="header-menu-item"
               tabIndex={-1}
-              onClick={() => choose(c.id)}
+              onClick={() => choose(c)}
             >
+              {swatch?.(c)}
               {c.name}
             </button>
           ))}

@@ -15,6 +15,16 @@
   cursor: pointer;
 }
 
+.theme-controls, .header-menu {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.theme-controls .header-menu-button {
+  padding: 0 5px;
+}
+
 /* テーマのスイッチを包むボタン（ヘッダー） */
 .theme-button {
   display: inline-flex;
@@ -49,8 +59,8 @@
   background: var(--hover);
 }
 
-/* ヘッダーの右端の言語の切り替え。「操作を探す」と高さをそろえて、地球のアイコン・今の言語・下向きの矢印を入れる */
-.locale-button {
+/* 配色と言語のボタン。「操作を探す」と高さをそろえる */
+.header-menu-button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -64,17 +74,17 @@
   cursor: pointer;
 }
 
-.locale-button:hover {
+.header-menu-button:hover {
   background: var(--hover);
 }
 
-.locale-button.pressed {
+.header-menu-button.pressed {
   background: var(--selected);
   color: var(--accent);
 }
 
-/* 言語のメニュー。ボタンの右端にそろえて、すぐ下に出す */
-.locale-dropdown {
+/* 配色と言語のメニュー。ボタンの右端にそろえて、すぐ下に出す */
+.header-dropdown {
   position: fixed;
   box-sizing: border-box;
   overflow-y: auto;
@@ -89,7 +99,7 @@
   box-shadow: var(--menu-shadow);
 }
 
-.locale-item {
+.header-menu-item {
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -104,18 +114,18 @@
   cursor: pointer;
 }
 
-/* 今の言語には左に ✓ を付ける */
-.locale-item::before {
+/* 選択中の項目には左に ✓ を付ける */
+.header-menu-item::before {
   content: "";
   width: 12px;
   text-align: center;
 }
 
-.locale-item[aria-checked="true"]::before {
+.header-menu-item[aria-checked="true"]::before {
   content: "✓";
 }
 
-.locale-item:hover {
+.header-menu-item:hover {
   background: var(--hover);
 }
 
@@ -323,7 +333,7 @@
   }
 
   .topbar .palette-button:not(.update-button) > :is(span, kbd),
-  .topbar .locale-button > span {
+  .topbar .header-menu-button > span {
     display: none;
   }
 

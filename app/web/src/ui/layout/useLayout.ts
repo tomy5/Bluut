@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import type { GridView } from "../../grid/GridView";
+import { loadPalette, savePalette, type Palette } from "../preferences/palettes";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "../preferences/colorScheme";
 import { loadChoiceDetection, saveChoiceDetection, loadHealthDots, saveHealthDots, loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../ribbon/quickAccess";
 import type { RibbonTab } from "../ribbon/Ribbon";
@@ -32,11 +33,15 @@ export function useLayout(grid: RefObject<GridView | null>) {
   const [zoom, setZoom] = useState(1);
   /** テーマ（ライト・ダーク） */
   const [colorScheme, setColorScheme] = useState<ColorScheme>(loadColorScheme);
-  // テーマ
+  const [palette, setPalette] = useState(loadPalette);
+  const choosePalette = (next: Palette) => {
+    setPalette(next);
+    savePalette(next);
+  };
   useLayoutEffect(() => {
-    applyColorSchemeToPage(colorScheme);
+    applyColorSchemeToPage(colorScheme, palette);
     grid.current?.redraw();
-  }, [colorScheme, grid]);
+  }, [colorScheme, palette, grid]);
   const toggleColorScheme = () => {
     const next: ColorScheme = colorScheme === "dark" ? "light" : "dark";
     setColorScheme(next);
@@ -46,6 +51,6 @@ export function useLayout(grid: RefObject<GridView | null>) {
   return {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
     choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
-    zoom, setZoom, colorScheme, toggleColorScheme,
+    zoom, setZoom, colorScheme, toggleColorScheme, palette, choosePalette,
   };
 }

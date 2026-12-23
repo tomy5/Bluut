@@ -83,7 +83,7 @@
 }
 
 /* 選択中の項目は、ポインターを重ねても選択色を保つ。 */
-:is(.table-item.active, .macro-item.active, .constant-item.active, .quick-access-button.pressed, .ribbon-button.pressed, .btn.pressed, .locale-button.pressed):hover:not(:disabled, [aria-disabled="true"]) {
+:is(.table-item.active, .macro-item.active, .constant-item.active, .quick-access-button.pressed, .ribbon-button.pressed, .btn.pressed, .header-menu-button.pressed):hover:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--accent) 12%, var(--selected));
 }
 

@@ -999,6 +999,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
       manual: "새 버전 보기",
       blocked: "모든 통합 문서를 저장하고 편집을 마치세요",
     },
+    colorTheme: "색상 테마",
     theme: "주제",
   },
   recovery: {

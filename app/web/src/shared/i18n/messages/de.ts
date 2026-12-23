@@ -997,6 +997,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
       manual: "Neue Version ansehen",
       blocked: "Alle Arbeitsmappen speichern und Bearbeitung beenden",
     },
+    colorTheme: "Farbschema",
     theme: "Thema",
   },
   recovery: {

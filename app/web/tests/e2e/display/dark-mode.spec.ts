@@ -18,8 +18,8 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   expect(await theme(page)).toBe("light");
   const title = page.getByRole("heading", { name: "Bluut" });
   const topbar = page.locator(".topbar");
-  await expect(title).toHaveCSS("color", "rgb(30, 49, 89)");
-  await expect(topbar).toHaveCSS("background-color", "rgb(237, 242, 255)");
+  await expect(title).toHaveCSS("color", "rgb(4, 46, 53)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(189, 237, 228)");
   const light = await gridBackground(page);
   expect(light).toBe("255,255,255");
 
@@ -34,8 +34,8 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   // 押すとダーク：画面も表も暗くなる
   await button.click();
   await expect(button).toHaveAttribute("aria-checked", "true");
-  await expect(title).toHaveCSS("color", "rgb(193, 206, 255)");
-  await expect(topbar).toHaveCSS("background-color", "rgb(52, 66, 89)");
+  await expect(title).toHaveCSS("color", "rgb(147, 240, 225)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(18, 75, 77)");
   expect(await theme(page)).toBe("dark");
   await expect.poll(() => gridBackground(page)).toBe("50,52,56");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#323438");

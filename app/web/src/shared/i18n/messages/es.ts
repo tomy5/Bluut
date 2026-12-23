@@ -997,6 +997,7 @@ Haz clic para cambiar`,
       manual: "Ver nueva versión",
       blocked: "Guarda todos los libros y termina de editar",
     },
+    colorTheme: "Tema de color",
     theme: "Tema",
   },
   recovery: {

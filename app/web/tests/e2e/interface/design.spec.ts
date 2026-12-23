@@ -18,7 +18,7 @@ async function expectNoFrame(button: Locator) {
 const background = (tab: Locator) => tab.evaluate((element) => getComputedStyle(element).backgroundColor);
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`セルの値は通常時は枠なし、入力中は背景と青枠で示す（${colorScheme}）`, async ({ page }) => {
+  test(`セルの値は通常時は枠なし、入力中は背景とテーマ色の枠で示す（${colorScheme}）`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openApp(page);
     await page.getByTestId("panel-expand").click();
@@ -100,6 +100,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await openApp(page);
     await expectNoFrame(page.getByRole("banner").getByRole("button", { name: /^操作を探す/ }));
+    await expectNoFrame(page.getByTestId("color-theme-button"));
     await expectNoFrame(page.getByTestId("locale-button"));
     await expectNoFrame(page.getByTestId("zoom-value"));
     await expectNoFrame(page.locator("footer").getByRole("button", { name: "拡大", exact: true }));

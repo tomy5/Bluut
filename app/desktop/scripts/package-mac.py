@@ -23,13 +23,16 @@ def run(*args):
     subprocess.run(args, check=True)
 
 
-def icon(source, target, work):
+def icon(source, target, work, small=None):
     iconset = work / (target.stem + ".iconset")
     iconset.mkdir()
     for size in (16, 32, 128, 256, 512):
         for scale, suffix in ((1, ""), (2, "@2x")):
             name = f"icon_{size}x{size}{suffix}.png"
-            run("sips", "-Z", str(size * scale), source, "--out", iconset / name)
+            if size * scale == 16 and small is not None:
+                shutil.copyfile(small, iconset / name)
+            else:
+                run("sips", "-Z", str(size * scale), source, "--out", iconset / name)
     run("iconutil", "-c", "icns", iconset, "-o", target)
 
 
@@ -133,7 +136,7 @@ def build(work, dist):
         shutil.copyfile(ROOT / name, resources / name)
     shutil.copyfile(dist / "LICENSE", resources / "LICENSE.electron.txt")
     shutil.copyfile(dist / "LICENSES.chromium.html", resources / "LICENSES.chromium.html")
-    icon(WEB / "icon-512.png", resources / "Bluut.icns", work)
+    icon(WEB / "icon-512.png", resources / "Bluut.icns", work, DESKTOP / "icon-16.png")
     # Finder が同名の古い書類アイコンを使い続けないよう、絵が変わるときだけ名前を変える。
     source = WEB / "file-icon-512.png"
     book_icon = "BluutBook-" + hashlib.sha256(source.read_bytes()).hexdigest()[:12] + ".icns"

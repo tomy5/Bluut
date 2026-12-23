@@ -991,6 +991,7 @@ export default {
       manual: "查看新版本",
       blocked: "请保存所有工作簿并完成编辑",
     },
+    colorTheme: "配色主题",
     theme: "主题",
   },
   recovery: {
