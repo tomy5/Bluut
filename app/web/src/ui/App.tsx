@@ -1,3 +1,6 @@
+import { useRecovery } from "./files/useRecovery";
+import { RecoveryDialog } from "./dialogs/RecoveryDialog";
+import type { RecoveryDraft, RecoveryMeta } from "../shared/recovery";
 import { type FunctionSignature } from "../shared/functionInfo";
 import { useLeaveGuard } from "./files/useLeaveGuard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -230,7 +233,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [duplicateDialog, setDuplicateDialog] = useState(false);
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./scripts/ScriptsDialog").ScriptsDialog>();
   const [functionsOpen, setFunctionsOpen] = useState(false);
-  const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean } | null>(null);
+  const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean; draft?: RecoveryDraft } | null>(null);
   const [macroMinimized, setMacroMinimized] = useState(false);
   const [macroBusy, setMacroBusy] = useState(false);
   const macroBook = useRef(0);
@@ -547,14 +550,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     setUnsavedAsk(null);
   };
 
-  useLeaveGuard({
-    hasUnsaved,
-    protect: hasUnsaved || savingInBackground || engineWaiting !== null || status.kind === "failed",
-    editingScripts: functionsOpen || !!macroPanel,
-    asking: !!unsavedAsk,
-    confirmDiscard: files.confirmDiscard,
-  });
-
   // ---- ブック ----
 
   /**
@@ -562,14 +557,17 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
    * keepView（外で変わったファイルの読み直し）なら、開いていた表（名前で探す）・スクロールの位置・選んだセルを、表が描けたあとで戻す
    */
   const showBook = useCallback(
-    (next: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo }, keepView = false) => {
+    (next: { workbook: WorkbookInfo; activeTableId: string | null; book: BookInfo }, keepView = false, restored?: RecoveryMeta["view"]) => {
       macroBook.current++;
       timing.current = null;
       setLoadSeconds(null);
       setMacroPanel((panel) => panel && { ...panel, offline: true });
       let activate = next.activeTableId ?? undefined;
       keptView.current = null;
-      if (keepView && grid.current) {
+      if (restored && next.workbook.tables.some(table => table.id === restored.tableId)) {
+        activate = restored.tableId;
+        keptView.current = restored;
+      } else if (keepView && grid.current) {
         const name = tablesRef.current.find((t) => t.id === activeIdRef.current)?.name;
         const same = next.workbook.tables.find((t) => t.name === name);
         if (same) {
@@ -601,6 +599,54 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   );
   const showBookRef = useRef(showBook);
   showBookRef.current = showBook;
+
+  const recovery = useRecovery({
+    engine, ready: status.kind === "ready", fileTab: ribbonTab === "file",
+    confirm: askConfirm, notice: setNotice, error: setError,
+    describe: () => ({
+      name: book.named ? book.name : "",
+      rows: tables.reduce((n, table) => n + (table.filter?.totalRows ?? table.rowCount), 0),
+      ...(grid.current && activeId && { view: {
+        tableId: activeId, transposed, selection: grid.current.selection, scroll: grid.current.scrollPosition,
+      } }),
+    }),
+    restore: async (key, previous, draft) => {
+      if (!engine || switching.current || busyRef.current || files.isSaving || macroPanel || functionsOpen) {
+        setError(switchingMessage());
+        return false;
+      }
+      if (grid.current && !(await grid.current.commitEdit())) return false;
+      if (!(await commitTextPanel()) || !(await files.confirmDiscard())) return false;
+      if (switching.current || busyRef.current || files.isSaving) return false;
+      switching.current = true;
+      try {
+        // 下書きがあるときは、エディターを開けることを切り替え前に確認する。
+        const editor = draft && await import("./scripts/ScriptsDialog");
+        const result = await engine.request({ type: "restoreRecovery", key, previous });
+        if (!result.ok) { setError(msg.recovery.restoreFailed); return false; }
+        files.bookOpened(null);
+        showBook(result, false, result.meta.view);
+        if (editor && result.meta.draft) {
+          setScriptsDialog(() => editor.ScriptsDialog);
+          setMacroMinimized(false);
+          setMacroPanel({ scripts: result.workbook.scripts ?? { functions: "", macros: [] }, offline: false, draft: result.meta.draft });
+        }
+        return true;
+      } finally { switching.current = false; }
+    },
+  });
+
+  useLeaveGuard({
+    hasUnsaved,
+    protect: hasUnsaved || savingInBackground || engineWaiting !== null || status.kind === "failed",
+    editingScripts: functionsOpen || !!macroPanel,
+    asking: !!unsavedAsk,
+    confirmDiscard: async () => {
+      if (!(await files.confirmDiscard())) return false;
+      if (!engine?.failed) await recovery.discard();
+      return true;
+    },
+  });
 
   /**
    * 「新規」：新しいタブで新しいブックを開く（今のブックはそのまま残す。2026-12-09 に開発者が決めた）。
@@ -1166,7 +1212,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           book={book}
           ready={status.kind === "ready"}
           save={shownSave}
-          saveBlocked={saveBlocked}
+          saveBlocked={saveBlocked ?? (recovery.failed ? { reason: msg.recovery.failed, attempt: 0 } : null)}
           canWriteInPlace={FILE_SAVE}
           fileTarget={fileTarget}
           downloaded={downloaded}
@@ -1189,6 +1235,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onContextMenu={(e) => ribbonContextMenu(e, openQuickMenu, "ribbon")}
         >
           <RibbonContent
+            {...recovery.ribbon}
             savedFilters={filterDialogs.menu(cmd("advancedFilter").disabledReason ?? null)}
             tab={ribbonTab}
             choiceDetection={choiceDetection}
@@ -1458,6 +1505,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         onZoom={(z) => grid.current?.setZoom(z)}
       />
 
+      {recovery.dialog && !unsavedAsk && !confirm && <RecoveryDialog {...recovery.dialog} />}
       {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
       {unsavedAsk && (
         <UnsavedDialog
@@ -1650,13 +1698,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     </div>
     {macroPanel && scriptActions && ScriptsDialog && (
       <ScriptsDialog mode="macros" tables={workbook.tables} scripts={macroPanel.scripts} offline={macroPanel.offline}
+        initialDraft={macroPanel.draft} onDraft={recovery.changeDraft}
         {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
         windowState={{
           minimized: macroMinimized,
           minimize: () => { setMacroMinimized(true); grid.current?.focus(); },
           restore: () => setMacroMinimized(false),
         }}
-        onClose={() => { setMacroMinimized(false); setMacroPanel(null); grid.current?.focus(); }} />
+        onClose={() => { recovery.changeDraft(); setMacroMinimized(false); setMacroPanel(null); grid.current?.focus(); }} />
     )}
     </ShowReason>
   );

@@ -23,12 +23,12 @@ Only the latest version receives fixes. The public site (https://tomy5.github.io
 ## 守っていること / What Bluut does to protect data
 
 - **データを外へ送らない**：アプリは、置いた場所（オリジン）とだけ通信します。開いたファイルの中身は、どのサーバーにも送りません。Content-Security-Policy で、ブラウザにもこれを守らせています。
-- **ブラウザの中に業務データを残さない**：保存先は手元のファイルだけです（IndexedDB などには置きません）。
+- **端末内の自動復旧**　初期設定では未保存のブックと編集中のマクロの下書きを端末の IndexedDB に直近2回分記録します。復旧期限は記録から7日間です。期限切れの記録は次に候補を調べるときに削除します。共有端末などで記録を残せない場合は、作業前に「ファイル」→「自動復旧」で無効にしてください。この設定をオフにすると、その利用環境の復旧データをすべて削除します。
 - **ブック内のコード**　ユーザー定義関数は許可した構文だけを式に変換します。マクロは利用者が実行を確認したときだけ、通信やファイル操作の機能を持たない QuickJS（WebAssembly 版）で動かします。信頼できるマクロだけを実行してください。
 - **同梱するもの**　React、TypeScript、QuickJS とその関連ライブラリ、フォントの Noto Sans Mono を同梱します。
 
 - **No data leaves the browser**: the app only talks to the origin it is served from, and never sends file contents to any server. A Content-Security-Policy makes the browser enforce this.
-- **No business data stored in the browser**: data is saved only to local files (not to IndexedDB or similar).
+- **Local recovery** is on by default. Bluut keeps the two most recent recovery copies of each unsaved workbook, including the current macro draft, in IndexedDB on your device. Each copy expires after seven days and is removed the next time Bluut checks for recovery candidates. On shared devices, turn off automatic recovery in the File tab before editing if local copies are unsuitable. This deletes all recovery copies for that installation and profile.
 - Bluut converts **custom functions** into formula expressions using only supported TypeScript syntax. Macros run only after user confirmation, in QuickJS (WebAssembly) without network or file APIs. Only run macros you trust.
 - The **bundled software** includes React, TypeScript, QuickJS, their dependencies and the Noto Sans Mono font.
 

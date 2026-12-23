@@ -99,6 +99,12 @@ export class History {
     return this.droppedMark;
   }
 
+  /** 復旧したコピーを通常の保存が済むまで未保存とし、復旧前の操作には戻さない。 */
+  markIrreversible(): void {
+    this.clear();
+    this.droppedMark = this.nextId++;
+  }
+
   clear(): void {
     this.undoStack = [];
     this.redoStack = [];

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
+import type { RecoveryDraft } from "../../shared/recovery";
 import type { BookScripts, MacroPause, MacroResume, MacroRunMode, MacroTarget, TableInfo } from "../../shared/protocol";
 import { message } from "../appText";
 import { Modal } from "../components/Modal";
@@ -34,6 +35,8 @@ function nextModuleName(modules: BookScripts["macros"]): string {
 }
 
 type Props = {
+  initialDraft?: RecoveryDraft | undefined;
+  onDraft?: (value: RecoveryDraft | undefined) => void;
   offline?: boolean;
   prepare?: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
@@ -50,13 +53,17 @@ export type ScriptActions = Pick<Props, "onApply" | "onRun">;
 
 type Prompt = "run" | "remove" | "discard" | "revert";
 
-export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offline = false, scripts = { functions: "", macros: [] }, onApply, onRun, onClose }: Props) {
+export function ScriptsDialog({ initialDraft, onDraft, windowState, tables, mode, prepare, onBusy, offline = false, scripts = { functions: "", macros: [] }, onApply, onRun, onClose }: Props) {
   const t = msg.scripts;
   const debug = msg.debug;
   const macro = mode === "macros";
   const minimized = !!windowState?.minimized;
   // -1 は新規。保存済みのマクロは名前を変更しても同じ位置で更新する。
-  const [index, setIndex] = useState(macro && scripts.macros.length ? 0 : -1);
+  const recovered = macro ? initialDraft : undefined;
+  const [index, setIndex] = useState(() => {
+    if (recovered) return scripts.macros[recovered.index] ? recovered.index : -1;
+    return macro && scripts.macros.length ? 0 : -1;
+  });
   const current = scripts.macros[index];
   const saved = macro ? current?.source : scripts.functions;
   const initial = saved || (macro ? MACRO_TEMPLATE : FUNCTION_TEMPLATE);
@@ -66,7 +73,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const missingEntry = entries.length > 0 && !!selectedEntry && !entries.includes(selectedEntry);
   // 編集直後は候補の解析を待たず、選択欄がなければ実行側が最新コードから入口を決める。
   const entry = entries.length > 1 ? selectedEntry || entries[0] : undefined;
-  const [source, setSource] = useState(initial);
+  const [source, setSource] = useState(recovered?.source ?? initial);
   const code = macro ? "" : source.replace(/\r\n?/g, "\n");
   const input = useRef<HTMLTextAreaElement>(null);
   const [analysis, setAnalysis] = useState<{ functions: FunctionInfo[]; code: string }>();
@@ -76,7 +83,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const ready = analysis?.code === code;
   const nameInput = useRef<HTMLInputElement>(null);
   const initialName = current?.name ?? (macro ? nextModuleName(scripts.macros) : "");
-  const [editedName, setEditedName] = useState<string | null>(null);
+  const [editedName, setEditedName] = useState<string | null>(recovered?.name ?? null);
   const name = editedName ?? initialName;
   const [error, setError] = useState("");
   const [output, setOutput] = useState("");
@@ -100,6 +107,15 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
   const locked = pending || !!prompt || offline || library;
   const draft = !current || dirty;
   const canRun = macro && !minimized && !locked && !missingEntry && !!source.trim();
+
+  // 閉じる前に異常終了しても復旧できるよう、未反映の編集だけを渡す。
+  // 単なるアンマウントは、利用者が破棄を選んだことにはならない。
+  const hadDraft = useRef(!!recovered);
+  const reportDraft = useEffectEvent(() => onDraft?.(dirty ? { index, name, source } : undefined));
+  useEffect(() => {
+    if (macro && !offline && (dirty || hadDraft.current)) reportDraft();
+    hadDraft.current = dirty;
+  }, [macro, offline, dirty, index, name, source]);
 
   function requestRun(key: string) {
     if (waiting.current) answer(key === "F10" ? "over" : key === "F11" ? "into" : true);
@@ -169,6 +185,7 @@ export function ScriptsDialog({ windowState, tables, mode, prepare, onBusy, offl
 
   function discard() {
     closing.current = true;
+    if (macro) onDraft?.(undefined);
     onClose();
   }
 
