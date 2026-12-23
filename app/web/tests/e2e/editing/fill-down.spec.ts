@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { columnText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { columnText, clickCell, csv, importCsv, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // セルの右下のつまみをダブルクリックすると、選んだセルの続きを最後の行まで入れる（⌘D でも同じ）
 const DATA = "番号,日付,コード,支店\n1,2026-12-01,A-001,東京\n2,,,大阪\n,,,東京\n,,,大阪\n,,,東京\n";
@@ -127,4 +127,35 @@ test("一番下の行を選ぶとつまみを出さず、⌘D では理由を出
   await page.keyboard.press("ControlOrMeta+KeyD");
   await expect(page.getByRole("alert")).toContainText("選んだセルより下に行がないので");
   expect(await page.evaluate(() => window.__bluut!.grid!.fillHandlePoint)).toBeNull();
+});
+
+test("セルの右クリックで選択内の空欄だけを埋め、まとめて元に戻す", async ({ page }) => {
+  const label = "空欄を上の値で埋める";
+  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 3, col: 2 } }));
+  await expect(page.getByTestId("selection-size")).toHaveText("選択：4行 × 3列");
+  const box = (await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)))!;
+  await page.getByRole("grid", { name: "表" }).click({ button: "right", position: { x: box.x + 10, y: box.y + 10 } });
+  await page.getByRole("menuitem", { name: label }).click();
+  await expect(page.getByTestId("notice")).toHaveText("空欄を8件埋めました");
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "2", "2", ""]);
+  expect(await columnText(page, 1, 5)).toEqual(["2026-12-01", "2026-12-01", "2026-12-01", "2026-12-01", ""]);
+  expect(await columnText(page, 2, 5)).toEqual(["A-001", "A-001", "A-001", "A-001", ""]);
+  await (await ribbonButton(page, "元に戻す")).click();
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "", "", ""]);
+  expect(await columnText(page, 2, 5)).toEqual(["A-001", "", "", "", ""]);
+});
+
+test("列全体を選んで右クリックで埋め、操作を探すから再実行しても値を変えない", async ({ page }) => {
+  const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
+  await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14);
+  await expect(page.getByTestId("selection-size")).toHaveText("選択：5行 × 1列");
+  const menu = await openColumnMenu(page, 0);
+  await menu.getByRole("menuitem", { name: "空欄を上の値で埋める" }).click();
+  await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "2", "2", "2"]);
+  await page.keyboard.press("ControlOrMeta+KeyK");
+  const palette = page.getByRole("dialog", { name: "操作を探す" });
+  await page.keyboard.type("空白");
+  await expect(palette.getByRole("option", { selected: true })).toContainText("空欄を上の値で埋める");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("notice")).toHaveText("上の値で埋められる空欄はありません");
 });

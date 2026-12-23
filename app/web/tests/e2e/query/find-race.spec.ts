@@ -60,6 +60,42 @@ for (const key of ["Enter", "ControlOrMeta+Enter"]) {
   });
 }
 
+test("表示行だけでちょうど1万件の置換例は元の行番号で示す。取りやめてからやり直しても非表示の行は変えない", async ({ page }) => {
+  await openApp(page);
+  const rows = Array.from({ length: 10_001 }, (_, i) => `${i},東京駅${i}`);
+  await importCsv(page, csv("駅.csv", ["番号,駅名", ...rows].join("\n")));
+  await waitForGridDrawn(page);
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-min").fill("1");
+  await page.getByTestId("filter-min").press("Enter");
+  await expect.poll(() => columnText(page, 1, 2)).toEqual(["東京駅1", "東京駅2"]);
+
+  await page.keyboard.press("ControlOrMeta+Alt+f");
+  await page.getByTestId("find-input").fill("東京");
+  await page.getByTestId("replace-input").fill("大阪");
+  await expect(page.getByTestId("find-count")).toHaveText(/10,000件$/);
+  await page.getByTestId("replace-all").click();
+  const examples = page.getByTestId("replace-preview").locator("tbody tr");
+  await expect(examples).toHaveCount(3);
+  await expect(examples.first().locator("th, td")).toHaveText(["2", "駅名", "東京駅1", "大阪駅1"]);
+  await expect(examples.last().locator("th, td")).toHaveText(["4", "駅名", "東京駅3", "大阪駅3"]);
+  await page.keyboard.press("Escape");
+  await expect(examples).toHaveCount(0);
+  expect(await columnText(page, 1, 2)).toEqual(["東京駅1", "東京駅2"]);
+
+  await page.getByTestId("replace-input").fill("京都");
+  await page.getByTestId("replace-all").click();
+  await expect(examples.first().locator("th, td")).toHaveText(["2", "駅名", "東京駅1", "京都駅1"]);
+  await page.getByRole("button", { name: "置換する", exact: true }).click();
+  await expect.poll(() => columnText(page, 1, 2)).toEqual(["京都駅1", "京都駅2"]);
+  await page.getByTestId("find-input").press("Escape");
+  await page.getByTestId("filter-clear-all").click();
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["東京駅0", "京都駅1", "京都駅2"]);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => columnText(page, 1, 3)).toEqual(["東京駅0", "東京駅1", "東京駅2"]);
+});
+
 test("1万件の置換確認後に検索条件が変わった場合、承認しても置換しない", async ({ page }) => {
   const gate = await holdSearch(page);
   await page.getByTestId("replace-input").press("ControlOrMeta+Enter");
@@ -90,4 +126,23 @@ test("検索条件が同じでも、結果待ちに表を編集したら一括�
   await gate.evaluate(s => s.release!());
   expect(await gate.evaluate(s => s.writes)).toEqual([]);
   expect(await columnText(page, 0, 2)).toEqual(["ABC", "東京駅"]);
+});
+
+test("一致1万件のうち、型に合わないセルを変更予定に数えない", async ({ page }) => {
+  await openApp(page);
+  const rows = Array.from({ length: 5_000 }, (_, i) => `100,100枚目-${i}`);
+  await importCsv(page, csv("数量.csv", ["個数,備考", ...rows].join("\n")));
+  await waitForGridDrawn(page);
+  await page.keyboard.press("ControlOrMeta+Alt+f");
+  await page.getByTestId("find-input").fill("100");
+  await page.getByTestId("replace-input").fill("百");
+  await expect(page.getByTestId("find-count")).toHaveText(/10,000件$/);
+  await page.getByTestId("replace-all").click();
+  const dialog = page.getByRole("dialog", { name: "すべて置換" });
+  await expect(dialog).toContainText("5,000セルを置換します");
+  await expect(dialog).toContainText("置換できないセル (5,000)");
+  await expect(dialog.locator("tbody tr").first().locator("td")).toHaveText(["1", "備考", "100枚目-0", "百枚目-0"]);
+  await page.keyboard.press("Escape");
+  expect(await columnText(page, 0, 1)).toEqual(["100"]);
+  expect(await columnText(page, 1, 1)).toEqual(["100枚目-0"]);
 });

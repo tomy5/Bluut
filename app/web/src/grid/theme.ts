@@ -1,11 +1,21 @@
-// グリッドの見た目。フォントはシステム標準（読み込みが要らず、起動が速いため）。
+// グリッドの見た目。画面のフォントは端末のものを使う（読み込みが要らず、起動が速いため）。
 // セルの値と行番号は等幅（桁がそろい、値を見比べやすい）。列ヘッダーは画面のほかの部分と同じフォント。
 // 入力欄（src/ui/app.css の .cell-editor）も MONO_FAMILY と同じにする。
 // 色は明るい画面（LIGHT_COLORS）と暗い画面（DARK_COLORS）の2組。画面のほかの部分の色は app.css の変数で同じように切り替える。
 
 import { CHOICE_COLORS, type ChoiceColor } from "../shared/schema";
 
-export const FONT_FAMILY = 'system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif';
+const SYSTEM_FONT = 'system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif';
+
+export let FONT_FAMILY = SYSTEM_FONT;
+
+/** 起動時と表示言語の切り替え時に、Canvas と画面全体で同じ書体を選ぶ。 */
+export function applyUiFont(locale: string, platform: string): string {
+  FONT_FAMILY = locale === "ja" && /^Win/.test(platform)
+    ? `"BIZ UDPGothic", "BIZ UDPゴシック", ${SYSTEM_FONT}`
+    : SYSTEM_FONT;
+  return FONT_FAMILY;
+}
 
 /**
  * 等幅（必須。英字と数字の混ざったコードでも桁がずれないように）。英数字はアプリに入れた Noto Sans Mono（app.css の @font-face。
@@ -137,12 +147,12 @@ const columnNameTop = healthRowHeight + columnNumberHeight;
 export const theme = {
   /** セルの値と行番号 */
   font: `13px ${MONO_FAMILY}`,
-  headerFont: `600 13px ${FONT_FAMILY}`,
+  get headerFont() { return `600 13px ${FONT_FAMILY}`; },
   /** 列番号（1, 2, 3…）。行番号と同じ等幅・同じ大きさ */
   columnNumberFont: `13px ${MONO_FAMILY}`,
   chipFont: `12px ${MONO_FAMILY}`,
   /** 複数の列で並べ替えたときに、並べ替え・絞り込みのボタンに添える順番（1・2・3…） */
-  sortNumberFont: `600 10px ${FONT_FAMILY}`,
+  get sortNumberFont() { return `600 10px ${FONT_FAMILY}`; },
   rowHeight: 28,
   /** 上から健康診断、列番号、型アイコンと列名の3段。 */
   healthRowHeight,

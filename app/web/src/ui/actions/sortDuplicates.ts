@@ -36,7 +36,7 @@ export function sortDuplicateActions(ctx: ActionContext, { setSortDialog }: { se
     if (!engine || !activeTable) return { message: msg.workbook.chooseDuplicateColumns };
     try {
       const r = await engine.request({ type: "countDuplicates", tableId: activeTable.id, columnIds }, undefined, undefined, signal);
-      return r.ok ? { duplicates: r.duplicates, remaining: r.remaining } : { message: r.message };
+      return r.ok ? r : { message: r.message };
     } catch (e) {
       return { message: message(e) };
     }

@@ -50,7 +50,11 @@ export function selectionInfo(activeTable: TableInfo | null, selection: Selectio
   const emptyReason = hasValues ? null : why.noColumnValues;
   const groupReason = activeCol >= values.length ? why.hideRepeatsSelect : values[activeCol] ? null : why.noColumnValues;
   const decodeReason = selectedRows === 0 || selectedCols === 0 ? why.decodeSelect : emptyReason;
+  const formula = dataRange && activeTable?.columns.slice(dataRange.colStart, dataRange.colEnd).find(c => c.formula !== undefined);
+  const fillBlanksReason = selectedRows < 2 || selectedCols === 0
+    ? why.fillBlanksSelect
+    : formula ? msg.engineCommon.formulaCell(formula.name) : emptyReason;
   const fitReason = selectedCols === 0 ? why.fitSelect : emptyReason;
 
-  return { range, activeCol, dataRange, selectedRows, selectedCols, canDeleteRows, canDeleteColumns, groupReason, decodeReason, fitReason };
+  return { range, activeCol, dataRange, selectedRows, selectedCols, canDeleteRows, canDeleteColumns, groupReason, decodeReason, fillBlanksReason, fitReason };
 }

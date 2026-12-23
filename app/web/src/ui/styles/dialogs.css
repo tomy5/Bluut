@@ -71,3 +71,22 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+/* 一括置換と重複削除の確認例。長い値は折り返し、空白も見せる。 */
+.change-preview {
+  width: 100%;
+  margin-bottom: 8px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.change-preview :is(th, td) {
+  text-align: start;
+  padding: 4px 6px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.change-preview th { background: var(--subtle); }
+.change-preview td { white-space: pre-wrap; }
+.change-preview td:first-child { white-space: nowrap; }

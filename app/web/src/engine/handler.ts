@@ -616,6 +616,12 @@ export function createEngine(options: EngineOptions = {}) {
         const done = wb.decodeUrls(request.tableId, request.range);
         return { workbook: wb.info(), ...done };
       }
+      case "fillBlanks": {
+        const { tableId, range } = request;
+        await validateColumns(tableId, range.colStart, range.colEnd, (col) => wb.blankFillInputs(tableId, range, col));
+        const filled = wb.fillBlanks(tableId, range);
+        return { workbook: wb.info(), filled };
+      }
       case "fillDown":
         try {
           const { tableId, range } = request;
@@ -848,8 +854,9 @@ export function createEngine(options: EngineOptions = {}) {
         return {};
       case "replaceCell":
         return replaceCell(request.tableId, request.row, request.col, request.query, request.replacement);
+      case "previewReplaceAll":
       case "replaceAll":
-        return replaceAll(request.tableId, request.query, request.replacement, onProgress, signal);
+        return replaceAll(request.tableId, request.query, request.replacement, onProgress, signal, request.type === "previewReplaceAll");
       case "previewFilter": {
         const table = wb.table(request.tableId);
         try {
@@ -952,7 +959,7 @@ export function createEngine(options: EngineOptions = {}) {
         return { id: request.id, kind: "result", result };
       } catch (error) {
         if (signal?.aborted && error === signal.reason) {
-          if (request.type === "applyFilter" || request.type === "setFilter" || request.type === "filterByCell" || request.type === "replaceAll") {
+          if (request.type === "applyFilter" || request.type === "setFilter" || request.type === "filterByCell" || request.type === "previewReplaceAll" || request.type === "replaceAll") {
             return { id: request.id, kind: "result", result: cancelled() };
           }
           if (request.type === "reapplyFilter") {

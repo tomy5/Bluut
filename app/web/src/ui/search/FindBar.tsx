@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import type { GridView } from "../../grid/GridView";
 import { single } from "../../grid/layout/selection";
-import type { FindQuery, MatchMode, ReplaceResult, TableInfo } from "../../shared/protocol";
+import type { FindQuery, MatchMode, ReplacePreviewResult, ReplaceResult, TableInfo } from "../../shared/protocol";
 import type { EngineClient } from "../engineClient";
 import { indexOfCell, stepFrom } from "./findNav";
 import { ActionButton } from "../components/ActionButton";
@@ -16,7 +16,7 @@ const nf = new Intl.NumberFormat("ja-JP");
 const SEARCH_DELAY = 120;
 /** 探すのにこれより長くかかったら「探しています…」を出す（ms） */
 const SHOW_BUSY_AFTER = 300;
-/** すべて置換で、これ以上のセルを書き換えるときは先に確かめる */
+/** すべて置換で、これ以上のセルに一致したら変更予定を確かめる */
 export const CONFIRM_REPLACE_CELLS = 10_000;
 
 
@@ -40,7 +40,7 @@ type Props = {
   handleRef: Ref<FindBarHandle>;
   /** 入力中のセルを確定する（型に合わなければ false） */
   commitEdit: () => Promise<boolean>;
-  onReplaced: (result: Extract<ReplaceResult, { ok: true }>, all: boolean) => void;
+  onReplaced: (result: Extract<ReplaceResult | ReplacePreviewResult, { ok: true }>, all: boolean) => void;
   onError: (message: string) => void;
   confirm: (request: ConfirmRequest) => void;
   onClose: () => void;
@@ -67,6 +67,8 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   const [problem, setProblem] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [replacing, setReplacing] = useState<number | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const replacementVersion = useRef(0);
   const activeReplace = useRef<AbortController | null>(null);
   const findInput = useRef<HTMLInputElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
@@ -259,27 +261,66 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
   const replaceAll = async () => {
     if (replacing !== null || query === "") return;
     if (readOnly) return onError(readOnly);
+    const version = replacementVersion.current;
     const fresh = await waitFresh();
-    if (!fresh || fresh.generation !== search.current || fresh.list.total === 0) return;
+    if (!fresh || fresh.list.total === 0) return;
     const { generation, list } = fresh;
-    const run = async () => {
+    const current = () => generation === search.current && version === replacementVersion.current;
+    const run = async (preview: boolean) => {
       // 確認ダイアログを表示したまま表や条件が変わることもある。
-      if (activeReplace.current || generation !== search.current) return;
+      if (activeReplace.current || !current()) return;
       const controller = new AbortController();
       activeReplace.current = controller;
+      setPreviewing(preview);
       setReplacing(0);
       try {
         const r = await engine.request(
-          { type: "replaceAll", tableId: generation.tableId, query: generation.query, replacement },
+          { type: preview ? "previewReplaceAll" : "replaceAll", tableId: generation.tableId, query: generation.query, replacement },
           (done, total) => setReplacing(total > 0 ? Math.floor((done / total) * 100) : 0),
           undefined,
           controller.signal,
         );
+        if (preview && (!current() || controller.signal.aborted)) return;
         if (!r.ok) {
           if (!r.cancelled) onError(r.message);
           return;
         }
-        onReplaced(r, true);
+        if ("examples" in r && r.applied > 0) {
+          const labels = msg.changePreview;
+          const skipped = r.rejected + r.tooLong;
+          confirm({
+            title: msg.find.replaceAll,
+            message: (
+              <>
+                <p>{msg.find.replaceAllConfirm(msg.find.cells(nf.format(r.applied), false), IS_MAC ? "⌘Z" : "Ctrl+Z")}</p>
+                {table.filter && <p>{labels.visible}</p>}
+                {skipped > 0 && <p>{labels.skipped} ({nf.format(skipped)})</p>}
+                <table className="change-preview" data-testid="replace-preview">
+                  <thead>
+                    <tr>
+                      <th scope="col">{labels.row}</th><th scope="col">{labels.column}</th>
+                      <th scope="col">{labels.before}</th><th scope="col">{labels.after}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.examples.map(({ row, col, before, after }) => (
+                      <tr key={row + ":" + col}>
+                        <td>{nf.format(row + 1)}</td>
+                        <td>{table.columns[col]?.name}</td>
+                        <td>{before}</td>
+                        <td>{after || "(" + msg.dataCheck.empty + ")"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            ),
+            confirmLabel: msg.find.replaceConfirmLabel,
+            onConfirm: () => void run(false),
+          });
+        } else {
+          onReplaced(r, true);
+        }
       } catch (e) {
         onError(e instanceof Error ? e.message : String(e));
       } finally {
@@ -287,17 +328,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
         setReplacing(null);
       }
     };
-    if (list.capped || list.total >= CONFIRM_REPLACE_CELLS) {
-      const cells = msg.find.cells(nf.format(list.total), list.capped);
-      confirm({
-        title: msg.find.replaceAll,
-        message: msg.find.replaceAllConfirm(cells, IS_MAC ? "⌘Z" : "Ctrl+Z"),
-        confirmLabel: msg.find.replaceConfirmLabel,
-        onConfirm: () => void run(),
-      });
-      return;
-    }
-    await run();
+    await run(list.capped || list.total >= CONFIRM_REPLACE_CELLS);
   };
 
   /** 検索欄・置換の欄で共通のキー */
@@ -436,7 +467,10 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
                 title={regex ? msg.find.replacementRegexHint : undefined}
                 spellCheck={false}
                 data-testid="replace-input"
-                onChange={(e) => setReplacement(e.target.value)}
+                onChange={(e) => {
+                  replacementVersion.current++;
+                  setReplacement(e.target.value);
+                }}
                 onKeyDown={(e) => {
                   if (commonKeys(e)) return;
                   if (e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -473,7 +507,7 @@ export function FindBar({ engine, table, grid, initialReplace, handleRef, commit
               data-testid="replace-all"
               onClick={() => void replaceAll()}
             >
-              {replacing !== null ? msg.find.replacing(replacing) : msg.find.replaceAll}
+              {replacing === null ? msg.find.replaceAll : previewing ? msg.changePreview.checking : msg.find.replacing(replacing)}
             </ActionButton>
           </div>
         )}

@@ -8,7 +8,7 @@
   border-radius: 0;
   background: var(--selected);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  font-family: inherit;
   font-weight: 600;
 }
 
