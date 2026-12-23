@@ -1,8 +1,7 @@
-import { CSV_ENCODINGS, type CsvFileEncoding, type ImportColumnSpec, type ImportFailure, type PreviewColumn } from "../../../shared/protocol";
-import type { Table } from "../../store/table";
+import { CSV_ENCODINGS, type CsvFileEncoding, type ImportColumnSpec, type PreviewColumn } from "../../../shared/protocol";
 import { inferType } from "../../types/infer";
 import type { ParseContext } from "../../types/values";
-import { TableImportError, TableImportSink, PREVIEW_ROWS, uniqueNames, tooManyFields, hasContent, type ImportRounded } from "../tableImport";
+import { TableImportError, TableImportSink, PREVIEW_ROWS, uniqueNames, tooManyFields, hasContent } from "../tableImport";
 import { CsvSyntaxError, CsvTokenizer, type CsvSink, type Delimiter } from "../../../shared/csvTokenizer";
 import { msg } from "../../../shared/i18n";
 
@@ -302,7 +301,7 @@ export async function importCsv(
   blob: Blob,
   specs: readonly ImportColumnSpec[],
   options: { encoding?: CsvFileEncoding | undefined; id: string; name: string; ctx: ParseContext; onProgress?: LoadProgress; delimiter?: DelimiterChoice; truncateLongText?: boolean },
-): Promise<{ inferredShiftJis: boolean; table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] }> {
+): Promise<ReturnType<TableImportSink["finish"]> & { inferredShiftJis: boolean }> {
   const { sink, encoding } = await readCsvWithRetry(blob, () => new TableImportSink(specs, options.ctx, options.truncateLongText), {
     onProgress: options.onProgress,
     delimiter: options.delimiter,

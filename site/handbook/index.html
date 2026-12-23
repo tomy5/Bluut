@@ -38,6 +38,7 @@
           <li class="toc-sub"><a href="#trouble-number">数値の列に入力できない</a></li>
           <li class="toc-sub"><a href="#trouble-sum">数字を入力したのに合計できない</a></li>
           <li class="toc-sub"><a href="#trouble-formula">計算列に赤い印が出る</a></li>
+          <li class="toc-sub"><a href="#trouble-decimal">CSV・TSV の番号の末尾から 0 が消えた</a></li>
           <li class="toc-sub"><a href="#trouble-encoding">CSV の文字が化ける</a></li>
           <li class="toc-sub"><a href="#trouble-excel">Excel のファイルに、数式や色がない</a></li>
           <li class="toc-sub"><a href="#trouble-blocked">貼り付けや並べ替えができない</a></li>
@@ -208,6 +209,8 @@
         <p>列名の左にあるアイコンが Aa なら、テキストの列です。そのアイコンを押して「数値」を選びます。</p>
         <h4 id="trouble-formula">計算列に赤い印が出る</h4>
         <p>赤い印にカーソルを合わせると、エラーの原因が表示されます。数式が参照するセルに空欄がないか確認してください。空欄は 0 として扱われません。</p>
+        <h4 id="trouble-decimal">CSV・TSV の番号の末尾から 0 が消えた</h4>
+        <p>CSV・TSV や Excel の文字列で、同じ列に <code>1.10</code> と <code>1.9</code> があると、数値として読み込み、列名をお知らせします。<code>1.10</code> は <code>1.1</code> になり、後でテキストに変えても元の表記には戻りません。版番号やコードなら元のファイルを上書きしないでください。<code>1.50</code> と <code>2.00</code> のように小数の桁数がそろっている列には通知が出ません。</p>
         <h4 id="trouble-encoding">CSV の文字が化ける</h4>
         <p>文字化けしたまま上書き保存しないでください。Shift_JIS と推定されたときは、表の上の「文字コードを選ぶ」を押します。判定できないときは選択画面が自動で開きます。UTF-8、Shift_JIS、Windows-1252、GBK、EUC-KR から元のファイルの文字コードを選び、「開き直す」を押します。複数ファイルの取り込みでは、確認が必要なファイルごとに選択します。途中でキャンセルすると、どの表も追加されません。</p>
         <h4 id="trouble-excel">Excel のファイルに、数式や色がない</h4>

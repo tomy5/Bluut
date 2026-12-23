@@ -1079,6 +1079,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     cellsIn: (column: string, count: string) => `${count} in ${column}`,
     needTruncate: (list: string, limit: string) => `${list} überschreiten die ${limit}-Zeichen-Grenze pro Zelle`,
     truncated: (list: string, limit: string) => `${list} überschritten ${limit} Zeichen und wurden auf ${limit} gekürzt.`,
+    mixedDecimals: (list: string) => `${list} wurde als Zahl eingelesen. Nullen am Ende von Dezimalzahlen wie 1.10 entfallen. Beim Überschreiben geht die ursprüngliche Schreibweise von Kennungen oder Codes verloren.`,
     yearless: (list: string) => `Daten ohne Jahr, wie z. B. 12/5, in ${list} wurden als Text gespeichert. Das Jahr ist unbekannt, und ob 12/5 Monat/Tag oder Tag/Monat ist, hängt vom Land ab. Um sie zu Daten zu machen, ändern Sie die Spaltenart auf Datum. Sie werden als Monat/Tag dieses Jahres gelesen.`,
     droppedCurrency: (list: string) => `${list}: Bei einigen Beträgen fehlte die Währung. Die Werte wurden daher als Zahlen eingelesen. Wenn alle Beträge dieselbe Währung haben, wählen Sie über das Symbol links neben dem Spaltennamen „Währung“.`,
     mixedUnits: (list: string) => `${list} mischte verschiedene Währungen oder Prozentsätze mit anderen Zahlen, sodass es als Textzeile mit unveränderten Werten gelesen wurde. Um zu summieren oder zu berechnen, teilen Sie es in der Originaldatei in eine Spalte pro Währung oder Prozentsatz auf.`,
