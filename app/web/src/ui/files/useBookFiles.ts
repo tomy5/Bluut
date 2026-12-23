@@ -53,7 +53,7 @@ export function useBookFiles(ready: boolean, createUi: () => Omit<BookFilesUi, "
   const saveToFile = files.download;
 
   return {
-    files, openFileInput, FILE_SAVE, headerTask,
+    files, csvSource: filesState.csvSource, openFileInput, FILE_SAVE, headerTask,
     fileTarget, downloaded, savingInBackground, saveNow, saveToFile,
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { SMALL_CSV, cellText, csv, dropFile, importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { SMALL_CSV, cellText, clickCell, csv, dropFile, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 test("通常の画面では CSV を開いても完了通知や読み込み時間を表示しない", async ({ page }) => {
   await page.goto("/");
@@ -120,4 +120,53 @@ test("ホイールとキーボードでスクロールできる", async ({ page 
 
   await page.keyboard.press("ControlOrMeta+ArrowUp");
   await expect.poll(scrollY).toBe(0);
+});
+
+test("Shift_JIS 推定を知らせ、元のCSVを Windows-1252 で開き直す", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, { name: "names.csv", mimeType: "text/csv", buffer: Buffer.from("Name,City\nMuñoz,Málaga\n", "latin1") });
+  await expect(page.getByText(/Shift_JIS と推定して開きました/)).toBeVisible();
+  await page.getByRole("button", { name: "文字コードを選ぶ" }).click();
+  const dialog = page.getByRole("dialog", { name: "文字コードを選ぶ" });
+  await expect(dialog.locator("option")).toHaveText(["UTF-8", "Shift_JIS", "Windows-1252", "GBK", "EUC-KR"]);
+  await dialog.getByRole("combobox").selectOption("windows-1252");
+  await dialog.getByRole("button", { name: "開き直す" }).click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("Muñoz");
+  await expect.poll(() => cellText(page, 0, 1)).toBe("Málaga");
+  await expect(page.getByText(/Shift_JIS と推定/)).toBeHidden();
+});
+
+test("判定不能のCSVは元の表を維持し、誤った文字コードを再選択できる", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, SMALL_CSV);
+  await dropFile(page, { name: "cafe.csv", mimeType: "text/csv", buffer: Buffer.from("Name\nCafé\n", "latin1") });
+  const dialog = page.getByRole("dialog", { name: "文字コードを選ぶ" });
+  await expect(dialog).toBeVisible();
+  expect(await cellText(page, 0, 3)).toBe("9600");
+  await dialog.getByRole("combobox").selectOption("utf-8");
+  await dialog.getByRole("button", { name: "開き直す" }).click();
+  await expect(dialog).toContainText("UTF-8");
+  await dialog.getByRole("combobox").selectOption("windows-1252");
+  await dialog.getByRole("button", { name: "開き直す" }).click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("Café");
+});
+
+test("文字コードを変えて開き直す前に変更の破棄を確認する", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, { name: "city.csv", mimeType: "text/csv", buffer: Buffer.from("City\nMálaga\n", "latin1") });
+  await clickCell(page, 0, 0, [120]);
+  await page.keyboard.type("Paris");
+  await page.keyboard.press("Enter");
+  const reopen = async () => {
+    await page.getByRole("button", { name: "文字コードを選ぶ" }).click();
+    await page.getByRole("dialog").getByRole("combobox").selectOption("windows-1252");
+    await page.getByRole("button", { name: "開き直す" }).click();
+    await expect(page.getByRole("dialog")).toContainText("保存していない変更を破棄");
+  };
+  await reopen();
+  await page.keyboard.press("Escape");
+  expect(await cellText(page, 0, 0)).toBe("Paris");
+  await reopen();
+  await page.getByRole("button", { name: "開き直す" }).click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("Málaga");
 });

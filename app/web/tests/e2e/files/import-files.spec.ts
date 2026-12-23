@@ -83,3 +83,21 @@ test("長文を含む一括取り込みは確認を断ると全件中止し、�
   await tables(page).last().click();
   await expect.poll(async () => (await cellText(page, 0, 0))?.length).toBe(100000);
 });
+
+test("一括取り込みはファイルごとに文字コードを選べる", async ({ page }) => {
+  await openApp(page);
+  await importFiles(page, [
+    { ...csv("a.csv", ""), buffer: Buffer.from("n\nMálaga", "latin1") },
+    { ...csv("b.csv", ""), buffer: Buffer.from([110, 10, 240, 64]) },
+  ]);
+  const dialog = page.getByRole("dialog", { name: "文字コードを選ぶ" });
+  await expect(dialog).toContainText("a.csv");
+  await dialog.getByRole("combobox").selectOption("windows-1252");
+  await dialog.getByRole("button", { name: "開き直す" }).click();
+  await expect(dialog).toContainText("b.csv");
+  await expect(dialog.getByRole("combobox")).toHaveValue("shift_jis");
+  await dialog.getByRole("button", { name: "開き直す" }).click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("Málaga");
+  await tables(page).last().click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("\ue000");
+});

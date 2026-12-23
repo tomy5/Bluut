@@ -1,4 +1,4 @@
-import type { ImportColumnSpec, ImportFailure, PreviewColumn } from "../../../shared/protocol";
+import { CSV_ENCODINGS, type CsvFileEncoding, type ImportColumnSpec, type ImportFailure, type PreviewColumn } from "../../../shared/protocol";
 import type { Table } from "../../store/table";
 import { inferType } from "../../types/infer";
 import type { ParseContext } from "../../types/values";
@@ -9,7 +9,8 @@ import { msg } from "../../../shared/i18n";
 /** 画面に出せる日本語のメッセージを持つエラー */
 export class CsvLoadError extends Error {}
 
-export type CsvEncoding = "utf-8" | "utf-16le" | "utf-16be" | "shift_jis";
+export class CsvEncodingError extends CsvLoadError {}
+export type CsvEncoding = CsvFileEncoding | "utf-16le" | "utf-16be";
 
 export type LoadProgress = (loaded: number, total: number) => void;
 
@@ -159,7 +160,7 @@ class FirstNonAscii {
 async function readCsvWithRetry<S extends CsvSink>(
   blob: Blob,
   makeSink: () => S,
-  options: { onProgress?: LoadProgress | undefined; shouldStop?: (sink: S) => boolean; delimiter?: DelimiterChoice | undefined },
+  options: { onProgress?: LoadProgress | undefined; encoding?: CsvFileEncoding | undefined; shouldStop?: (sink: S) => boolean; delimiter?: DelimiterChoice | undefined },
 ): Promise<{ sink: S; encoding: CsvEncoding | null }> {
   let sink = makeSink();
   const shouldStop = options.shouldStop;
@@ -204,7 +205,7 @@ export function detectDelimiter(text: string): Delimiter {
 async function readCsv(
   blob: Blob,
   sink: CsvSink,
-  options: { onProgress?: LoadProgress | undefined; shouldStop?: (() => boolean) | undefined; delimiter?: DelimiterChoice | undefined; encoding?: CsvEncoding },
+  options: { onProgress?: LoadProgress | undefined; shouldStop?: (() => boolean) | undefined; delimiter?: DelimiterChoice | undefined; encoding?: CsvEncoding | undefined },
 ): Promise<CsvEncoding | null> {
   const choice = options.delimiter ?? ",";
   let tokenizer: CsvTokenizer | null = choice === "auto" ? null : new CsvTokenizer(sink, choice);
@@ -229,6 +230,7 @@ async function readCsv(
       } catch (error) {
         firstNonAscii?.add(block, -1);
         if (firstNonAscii && !firstNonAscii.isUtf8()) throw new RetryAsShiftJis();
+        if (error instanceof TypeError) throw new CsvEncodingError(msg.io.unknownEncoding);
         throw error;
       }
       firstNonAscii?.add(block, text.length);
@@ -248,7 +250,15 @@ async function readCsv(
     if (!stopped) {
       tokenizer ??= new CsvTokenizer(sink, ",");
       // 最後の文字が途中で切れていれば、ここでエラーになる（Shift_JIS としては読み直さない。切れた UTF-8 を別の文字として読まないため）
-      if (decoder) tokenizer.push(decoder.decode());
+      if (decoder) {
+        let tail: string;
+        try {
+          tail = decoder.decode();
+        } catch {
+          throw new CsvEncodingError(msg.io.unknownEncoding);
+        }
+        tokenizer.push(tail);
+      }
       tokenizer.end();
     }
   } catch (error) {
@@ -260,10 +270,9 @@ async function readCsv(
 }
 
 const ENCODING_LABELS: Record<CsvEncoding, string> = {
-  "utf-8": "UTF-8",
+  ...CSV_ENCODINGS,
   "utf-16le": "UTF-16",
   "utf-16be": "UTF-16",
-  shift_jis: "Shift_JIS",
 };
 
 /** 先頭の行から、列名と型の候補を求める（読み込む前の確認の画面用） */
@@ -273,8 +282,9 @@ export async function previewCsv(
   delimiter: DelimiterChoice = ",",
   source: "file" | "clipboard" = "file",
   inferChoices = source === "file",
+  override?: CsvFileEncoding,
 ): Promise<{ encoding: string; rowsScanned: number; columns: PreviewColumn[] }> {
-  const { sink, encoding } = await readCsvWithRetry(blob, () => new CsvPreviewSink(PREVIEW_ROWS), { shouldStop: (s) => s.done, delimiter });
+  const { sink, encoding } = await readCsvWithRetry(blob, () => new CsvPreviewSink(PREVIEW_ROWS), { shouldStop: (s) => s.done, delimiter, encoding: override });
   if (!sink.hasHeader) throw new CsvLoadError(msg.io.csvEmpty);
   return {
     encoding: encoding ? ENCODING_LABELS[encoding] : "UTF-8",
@@ -291,14 +301,15 @@ export async function previewCsv(
 export async function importCsv(
   blob: Blob,
   specs: readonly ImportColumnSpec[],
-  options: { id: string; name: string; ctx: ParseContext; onProgress?: LoadProgress; delimiter?: DelimiterChoice; truncateLongText?: boolean },
-): Promise<{ table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] }> {
-  const { sink } = await readCsvWithRetry(blob, () => new TableImportSink(specs, options.ctx, options.truncateLongText), {
+  options: { encoding?: CsvFileEncoding | undefined; id: string; name: string; ctx: ParseContext; onProgress?: LoadProgress; delimiter?: DelimiterChoice; truncateLongText?: boolean },
+): Promise<{ inferredShiftJis: boolean; table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[] }> {
+  const { sink, encoding } = await readCsvWithRetry(blob, () => new TableImportSink(specs, options.ctx, options.truncateLongText), {
     onProgress: options.onProgress,
     delimiter: options.delimiter,
+    encoding: options.encoding,
   });
   try {
-    return sink.finish(options.id, options.name);
+    return { ...sink.finish(options.id, options.name), inferredShiftJis: !options.encoding && encoding === "shift_jis" };
   } catch (error) {
     throw toLoadError(error);
   }
@@ -309,9 +320,6 @@ function toLoadError(error: unknown): Error {
   if (error instanceof CsvSyntaxError || error instanceof TableImportError) {
     if (error.record === 0) return new CsvLoadError(error.message);
     return new CsvLoadError(msg.io.atRecord(error.record.toLocaleString("ja-JP"), error.message));
-  }
-  if (error instanceof TypeError && /decode|encod/i.test(error.message)) {
-    return new CsvLoadError(msg.io.unknownEncoding);
   }
   return error instanceof Error ? error : new Error(String(error));
 }

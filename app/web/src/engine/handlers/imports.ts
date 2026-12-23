@@ -4,14 +4,14 @@ import { isCompoundFile, readXls } from "../io/excel/xlsReader";
 import { errorsIn, mergesIn, regionToTable } from "../io/excel/sheetGrid";
 import { XmlError } from "../io/excel/xml";
 import { importNotices, type ImportNoticePart } from "../io/importNotices";
-import { CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "../io/csv/csvLoader";
+import { CsvEncodingError, CsvLoadError, delimiterFromFileName, importCsv, previewCsv, tableNameFromFile, type DelimiterChoice } from "../io/csv/csvLoader";
 import type { BookConstant } from "../store/constant";
 import { tableFromClipboardHtml, tableToClipboard } from "../io/clipboard/tableClipboard";
 import type { Table } from "../store/table";
 import { defaultContext, fileContext } from "../types/values";
 import type { WorkerGroup } from "../parallel";
 import { msg } from "../../shared/i18n";
-import type { EngineRequestBody, EngineResult, EngineResultMap } from "../../shared/protocol";
+import type { CsvFileEncoding, EngineRequestBody, EngineResult, EngineResultMap } from "../../shared/protocol";
 import { FileFormatError, readBluutInto } from "../io/bluut/codec";
 import { ZipError } from "../io/zip";
 import { widestTexts } from "../query/widest";
@@ -23,8 +23,8 @@ type Activate = (next: Workbook, fileName: string, calculated?: boolean) => Engi
 
 type Progress = (done: number, total: number) => void;
 type LoadResult =
-  | { ok: true; tables: Table[]; notice: string | null; font?: string | null }
-  | { ok: false; message: string; needTruncate?: boolean };
+  | { ok: true; tables: Table[]; notice: string | null; inferredShiftJis?: boolean; font?: string | null }
+  | { ok: false; message: string; needTruncate?: boolean; encodingError?: boolean };
 
 /** 表・列の順に幅の候補だけを渡し、画面のフォントで測る。 */
 function importWidthSamples(tables: Table[]): string[][][] {
@@ -37,13 +37,13 @@ export async function openTables(
 ): Promise<EngineResult> {
   const next = new Workbook(defaultContext);
   const read = request.type === "openExcel" ? readExcel : readDelimited;
-  const loaded = await read(next, request.file, request.fileName, onProgress, request.truncateLongText, request.inferChoices, autoColors);
+  const loaded = await read(next, request.file, request.fileName, onProgress, request.truncateLongText, request.inferChoices, autoColors, request.type === "openCsv" ? request.encoding : undefined);
   if (!loaded.ok) return loaded;
   next.loadTables(loaded.tables);
   const widthSamples = importWidthSamples(next.tables);
   if (signal) await yieldToEvents();
   signal?.throwIfAborted();
-  const opened = { ok: true as const, ...activate(next, request.fileName), widthSamples, notice: loaded.notice };
+  const opened = { ok: true as const, ...activate(next, request.fileName), widthSamples, notice: loaded.notice, ...(loaded.inferredShiftJis && { inferredShiftJis: true }) };
   return request.type === "openExcel" ? { ...opened, font: loaded.font ?? null } : opened;
 }
 
@@ -64,12 +64,15 @@ export async function importFiles(
   try {
     const after = afterTableId === null ? null : wb.table(afterTableId);
     wb.checkTableLimit(files.length);
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
       const read = /\.xls[xm]?$/i.test(file.name) ? readExcel : readDelimited;
-      const loaded = await read(staging, file, file.name, onProgress, truncateLongText, inferChoices, wb.autoColors);
+      const loaded = await read(staging, file, file.name, onProgress, truncateLongText, inferChoices, wb.autoColors, request.encodings?.[index] ?? undefined);
       if (signal) await yieldToEvents();
       signal?.throwIfAborted();
+      // 一括追加の前に対象ファイルだけ確認する。キャンセル時は追加済みの表を残さない。
+      if (loaded.ok && loaded.inferredShiftJis) return { ok: false, encodingIndex: index, message: msg.io.inferredShiftJis };
       if (!loaded.ok) {
+        if (loaded.encodingError) return { ...loaded, encodingIndex: index };
         if (!loaded.needTruncate) return loaded;
         truncations.push(`${file.name}: ${loaded.message}`);
         continue;
@@ -92,16 +95,16 @@ export async function importFiles(
 }
 
 async function readDelimited(
-  next: Workbook, file: Blob, fileName: string, onProgress: Progress, truncateLongText = false, inferChoices = true, autoColors = true,
+  next: Workbook, file: Blob, fileName: string, onProgress: Progress, truncateLongText = false, inferChoices = true, autoColors = true, encoding?: CsvFileEncoding,
 ): Promise<LoadResult> {
   const delimiter = delimiterFromFileName(fileName);
   try {
-    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText, "file", inferChoices, autoColors, next.newTableId());
+    const loaded = await loadDelimited(file, tableNameFromFile(fileName), delimiter, onProgress, truncateLongText, "file", inferChoices, autoColors, next.newTableId(), encoding);
     if ("needTruncate" in loaded) return { ok: false, message: loaded.needTruncate, needTruncate: true };
-    return { ok: true, tables: [loaded.table], notice: loaded.notice };
+    return { ok: true, tables: [loaded.table], notice: loaded.notice, inferredShiftJis: loaded.inferredShiftJis };
   } catch (e) {
     if (!(e instanceof CsvLoadError)) throw e;
-    return { ok: false, message: msg.handler.cantOpen(fileName, e.message) };
+    return { ok: false, message: msg.handler.cantOpen(fileName, e.message), ...(e instanceof CsvEncodingError && { encodingError: true }) };
   }
 }
 
@@ -119,13 +122,14 @@ async function loadDelimited(
   inferChoices: boolean,
   autoColors: boolean,
   id = "t1",
-): Promise<{ table: Table; notice: string | null } | { needTruncate: string }> {
+  encoding?: CsvFileEncoding,
+): Promise<{ inferredShiftJis: boolean; table: Table; notice: string | null } | { needTruncate: string }> {
   const ctx = { ...fileContext(), autoColors };
   {
-    const preview = await previewCsv(file, ctx, delimiter, source, inferChoices);
+    const preview = await previewCsv(file, ctx, delimiter, source, inferChoices, encoding);
     const specs = preview.columns;
-    const options = { id, name, ctx, delimiter, truncateLongText, onProgress };
-    let { table, failures, rounded, tooLong } = await importCsv(file, specs, options);
+    const options = { id, name, ctx, delimiter, encoding, truncateLongText, onProgress };
+    let { table, failures, rounded, tooLong, inferredShiftJis } = await importCsv(file, specs, options);
     if (failures.length > 0) {
       const failed = new Set(failures.map((f) => f.columnName));
       ({ table, rounded, tooLong } = await importCsv(file, specs.map((spec, i) => (failed.has(preview.columns[i]!.name) ? { type: "text" } : spec)), options));
@@ -138,7 +142,7 @@ async function loadDelimited(
     const notices = importNotices([{ failures, rounded, tooLong, yearless, assumedCurrency }], truncateLongText);
     if ("needTruncate" in notices) return notices;
     const notice = notices.list.length > 0 ? notices.list.join(msg.handler.sentenceSeparator) : null;
-    return { table, notice };
+    return { table, notice, inferredShiftJis };
   }
 }
 

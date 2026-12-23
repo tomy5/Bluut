@@ -6,7 +6,7 @@
 
 import type { ColumnMeta } from "../../shared/schema";
 import { locale, msg } from "../../shared/i18n";
-import { nothingToSave, type BookInfo, type FileFormat, type RenamedName, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
+import { nothingToSave, type CsvFileEncoding, type BookInfo, type FileFormat, type RenamedName, type SaveStatus, type WorkbookInfo } from "../../shared/protocol";
 import { message } from "../appText";
 import type { EngineClient, Progress } from "../engineClient";
 import { FORMAT_LABELS, type FileVersion, FileWriteError, fileVersion, sameVersion, baseName, formatOfName, type OpenedFormat } from "./localFile";
@@ -36,6 +36,7 @@ export type FileTarget = {
 
 /** 画面に出すための今の状態 */
 export type BookFilesState = {
+  csvSource?: (OpenedFile & { asCopy: boolean }) | null;
   /** 保存先のファイル（手元のファイルに保存できるブラウザだけ）。null は新しいブックか、保存先のないブック */
   target: FileTarget | null;
   /** 開いているブックを、このページでダウンロードして保存したか（保存先のないブックでも「保存済み」を出す） */
@@ -99,6 +100,7 @@ export type BookFilesUi = {
   setBusy(busy: { label: string; loaded: number; total: number; cancel?: () => void } | null): void;
   /** ブックを切り替えている途中か（そのあいだは表への入力を受け付けない） */
   setSwitching(on: boolean): void;
+  askEncoding(name: string, error: string | null, previous?: CsvFileEncoding): Promise<CsvFileEncoding | null>;
   /** 10万字を超えるセルを切り詰めて開くか聞く */
   askTruncate(title: string, message: string, confirmLabel: string): Promise<boolean>;
   fitWidth(meta: ColumnMeta, texts: readonly string[]): number;
@@ -198,7 +200,7 @@ export class BookFiles {
     this.bookGeneration++;
     this.changedWhileSaving = false;
     this.outsideNoticed = null;
-    this.update({ target: this.access.canWriteInPlace ? target : null, downloaded: false });
+    this.update({ csvSource: null, target: this.access.canWriteInPlace ? target : null, downloaded: false });
   }
 
   // ---- 開く ----
@@ -236,14 +238,26 @@ export class BookFiles {
     if (generation !== this.bookGeneration || this.ui.isBusy() || this.isSaving || this.ui.isInteracting()) return;
     this.ui.setSwitching(true);
     try {
-      const request = { type: "importFiles" as const, files, afterTableId: this.ui.activeTableId(), inferChoices: this.ui.inferFileChoices() };
+      const encodings: (CsvFileEncoding | null)[] = files.map(() => null);
+      const request = { type: "importFiles" as const, files, encodings, afterTableId: this.ui.activeTableId(),
+        inferChoices: this.ui.inferFileChoices(), truncateLongText: false };
       progress(0, 0);
       let result = await engine.request(request, progress, undefined, controller.signal);
-      if (!result.ok && result.needTruncate) {
+      while (!result.ok && (result.needTruncate || result.encodingIndex !== undefined)) {
         this.ui.setBusy(null);
-        if (controller.signal.aborted || !(await this.ui.askTruncate(label, result.message, msg.app.truncateOpen))) return;
+        if (controller.signal.aborted) return;
+        const index = result.encodingIndex;
+        if (index !== undefined) {
+          const choice = await this.ui.askEncoding(files[index]!.name, result.encodingError ? result.message : null,
+            encodings[index] ?? undefined);
+          if (!choice) return;
+          encodings[index] = choice;
+        } else {
+          if (!(await this.ui.askTruncate(label, result.message, msg.app.truncateOpen))) return;
+          request.truncateLongText = true;
+        }
         progress(0, 0);
-        result = await engine.request({ ...request, truncateLongText: true }, progress, undefined, controller.signal);
+        result = await engine.request(request, progress, undefined, controller.signal);
       }
       if (!result.ok) {
         if (!controller.signal.aborted) this.ui.error(result.message);
@@ -326,7 +340,16 @@ export class BookFiles {
     }
   };
 
-  private async openPicked({ file, handle }: OpenedFile, asCopy = false): Promise<void> {
+  dismissEncoding = () => this.update({ csvSource: null });
+
+  chooseEncoding = async () => {
+    const source = this.state.csvSource;
+    if (!source || this.isSaving || this.ui.isBusy()) return;
+    const encoding = await this.ui.askEncoding(source.file.name, null);
+    if (encoding && this.state.csvSource === source) await this.openPicked(source, source.asCopy, encoding);
+  };
+
+  private async openPicked({ file, handle }: OpenedFile, asCopy = false, encoding?: CsvFileEncoding): Promise<void> {
     const engine = this.ui.engine();
     if (!engine || this.ui.isBusy()) return;
     if (this.isSaving) {
@@ -344,11 +367,18 @@ export class BookFiles {
       return;
     }
     this.ui.setSwitching(true);
-    if (!(await this.confirmDiscard())) {
+    // 文字化けした内容で元のファイルを上書きしないよう、開き直すときは保存を勧めない。
+    const proceed = encoding
+      ? !this.ui.hasUnsaved() || await this.ui.confirm({
+          title: msg.app.openTitle(file.name), paragraphs: [msg.io.discardForEncoding],
+          confirmLabel: msg.io.reopen, danger: true,
+        })
+      : await this.confirmDiscard();
+    if (!proceed || (encoding && this.state.csvSource?.file !== file)) {
       this.ui.setSwitching(false);
       return;
     }
-    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy });
+    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy, encoding });
   }
 
   /**
@@ -356,7 +386,7 @@ export class BookFiles {
    * reload なら、開いていた表・スクロールの位置・選んだセルを残し、真ん中の進み具合は出さない（1手ずつ書き戻すマクロで、画面がちらつかないように）
    */
   private async load(file: File, handle: FileHandle | null, kind: "openCsv" | "openExcel" | null,
-    { reload = false, asCopy = false }: { reload?: boolean; asCopy?: boolean } = {},
+    { reload = false, asCopy = false, encoding }: { reload?: boolean; asCopy?: boolean; encoding?: CsvFileEncoding | undefined } = {},
   ): Promise<void> {
     const engine = this.ui.engine();
     if (!engine) {
@@ -374,16 +404,26 @@ export class BookFiles {
     if (!reload) onProgress(0, 0);
     try {
       const request = { file, fileName: file.name, ...(kind && { inferChoices: this.ui.inferFileChoices() }) };
-      let r = kind
-        ? await engine.request({ type: kind, ...request }, onProgress, undefined, controller?.signal)
+      const read = async (truncateLongText = false) => kind
+        ? engine.request({ type: kind, ...request, ...(encoding && { encoding }), ...(truncateLongText && { truncateLongText }) },
+          onProgress, undefined, controller?.signal)
         : { notice: null, ...(await engine.request({ type: "openFile", ...request }, onProgress, undefined, controller?.signal)) };
-      // 10万字を超えるセルがあれば、切り詰めて開くか聞いてから開き直す
-      if (kind && !r.ok && "needTruncate" in r && r.needTruncate) {
+      let r = await read();
+      while (!r.ok) {
         if (controller?.signal.aborted) return;
         this.ui.setBusy(null);
-        if (!(await this.ui.askTruncate(msg.app.openTitle(file.name), r.message, msg.app.truncateOpen))) return;
-        onProgress(0, 0);
-        r = await engine.request({ type: kind, ...request, truncateLongText: true }, onProgress, undefined, controller?.signal);
+        if ("encodingError" in r && r.encodingError) {
+          const next = await this.ui.askEncoding(file.name, r.message, encoding);
+          if (!next) return;
+          encoding = next;
+          onProgress(0, 0);
+          r = await read();
+        } else if ("needTruncate" in r && r.needTruncate) {
+          if (!(await this.ui.askTruncate(msg.app.openTitle(file.name), r.message, msg.app.truncateOpen))) return;
+          onProgress(0, 0);
+          r = await read(true);
+          break;
+        } else break;
       }
       if (!r.ok) {
         if (!controller?.signal.aborted) this.ui.error(r.message);
@@ -401,6 +441,7 @@ export class BookFiles {
         overwriteChecked: false,
         font: "font" in r && typeof r.font === "string" ? r.font : null,
       });
+      if ("inferredShiftJis" in r && r.inferredShiftJis) this.update({ csvSource: { file, handle, asCopy } });
       this.ui.showBook(r, reload);
       // 読み込みを始めてから、表が描けるまでを測る
       if (kind && r.activeTableId) this.ui.measureLoad(r.activeTableId, startedAt);
@@ -902,7 +943,7 @@ export class BookFiles {
       pending = undefined;
       if (generation !== this.bookGeneration) return false;
       // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
-      this.update({ target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
+      this.update({ csvSource: null, target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
       this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
       return true;
     } catch (e) {

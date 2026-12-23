@@ -22,6 +22,7 @@ import { TextPanel } from "./panels/TextPanel";
 import { RightPanel } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
+import { CsvEncodingDialog, type EncodingRequest } from "./dialogs/CsvEncodingDialog";
 import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
@@ -244,6 +245,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 開いているブック（名前は、開いたファイルか、保存したファイルの名前。新しいブックは名前が付いていない） */
   const [book, setBook] = useState<BookInfo>({ name: "", named: false });
   /** 名前のないブックをダウンロードする前に、名前を聞いているところ（null は名前を付けずにやめた） */
+  const [encodingAsk, setEncodingAsk] = useState<EncodingRequest | null>(null);
   const [nameAsk, setNameAsk] = useState<{ resolve: (name: string | null) => void } | null>(null);
   /** ファイルタブのメニューを開く（ショートカットキーから。リボンのファイルのタブに切り替えてから開く） */
   const [fileMenu, setFileMenu] = useState<"samples" | "download" | null>(null);
@@ -407,7 +409,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     grid.current.scrollTo(kept.scroll.x, kept.scroll.y);
   }, [activeTable]);
   const {
-    files, openFileInput, FILE_SAVE, headerTask,
+    files, csvSource, openFileInput, FILE_SAVE, headerTask,
     fileTarget, downloaded, savingInBackground, saveNow, saveToFile,
   } = useBookFiles(status.kind === "ready", () => ({
       saveStatus: () => saveStatusRef.current,
@@ -472,6 +474,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setSwitching: (on) => {
         switching.current = on;
       },
+      askEncoding: (name, error, previous) => new Promise(resolve => setEncodingAsk({
+        name, error, previous, resolve: value => {
+          setEncodingAsk(null);
+          resolve(value);
+        },
+      })),
       askTruncate: (title, text, label) => askTruncate(title, text, label),
       fitWidth: (meta, texts) => grid.current?.fitWidth(meta, texts) ?? meta.width,
       showBook: (opened, keepView) => showBookRef.current(opened, keepView),
@@ -1286,6 +1294,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
         >
+          {csvSource && (
+            <div className="csv-encoding" role="status">
+              <span>{msg.io.inferredShiftJis}</span>
+              <button className="btn" disabled={savingInBackground} onClick={() => void files.chooseEncoding()}>{msg.io.chooseEncoding}</button>
+              <button className="btn" aria-label={msg.common.close} onClick={files.dismissEncoding}>×</button>
+            </div>
+          )}
           <div className="table-body">
             <div className="grid-area">
               <GridHost table={activeTable} healthDots={healthDots} activeBands={activeBands} transposed={transposed} actions={gridActions} onFrame={onFrame} onReady={onReady} />
@@ -1449,6 +1464,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onCancel={() => answerUnsaved("cancel")}
         />
       )}
+      {encodingAsk && <CsvEncodingDialog {...encodingAsk} />}
       {nameAsk && <BookNameDialog onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
       {validationColumn && activeTable && engine && panelOps && !lockMessage && (
         <ValidationDialog
