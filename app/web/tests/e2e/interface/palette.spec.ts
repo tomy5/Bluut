@@ -31,6 +31,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await option(page, name).click();
       await expect(root).toHaveAttribute("data-palette", name.toLowerCase());
       await expect(root).toHaveAttribute("data-theme", colorScheme);
+      const surface = colorScheme === "dark" ? "80,87,98" : name === "Monochrome" ? "241,241,241" : "239,241,244";
+      await expect(root).toHaveCSS("background-color", "rgb(" + surface.replaceAll(",", ", ") + ")");
+      await expect.poll(() => page.evaluate(() => {
+        const canvas = window.__bluut!.grid!.canvas;
+        return canvas.getContext("2d")!.getImageData(canvas.width - 40, Math.round(canvas.height / 2), 1, 1).data.join(",");
+      })).toBe(surface + ",255");
       await expect.poll(async () => headers.has(await headerColor(page))).toBe(false);
       const header = await headerColor(page);
       if (name === "Monochrome") expect(new Set(header.split(",").slice(0, 3)).size).toBe(1);

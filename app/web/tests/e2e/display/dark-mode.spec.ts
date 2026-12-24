@@ -19,9 +19,9 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   const title = page.getByRole("heading", { name: "Bluut" });
   const topbar = page.locator(".topbar");
   await expect(title).toHaveCSS("color", "rgb(16, 55, 140)");
-  await expect(topbar).toHaveCSS("background-color", "rgb(213, 231, 255)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(200, 218, 242)");
   const light = await gridBackground(page);
-  expect(light).toBe("255,255,255");
+  expect(light).toBe("239,241,244");
 
   // ヘッダーの右端（「操作を探す」と言語の一覧のあいだ）。リボンにはない
   const button = page.getByRole("banner").getByRole("switch", { name: "テーマ" });
@@ -39,7 +39,7 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   expect(await theme(page)).toBe("dark");
   await expect.poll(() => gridBackground(page)).toBe("80,87,98");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#505762");
-  expect(await pageBackground(page)).not.toBe("rgb(255, 255, 255)");
+  expect(await pageBackground(page)).not.toBe("rgb(239, 241, 244)");
 
   // 見た目の設定なので、元に戻す記録には残さない
   await expect(headerButton(page, "元に戻す")).toBeDisabled();

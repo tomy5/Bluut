@@ -108,7 +108,23 @@ describe("カラーテーマ", () => {
         const vars = mode === "light" ? light : dark;
         const { css, grid } = paletteColors(palette, mode);
         for (const key of Object.keys(css)) expect(vars.has("--" + key)).toBe(true);
-        if (mode === "dark") {
+        expect(grid.background).toBe(css.surface);
+        expect(grid.line).toBe(css.line);
+        expect(css.accent).toBe(mode === "light" ? palette.light : palette.dark);
+        if (mode === "light") {
+          const mono = palette.id === "monochrome";
+          expect(vars.get("--surface")!.toUpperCase()).toBe(LIGHT_COLORS.background);
+          expect(vars.get("--line")!.toUpperCase()).toBe(LIGHT_COLORS.line);
+          expect(contrast(vars.get("--muted-2")!, css.surface)).toBeGreaterThanOrEqual(4.5);
+          expect(css.surface).toBe(mono ? "#F1F1F1" : "#EFF1F4");
+          expect(css.line).toBe(mono ? "#DCDCDC" : "#D7DCE2");
+          for (const fill of [css.surface, css.subtle, css["subtle-2"], css.selected, css["topbar-bg"]]) {
+            expect(contrast(LIGHT_COLORS.text, fill)).toBeGreaterThanOrEqual(4.5);
+            if (mono) expect(fill).toMatch(/^#([0-9a-f]{2})\1\1$/i);
+          }
+        } else {
+          expect(grid.background).toBe(DARK_COLORS.background);
+          expect(grid.line).toBe(DARK_COLORS.line);
           // 行の一部を選択すると、見出しの上に選択色が重なる。
           const overlay = grid.selection!;
           const alpha = parseInt(overlay.slice(7), 16) / 255;
@@ -130,11 +146,11 @@ describe("カラーテーマ", () => {
         for (const fill of [css.accent, css["accent-strong"]]) {
           expect(contrast(vars.get("--on-accent")!, fill)).toBeGreaterThanOrEqual(4.5);
         }
-        expect(contrast(css.accent, vars.get("--surface")!)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(css.accent, css.surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(css.accent, css.selected)).toBeGreaterThanOrEqual(3);
         expect(grid.selectionLine).toBe(css.accent);
         expect(grid.headerSelected).toBe(css.selected);
-        for (const key of ["text", "background", "findMatch", "formulaError", "checkWarning", "violation"]) {
+        for (const key of ["text", "findMatch", "formulaError", "checkWarning", "violation"]) {
           expect(grid).not.toHaveProperty(key);
         }
       });

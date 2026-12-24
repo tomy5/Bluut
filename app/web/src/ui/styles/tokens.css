@@ -49,7 +49,7 @@
  */
 :root {
   color-scheme: light;
-  --surface: #ffffff;
+  --surface: #eff1f4;
   --brand: #1e3159;
   --topbar-bg: #edf2ff;
   /** 青のボタンの上の文字 */
@@ -61,7 +61,7 @@
   --strong-line: #8c959f;
   --border: #d0d7de;
   --border-soft: #d8dee4;
-  --line: #e5e7eb;
+  --line: #d7dce2;
   --subtle: #f6f8fa;
   --hover: #eaeef2;
   --hover-2: #e7ecf2;
@@ -90,7 +90,7 @@
   --shadow-strong: rgba(31, 35, 40, 0.25);
   --backdrop: rgba(31, 35, 40, 0.4);
   --focus-ring: rgba(29, 78, 216, 0.2);
-  --surface-veil: rgba(255, 255, 255, 0.92);
+  --surface-veil: color-mix(in srgb, var(--surface) 92%, transparent);
   --danger-ring: rgba(207, 34, 46, 0.2);
   --choice-gray-bg: #eaeef2;
   --choice-gray-text: #24292f;
