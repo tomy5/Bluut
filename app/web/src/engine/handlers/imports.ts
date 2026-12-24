@@ -16,6 +16,7 @@ import { FileFormatError, readBluutInto } from "../io/bluut/codec";
 import { ZipError } from "../io/zip";
 import { widestTexts } from "../query/widest";
 import { EditError, Workbook } from "../workbook";
+import { combineImports } from "./combineImports";
 import { yieldToEvents } from "./control";
 
 // 解析と中止の確認が済んでから、エンジンにブックの切り替えを任せる。
@@ -56,6 +57,7 @@ export async function importFiles(
   const unsupported = files.find(f => !/\.(csv|tsv|txt|xls[xm]?)$/i.test(f.name));
   if (unsupported) return { ok: false, message: msg.app.cannotImport(unsupported.name) };
   const tables: Table[] = [];
+  const fileNames: string[] = [];
   const notices: string[] = [];
   const truncations: string[] = [];
   const staging = new Workbook(defaultContext);
@@ -63,7 +65,7 @@ export async function importFiles(
   staging.nextTableId = wb.nextTableId;
   try {
     const after = afterTableId === null ? null : wb.table(afterTableId);
-    wb.checkTableLimit(files.length);
+    wb.checkTableLimit(request.combine ? 1 : files.length);
     for (const [index, file] of files.entries()) {
       const read = /\.xls[xm]?$/i.test(file.name) ? readExcel : readDelimited;
       const loaded = await read(staging, file, file.name, onProgress, truncateLongText, inferChoices, wb.autoColors, request.encodings?.[index] ?? undefined);
@@ -77,11 +79,18 @@ export async function importFiles(
         truncations.push(`${file.name}: ${loaded.message}`);
         continue;
       }
-      wb.checkTableLimit(tables.length + loaded.tables.length);
+      if (!request.combine) wb.checkTableLimit(tables.length + loaded.tables.length);
+      else fileNames.push(...loaded.tables.map(() => file.name));
       tables.push(...loaded.tables);
       if (loaded.notice) notices.push(`${file.name}: ${loaded.notice}`);
     }
     if (truncations.length) return { ok: false, message: truncations.join("\n"), needTruncate: true };
+    if (request.combine) {
+      const result = await combineImports(tables, fileNames, wb.newTableName(), request.combine, onProgress, signal);
+      if (!result.ok) return result;
+      tables.length = 0;
+      tables.push(result.table);
+    }
     const widthSamples = importWidthSamples(tables);
     if (signal) await yieldToEvents();
     signal?.throwIfAborted();

@@ -5,11 +5,19 @@ import { cellText, csv, downloadAs, dropFile, importCsv, openApp, headerButton, 
 const list = (page: Page) => page.getByRole("navigation", { name: "テーブル" });
 const tables = (page: Page) => list(page).getByRole("button");
 
-async function importFiles(page: Page, files: SavedFile[]) {
+async function importFiles(page: Page, files: SavedFile[], mode: "separate" | "combine" | "source" = "separate") {
   const button = await ribbonButton(page, "取り込み");
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), button.click()]);
   expect(chooser.isMultiple()).toBe(true);
   await chooser.setFiles(files);
+  if (files.length < 2) return;
+  const dialog = page.getByRole("dialog", { name: "取り込み", exact: true });
+  await expect(dialog.getByRole("radio", { name: "別々のテーブルに取り込む" })).toBeChecked();
+  const source = dialog.getByRole("checkbox", { name: "ファイル名の列を追加" });
+  await expect(source).toBeDisabled();
+  if (mode !== "separate") await dialog.getByRole("radio", { name: "列名を合わせて1つにまとめる" }).check();
+  if (mode === "source") await source.check();
+  await dialog.getByRole("button", { name: "取り込み", exact: true }).click();
 }
 
 test("CSV と TSV を選択中の表の直後に追加し、取り込みをまとめて取り消し・やり直せる", async ({ page }) => {
@@ -100,4 +108,46 @@ test("一括取り込みはファイルごとに文字コードを選べる", as
   await expect.poll(() => cellText(page, 0, 0)).toBe("Málaga");
   await tables(page).last().click();
   await expect.poll(() => cellText(page, 0, 0)).toBe("\ue000");
+});
+
+test("列名でまとめた新しいテーブルは欠けた列を空欄にし、ファイル名ごと元に戻せる", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, csv("元.csv", "値\n残す\n"));
+  await importFiles(page, [
+    csv("東京.csv", "品名,単価\n鉛筆,80\n"),
+    csv("大阪.tsv", "単価\t品名\t在庫\n200\tノート\t0\n"),
+  ], "source");
+  await expect(tables(page)).toHaveCount(2);
+  await expect(page.getByTestId("table-size")).toHaveText("2行 × 4列");
+  await expect.poll(() => cellText(page, 0, 2)).toBe("");
+  await expect.poll(() => cellText(page, 0, 3)).toBe("東京.csv");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("ノート");
+  await expect.poll(() => cellText(page, 1, 1)).toBe("200");
+  await expect.poll(() => cellText(page, 1, 2)).toBe("0");
+  await expect.poll(() => cellText(page, 1, 3)).toBe("大阪.tsv");
+  await expect(page.getByTestId("book-name")).toHaveText("元");
+  await headerButton(page, "元に戻す").click();
+  await expect(tables(page)).toHaveText(["元"]);
+  await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved");
+  await headerButton(page, "やり直す").click();
+  await expect(tables(page)).toHaveCount(2);
+  await tables(page).last().click();
+  await expect.poll(() => cellText(page, 1, 3)).toBe("大阪.tsv");
+});
+
+test("型が異なる列は確認してからテキストにまとめ、取り消せば追加しない", async ({ page }) => {
+  await openApp(page);
+  const files = [csv("数値.csv", "数量\n12\n"), csv("文字.csv", "数量\n未定\n")];
+  const dialog = page.getByRole("dialog", { name: "取り込み", exact: true });
+  await importFiles(page, files, "combine");
+  await expect(dialog).toContainText("数量");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(tables(page)).toHaveCount(1);
+  await importFiles(page, files, "combine");
+  await expect(dialog).toContainText("テキスト");
+  await dialog.getByRole("button", { name: "取り込み", exact: true }).click();
+  await expect(page.getByTestId("table-size")).toHaveText("2行 × 1列");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("12");
+  await expect.poll(() => cellText(page, 1, 0)).toBe("未定");
 });

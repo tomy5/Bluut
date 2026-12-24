@@ -152,6 +152,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     isInteracting: () => answers.interacting ?? false,
     setBusy: () => {},
     setSwitching: (on) => switching.push(on),
+    askImportMode: async () => "separate",
     askEncoding: async () => null,
     askTruncate: async (title) => {
       truncateAsks.push(title);

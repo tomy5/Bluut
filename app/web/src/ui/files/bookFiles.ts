@@ -54,6 +54,8 @@ export type OpenedBook = { workbook: WorkbookInfo; activeTableId: string | null;
 /** 確かめの窓。paragraphs は段落ごとの文 */
 export type ConfirmAsk = { title: string; paragraphs: string[]; confirmLabel: string; danger?: boolean };
 
+export type ImportMode = "separate" | "combine" | "withSource";
+
 /** 画面とのやり取り */
 export type BookFilesUi = {
   engine(): BookEngine | null;
@@ -100,6 +102,7 @@ export type BookFilesUi = {
   setBusy(busy: { label: string; loaded: number; total: number; cancel?: () => void } | null): void;
   /** ブックを切り替えている途中か（そのあいだは表への入力を受け付けない） */
   setSwitching(on: boolean): void;
+  askImportMode(): Promise<ImportMode | null>;
   askEncoding(name: string, error: string | null, previous?: CsvFileEncoding): Promise<CsvFileEncoding | null>;
   /** 10万字を超えるセルを切り詰めて開くか聞く */
   askTruncate(title: string, message: string, confirmLabel: string): Promise<boolean>;
@@ -238,16 +241,24 @@ export class BookFiles {
     if (generation !== this.bookGeneration || this.ui.isBusy() || this.isSaving || this.ui.isInteracting()) return;
     this.ui.setSwitching(true);
     try {
+      const mode = files.length > 1 ? await this.ui.askImportMode() : "separate";
+      if (!mode || generation !== this.bookGeneration || controller.signal.aborted) return;
       const encodings: (CsvFileEncoding | null)[] = files.map(() => null);
-      const request = { type: "importFiles" as const, files, encodings, afterTableId: this.ui.activeTableId(),
-        inferChoices: this.ui.inferFileChoices(), truncateLongText: false };
+      const request = {
+        type: "importFiles" as const, files, encodings, afterTableId: this.ui.activeTableId(),
+        inferChoices: this.ui.inferFileChoices(), truncateLongText: false,
+        ...(mode !== "separate" && { combine: { source: mode === "withSource", textColumns: [] as string[] } }),
+      };
       progress(0, 0);
       let result = await engine.request(request, progress, undefined, controller.signal);
-      while (!result.ok && (result.needTruncate || result.encodingIndex !== undefined)) {
+      while (!result.ok && (result.needTruncate || result.encodingIndex !== undefined || result.textColumns)) {
         this.ui.setBusy(null);
         if (controller.signal.aborted) return;
         const index = result.encodingIndex;
-        if (index !== undefined) {
+        if (result.textColumns && request.combine) {
+          if (!(await this.ui.confirm({ title: label, paragraphs: [result.message], confirmLabel: msg.commands.importFiles }))) return;
+          request.combine.textColumns = result.textColumns;
+        } else if (index !== undefined) {
           const choice = await this.ui.askEncoding(files[index]!.name, result.encodingError ? result.message : null,
             encodings[index] ?? undefined);
           if (!choice) return;

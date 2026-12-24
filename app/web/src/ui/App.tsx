@@ -26,6 +26,8 @@ import { TextPanel } from "./panels/TextPanel";
 import { RightPanel } from "./panels/RightPanel";
 import { EngineClient } from "./engineClient";
 import { GridHost } from "./GridHost";
+import { ImportModeDialog } from "./dialogs/ImportModeDialog";
+import type { ImportMode } from "./files/bookFiles";
 import { CsvEncodingDialog, type EncodingRequest } from "./dialogs/CsvEncodingDialog";
 import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
@@ -259,6 +261,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 開いているブック（名前は、開いたファイルか、保存したファイルの名前。新しいブックは名前が付いていない） */
   const [book, setBook] = useState<BookInfo>({ name: "", named: false });
   /** 名前のないブックをダウンロードする前に、名前を聞いているところ（null は名前を付けずにやめた） */
+  const [importAsk, setImportAsk] = useState<{ resolve: (mode: ImportMode | null) => void } | null>(null);
   const [encodingAsk, setEncodingAsk] = useState<EncodingRequest | null>(null);
   const [nameAsk, setNameAsk] = useState<{ resolve: (name: string | null) => void } | null>(null);
   /** ファイルタブのメニューを開く（ショートカットキーから。リボンのファイルのタブに切り替えてから開く） */
@@ -490,6 +493,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       setSwitching: (on) => {
         switching.current = on;
       },
+      askImportMode: () => new Promise(resolve => setImportAsk({
+        resolve: value => { setImportAsk(null); resolve(value); },
+      })),
       askEncoding: (name, error, previous) => new Promise(resolve => setEncodingAsk({
         name, error, previous, resolve: value => {
           setEncodingAsk(null);
@@ -1532,6 +1538,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onCancel={() => answerUnsaved("cancel")}
         />
       )}
+      {importAsk && <ImportModeDialog {...importAsk} />}
       {encodingAsk && <CsvEncodingDialog {...encodingAsk} />}
       {nameAsk && <BookNameDialog onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
       {splitColumn && activeTable && engine && !lockMessage && (
