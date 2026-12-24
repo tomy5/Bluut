@@ -21,12 +21,14 @@ export function gridMenu(
     filtering,
     columnOps,
     fitting,
+    openSplit,
     openValidation,
   }: {
     rowColumns: ReturnType<typeof rowColumnActions>;
     filtering: ReturnType<typeof filterActions>;
     columnOps: ReturnType<typeof columnActions>;
     fitting: ReturnType<typeof fitColumnActions>;
+    openSplit: (columnId: string) => void;
     openValidation: (columnId: string) => void;
   },
 ) {
@@ -83,6 +85,10 @@ export function gridMenu(
       case "row":
         return [...rowItems, { kind: "separator" }, deleteRowItem];
       case "column": {
+        const source = activeTable?.columns[menu.col];
+        const split: MenuItem[] = source && (source.type === "text" || source.type === "choice")
+          ? [{ kind: "item", label: msg.splitColumn.menu, onSelect: () => openSplit(source.id) }]
+          : [];
         const frozen = activeTable?.frozenColumns ?? 0;
         const freezeItems: MenuItem[] = [];
         if (menu.col + 1 !== frozen) {
@@ -113,6 +119,7 @@ export function gridMenu(
           },
           { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: ctx.fitReason, onSelect: fitting.fitSelectedColumns },
           ...freezeItems,
+          ...split,
           ...fillItems,
           ...(showDecode ? [decodeItem] : []),
           {

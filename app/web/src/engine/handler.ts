@@ -608,6 +608,12 @@ export function createEngine(options: EngineOptions = {}) {
         wb.trimEdgeSpace(tableId, columnId);
         return { workbook: wb.info() };
       }
+      case "previewSplitColumn":
+        return { ...wb.previewSplitColumn(request.tableId, request.columnId, request.separator), version: cutVersion };
+      case "splitColumn":
+        if (request.version !== cutVersion) throw new EditError(msg.splitColumn.changed);
+        wb.splitColumn(request.tableId, request.columnId, request.separator);
+        return { workbook: wb.info() };
       case "canDecodeUrls":
         return { available: wb.canDecodeUrls(request.tableId, request.range) };
       case "decodeUrls": {

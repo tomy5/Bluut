@@ -36,6 +36,7 @@ import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
 import { SortDialog } from "./dialogs/SortDialog";
+import { SplitColumnDialog } from "./dialogs/SplitColumnDialog";
 import { ValidationDialog } from "./dialogs/ValidationDialog";
 import type { GroupSpec } from "../shared/group";
 import { useFilterDialogs } from "./dialogs/SavedFilters";
@@ -232,6 +233,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   };
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
+  const [splitColumnId, setSplitColumnId] = useState<string | null>(null);
   const [validationColumnId, setValidationColumnId] = useState<string | null>(null);
   const [details, setDetails] = useState<{ tableId: string; row: number } | null>(null);
   const [groupDialog, setGroupDialog] = useState<{ sourceId: string; targetId?: string } | null>(null);
@@ -951,7 +953,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   append.current = rowColumns.append;
 
   const showDecode = useDecodeItem(menu, ctx);
-  const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting, openValidation: setValidationColumnId });
+  const menuItems = gridMenu(ctx, { rowColumns, filtering, columnOps, fitting, openValidation: setValidationColumnId, openSplit: setSplitColumnId });
+  const splitColumn = splitColumnId && activeTable?.columns.find(c => c.id === splitColumnId);
   const validationColumn = validationColumnId && activeTable?.columns.find((column) => column.id === validationColumnId);
 
   const openedConstant = sidePanel === "constant" ? workbook.constants.find((c) => c.id === constantId) : undefined;
@@ -1531,6 +1534,19 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
       {encodingAsk && <CsvEncodingDialog {...encodingAsk} />}
       {nameAsk && <BookNameDialog onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
+      {splitColumn && activeTable && engine && !lockMessage && (
+        <SplitColumnDialog
+          key={JSON.stringify([activeTable.id, splitColumn.id])}
+          name={splitColumn.name}
+          filtered={!!activeTable.filter}
+          onPreview={separator => engine.request({ type: "previewSplitColumn", tableId: activeTable.id, columnId: splitColumn.id, separator })}
+          onSplit={async (separator, version) => {
+            const result = await engine.request({ type: "splitColumn", tableId: activeTable.id, columnId: splitColumn.id, separator, version });
+            apply(result.workbook);
+          }}
+          onClose={() => setSplitColumnId(null)}
+        />
+      )}
       {validationColumn && activeTable && engine && panelOps && !lockMessage && (
         <ValidationDialog
           column={validationColumn}

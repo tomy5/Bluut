@@ -1,5 +1,6 @@
 import { EditError, combine, restoreMeta, type Step } from "./operations/steps";
 import { CellChanges, Skipped, decideTypeStep, typeNotice, withNewChoice } from "./operations/cells";
+import { previewSplit, splitColumnStep } from "./operations/splitColumn";
 import { insertColumnsStep, insertRowsStep, range, removeColumnsStep, removeRowsStep } from "./operations/structure";
 import { copyTableData, tablesWithoutBlanks, type Blanks } from "./operations/tables";
 import { constantInfo, constantUsers, updateConstantStep } from "./operations/constants";
@@ -1537,6 +1538,18 @@ export class Workbook {
   }
 
   // ---- 列 ----
+
+  previewSplitColumn(tableId: string, columnId: string, separator: string) {
+    const table = this.editable(tableId);
+    return previewSplit(table, this.column(table, columnId).column, separator);
+  }
+
+  splitColumn(tableId: string, columnId: string, separator: string): void {
+    const table = this.editable(tableId);
+    const { index, column } = this.column(table, columnId);
+    const step = splitColumnStep(table, index, column, separator);
+    this.commit({ label: msg.splitColumn.title, ...step }, table);
+  }
 
   /** at 列目の前に、空の列を count 列足す。型は最初に入力した値で決める。足した列の id を返す */
   addColumns(tableId: string, at: number, count: number): string[] {

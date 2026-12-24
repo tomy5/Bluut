@@ -11,7 +11,7 @@ import type { GroupSpec } from "./group";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 72;
+export const ENGINE_PROTOCOL_VERSION = 73;
 
 export const CSV_ENCODINGS = {
   "utf-8": "UTF-8",
@@ -469,6 +469,8 @@ export type EngineRequestBody =
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
   | { type: "clearCells"; cutVersion?: number; tableId: string; range: CellRange }
   | { type: "trimEdgeSpace"; tableId: string; columnId: string }
+  | { type: "previewSplitColumn"; tableId: string; columnId: string; separator: string }
+  | { type: "splitColumn"; tableId: string; columnId: string; separator: string; version: number }
   | { type: "canDecodeUrls"; tableId: string; range: CellRange }
   | { type: "decodeUrls"; tableId: string; range: CellRange }
   /** 選択範囲内の空欄だけを、同じ列の直近の上の値で埋める */
@@ -664,6 +666,8 @@ export type EngineResultMap = {
   insertNow: PasteResult;
   clearCells: { workbook: WorkbookInfo; skipped?: boolean };
   trimEdgeSpace: { workbook: WorkbookInfo };
+  previewSplitColumn: { names: string[]; examples: string[][]; version: number };
+  splitColumn: { workbook: WorkbookInfo };
   canDecodeUrls: { available: boolean };
   /** decoded：読める形に戻したセルの数。failed：UTF-8 として読めず変えなかったセルの数（firstFailed はその最初の場所） */
   decodeUrls: { workbook: WorkbookInfo; decoded: number; failed: number; firstFailed: string | null };
