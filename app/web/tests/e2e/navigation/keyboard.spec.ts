@@ -369,11 +369,11 @@ test("設定はキーボードで切り替えられ、Esc で閉じても変更�
   const dialog = page.getByRole("dialog", { name: "設定", exact: true });
   const tabs = dialog.getByRole("tablist");
   await expect(tabs).toHaveAttribute("aria-orientation", "vertical");
-  await expect(tabs.getByRole("tab")).toHaveText(["自動判定", "自動復旧", "健康診断"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["自動判定", "自動復旧", "保存", "健康診断"]);
   const active = tabs.getByRole("tab", { selected: true });
   await expect(active).toBeFocused();
   await expect(dialog.getByRole("checkbox")).toHaveCount(3);
-  for (const [key, name] of [["ArrowDown", "自動復旧"], ["ArrowUp", "自動判定"], ["ArrowUp", "健康診断"], ["Home", "自動判定"]] as const) {
+  for (const [key, name] of [["ArrowDown", "自動復旧"], ["ArrowDown", "保存"], ["ArrowUp", "自動復旧"], ["ArrowUp", "自動判定"], ["ArrowUp", "健康診断"], ["Home", "自動判定"]] as const) {
     await page.keyboard.press(key);
     await expect(active).toHaveText(name);
     await expect(active).toBeFocused();
@@ -407,7 +407,7 @@ test("狭い画面でも設定の各項目を操作できる", async ({ page }) 
   const dialog = page.getByRole("dialog", { name: "設定", exact: true });
   await expect(dialog).toBeInViewport({ ratio: 1 });
   const bounds = await dialog.boundingBox();
-  for (const name of ["自動判定", "自動復旧", "健康診断"]) {
+  for (const name of ["自動判定", "自動復旧", "保存", "健康診断"]) {
     await dialog.getByRole("tab", { name }).click();
     await expect(dialog.getByRole("tabpanel")).toHaveAccessibleName(name);
     expect(await dialog.boundingBox()).toEqual(bounds);

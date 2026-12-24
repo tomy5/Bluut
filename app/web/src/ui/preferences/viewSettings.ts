@@ -3,6 +3,7 @@ import type { HealthDots } from "../../grid/gridTypes";
 
 /** localStorage のキー */
 export const RIBBON_COLLAPSED_KEY = "bluut.ribbonCollapsed";
+const KEEP_BLANK_ROWS_KEY = "bluut.keepBlankRows";
 const ACTIVE_BANDS_KEY = "bluut.activeBands";
 export const SIDEBAR_COLLAPSED_KEY = "bluut.sidebarCollapsed";
 
@@ -19,6 +20,22 @@ export function saveRibbonCollapsed(collapsed: boolean, storage: Pick<Storage, "
     storage?.setItem(RIBBON_COLLAPSED_KEY, String(collapsed));
   } catch {
     // 覚えられなくても、今の画面では使える
+  }
+}
+
+export function loadKeepBlankRows(): boolean {
+  try {
+    return safeStorage()?.getItem(KEEP_BLANK_ROWS_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function saveKeepBlankRows(enabled: boolean): void {
+  try {
+    safeStorage()?.setItem(KEEP_BLANK_ROWS_KEY, String(enabled));
+  } catch {
+    // 設定を記録できない場合も現在の画面では有効にする。
   }
 }
 

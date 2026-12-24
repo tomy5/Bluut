@@ -104,10 +104,11 @@ type PasteSummary = Omit<PasteResult, "workbook">;
 
 /**
  * 内容が同じかを見分ける印。mark は内容を変えた操作の番号（History.contentMark）、
+ * rowsMark は空行の増減も含む操作の番号。設定を切り替えても保存時と比較できるよう両方を記録する。
  * readOnly は読み取り専用のテーブル（切り替えは元に戻すに入らないが、保存していない変更には数える）、
  * view は見た目の設定（列幅・グループ化・列の固定・縞）を変えた回数
  */
-export type ContentStamp = { readonly mark: number; readonly readOnly: string; readonly view: number };
+export type ContentStamp = { readonly mark: number; readonly rowsMark: number; readonly readOnly: string; readonly view: number };
 
 export class Workbook {
   tables: Table[] = [];
@@ -156,6 +157,7 @@ export class Workbook {
     const copy = new Workbook(this.context);
     copy.macroEdits = new Set();
     copy.autoColors = this.autoColors;
+    copy.keepBlankRows = this.keepBlankRows;
     copy.tables = this.tables.map((source) => {
       const table = copyTableData(source, source.id, source.name);
       table.readOnly = source.readOnly;
@@ -230,11 +232,12 @@ export class Workbook {
   /** 見た目の設定を変えたときに呼ぶ（内容の変更とは分けて知らせる） */
   onViewChange: (() => void) | null = null;
   /** 保存したときの内容の印 */
-  private saved: ContentStamp = { mark: 0, readOnly: "", view: 0 };
+  private saved: ContentStamp = { mark: 0, rowsMark: 0, readOnly: "", view: 0 };
   /** 見た目の設定を変えた回数。元の設定に戻しても減らさない（数え直すと、テーブルや列を足し消しするたびに比べ直すことになるため） */
   private viewMark = 0;
 
   /** 端末ごとの設定。ブックの保存内容や編集履歴には含めない。 */
+  keepBlankRows = false;
   autoColors = true;
   private readonly choiceContext = (): ParseContext => ({ ...this.context(), autoColors: this.autoColors });
 
@@ -293,7 +296,7 @@ export class Workbook {
 
   /** 現在の保存対象を識別する印。ファイルに書く内容を作ったときに取っておき、書けたら markSaved に渡す */
   contentStamp(): ContentStamp {
-    return { mark: this.history.contentMark(), readOnly: this.readOnlyKey(), view: this.viewMark };
+    return { mark: this.history.contentMark(), rowsMark: this.history.contentMark(true), readOnly: this.readOnlyKey(), view: this.viewMark };
   }
 
   /** stamp を取ったときの内容を「保存したとき」とする（省けば現在の内容） */
@@ -302,12 +305,13 @@ export class Workbook {
   }
 
   /**
-   * 保存したときから内容が変わったか。空の行・列・テーブル・定数を足す・消すだけの操作は数えない（保存するときに消すので）。
+   * 保存したときから内容が変わったか。保存対象外の空行・空列・空テーブル・空の定数の増減は数えない。
    * 元に戻すで保存したときの状態まで戻れば、変わっていないことになる
    */
   contentChanged(): boolean {
     const now = this.contentStamp();
-    return now.mark !== this.saved.mark || now.readOnly !== this.saved.readOnly;
+    return now.mark !== this.saved.mark || now.readOnly !== this.saved.readOnly ||
+      (this.keepBlankRows && now.rowsMark !== this.saved.rowsMark);
   }
 
   /** 保存したときから、見た目の設定だけを変えたか（内容の変更とは別に見る） */
@@ -404,7 +408,7 @@ export class Workbook {
         tables.push(table);
         continue;
       }
-      const rows = table.blankRows();
+      const rows = this.keepBlankRows ? [] : table.blankRows();
       let columns = table.columns.filter((c) => this.isBlankColumn(table, c) && !kept.has(c));
       if (columns.length === table.columns.length) columns = columns.slice(1);
       if (rows.length > 0 || columns.length > 0) inTables.push({ table, rows, columns });
@@ -449,7 +453,7 @@ export class Workbook {
     const labels = [];
     if (rowCount) labels.push(msg.history.deleteRows(rowCount, rowCount.toLocaleString("ja-JP")));
     if (columnCount) labels.push(msg.history.deleteColumns(columnCount, columnCount.toLocaleString("ja-JP")));
-    this.commit({ ...combine(steps), label: labels.join(" / "), neutral: true }, tables);
+    this.commit({ ...combine(steps), label: labels.join(" / "), neutral: true, changesRows: rowCount > 0 }, tables);
     return true;
   }
 
@@ -1327,9 +1331,9 @@ export class Workbook {
     // 見えている at 行目の前（絞り込み中は、その行の表示順の位置の前。いちばん下なら表の最後）
     const position = at < shownRows ? table.viewPosition(at) : table.rowCount;
     const step = insertRowsStep(table, position, count);
-    // 空の行を足すだけなら内容は変わらない。ただし、計算列が値を入れた行はファイルに入るので、計算し直してから決める
+    // 計算列に値が入る場合があるため、空行かどうかは再計算後に決める。
     const rows = range(position, position + count);
-    this.commit({ label: msg.history.addRows(count, count.toLocaleString("ja-JP")), ...step }, table, () => rows.every((r) => this.isBlankRow(table, r)));
+    this.commit({ label: msg.history.addRows(count, count.toLocaleString("ja-JP")), changesRows: !this.tableNeverInFile(table), ...step }, table, () => rows.every((r) => this.isBlankRow(table, r)));
   }
 
   /** 見出しが混ざってテキストになった列を、残りの値をすべて変換できる場合だけ変更する。 */
@@ -1429,6 +1433,7 @@ export class Workbook {
     this.commit({
       label: msg.history.deleteRows(rows.length, rows.length.toLocaleString("ja-JP")),
       neutral,
+      changesRows: !this.tableNeverInFile(table),
       ...removeRowsStep(table, rows),
     }, table);
   }
@@ -1491,6 +1496,7 @@ export class Workbook {
     this.commit({
       label: msg.history.removeDuplicates(rows.length.toLocaleString("ja-JP")),
       neutral: rows.every((r) => this.isBlankRow(table, r)),
+      changesRows: !this.tableNeverInFile(table),
       ...removeRowsStep(table, rows),
     }, table);
     return rows.length;

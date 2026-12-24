@@ -1030,6 +1030,7 @@ export default {
     settings: "Settings",
     showHistory: "View history",
     detect: "Auto-detect",
+    keepBlankRows: "Keep blank rows when saving",
     detectOnOpen: "Detect choices when opening files",
     autoChoiceColors: "Auto-color choices",
     detectOnPaste: "Detect choices when pasting",

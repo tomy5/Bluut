@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } fro
 import type { GridView } from "../../grid/GridView";
 import { loadPalette, savePalette, type Palette } from "../preferences/palettes";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "../preferences/colorScheme";
-import { loadChoiceDetection, saveChoiceDetection, loadHealthDots, saveHealthDots, loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../preferences/viewSettings";
+import { loadKeepBlankRows, saveKeepBlankRows, loadChoiceDetection, saveChoiceDetection, loadHealthDots, saveHealthDots, loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../preferences/viewSettings";
 import type { RibbonTab } from "../ribbon/Ribbon";
 
 export function useLayout(grid: RefObject<GridView | null>) {
@@ -11,6 +11,8 @@ export function useLayout(grid: RefObject<GridView | null>) {
   const [ribbonCollapsed, setRibbonCollapsed] = useState(() => loadRibbonCollapsed());
   const toggleRibbon = useCallback(() => setRibbonCollapsed((c) => !c), []);
   useEffect(() => saveRibbonCollapsed(ribbonCollapsed), [ribbonCollapsed]);
+  const [keepBlankRows, setKeepBlankRows] = useState(loadKeepBlankRows);
+  useEffect(() => saveKeepBlankRows(keepBlankRows), [keepBlankRows]);
   const [choiceDetection, setChoiceDetection] = useState(loadChoiceDetection);
   useEffect(() => saveChoiceDetection(choiceDetection), [choiceDetection]);
   const [healthDots, setHealthDots] = useState(loadHealthDots);
@@ -50,7 +52,7 @@ export function useLayout(grid: RefObject<GridView | null>) {
 
   return {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
-    choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    keepBlankRows, setKeepBlankRows, choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
     zoom, setZoom, colorScheme, toggleColorScheme, palette, choosePalette,
   };
 }

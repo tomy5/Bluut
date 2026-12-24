@@ -12,6 +12,8 @@ export type Command = {
    * こういう操作だけなら「保存していない変更」に数えない
    */
   neutral?: boolean;
+  /** 空行を保存する場合だけ、空行の増減も変更として数える。 */
+  changesRows?: boolean;
   /** 既存の1セルだけを編集した場合の物理行。並べ替え・絞り込み後の表示位置とは異なる。 */
   cellEdit?: { slot: number; columnId: string; blankChanged: boolean };
 };
@@ -31,6 +33,7 @@ export class History {
   private nextId = 1;
   /** 上限を超えて捨てた操作のうち、内容を変えた、いちばん新しいものの番号（なければ 0）。捨てた操作はもう戻せないので、内容に残り続ける */
   private droppedMark = 0;
+  private droppedRowsMark = 0;
 
   /** 操作をしたあとに呼ぶ。やり直しの記録は消える */
   push(command: Command): void {
@@ -44,6 +47,7 @@ export class History {
     while (this.undoStack.length > 1 && (this.undoStack.length > HISTORY_LIMIT || bytes > HISTORY_BYTES)) {
       const dropped = this.undoStack.shift()!;
       bytes -= dropped.bytes ?? 0;
+      if (dropped.changesRows) this.droppedRowsMark = this.ids.get(dropped)!;
       if (!dropped.neutral) this.droppedMark = this.ids.get(dropped)!;
       if (this.undoStack.length < HISTORY_LIMIT) {
         this.capacityDrop = this.undoStack.length;
@@ -91,12 +95,12 @@ export class History {
    * 記録に残っていなければ、上限を超えて捨てた操作の番号を返す（捨てた操作の変更も内容に残っているため）。
    * 記録は上から積む・取り出すだけなので、この番号が同じなら、内容を変えた操作の並びも同じ（内容が同じ）と言える
    */
-  contentMark(): number {
+  contentMark(includeBlankRows = false): number {
     for (let i = this.undoStack.length - 1; i >= 0; i--) {
       const command = this.undoStack[i]!;
-      if (!command.neutral) return this.ids.get(command)!;
+      if (!command.neutral || (includeBlankRows && command.changesRows)) return this.ids.get(command)!;
     }
-    return this.droppedMark;
+    return includeBlankRows ? Math.max(this.droppedMark, this.droppedRowsMark) : this.droppedMark;
   }
 
   /** 復旧したコピーを通常の保存が済むまで未保存とし、復旧前の操作には戻さない。 */
@@ -109,6 +113,7 @@ export class History {
     this.undoStack = [];
     this.redoStack = [];
     this.droppedMark = 0;
+    this.droppedRowsMark = 0;
     this.capacityDrop = undefined;
   }
 }

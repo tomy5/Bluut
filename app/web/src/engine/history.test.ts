@@ -121,6 +121,20 @@ describe("History", () => {
     expect(h.contentMark()).not.toBe(saved);
   });
 
+  it("空行を保存するときだけ、履歴の上限を超えた空行の増減も保存判定に含める", () => {
+    const h = new History();
+    const { add } = counter();
+    h.push({ ...add(0), neutral: true, changesRows: true });
+    const rows = h.contentMark(true);
+    expect(rows).not.toBe(0);
+    for (let i = 0; i < HISTORY_LIMIT; i++) h.push({ ...add(0), neutral: true });
+    while (h.undo());
+    expect(h.contentMark()).toBe(0);
+    expect(h.contentMark(true)).toBe(rows);
+    h.clear();
+    expect(h.contentMark(true)).toBe(0);
+  });
+
   it("履歴の上限を超えて破棄した操作も、データを変更した場合だけ識別子に反映される", () => {
     const h = new History();
     const { add } = counter();

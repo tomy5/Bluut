@@ -1038,6 +1038,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     settings: "Impostazioni",
     showHistory: "Mostra cronologia",
     detect: "Rilevamento automatico",
+    keepBlankRows: "Mantieni le righe vuote al salvataggio",
     detectOnOpen: "Rileva le opzioni all’apertura dei file",
     autoChoiceColors: "Colora automaticamente le opzioni",
     detectOnPaste: "Rileva le opzioni quando incolli",

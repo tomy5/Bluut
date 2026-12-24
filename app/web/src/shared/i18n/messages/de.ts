@@ -1036,6 +1036,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     settings: "Einstellungen",
     showHistory: "Verlauf anzeigen",
     detect: "Automatisch erkennen",
+    keepBlankRows: "Leere Zeilen beim Speichern beibehalten",
     detectOnOpen: "Auswahlwerte beim Öffnen erkennen",
     autoChoiceColors: "Auswahlwerte automatisch färben",
     detectOnPaste: "Auswahlwerte beim Einfügen erkennen",

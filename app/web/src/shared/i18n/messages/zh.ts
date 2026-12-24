@@ -1030,6 +1030,7 @@ export default {
     settings: "设置",
     showHistory: "查看历史记录",
     detect: "自动识别",
+    keepBlankRows: "保存时保留空行",
     detectOnOpen: "打开文件时识别选项",
     autoChoiceColors: "为选项自动配色",
     detectOnPaste: "粘贴时识别选项",

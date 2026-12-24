@@ -34,9 +34,10 @@ function importWidthSamples(tables: Table[]): string[][][] {
 
 export async function openTables(
   activate: Activate, request: Extract<EngineRequestBody, { type: "openCsv" | "openExcel" }>,
-  onProgress: Progress, signal: AbortSignal | undefined, autoColors: boolean,
+  onProgress: Progress, signal: AbortSignal | undefined, autoColors: boolean, keepBlankRows: boolean,
 ): Promise<EngineResult> {
   const next = new Workbook(defaultContext);
+  next.keepBlankRows = keepBlankRows;
   const read = request.type === "openExcel" ? readExcel : readDelimited;
   const loaded = await read(next, request.file, request.fileName, onProgress, request.truncateLongText, request.inferChoices, autoColors, request.type === "openCsv" ? request.encoding : undefined);
   if (!loaded.ok) return loaded;
@@ -61,6 +62,7 @@ export async function importFiles(
   const notices: string[] = [];
   const truncations: string[] = [];
   const staging = new Workbook(defaultContext);
+  staging.keepBlankRows = wb.keepBlankRows;
   staging.tables = wb.tables.slice();
   staging.nextTableId = wb.nextTableId;
   try {
@@ -183,7 +185,7 @@ async function readExcel(
       uncalculated += grid.uncalculated;
     }
     for (const { grid, region } of regions) {
-      const { table, errorRows, ...changes } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText, inferChoices });
+      const { table, errorRows, ...changes } = regionToTable(grid, region, { id: next.newTableId(), ctx, truncateLongText, inferChoices, keepBlankRows: next.keepBlankRows && grid.tables.length > 0 });
       tables.push(table);
       errors += errorsIn(grid, region);
       skippedErrorRows += errorRows;

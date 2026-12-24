@@ -1511,6 +1511,77 @@ describe("空のテーブル・行・列と保存", () => {
     expect((await send({ type: "redo" })).workbook.tables[0]!.columns).toEqual(table.columns);
   });
 
+  it.each(["bluut", "xlsx", "csv", "tsv"] as const)("空行を保存する場合は %s の先頭・途中・末尾の行を保持する", async (format) => {
+    const { send } = setup();
+    await send({ type: "setKeepBlankRows", enabled: true });
+    await send({ type: "open" });
+    const { tableId } = await importSales(send, "支店,金額\n東京,0\n大阪,300\n");
+    for (const at of [0, 2, 4]) await send({ type: "addRows", tableId, at });
+    const file = await send({ type: "fileContent", format });
+    if (!file.ok) throw new Error(file.message);
+    expect((await send({ type: "fileSaved", revision: file.revision, name: "売上" })).saved).toBe(true);
+    const expected = [["", "東京", "", "大阪", ""], ["", "0", "", "300", ""]];
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns).toEqual(expected);
+    const source = { file: file.file, fileName: file.fileName };
+    const opened = format === "bluut" ? await send({ type: "openFile", ...source })
+      : format === "xlsx" ? await send({ type: "openExcel", ...source })
+      : await send({ type: "openCsv", ...source });
+    if (!opened.ok) throw new Error(opened.message);
+    expect((await send({ type: "getRows", tableId: opened.activeTableId!, start: 0, count: 10 })).columns).toEqual(expected);
+  });
+
+  it("Excel のテーブルを取り込むときは設定に従って空行を残す", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    await send({ type: "addRows", tableId, at: 1 });
+    await send({ type: "setKeepBlankRows", enabled: true });
+    const file = await send({ type: "fileContent", format: "xlsx" });
+    if (!file.ok) throw new Error(file.message);
+    const files = [new File([file.file], file.fileName)];
+    for (const enabled of [true, false]) {
+      await send({ type: "setKeepBlankRows", enabled });
+      const result = await send({ type: "importFiles", files, afterTableId: null, inferChoices: true });
+      if (!result.ok) throw new Error(result.message);
+      const rows = await send({ type: "getRows", tableId: result.tableIds[0]!, start: 0, count: 10 });
+      expect(rows.columns[0]).toEqual(enabled ? ["東京", "", "大阪"] : ["東京", "大阪"]);
+    }
+  });
+
+  it("書き込み中に空行の保存を有効にしたら、出力に含まれなかった行を画面に残して未保存とする", async () => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    await send({ type: "addRows", tableId, at: 1 });
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "setKeepBlankRows", enabled: true });
+    expect((await send({ type: "fileSaved", revision: file.revision, name: "売上" })).saved).toBe(false);
+    expect((await send({ type: "getRows", tableId, start: 0, count: 10 })).columns[0]).toEqual(["東京", "", "大阪"]);
+  });
+
+  it("空行の設定を切り替えても、保存時点と取り消し・やり直しの差分を判定する", async () => {
+    const events: EngineEvent[] = [];
+    const { send } = setup({ onEvent: e => events.push(e) });
+    await send({ type: "open" });
+    const { tableId } = await importSales(send);
+    await send({ type: "addRows", tableId, at: 1 });
+    expect(events.at(-1)).toMatchObject({ status: "saved" });
+    await send({ type: "setKeepBlankRows", enabled: true });
+    expect(events.at(-1)).toMatchObject({ status: "unsaved" });
+    await send({ type: "undo" });
+    expect(events.at(-1)).toMatchObject({ status: "saved" });
+    await send({ type: "redo" });
+    expect(events.at(-1)).toMatchObject({ status: "unsaved" });
+    const file = await send({ type: "fileContent", format: "bluut" });
+    if (!file.ok) throw new Error(file.message);
+    await send({ type: "fileSaved", revision: file.revision, name: "売上" });
+    await send({ type: "deleteRows", tableId, start: 1, end: 2 });
+    expect(events.at(-1)).toMatchObject({ status: "unsaved" });
+    await send({ type: "undo" });
+    expect(events.at(-1)).toMatchObject({ status: "saved" });
+  });
+
   it("保存成功を確認してから途中と末尾の空行だけを除き、1回で元に戻せる", async () => {
     const { send } = setup();
     await send({ type: "open" });

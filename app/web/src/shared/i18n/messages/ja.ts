@@ -1056,6 +1056,7 @@ export const ja = {
     settings: "設定",
     showHistory: "履歴を表示",
     detect: "自動判定",
+    keepBlankRows: "空行を保存する",
     detectOnOpen: "ファイルを開くときに選択肢を判定",
     autoChoiceColors: "選択肢を自動配色",
     detectOnPaste: "貼り付け時に選択肢を判定",

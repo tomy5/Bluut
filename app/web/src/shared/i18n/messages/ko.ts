@@ -1038,6 +1038,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     settings: "설정",
     showHistory: "기록 보기",
     detect: "자동 감지",
+    keepBlankRows: "저장할 때 빈 행 유지",
     detectOnOpen: "파일을 열 때 선택지 감지",
     autoChoiceColors: "선택지 자동 배색",
     detectOnPaste: "붙여넣을 때 선택지 감지",

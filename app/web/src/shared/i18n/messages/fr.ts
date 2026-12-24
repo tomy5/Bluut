@@ -1030,6 +1030,7 @@ export default {
     settings: "Paramètres",
     showHistory: "Afficher l’historique",
     detect: "Détection automatique",
+    keepBlankRows: "Conserver les lignes vides à l’enregistrement",
     detectOnOpen: "Détecter les choix à l’ouverture",
     autoChoiceColors: "Colorer les choix automatiquement",
     detectOnPaste: "Détecter les choix au collage",

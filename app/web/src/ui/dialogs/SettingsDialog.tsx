@@ -5,9 +5,11 @@ import { Modal } from "../components/Modal";
 import type { ChoiceDetection } from "../preferences/viewSettings";
 
 export function SettingsDialog({
-  confirming, choiceDetection, onToggleDetection, recoveryEnabled, hasRecovery, busy, onRecovery, healthDots, onToggleDot, onClose,
+  confirming, keepBlankRows, onToggleBlankRows, choiceDetection, onToggleDetection, recoveryEnabled, hasRecovery, busy, onRecovery, healthDots, onToggleDot, onClose,
 }: {
   confirming: boolean;
+  keepBlankRows: boolean;
+  onToggleBlankRows: () => void;
   choiceDetection: ChoiceDetection;
   onToggleDetection: (key: keyof ChoiceDetection) => void;
   recoveryEnabled: boolean;
@@ -40,6 +42,7 @@ export function SettingsDialog({
           onClick={() => onRecovery("delete")}>{msg.recovery.delete}</button>
       </div>
     </> },
+    { label: msg.commands.save, panel: check(msg.ribbon.keepBlankRows, keepBlankRows, onToggleBlankRows) },
     { label: msg.dataCheck.name, panel: <>
       {check(msg.filter.kinds.duplicated, healthDots.duplicate, () => onToggleDot("duplicate"))}
       {check(msg.filter.kinds.empty, healthDots.empty, () => onToggleDot("empty"))}

@@ -210,7 +210,7 @@ export async function historyItem(page: Page, name: string) {
   return page.getByRole("menu", { name: "履歴", exact: true }).getByRole("menuitem", { name, exact: true });
 }
 
-export async function openFileSettings(page: Page, tab: "自動判定" | "自動復旧" | "健康診断" = "自動判定") {
+export async function openFileSettings(page: Page, tab: "自動判定" | "自動復旧" | "保存" | "健康診断" = "自動判定") {
   await page.getByRole("banner").getByRole("button", { name: "設定", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "設定", exact: true });
   if (tab !== "自動判定") await dialog.getByRole("tab", { name: tab }).click();

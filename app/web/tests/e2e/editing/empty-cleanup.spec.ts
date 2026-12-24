@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, activeTable, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { SMALL_CSV, activeTable, importCsv, openApp, openFileSettings, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -62,5 +62,31 @@ test("保存すると、画面とファイルから空行を除く。空のテ�
   await openSaved(page, saved);
   await waitForGridDrawn(page);
   await expect(tableList(page)).toHaveText([/sales-small/]);
+  await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
+});
+
+test("設定で空行を残すと、空行の追加も保存対象になり、再起動後も設定と行数が保たれる", async ({ page }) => {
+  const toggle = page.getByRole("checkbox", { name: "空行を保存する" });
+  await openFileSettings(page, "保存");
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await page.keyboard.press("Escape");
+  await importCsv(page, SMALL_CSV);
+  await page.keyboard.press("ControlOrMeta+Alt+KeyG");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  const saved = await saveBook(page);
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
+  await page.reload();
+  await waitForGridDrawn(page);
+  await openFileSettings(page, "保存");
+  await expect(toggle).toBeChecked();
+  await page.keyboard.press("Escape");
+  await openSaved(page, saved);
+  await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
+  await openFileSettings(page, "保存");
+  await toggle.uncheck();
+  await page.keyboard.press("Escape");
+  await saveBook(page);
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 4列");
 });

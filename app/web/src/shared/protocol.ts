@@ -11,7 +11,7 @@ import type { GroupSpec } from "./group";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 74;
+export const ENGINE_PROTOCOL_VERSION = 75;
 
 export const CSV_ENCODINGS = {
   "utf-8": "UTF-8",
@@ -450,8 +450,9 @@ export type DuplicatePreview = {
 
 export type EngineRequestBody =
   | { type: "ping" }
-  /** 表示言語を変える（エラーなどの文言。src/shared/i18n） */
+  | { type: "setKeepBlankRows"; enabled: boolean }
   | { type: "setAutoColors"; enabled: boolean }
+  /** 表示言語を変える（エラーなどの文言。src/shared/i18n） */
   | { type: "setLocale"; locale: Locale }
   | { type: "open" }
   /** CSV を新しいブックとして開く（型は値から推測する） */
@@ -633,6 +634,7 @@ export type EngineCommand = (EngineRequest & { cancellable?: true }) | { type: "
 
 export type EngineResultMap = {
   ping: { protocolVersion: number };
+  setKeepBlankRows: { enabled: boolean };
   setAutoColors: { enabled: boolean };
   setLocale: { locale: Locale };
   /** 起動したときは、いつも新しいブック。activeTableId はその空の表 */

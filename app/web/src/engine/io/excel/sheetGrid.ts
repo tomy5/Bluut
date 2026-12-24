@@ -331,7 +331,7 @@ export type GridTableResult = {
 export function regionToTable(
   grid: SheetGrid,
   region: SheetRegion,
-  options: { id: string; ctx: ParseContext; truncateLongText?: boolean; inferChoices?: boolean },
+  options: { id: string; ctx: ParseContext; truncateLongText?: boolean; inferChoices?: boolean; keepBlankRows?: boolean },
 ): GridTableResult {
   const { specs, yearless, assumedCurrency, droppedCurrency, mixedUnits, shownColumns } = decideSpecs(grid, region, options.ctx, options.inferChoices);
   let result: GridTableResult = { ...fill(grid, region, specs, shownColumns, options), yearless, assumedCurrency, droppedCurrency, mixedUnits };
@@ -481,7 +481,7 @@ function fill(
   specs: readonly ImportColumnSpec[],
   /** 見えている形の文字（shownText）で読む列の名前 */
   shownColumns: readonly string[],
-  options: { id: string; ctx: ParseContext; truncateLongText?: boolean },
+  options: { id: string; ctx: ParseContext; truncateLongText?: boolean; keepBlankRows?: boolean },
 ): GridTableResult {
   const sink = new TableImportSink(specs, options.ctx, options.truncateLongText, true);
   const names = columnNames(grid, region);
@@ -507,8 +507,9 @@ function fill(
       if (text !== "") blank = false;
       sink.field(i, text, 0, text.length);
     }
-    sink.endRow(width, blank);
-    if (blank && hasError(grid, region, r)) errorRows++;
+    const errorOnly = blank && hasError(grid, region, r);
+    sink.endRow(width, blank && (!options.keepBlankRows || errorOnly));
+    if (errorOnly) errorRows++;
   }
   return { ...sink.finish(options.id, region.name), errorRows };
 }

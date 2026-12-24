@@ -126,12 +126,13 @@ export function createEngine(options: EngineOptions = {}) {
     if (!calculated) next.recalc();
     const activeTableId = next.tables[0]?.id ?? next.createTable(false);
     // 開いたときの状態を「保存したとき」とする。ここから内容が変われば「未保存」にする
-    // （空の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
+    // （保存対象外の行・列・テーブルを足す・消すだけなら変わったことにしない。元に戻して保存したときの状態に戻れば「保存済み」に戻す）
     next.markSaved();
     // 復旧したコピーには保存済みの状態がない。編集を元に戻しても未保存のままにする。
     if (recovered) next.history.markIrreversible();
     const workbook = next.info();
     lastContent = null;
+    next.keepBlankRows = wb.keepBlankRows;
     next.autoColors = wb.autoColors;
     wb = next;
     cutVersion++;
@@ -286,7 +287,7 @@ export function createEngine(options: EngineOptions = {}) {
   async function saveFile(onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     try {
       if (wb.isBlank()) return { ok: false, message: nothingToSave() };
-      // 空のテーブル・行・列は、ファイルにだけ入れない（ブックの内容は変えない）
+      // 保存対象外の行・列・テーブルは出力からだけ除く
       const file = await writeBluut({ tables: wb.tablesWithoutBlanks(true), scripts: wb.scripts, constants: wb.constantsWithoutBlanks(), snapshots: wb.snapshots, nextSnapshotNumber: wb.nextSnapshotNumber, blobs: wb.blobs }, { onProgress, cache: saveCache });
       return { ok: true, file, fileName: `${safeFileName(bookName)}${FILE_EXTENSION}` };
     } catch (e) {
@@ -295,7 +296,7 @@ export function createEngine(options: EngineOptions = {}) {
     }
   }
 
-  /** 手元のファイルに保存内容。空のテーブル・行・列は入れない（ダウンロードと同じ） */
+  /** ダウンロードと同じ設定で、手元のファイルに書く内容を作る。 */
   async function fileContent(format: FileFormat, onProgress: (done: number, total: number) => void): Promise<EngineResult> {
     lastContent = null;
     if (wb.isBlank()) return { ok: false, message: nothingToSave() };
@@ -348,9 +349,16 @@ export function createEngine(options: EngineOptions = {}) {
     bookNamed = true;
     const { stamp, blanks } = lastContent;
     lastContent = null;
-    wb.markSaved(stamp);
     // 書き込み中に表が変わった場合は、保存時の行・列の位置を使わない。
-    const cleaned = !keepBlanks && revision === at && wb.removeSavedBlanks(blanks);
+    const omittedRows = blanks.some(b => b.rows.length > 0);
+    const cleaned = !keepBlanks && revision === at && !(omittedRows && wb.keepBlankRows) && wb.removeSavedBlanks(blanks);
+    if (omittedRows) {
+      // 書き込み中に設定や表が変わり、出力から省いた行が画面に残る場合は保存済みと混同しない。
+      const removed = cleaned && blanks.every(b => !b.rows.length || !b.table.readOnly);
+      wb.markSaved({ ...stamp, rowsMark: removed ? wb.history.contentMark(true) : -1 });
+    } else {
+      wb.markSaved(stamp);
+    }
     status = currentStatus();
     notify({ type: "saveStatus", status });
     recoveryChange(false);
@@ -488,6 +496,13 @@ export function createEngine(options: EngineOptions = {}) {
     switch (request.type) {
       case "ping":
         return { protocolVersion: ENGINE_PROTOCOL_VERSION };
+      case "setKeepBlankRows": {
+        const previous = status;
+        wb.keepBlankRows = request.enabled;
+        reportStatus();
+        if (previous !== status) recoveryChange(false);
+        return { enabled: wb.keepBlankRows };
+      }
       case "setAutoColors":
         wb.autoColors = request.enabled;
         return { enabled: wb.autoColors };
@@ -534,7 +549,7 @@ export function createEngine(options: EngineOptions = {}) {
 
       case "openCsv":
       case "openExcel":
-        return openTables(activateImport, request, onProgress, signal, wb.autoColors);
+        return openTables(activateImport, request, onProgress, signal, wb.autoColors, wb.keepBlankRows);
       case "importFiles":
         return importFiles(wb, request, onProgress, signal);
 

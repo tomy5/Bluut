@@ -136,9 +136,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   } = usePanels(grid, engine);
   const {
     ribbonTab, setRibbonTab, ribbonCollapsed, toggleRibbon,
-    choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
+    keepBlankRows, setKeepBlankRows, choiceDetection, setChoiceDetection, healthDots, setHealthDots, activeBands, setActiveBands, sidebarCollapsed, toggleSidebar,
     zoom, setZoom, colorScheme, toggleColorScheme, palette, choosePalette,
   } = useLayout(grid);
+  const keepBlankRowsRef = useRef(keepBlankRows);
+  keepBlankRowsRef.current = keepBlankRows;
   const choiceDetectionRef = useRef(choiceDetection);
   choiceDetectionRef.current = choiceDetection;
   const {
@@ -333,6 +335,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       await client.request({ type: "ping" });
       // エンジンのエラーなどの文言も、画面と同じ言語にする
       if (locale !== "ja") await client.request({ type: "setLocale", locale });
+      if (keepBlankRowsRef.current) await client.request({ type: "setKeepBlankRows", enabled: true });
       if (!choiceDetectionRef.current.colors) await client.request({ type: "setAutoColors", enabled: false });
       const opened = await client.request({ type: "open" });
       if (!active) return;
@@ -1522,6 +1525,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           confirming={!!confirm}
           onClose={() => setSettingsOpen(false)}
           {...recovery.settings}
+          keepBlankRows={keepBlankRows}
+          onToggleBlankRows={() => {
+            const enabled = !keepBlankRows;
+            void engine?.request({ type: "setKeepBlankRows", enabled }).catch(fail);
+            setKeepBlankRows(enabled);
+          }}
           choiceDetection={choiceDetection}
           onToggleDetection={key => {
             const enabled = !choiceDetection[key];
