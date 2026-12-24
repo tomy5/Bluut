@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openColumnMenu, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openColumnMenu, openSaved, headerButton, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // 支店・担当者・金額。支店と担当者は値が重なるので選択肢の列になる
 const W = [120, 120, 120];
@@ -25,7 +25,7 @@ test("「行の縞」「列の縞」で1行おき・1列おきに色を付ける
   // 2行目・4行目に付く。表の下の空の行（5行目）には付けない
   await expect.poll(() => striped(page, "row", [0, 1, 2, 3, 5], 2)).toEqual([false, true, false, true, false]);
   // 見た目だけの設定なので、元に戻すの対象にも、保存していない変更にもしない
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
 
   // 金額で並べ替えても、見えている並びで交互のまま（値は動く）
   await clickCell(page, 0, 2, W);

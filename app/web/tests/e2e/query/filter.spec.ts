@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, cellCenter, columnText, clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, cellCenter, columnText, clickCell, csv, importCsv, openApp, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 支店（文字）・金額（数値）
 const SALES = "支店,金額\n東京,1200\n大阪,300\n東京,800\n名古屋,500\n東京,200\n";
@@ -30,7 +30,7 @@ test("⇧⌘L の絞り込みで値を選ぶと、合う行だけを見せ、行
   await expect.poll(() => rowLabels(page, 4)).toEqual(["1", "3", "5", ""]);
   expect(await page.evaluate(() => window.__bluut!.grid!.filterButtonState(0))).toBe("on");
   // 見た目だけの操作なので、元に戻す対象にしない
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
   await page.getByTestId("filter-clear-all").click();
   await expect(page.getByTestId("table-size")).toHaveText("5行 × 2列");
   await expect.poll(() => rowLabels(page, 2)).toEqual(["1", "2"]);
@@ -226,12 +226,8 @@ test("絞り込み中の貼り付け・行の削除は見えている行だけ�
   await expect.poll(() => columnText(page, 1, 4)).toEqual(["1", "300", "500", "3"]);
 });
 
-test("以前登録したクイックアクセスの「絞り込み」で選んだ列の絞り込みを開く", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["filter"])));
-  await openApp(page);
-  await importCsv(page, csv("売上.csv", SALES));
-  await waitForGridDrawn(page);
+test("ショートカットで選んだ列の絞り込みを開く", async ({ page }) => {
   await clickCell(page, 0, 1, W);
-  await page.getByRole("toolbar", { name: "クイックアクセスツールバー" }).getByRole("button", { name: "絞り込み" }).click();
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
   await expect(page.getByTestId("filter-popover")).toContainText("「金額」で絞り込む");
 });

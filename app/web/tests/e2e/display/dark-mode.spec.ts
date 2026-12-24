@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { openApp, headerButton, waitForGridDrawn } from "../helpers";
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset["theme"]);
 /** 表（Canvas）の右の真ん中あたり（空のところ。下には集計行がある）の色。背景の色が変わったかを見る */
@@ -42,7 +42,7 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   expect(await pageBackground(page)).not.toBe("rgb(255, 255, 255)");
 
   // 見た目の設定なので、元に戻す記録には残さない
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
 
   // 開き直してもダークのまま（OS がライトでも）。読み込み中からダーク
   await page.reload();

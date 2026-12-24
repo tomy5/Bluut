@@ -31,8 +31,7 @@ import { ConfirmDialog, type ConfirmRequest } from "./components/Modal";
 import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesInsertShortcut, matchesShortcut } from "./commands/shortcuts";
-import { QuickAccessBar, ribbonContextMenu, type QuickAccessMenuOpener } from "./ribbon/RibbonButtons";
-import { loadQuickAccess } from "./ribbon/quickAccess";
+import { HeaderActions } from "./ribbon/RibbonButtons";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
@@ -55,7 +54,7 @@ import { ShowReason } from "./components/ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
 import { writeClipboard } from "./writeClipboard";
 import { createCommands } from "./commands/commandList";
-import { gridMenu, quickAccessMenu, tableMenuItems } from "./menus/menuItems";
+import { gridMenu, tableMenuItems } from "./menus/menuItems";
 import { createRibbonItems } from "./ribbon/ribbonItems";
 import { columnActions } from "./actions/columns";
 import { constantActions } from "./actions/constants";
@@ -142,7 +141,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     menu, setMenu, closeMenu, tableMenu, setTableMenu, closeTableMenu,
     summaryMenu, setSummaryMenu, summaryPreview, setSummaryPreview,
     renamingId, setRenamingId, renamingColumn, initialColumnName, setRenamingColumn,
-    quickMenu, setQuickMenu, checkMenu, setCheckMenu, closeCheck,
+    checkMenu, setCheckMenu, closeCheck,
     filterOpen, setFilterOpen, typeMenu, setTypeMenu, closeEditingPanels,
   } = useMenus(grid);
   const {
@@ -897,12 +896,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     return (await engine.request({ type: "duplicateCounts", tableId: activeTable.id }, undefined, undefined, signal)).counts;
   }, [engine, activeTable]);
   const rowColumns = rowColumnActions(ctx, { askConfirm, setFormulaRequest });
-  const { insertColumns, openFormulaEditor } = rowColumns;
+  const { openFormulaEditor } = rowColumns;
   const filtering = filterActions(ctx, { filterOpen, setFilterOpen, setBusy });
   const { closeFilter, setFilter, clearFilter, reapplyFilter } = filtering;
   const columnOps = columnActions(ctx, { setFilter, typeMenu, setTypeMenu, setRenamingColumn });
   const fitting = fitColumnActions(ctx, { askConfirm, setBusy });
-  const { panelOps, allHideRepeats, frozenHere, closeTypeMenu, finishColumnRename, tabColumnRename } = columnOps;
+  const { panelOps, allHideRepeats, closeTypeMenu, finishColumnRename, tabColumnRename } = columnOps;
   const summaryOps = summaryActions(ctx, {
     panelOps,
     headerPicked,
@@ -1193,11 +1192,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const cmd = (id: string): Command => commandById.get(id)!;
   useColumnChecks(ctx, ready && !cmd("dataCheck").disabledReason);
 
-  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, panelOpen: panelOpen && !panelCollapsed, sidebarCollapsed, activeBands, transposed, allHideRepeats, frozenHere, toggleColumnSettings, insertColumns });
-  // 登録できるボタンと、開き直したときに復元できるボタンの定義を共通にする
-  const [quickAccess, setQuickAccess] = useState(() => loadQuickAccess((id) => Object.hasOwn(ribbonItems, id)));
-  const { moveQuick, quickMenuItems } = quickAccessMenu({ quickAccess, setQuickAccess, setError });
-  const openQuickMenu: QuickAccessMenuOpener = (id, x, y, from) => setQuickMenu({ id, x, y, from });
+  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, activeBands, transposed, allHideRepeats });
   const saveReason = cmd("save").disabledReason;
   useEffect(() => {
     if (!saveBlocked) return;
@@ -1216,6 +1211,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     <div className="app" inert={macroBusy}>
       <header className="app-header">
         <TopBar
+          actions={<HeaderActions items={ribbonItems} />}
           book={book}
           ready={status.kind === "ready"}
           save={shownSave}
@@ -1242,13 +1238,11 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           collapsed={ribbonCollapsed}
           peekRequested={fileMenu !== null}
           onToggleCollapsed={toggleRibbon}
-          onContextMenu={(e) => ribbonContextMenu(e, openQuickMenu, "ribbon")}
         >
           <RibbonContent
             savedFilters={filterDialogs.menu(cmd("advancedFilter").disabledReason ?? null)}
             tab={ribbonTab}
             items={ribbonItems}
-            onMenu={openQuickMenu}
             canWriteInPlace={FILE_SAVE}
             samples={
               <RibbonDropdown
@@ -1279,7 +1273,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             }
           />
         </Ribbon>
-        <QuickAccessBar ids={quickAccess} items={ribbonItems} onMenu={openQuickMenu} onMove={moveQuick} />
       </header>
       <div className="workspace">
         <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}>
@@ -1693,15 +1686,6 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             setSummaryMenu(null);
             grid.current?.focus();
           }}
-        />
-      )}
-      {quickMenu && (
-        <ContextMenu
-          x={quickMenu.x}
-          y={quickMenu.y}
-          label={msg.app.quickAccessMenu}
-          items={quickMenuItems(quickMenu)}
-          onClose={() => setQuickMenu(null)}
         />
       )}
       {tableMenu && (

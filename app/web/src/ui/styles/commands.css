@@ -25,6 +25,38 @@
   padding: 0 5px;
 }
 
+.book-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.book-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.book-actions button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.book-actions button:hover:not([aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.book-info {
+  display: contents;
+}
+
 /* テーマのスイッチを包むボタン（ヘッダー） */
 .theme-button {
   display: inline-flex;
@@ -338,7 +370,7 @@
 }
 
 /* 狭いウィンドウでは操作検索と言語をアイコンで示し、保存の状態を優先する。 */
-@media (max-width: 720px) {
+@media (max-width: 840px) {
   .topbar {
     gap: 6px;
     padding: 0 6px;
@@ -355,5 +387,42 @@
     margin-left: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 540px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 40px;
+    padding-block: 5px;
+    row-gap: 2px;
+    box-sizing: border-box;
+  }
+
+  .book-info {
+    order: 1;
+    min-height: 20px;
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-title span {
+    display: none;
+  }
+
+  .topbar {
+    column-gap: 2px;
+    padding-inline: 3px;
+  }
+
+  .topbar .palette-button:not(.update-button),
+  .topbar .header-menu-button {
+    padding-inline: 4px;
   }
 }

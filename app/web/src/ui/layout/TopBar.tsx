@@ -1,4 +1,4 @@
-// ヘッダー：アプリの名前・ブックの名前・保存の状態・操作を探す・テーマ・言語
+import type { ReactNode } from "react";
 
 import { UpdateButton } from "./UpdateButton";
 import { LOCALES, msg, type Locale } from "../../shared/i18n";
@@ -27,6 +27,7 @@ function BrandIcon({ palette, size }: { palette: Palette; size: number }) {
 }
 
 export function TopBar({
+  actions,
   book,
   ready,
   save,
@@ -47,6 +48,7 @@ export function TopBar({
   onSettings,
   focusGrid,
 }: {
+  actions: ReactNode;
   book: BookInfo;
   /** 計算エンジンの準備ができたか（できるまで保存の状態は出さない） */
   ready: boolean;
@@ -74,35 +76,38 @@ export function TopBar({
   const state = headerTask || savingInBackground ? "saving" : saveBlocked ? "blocked" : save;
   return (
     <div className="topbar">
-      <h1 className="app-title">
+      <h1 className="app-title" aria-label="Bluut">
         {palette === defaultPalette
           ? <img src={`${import.meta.env.BASE_URL}icon.svg`} width="30" height="30" alt="" />
           : <BrandIcon palette={palette} size={30} />}
-        Bluut
+        <span>Bluut</span>
       </h1>
-      {book.named && (
-        <span className="book-title" data-testid="book-name" title={`${book.name}\n${msg.app.bookName}`}>
-          {book.name}
-        </span>
-      )}
-      {ready && (
-        <>
-          {canWriteInPlace && fileTarget?.handle && (
-            <span className="save-target" data-testid="save-target" title={msg.app.saveTarget(fileTarget.name)}>
-              {fileTarget.name}
-            </span>
-          )}
-          <span key={saveBlocked?.attempt} className={`save-status ${state}`} title={state === "blocked" ? saveBlocked?.reason : undefined} data-testid="save-status" data-status={state} role={state === "blocked" ? "alert" : undefined}>
-            {/* 保存先のファイルがなく、まだ保存（ダウンロード）していないブックで、変更がなければ何も出さない */}
-            {headerTask
-              ? headerTask.label + (headerTask.total > 0 && headerTask.loaded < headerTask.total ? ` ${Math.floor((headerTask.loaded / headerTask.total) * 100)}%` : "")
-              : savingInBackground
-                ? msg.app.savingProgress
-                : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !downloaded ? "" : saveLabel(save))}
+      {actions}
+      <div className="book-info">
+        {book.named && (
+          <span className="book-title" data-testid="book-name" title={`${book.name}\n${msg.app.bookName}`}>
+            {book.name}
           </span>
-          {headerTask?.cancel && <button type="button" className="task-cancel" onClick={headerTask.cancel}>{msg.filter.cancel}</button>}
-        </>
-      )}
+        )}
+        {ready && (
+          <>
+            {canWriteInPlace && fileTarget?.handle && (
+              <span className="save-target" data-testid="save-target" title={msg.app.saveTarget(fileTarget.name)}>
+                {fileTarget.name}
+              </span>
+            )}
+            <span key={saveBlocked?.attempt} className={`save-status ${state}`} title={state === "blocked" ? saveBlocked?.reason : undefined} data-testid="save-status" data-status={state} role={state === "blocked" ? "alert" : undefined}>
+              {/* 保存先のファイルがなく、まだ保存（ダウンロード）していないブックで、変更がなければ何も出さない */}
+              {headerTask
+                ? headerTask.label + (headerTask.total > 0 && headerTask.loaded < headerTask.total ? ` ${Math.floor((headerTask.loaded / headerTask.total) * 100)}%` : "")
+                : savingInBackground
+                  ? msg.app.savingProgress
+                  : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !downloaded ? "" : saveLabel(save))}
+            </span>
+            {headerTask?.cancel && <button type="button" className="task-cancel" onClick={headerTask.cancel}>{msg.filter.cancel}</button>}
+          </>
+        )}
+      </div>
       <span className="spacer" />
       {window.bluutUpdates && <UpdateButton />}
       <button type="button" className="palette-button" aria-label={msg.palette.title} onClick={onPalette}>

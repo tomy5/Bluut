@@ -173,8 +173,6 @@ const RIBBON_TAB: Record<string, string> = {
   名前を付けて保存: "ファイル",
   ダウンロード: "ファイル",
   履歴: "ファイル",
-  元に戻す: "操作",
-  やり直す: "操作",
   検索: "操作",
   置換: "操作",
   関数一覧: "ヘルプ",
@@ -201,6 +199,10 @@ export async function ribbonButton(page: Page, name: string) {
   if (!tab) throw new Error(`リボンのタブが未登録です。ボタン名「${name}」`);
   await page.getByRole("tab", { name: tab, exact: true }).click();
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });
+}
+
+export function headerButton(page: Page, name: "元に戻す" | "やり直す") {
+  return page.locator(".book-actions").getByRole("button", { name });
 }
 
 export async function historyItem(page: Page, name: string) {

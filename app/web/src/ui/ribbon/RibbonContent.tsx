@@ -5,12 +5,11 @@ import { HistoryIcon } from "../components/icons";
 import { RibbonDropdown } from "../menus/RibbonDropdown";
 import { msg } from "../../shared/i18n";
 import { RibbonGroup, type RibbonTab } from "./Ribbon";
-import { RibbonCommand, type QuickAccessMenuOpener, type RibbonItem } from "./RibbonButtons";
+import { RibbonCommand, type RibbonItem } from "./RibbonButtons";
 
 export function RibbonContent({
   tab,
   items,
-  onMenu,
   canWriteInPlace,
   savedFilters,
   samples,
@@ -18,7 +17,6 @@ export function RibbonContent({
 }: {
   tab: RibbonTab;
   items: Record<string, RibbonItem>;
-  onMenu: QuickAccessMenuOpener;
   /** 手元のファイルに直接保存できるか（できれば「名前を付けて保存」、できなければ「ダウンロード」を置く） */
   canWriteInPlace: boolean;
   /** 「ダウンロード」のメニュー（手元のファイルに直接保存できないときだけ） */
@@ -26,7 +24,7 @@ export function RibbonContent({
   savedFilters: ReactNode;
   samples: ReactNode;
 }) {
-  const R = (id: string) => <RibbonCommand key={id} id={id} item={items[id]!} onMenu={onMenu} />;
+  const R = (id: string) => <RibbonCommand key={id} item={items[id]!} />;
   return (
     <>
       {tab === "file" && (
@@ -44,7 +42,7 @@ export function RibbonContent({
               menuLabel={msg.ribbon.groups.history} disabledReason={null}>
               {close => ["addSnapshot", "snapshots", "copyWithoutHistory"].map(id => {
                 const item = items[id]!;
-                return <RibbonCommand key={id} id={id} onMenu={onMenu} closeMenu={close}
+                return <RibbonCommand key={id} closeMenu={close}
                   item={id === "snapshots" ? { ...item, label: msg.ribbon.showHistory } : item} />;
               })}
             </RibbonDropdown>
@@ -56,16 +54,8 @@ export function RibbonContent({
       )}
       {tab === "actions" && (
         <>
-          <RibbonGroup label={msg.ribbon.groups.edit}>
-            {R("undo")}
-            {R("redo")}
-          </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.find}>
             {R("find")}
-          </RibbonGroup>
-          <RibbonGroup label={msg.ribbon.groups.row}>
-            {R("removeDuplicates")}
-            {R("promoteHeaders")}
           </RibbonGroup>
           <RibbonGroup label={msg.commands.groups.filter}>
             {R("advancedFilter")}
@@ -73,6 +63,10 @@ export function RibbonContent({
           </RibbonGroup>
           <RibbonGroup label={msg.grid.summaryRow}>
             {R("createGroup")}
+          </RibbonGroup>
+          <RibbonGroup label={msg.ribbon.groups.row}>
+            {R("removeDuplicates")}
+            {R("promoteHeaders")}
           </RibbonGroup>
         </>
       )}

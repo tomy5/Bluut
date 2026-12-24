@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { HEADER_HEIGHT, cellHidden, cellText, clickCell, csv, importCsv, openApp, openColumnMenu, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { HEADER_HEIGHT, cellHidden, cellText, clickCell, csv, importCsv, openApp, openColumnMenu, openSaved, headerButton, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 const BRANCHES = "支店,担当者,金額\n東京,佐藤,100\n東京,佐藤,200\n東京,鈴木,300\n大阪,鈴木,400\n大阪,鈴木,500\n";
 
@@ -53,7 +53,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
   await expect.poll(() => hiddenRows(page, 0)).toEqual([false, false, false, false, false]);
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
   // 見た目の設定なので、元に戻す記録には残さない
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
 
   // 再び有効にすると、保存して開き直しても残る
   await openColumnMenu(page, 0);

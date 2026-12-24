@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
-import { cellText, csv, downloadAs, dropFile, importCsv, openApp, ribbonButton, type SavedFile } from "../helpers";
+import { cellText, csv, downloadAs, dropFile, importCsv, openApp, headerButton, ribbonButton, type SavedFile } from "../helpers";
 
 const list = (page: Page) => page.getByRole("navigation", { name: "テーブル" });
 const tables = (page: Page) => list(page).getByRole("button");
@@ -23,9 +23,9 @@ test("CSV と TSV を選択中の表の直後に追加し、取り込みをま�
   await expect(tables(page)).toHaveText(order);
   await expect(page.getByTestId("book-name")).toHaveText("売上");
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "unsaved");
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(tables(page)).toHaveText(["売上", "担当"]);
-  await (await ribbonButton(page, "やり直す")).click();
+  await headerButton(page, "やり直す").click();
   await expect(tables(page)).toHaveText(order);
   await tables(page).nth(2).click();
   await expect.poll(() => cellText(page, 0, 1)).toBe("鉛筆");
@@ -44,7 +44,7 @@ test("後続の Excel が壊れていても先頭ファイルだけを追加せ�
   await expect(page.getByTestId("error")).toContainText("不正.xlsx");
   await expect(tables(page)).toHaveText(["テーブル1"]);
   await expect.poll(() => cellText(page, 0, 0)).toBe("42");
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => cellText(page, 0, 0)).toBe("");
 });
 

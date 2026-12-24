@@ -7,8 +7,6 @@ const W = [120, 120];
 const notice = (page: Page) => page.getByTestId("notice");
 
 test.beforeEach(async ({ page }) => {
-  // 以前クイックアクセスに登録した操作は、ホームから外れても使える。
-  await page.addInitScript(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["copy", "cut", "paste"])));
   await openApp(page);
   await importCsv(page, csv("売上.csv", DATA));
   await waitForGridDrawn(page);
@@ -37,11 +35,16 @@ test("リボンの使えないボタンを押すと、表を変えずに理由�
   await expect(percent).toHaveAttribute("aria-pressed", "false");
 });
 
-test("読み取り専用のテーブルでは、使えないボタンと右クリックの項目を押しても値が変わらず、理由を出す", async ({ page }) => {
+test("読み取り専用のテーブルでは、「操作を探す」と右クリックから使えない操作を選んでも値が変わらず、理由を出す", async ({ page }) => {
   await page.getByRole("navigation", { name: "テーブル" }).getByRole("button", { name: /売上/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "読み取り専用にする" }).click();
   await clickCell(page, 0, 0, W);
-  await page.getByRole("toolbar", { name: "クイックアクセスツールバー" }).getByRole("button", { name: "切り取り" }).click({ force: true });
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("切り取り");
+  const cut = page.locator('[data-command="cut"]');
+  await expect(cut).toBeDisabled();
+  await expect(cut).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
   await expect(notice(page)).toHaveText(/^切り取り：「売上」は読み取り専用なので変更できません/);
   await page.keyboard.press("ControlOrMeta+Alt+KeyG");
   await expect(notice(page)).toHaveText(/^下に行を追加：「売上」は読み取り専用/);

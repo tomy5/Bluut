@@ -41,8 +41,6 @@ export function useMenus(grid: RefObject<GridView | null>) {
   /** 見出しの上で名前を変えている列 */
   const [rename, setRename] = useState<{ id: string; text: string | undefined } | null>(null);
   const setRenamingColumn = (id: string | null, text?: string) => setRename(id === null ? null : { id, text });
-  /** クイックアクセスツールバーに足す・外すメニュー */
-  const [quickMenu, setQuickMenu] = useState<{ id: string; x: number; y: number; from: "ribbon" | "quick" } | null>(null);
   const [checkMenu, setCheckMenu] = useState<(ColumnPopover & { tableId: string }) | null>(null);
   /** 開いている絞り込みの欄（どの列か、どこに出すか） */
   const [filterOpen, setFilterOpen] = useState<ColumnPopover | null>(null);
@@ -73,7 +71,7 @@ export function useMenus(grid: RefObject<GridView | null>) {
     menu, setMenu, closeMenu, tableMenu, setTableMenu, closeTableMenu,
     summaryMenu, setSummaryMenu, summaryPreview, setSummaryPreview,
     renamingId, setRenamingId, renamingColumn: rename?.id ?? null, initialColumnName: rename?.text, setRenamingColumn,
-    quickMenu, setQuickMenu, checkMenu, setCheckMenu, closeCheck,
+    checkMenu, setCheckMenu, closeCheck,
     filterOpen, setFilterOpen, typeMenu, setTypeMenu, closeEditingPanels,
   };
 }

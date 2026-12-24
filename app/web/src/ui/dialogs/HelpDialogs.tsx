@@ -109,7 +109,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     thousands: msg.ribbon.thousands,
     percent: msg.ribbon.percent,
     fitColumns: msg.ribbon.fitColumns,
-    freezeColumns: msg.ribbon.freezeColumns,
+    freezeColumns: msg.commands.freezeColumns,
     hideRepeatsAll: msg.ribbon.hideRepeatsAll,
     newConstant: msg.app.newConstant,
     addRowsAbove: msg.commands.addRowsAbove,

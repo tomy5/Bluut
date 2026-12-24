@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { CHECK_HEIGHT, clickCell, columnText, csv, importCsv, openApp, openFileSettings, ribbonButton, waitForGridDrawn } from "../helpers";
+import { CHECK_HEIGHT, clickCell, columnText, csv, importCsv, openApp, openFileSettings, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 重複を削除：比べる列を選び、消す行の数を見てから、今の並びで一番上の行を残して消す。元に戻すで戻る
 const DATA = "支店,金額\n東京,100\n東京,100\n大阪,300\n東京,100\n大阪,400\n";
@@ -66,7 +66,7 @@ test("絞り込んでも隠れた行の重複例が出る。閉じても表と�
   await expect(size(page)).toContainText("2 / 5行を表示");
   await page.getByTestId("filter-clear-all").click();
   await expect.poll(() => columnText(page, 1, 5)).toEqual(["100", "100", "300", "100", "400"]);
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
 });
 
 test("重複がなければ、そう出して削除できない", async ({ page }) => {

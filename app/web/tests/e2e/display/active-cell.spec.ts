@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { clickCell, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { clickCell, csv, importCsv, openApp, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 文字や罫線に重ならないよう、セル左上の余白で背景色を比較する。
 function backgrounds(page: Page) {
@@ -69,7 +69,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("強調の設定はブラウザに残り、ショートカットで解除できる", async ({ page }) => {
   await openApp(page);
   await (await ribbonButton(page, "行と列の強調")).click();
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
   await expect(page.getByTestId("save-status")).toBeEmpty();
   await page.reload();
   const toggle = await ribbonButton(page, "行と列の強調");

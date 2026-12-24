@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { cellText, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../helpers";
+import { cellText, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
 
 test("値がない列ではグループ化・デコード・幅調整を使えない。0 と FALSE は値に含める", async ({ page }) => {
   await openApp(page);
@@ -27,6 +27,6 @@ test("値がない列ではグループ化・デコード・幅調整を使え�
   await clickCell(page, 0, 1);
   await page.keyboard.press("Delete");
   await checkMenu(1, true);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await checkMenu(1, false);
 });

@@ -1,71 +1,10 @@
-// クイックアクセスツールバー（リボンの下に、よく使う操作のボタンを並べる）と、リボン・左パネルを隠すかどうか。
-// どちらもブックごとではなくブラウザに覚えさせる（テーマと同じく localStorage）
-
-import { readPreference } from "../preferences/readPreference";
+import { readPreference } from "./readPreference";
 import type { HealthDots } from "../../grid/gridTypes";
-import { msg } from "../../shared/i18n";
 
 /** localStorage のキー */
-export const QUICK_ACCESS_KEY = "bluut.quickAccess";
 export const RIBBON_COLLAPSED_KEY = "bluut.ribbonCollapsed";
 const ACTIVE_BANDS_KEY = "bluut.activeBands";
 export const SIDEBAR_COLLAPSED_KEY = "bluut.sidebarCollapsed";
-
-/** 初めて開いたときに入れておくボタン（Excel と同じ） */
-export const DEFAULT_QUICK_ACCESS: readonly string[] = ["save", "undo", "redo"];
-
-/** 入れられるボタンの数（ヘッダーに収まるように） */
-export const MAX_QUICK_ACCESS = 12;
-
-export const quickAccessFull = (): string => msg.shell.quickAccessFull(MAX_QUICK_ACCESS);
-
-/** 覚えている並びを読む。読めない・壊れているときは初めの並び。known にない操作（なくなった操作など）と重なりは外す */
-export function loadQuickAccess(known: (id: string) => boolean, storage: Pick<Storage, "getItem"> | null = safeStorage()): string[] {
-  let raw: unknown = null;
-  try {
-    const text = readPreference(storage, QUICK_ACCESS_KEY);
-    raw = text == null ? null : JSON.parse(text);
-  } catch {
-    raw = null;
-  }
-  const list = Array.isArray(raw) ? raw : DEFAULT_QUICK_ACCESS;
-  const out: string[] = [];
-  for (const id of list) {
-    if (typeof id !== "string" || !known(id) || out.includes(id)) continue;
-    out.push(id);
-    if (out.length === MAX_QUICK_ACCESS) break;
-  }
-  return out;
-}
-
-export function saveQuickAccess(ids: readonly string[], storage: Pick<Storage, "setItem"> | null = safeStorage()): void {
-  try {
-    storage?.setItem(QUICK_ACCESS_KEY, JSON.stringify(ids));
-  } catch {
-    // 覚えられなくても、今の画面では使える
-  }
-}
-
-/** 右端に足す。すでにあれば何もしない。いっぱいなら null（足せない） */
-export function addQuickAccess(ids: readonly string[], id: string): string[] | null {
-  if (ids.includes(id)) return [...ids];
-  if (ids.length >= MAX_QUICK_ACCESS) return null;
-  return [...ids, id];
-}
-
-export function removeQuickAccess(ids: readonly string[], id: string): string[] {
-  return ids.filter((x) => x !== id);
-}
-
-/** id を to 番目（動かしたあとの位置）へ移す。範囲の外は端に寄せる */
-export function moveQuickAccess(ids: readonly string[], id: string, to: number): string[] {
-  const from = ids.indexOf(id);
-  if (from < 0) return [...ids];
-  const rest = ids.filter((x) => x !== id);
-  const at = Math.max(0, Math.min(rest.length, to));
-  rest.splice(at, 0, id);
-  return rest;
-}
 
 export function loadRibbonCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
   try {

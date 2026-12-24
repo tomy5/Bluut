@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, headerButton, selection, waitForGridDrawn } from "../helpers";
 
 const colors = ["Original", "Midnight", "Cobalt", "Glacier", "Iris", "Apricot", "Forest", "Porcelain"];
 const palette = (page: Page) => page.getByRole("button", { name: "カラーテーマ" });
@@ -41,7 +41,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(bars.size).toBe(colors.length);
     expect(icons.size).toBe(colors.length);
     await expect(page.getByTestId("save-status")).toBeEmpty();
-    await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+    await expect(headerButton(page, "元に戻す")).toBeDisabled();
   });
 }
 

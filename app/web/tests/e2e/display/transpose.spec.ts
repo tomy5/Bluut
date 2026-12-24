@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
 
 // 行と列を入れ替えた表示：見せ方だけを変え、データは変えない。入れ替えたあいだは読み取りのみ
 const DATA = "支店,担当者,金額\n東京,佐藤,500\n大阪,鈴木,300\n名古屋,田中,200\n";
@@ -18,8 +18,6 @@ async function clickTransposed(page: Page, row: number, col: number, shift = fal
 }
 
 test.beforeEach(async ({ page }) => {
-  // 以前クイックアクセスに登録した操作は、ホームから外れても使える。
-  await page.addInitScript(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["copy", "cut", "paste", "columnSettings"])));
   await openApp(page);
   await importCsv(page, csv("支店別.csv", DATA));
   await waitForGridDrawn(page);
@@ -100,13 +98,17 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   expect(await cellText(page, 0, 2)).toBe("500");
 
   // 値や並びを変えるボタンは使えない（理由は読み上げ用の説明に残す）
-  const quick = page.getByRole("toolbar", { name: "クイックアクセスツールバー" });
-  for (const b of [quick.getByRole("button", { name: "貼り付け" }), quick.getByRole("button", { name: "切り取り" }), quick.getByRole("button", { name: "列の設定" }), await ribbonButton(page, "桁区切り")]) {
-    await expect(b).toBeDisabled();
-    await expect(b).toHaveAttribute("aria-description", new RegExp(`^${MESSAGE}`));
+  const format = await ribbonButton(page, "桁区切り");
+  await expect(format).toBeDisabled();
+  await expect(format).toHaveAttribute("aria-description", new RegExp('^' + MESSAGE));
+  await page.keyboard.press("ControlOrMeta+k");
+  for (const id of ["paste", "cut", "columnSettings"]) {
+    const option = page.locator('[data-command="' + id + '"]');
+    await expect(option).toBeDisabled();
+    await expect(option).toHaveAttribute("aria-description", new RegExp("^" + MESSAGE));
   }
-  // コピーは使える
-  await expect(quick.getByRole("button", { name: "コピー" })).toBeEnabled();
+  await expect(page.locator('[data-command="copy"]')).toBeEnabled();
+  await page.keyboard.press("Escape");
   // ショートカットキーで行おうとしても、理由を出す
   await page.getByRole("grid", { name: "表" }).click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("ControlOrMeta+Alt+o");
@@ -114,7 +116,7 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   expect(await cellText(page, 0, 2)).toBe("500");
   // 変更していないので、元に戻す操作もない
   await (await ribbonButton(page, "行と列を入れ替え")).click();
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
 });
 
 test("行と列を入れ替えた間はリボンにいても元に戻す・やり直すを止め、元の表示に戻ると履歴を使える", async ({ page }) => {
@@ -139,7 +141,7 @@ test("行と列を入れ替えた間はリボンにいても元に戻す・や�
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect.poll(() => cellText(page, 0, 0)).toBe(before);
-    await (await ribbonButton(page, name)).click();
+    await headerButton(page, name).click();
     await expect.poll(() => cellText(page, 0, 0)).toBe(after);
   }
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, headerButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 
 // 表の下の集計行。列ごとに集計を選び、いつも表示範囲の一番下に出す
 const SALES = "支店,金額,日付\n東京,1200,2026-12-01\n大阪,300,2026-12-03\n東京,800,2026-12-02\n名古屋,500,\n";
@@ -58,7 +58,7 @@ test("集計行はいつも表の下に出ている。集計を選んでいな�
   await expect.poll(() => summaryCell(page, 2)).toEqual({ label: "いちばん後", text: "2026-12-03", excluded: 0 });
 
   // 集計の変更は元に戻せる
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => summaryCell(page, 2)).toBeNull();
   expect(await summaryCell(page, 1)).toEqual({ label: "合計", text: "2800", excluded: 0 });
 

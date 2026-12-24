@@ -36,7 +36,6 @@ export function Ribbon({
   collapsed,
   peekRequested,
   onToggleCollapsed,
-  onContextMenu,
   children,
 }: {
   tab: RibbonTab;
@@ -44,7 +43,6 @@ export function Ribbon({
   collapsed: boolean;
   peekRequested: boolean;
   onToggleCollapsed: () => void;
-  onContextMenu: (e: React.MouseEvent<HTMLElement>) => void;
   children: ReactNode;
 }) {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -64,8 +62,6 @@ export function Ribbon({
     const onPointerDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (area.current?.contains(t) || tabRow.current?.contains(t)) return;
-      // 右クリックのメニュー（クイックアクセスツールバーに追加など）の中は除く
-      if ((t as HTMLElement).closest?.("[role=menu]")) return;
       setPeek(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -139,7 +135,6 @@ export function Ribbon({
           role="tabpanel"
           aria-labelledby={`ribbon-tab-${tab}`}
           hidden={!shown}
-          onContextMenu={onContextMenu}
           onClick={(e) => {
             // 重ねて出しているときは、ボタンを押したら隠す（メニューを開くボタンは除く）
             const button = (e.target as HTMLElement).closest("button");

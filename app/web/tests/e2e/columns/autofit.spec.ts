@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { chooseFileToOpen, clickCell, cellText, csv, downloadAs, importCsv, openApp, openColumnMenu, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { chooseFileToOpen, clickCell, cellText, csv, downloadAs, importCsv, openApp, openColumnMenu, openSaved, headerButton, saveBook, waitForGridDrawn } from "../helpers";
 
 // 列の右端のダブルクリックや「操作を探す」などで、列名とすべての行の値に合わせて列幅を調整する。広すぎる列は 600px で止める
 const LONG = "とても長い説明の文です。".repeat(20);
@@ -39,7 +39,7 @@ test("CSV は開いた時点で列幅が調整され、手動で変えた後も�
   expect(short).toBeGreaterThanOrEqual(48);
   expect(await widthOf(page, 1)).toBe(600);
   await expect(page.getByTestId("save-status")).toBeEmpty();
-  await expect(await ribbonButton(page, "元に戻す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
   await resize(page, 0, 160);
   await resize(page, 1, 160);
   await dblclickEdge(page, 0);
@@ -137,19 +137,6 @@ test("列見出しの右クリックで列幅を調整すると、列を丸ご�
   expect(await widthOf(page, 0)).toBe(before);
 });
 
-test("リボンから外しても登録済みのクイックアクセスから幅を合わせられる", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["fitColumns"])));
-  await openApp(page);
-  await importCsv(page, csv("説明.csv", DATA));
-  await waitForGridDrawn(page);
-  await resize(page, 1, 160);
-  await page.getByRole("tab", { name: "表示", exact: true }).click();
-  await expect(page.getByRole("toolbar", { name: "メニュー", exact: true }).getByRole("button", { name: "幅を合わせる" })).toHaveCount(0);
-  const quick = page.getByRole("toolbar", { name: "クイックアクセスツールバー" });
-  await quick.getByRole("button", { name: "幅を合わせる" }).click();
-  await expect.poll(() => widthOf(page, 1)).toBe(600);
-});
-
 test("行が多い表では、時間がかかることを先に伝える。やめれば幅は変わらない", async ({ page }) => {
   await importCsv(page, csv("多い.csv", `記号,数\n${"A,1\n".repeat(1_000_000)}`));
   await waitForGridDrawn(page);
@@ -224,6 +211,6 @@ test("値や見出しを変えると幅が伸び縮みする。手で決めた�
   await expect.poll(() => widthOf(page, 0)).toBe(600);
   await edit("D");
   await expect.poll(() => widthOf(page, 0)).toBe(original);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => widthOf(page, 0)).toBe(600);
 });

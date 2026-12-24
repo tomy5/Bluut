@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook } from "../helpers";
 
 test("集計表のプレビュー・保存・手動更新・条件編集・通常表への変換", async ({ page }) => {
   await openApp(page);
@@ -38,9 +38,9 @@ test("集計表のプレビュー・保存・手動更新・条件編集・通�
   await expect.poll(() => cellText(page, 0, 2)).toBe("40");
   await action("通常のテーブルに変換");
   await expect(page.getByTestId("read-only")).toBeHidden();
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(group.getByTestId("group-current")).toBeVisible();
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => cellText(page, 0, 2)).toBe("80");
 });
 
@@ -108,6 +108,6 @@ test("末尾のメモを消すと集計の対象が減り、元に戻すと要�
   await page.keyboard.press("Delete");
   await expect.poll(() => cellText(page, 1, 1)).toBe("");
   await expect(group.getByTestId("group-stale")).toBeVisible();
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(group.getByTestId("group-current")).toBeVisible();
 });

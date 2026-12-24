@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, chooseColumnType, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, ribbonButton } from "../helpers";
+import { HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, chooseColumnType, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, headerButton } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -15,7 +15,7 @@ test("セルを選んで入力し、Enter で確定すると下のセルへ移�
   await page.keyboard.press("Enter");
   await expect.poll(() => cellText(page, 0, 1)).toBe("福岡");
   expect((await selection(page)).anchor).toEqual({ row: 1, col: 1 });
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /セルの編集/);
+  await expect(headerButton(page, "元に戻す")).toHaveAccessibleName(/セルの編集/);
 });
 
 test("ダブルクリックと F2 で今の値から編集し、Esc で取り消す", async ({ page }) => {
@@ -109,7 +109,7 @@ test("元に戻す・やり直す（キーボードとボタン）", async ({ pa
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
   await expect(page.getByTestId("notice")).toHaveText("元に戻しました：セルの編集");
 
-  await (await ribbonButton(page, "やり直す")).click();
+  await headerButton(page, "やり直す").click();
   await expect.poll(() => cellText(page, 0, 1)).toBe("札幌");
 });
 

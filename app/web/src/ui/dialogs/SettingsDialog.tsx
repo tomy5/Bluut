@@ -1,7 +1,7 @@
 import type { HealthDots } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import { Modal } from "../components/Modal";
-import type { ChoiceDetection } from "../ribbon/quickAccess";
+import type { ChoiceDetection } from "../preferences/viewSettings";
 
 export function SettingsDialog({
   choiceDetection, onToggleDetection, recoveryEnabled, hasRecovery, busy, onRecovery, healthDots, onToggleDot, onClose,

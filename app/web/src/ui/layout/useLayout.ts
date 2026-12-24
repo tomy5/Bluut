@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } fro
 import type { GridView } from "../../grid/GridView";
 import { loadPalette, savePalette, type Palette } from "../preferences/palettes";
 import { applyColorSchemeToPage, loadColorScheme, saveColorScheme, type ColorScheme } from "../preferences/colorScheme";
-import { loadChoiceDetection, saveChoiceDetection, loadHealthDots, saveHealthDots, loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../ribbon/quickAccess";
+import { loadChoiceDetection, saveChoiceDetection, loadHealthDots, saveHealthDots, loadActiveBands, saveActiveBands, loadRibbonCollapsed, loadSidebarCollapsed, saveRibbonCollapsed, saveSidebarCollapsed } from "../preferences/viewSettings";
 import type { RibbonTab } from "../ribbon/Ribbon";
 
 export function useLayout(grid: RefObject<GridView | null>) {

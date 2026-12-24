@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { COLUMN_NUMBER_Y, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { COLUMN_NUMBER_Y, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, headerButton, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // すべての操作をキーボードだけで行える：ショートカットキーと「操作を探す」（⌘K / Ctrl+K）
 
@@ -23,7 +23,6 @@ test("リボンのボタンには割り当てたキーだけを表示し、ヘ�
       ダウンロード: alt + "S / " + shift + "S",
     },
     操作: {
-      元に戻す: mod + "Z", やり直す: isMac ? "⇧⌘Z" : "Ctrl+Y",
       検索: mod + "F",
       詳細フィルター: null, 保存した条件: null, 集計表を作成: null, 重複を削除: both + "U", "1行目を見出しにする": both + "P",
     },
@@ -55,7 +54,7 @@ test("リボンのボタンには割り当てたキーだけを表示し、ヘ�
   }
   await page.keyboard.press("Escape");
   await expect(await ribbonButton(page, "保存")).toHaveAttribute("aria-description", "Bluut 形式のファイルをダウンロード");
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
+  await expect(headerButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
 });
 
 test("ヘルプの旧キーを処理せず、一覧にも表示しない", async ({ page }) => {
@@ -192,7 +191,7 @@ test("直接保存できないときはショートカット一覧にもダウ�
 test("ヘルプのボタンにフォーカスがあるときは背後の表の編集を取り消さない", async ({ page }) => {
   await page.keyboard.type("2026-12-15");
   await page.keyboard.press("Enter");
-  const undo = await ribbonButton(page, "元に戻す");
+  const undo = headerButton(page, "元に戻す");
   await expect(undo).toBeEnabled();
   await (await ribbonButton(page, "ショートカットキー")).click();
   const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
@@ -200,8 +199,8 @@ test("ヘルプのボタンにフォーカスがあるときは背後の表の�
   await page.keyboard.press("ControlOrMeta+KeyZ");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(await ribbonButton(page, "元に戻す")).toBeEnabled();
-  await expect(await ribbonButton(page, "やり直す")).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeEnabled();
+  await expect(headerButton(page, "やり直す")).toBeDisabled();
 });
 
 test("「操作を探す」で名前を打って Enter で実行する。Esc で閉じる", async ({ page }) => {

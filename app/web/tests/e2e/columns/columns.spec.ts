@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
-import { ROW_HEIGHT, SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openColumnMenu, openFileSettings, openSaved, saveBook, waitForGridDrawn, activeTable, ribbonButton } from "../helpers";
+import { ROW_HEIGHT, SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openColumnMenu, openFileSettings, openSaved, saveBook, waitForGridDrawn, activeTable, headerButton } from "../helpers";
 
 const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
 
@@ -72,7 +72,7 @@ test("列ヘッダーをダブルクリックすると、その場で列名を�
   await page.keyboard.press("Enter");
   await expect(input).toBeHidden();
   await expectColumnName(page, 1, "拠点");
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /列の設定の変更/);
+  await expect(headerButton(page, "元に戻す")).toHaveAccessibleName(/列の設定の変更/);
 
   // Esc でやめると、名前は変わらない
   await clickHeader(page, 1, "double");
@@ -167,7 +167,7 @@ test("エラーは下の欄に出し、表をずらさない。「×」で閉じ
 
 test("URL のない列の右クリックには列の固定と空欄補完を表示し、グループ化すると解除に変わる", async ({ page }) => {
   const menu = page.getByRole("menu", { name: "列のメニュー" });
-  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値にあわせる", "この列まで固定", "空欄を上の値で埋める", "入力規則…", "列を削除"];
+  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値にあわせる", "列を固定", "空欄を上の値で埋める", "入力規則…", "列を削除"];
   await clickHeader(page, 2, "right");
   await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化"));
   await menu.getByRole("menuitem", { name: "グループ化" }).click();
@@ -279,7 +279,7 @@ test("自動配色とリセットは選択した列だけを一括で変更し�
   await expect(auto).toBeDisabled();
   await reset.click();
   await expect.poll(colors).toEqual(gray);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(colors).toEqual(palette);
   await expect.poll(() => cellText(page, 1, 1)).toBe("大阪");
   await panel.getByRole("button", { name: "選択肢を追加" }).click();
@@ -360,7 +360,7 @@ test("列見出しの右クリックで選択範囲内の指定列まで固定�
   const notice = page.getByTestId("notice");
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 1, col: 2 } }));
   const menu = await openColumnMenu(page, 1);
-  const freeze = menu.getByRole("menuitem", { name: "この列まで固定" });
+  const freeze = menu.getByRole("menuitem", { name: "列を固定" });
   const release = menu.getByRole("menuitem", { name: "列の固定を解除" });
   await expect(release).toHaveCount(0);
   await freeze.click();
@@ -380,39 +380,23 @@ test("列見出しの右クリックで選択範囲内の指定列まで固定�
   await expect(release).toHaveCount(0);
 });
 
-test("リボンから外した列の固定は登録済みのクイックアクセスから切り替えられる", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["freezeColumns"])));
-  await openApp(page);
-  await importCsv(page, SMALL_CSV);
-  await waitForGridDrawn(page);
-  await page.getByRole("tab", { name: "表示", exact: true }).click();
-  await expect(page.getByRole("toolbar", { name: "メニュー", exact: true }).getByRole("button", { name: "列を固定" })).toHaveCount(0);
-  const button = page.getByRole("toolbar", { name: "クイックアクセスツールバー" }).getByRole("button", { name: "列を固定" });
-  const tip = "左端から今の列までを固定する";
+test("ショートカットで固定列を変更・解除し、入りきらない場合は実際の列数を知らせる", async ({ page }) => {
+  const toggle = () => page.keyboard.press("ControlOrMeta+Alt+Digit8");
   const notice = page.getByTestId("notice");
   await clickCell(page, 0, 1);
-  await expect(button).toHaveAttribute("aria-pressed", "false");
-  await expect(button).toHaveAttribute("aria-description", tip);
-  await button.click();
+  await toggle();
   await expect(notice).toHaveText("左から2列を固定しました");
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(button).toHaveAttribute("aria-description", tip);
   await clickCell(page, 0, 0);
-  await expect(button).toHaveAttribute("aria-pressed", "false");
-  await button.click();
+  await toggle();
   await expect(notice).toHaveText("左から1列を固定しました");
-  await button.click();
+  await toggle();
   await expect(notice).toHaveText("列の固定を解除しました");
-  await expect(button).toHaveAttribute("aria-pressed", "false");
 
   // 画面に入りきらないときは、いま固定できている列の数も知らせる
   await page.setViewportSize({ width: 720, height: 620 });
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));
-  await button.click();
+  await toggle();
   await expect(notice).toHaveText(/^左から4列を固定しました。画面に入りきらないので、いま固定しているのは[123]列です$/);
-  // 右端の空の列では押せない
-  await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 4 }, focus: { row: 0, col: 4 } }));
-  await expect(button).toBeDisabled();
 });
 
 test("固定した列の下に半分隠れた列でも、絞り込みの欄と集計のメニューは、列を見える所へ動かしてから出す", async ({ page }) => {
@@ -514,7 +498,7 @@ test("テーブル名を変え、テーブルを削除して元に戻す", async
   await page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name: "テーブルを削除" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "削除する" }).click();
   await expect(page.getByRole("button", { name: /12月の売上/ })).toBeHidden();
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(page.getByRole("button", { name: /12月の売上$/ })).toBeVisible();
 });
 

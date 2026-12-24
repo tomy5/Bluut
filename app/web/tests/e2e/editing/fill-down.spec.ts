@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { columnText, clickCell, csv, importCsv, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../helpers";
+import { columnText, clickCell, csv, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
 
 // セルの右下のつまみをダブルクリックすると、選んだセルの続きを最後の行まで入れる（⌘D でも同じ）
 const DATA = "番号,日付,コード,支店\n1,2026-12-01,A-001,東京\n2,,,大阪\n,,,東京\n,,,大阪\n,,,東京\n";
@@ -40,8 +40,8 @@ test("2つの数値を選んでつまみをダブルクリックすると、同�
   await expect(page.getByTestId("notice")).toHaveText("3行に続きを入れました");
   // 選んだ範囲は変えない
   expect(await page.evaluate(() => window.__bluut!.grid!.selection)).toEqual({ anchor: { row: 0, col: 0 }, focus: { row: 1, col: 0 } });
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", /続きを入れる/);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await expect(headerButton(page, "元に戻す")).toHaveAccessibleName(/続きを入れる/);
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "", "", ""]);
 });
 
@@ -140,7 +140,7 @@ test("セルの右クリックで選択内の空欄だけを埋め、まとめ�
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "2", "2", ""]);
   expect(await columnText(page, 1, 5)).toEqual(["2026-12-01", "2026-12-01", "2026-12-01", "2026-12-01", ""]);
   expect(await columnText(page, 2, 5)).toEqual(["A-001", "A-001", "A-001", "A-001", ""]);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "", "", ""]);
   expect(await columnText(page, 2, 5)).toEqual(["A-001", "", "", "", ""]);
 });

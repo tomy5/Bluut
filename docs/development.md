@@ -73,7 +73,7 @@ Windows x64 のインストーラーと単体 exe は、[動作確認](../app/de
 
 ## ブランチ
 
-開始時に `git status`、`git worktree list`、`git fetch origin main` で状態を確認する。新しいチャットは最新の `origin/main` から専用ブランチと作業場所を作り、同じ依頼のレビュー修正は元のブランチで行う。開発担当への push 指示はその作業ブランチだけを対象とする。小さな修正はまとめてコミットし、未 push の場合は報告する。
+開始時に `git status`、`git worktree list`、`git fetch origin main` で状態を確認する。作業場所は [AGENTS.md の方針](../AGENTS.md#作業場所とブランチ)に従う。新しい作業ブランチが必要な場合は最新の `origin/main` から作り、同じ依頼のレビュー修正は元のブランチで行う。開発担当への push 指示はその作業ブランチだけを対象とする。小さな修正はまとめてコミットし、未 push の場合は報告する。
 
 ### main の保護ルール
 

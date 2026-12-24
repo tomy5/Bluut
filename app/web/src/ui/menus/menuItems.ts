@@ -1,9 +1,9 @@
-// 右クリックのメニューの項目（表・クイックアクセスツールバー・左サイドパネルのテーブル一覧）。App が描き直すたびに作り直す
+// 右クリックのメニューの項目（表・左サイドパネルのテーブル一覧）。App が描き直すたびに作り直す
 
 import type { GridMenu } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import type { TableInfo } from "../../shared/protocol";
-import type { ActionContext, Setter } from "../actions/context";
+import type { ActionContext } from "../actions/context";
 import type { columnActions } from "../actions/columns";
 import type { filterActions } from "../actions/filter";
 import type { fitColumnActions } from "../actions/fitColumns";
@@ -11,7 +11,6 @@ import type { rowColumnActions } from "../actions/rowsColumns";
 import type { tableActions } from "../actions/tables";
 import { many } from "../appText";
 import type { MenuItem } from "./ContextMenu";
-import { addQuickAccess, moveQuickAccess, quickAccessFull, removeQuickAccess, saveQuickAccess } from "../ribbon/quickAccess";
 import { INSERT_SHORTCUT, SHORTCUTS, formatShortcut } from "../commands/shortcuts";
 
 /** 表の右クリックのメニュー（行の番号・列ヘッダー・セル） */
@@ -143,49 +142,6 @@ export function gridMenu(
   };
 
   return menuItems;
-}
-
-/** クイックアクセスツールバーに足す・外す・並べ替える操作と、そのメニュー */
-export function quickAccessMenu({
-  quickAccess,
-  setQuickAccess,
-  setError,
-}: {
-  quickAccess: string[];
-  setQuickAccess: Setter<string[]>;
-  setError: (text: string | null) => void;
-}) {
-  const updateQuick = (next: string[]) => {
-    setQuickAccess(next);
-    saveQuickAccess(next);
-  };
-  const moveQuick = (id: string, to: number) => updateQuick(moveQuickAccess(quickAccess, id, to));
-  const quickMenuItems = (m: { id: string; from: "ribbon" | "quick" }): MenuItem[] => {
-    const index = quickAccess.indexOf(m.id);
-    if (index < 0) {
-      return [
-        {
-          kind: "item",
-          label: msg.app.addToQuickAccess,
-          onSelect: () => {
-            const next = addQuickAccess(quickAccess, m.id);
-            if (next) updateQuick(next);
-            else setError(quickAccessFull());
-          },
-        },
-      ];
-    }
-    const remove: MenuItem = { kind: "item", label: msg.app.removeFromQuickAccess, onSelect: () => updateQuick(removeQuickAccess(quickAccess, m.id)) };
-    if (m.from === "ribbon") return [remove];
-    return [
-      { kind: "item", label: msg.app.moveLeft, reason: index === 0 ? msg.commands.reasons.leftmostButton : null, onSelect: () => moveQuick(m.id, index - 1) },
-      { kind: "item", label: msg.app.moveRight, reason: index === quickAccess.length - 1 ? msg.commands.reasons.rightmostButton : null, onSelect: () => moveQuick(m.id, index + 1) },
-      { kind: "separator" },
-      remove,
-    ];
-  };
-
-  return { moveQuick, quickMenuItems };
 }
 
 /** 左サイドパネルのテーブルのメニュー */

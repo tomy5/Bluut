@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
 import { ZipReader } from "../../../src/engine/io/zip";
-import { SMALL_CSV, cellText, clickCell, columnText, csv, expectColumnName, newBookTab, importCsv, openApp, activeTable, downloadAs, nameBookIfAsked, ribbonButton } from "../helpers";
+import { SMALL_CSV, cellText, clickCell, columnText, csv, expectColumnName, newBookTab, importCsv, openApp, activeTable, downloadAs, nameBookIfAsked, headerButton, ribbonButton } from "../helpers";
 
 const W = [120, 160, 160, 120];
 
@@ -43,7 +43,7 @@ test("「ダウンロード」で .bluut をダウンロードすると保存済
   await expect.poll(() => cellText(page, 0, 1)).toBe("仙台");
   expect(await cellText(page, 0, 3)).toBe("9600");
   // 開いただけなので、元に戻す操作はない
-  await expect((await ribbonButton(page, "元に戻す"))).toBeDisabled();
+  await expect(headerButton(page, "元に戻す")).toBeDisabled();
 });
 
 test("「ダウンロード」で CSV を選ぶと、開いているテーブルだけを元の値で書き出す。読み込み直すと同じ値に戻る", async ({ page }) => {
@@ -235,7 +235,7 @@ test("CSVをセルに貼ると見出しも通常の行になり、後から列�
   await expect(size).toHaveText("3行 × 3列");
   await expectColumnName(page, 0, "番号");
   await expect.poll(() => cellText(page, 0, 0)).toBe("001");
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(size).toHaveText("4行 × 3列");
   await expectColumnName(page, 0, "列1");
   await expect.poll(() => columnText(page, 0, 4)).toEqual(["番号", "001", "002", "003"]);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, headerButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右サイドパネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、自動で開かない。
@@ -50,7 +50,7 @@ test("初めは閉じている。列ヘッダーを押すと右サイドパネ�
   const value = (await textPanel(page).boundingBox())!;
   expect(value.y).toBeGreaterThanOrEqual(settings.y + settings.height - 1);
   await expect(columnPanel(page).getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
-  await expect(columnPanel(page)).not.toContainText(/グループ化|列の固定|この列まで固定/);
+  await expect(columnPanel(page)).not.toContainText(/グループ化|列の固定|列を固定/);
   await expect(textInput(page)).toHaveValue("3");
   await page.getByRole("tab", { name: "表示", exact: true }).click();
   await expect(page.getByRole("banner").getByRole("button", { name: "全文", exact: true })).toHaveCount(0);
@@ -123,7 +123,7 @@ test("セルの値から日付・日時・時刻・通貨・真偽値・選択�
 test("ボタンで閉じると 24px の欄になって表が広がり、開くと列の設定に戻る。読み込み直すと必ず閉じ、保存の状態は変わらない", async ({ page }) => {
   const status = page.getByTestId("save-status");
   const before = await status.getAttribute("data-status");
-  const undoDisabled = await (await ribbonButton(page, "元に戻す")).isDisabled();
+  const undoDisabled = await headerButton(page, "元に戻す").isDisabled();
 
   await clickHeader(page, 2);
   const narrow = (await grid(page).boundingBox())!.width;
@@ -157,7 +157,7 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
   await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(status).toHaveAttribute("data-status", after ?? "");
   expect(after).toBe(before);
-  expect(await (await ribbonButton(page, "元に戻す")).isDisabled()).toBe(undoDisabled);
+  expect(await headerButton(page, "元に戻す").isDisabled()).toBe(undoDisabled);
 });
 
 test("全文で書きかけのまま列名に移ると、先にそのセルへ確定する。別のセルに移って戻っても、別のセルには入らない", async ({ page }) => {

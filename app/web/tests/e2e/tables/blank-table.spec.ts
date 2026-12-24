@@ -18,7 +18,7 @@ import {
   saveBook,
   selection,
   waitForGridDrawn,
-  activeTable, ribbonButton } from "../helpers";
+  activeTable, headerButton, ribbonButton } from "../helpers";
 
 // 新しく作る列の幅と、右端の空の列の幅はどちらも 120
 const W = [120, 120, 120, 120];
@@ -302,7 +302,7 @@ test("表題付きの表で1行目を2回見出しにでき、元に戻すと見
   await expect.poll(() => columnText(page, 0, 2)).toEqual(["東京", "大阪"]);
   await expect.poll(() => columnText(page, 1, 2)).toEqual(["100", "200"]);
 
-  const undo = await ribbonButton(page, "元に戻す");
+  const undo = headerButton(page, "元に戻す");
   await undo.click();
   await expect(size).toHaveText("3行 × 2列");
   await expectColumnName(page, 0, "売上一覧");
@@ -442,7 +442,7 @@ test("「新しいテーブル」で空の表を足す", async ({ page }) => {
   await expect(activeTable(page)).toHaveText("テーブル2");
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   await waitForGridDrawn(page);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(activeTable(page)).toHaveText("テーブル1");
 });
 
@@ -487,7 +487,7 @@ test("左サイドパネルでテーブルを右クリックして削除する",
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(list.getByRole("button")).toHaveText([/テーブル1/, /テーブル2/]);
 });
 
@@ -519,7 +519,7 @@ test("左サイドパネルでテーブルを複数選び、まとめて削除�
   await expect(picked).toHaveCount(0);
 
   // 元に戻すのは1回で、元の並びに戻る
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(list.getByRole("button")).toHaveText([/テーブル1/, /テーブル2/, /テーブル3/, /テーブル4/]);
 
   // Shift＋クリックで続けて選び、⌘（Ctrl）＋クリックで1つ外す
@@ -619,7 +619,7 @@ test("左サイドパネルの右クリックで、名前を変え、テーブ�
   await expect(list.getByRole("button")).toHaveText([/^12月の売上$/, /12月の売上のコピー$/]);
   await expect(activeTable(page)).toHaveText("12月の売上のコピー");
   await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
-  await expect((await ribbonButton(page, "元に戻す"))).toHaveAttribute("aria-description", /テーブルのコピー/);
+  await expect(headerButton(page, "元に戻す")).toHaveAccessibleName(/テーブルのコピー/);
 });
 
 test("左サイドパネルにはテーブル名だけを出し、行数は出さない", async ({ page }) => {

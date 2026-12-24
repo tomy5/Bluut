@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../helpers";
+import { cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
 
 // http・https のアドレスの %xx（日本語などの部分だけ）を読める形に戻す。右クリックと「操作を探す」から
 const DATA = [
@@ -25,7 +25,7 @@ test("列の URL デコードは変換後に消え、元に戻すと再び選べ
   await expect.poll(() => cellText(page, 0, 1)).toBe("https://ja.wikipedia.org/wiki/東");
   await expect(await decode()).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(await decode()).toBeVisible();
 });
 
@@ -50,7 +50,7 @@ test("列を選んで右クリックで戻す。記号と空白は残し、読�
   ]);
   await expect(page.getByTestId("notice")).toHaveText("2セルをデコードしました");
   await expect(page.getByRole("alert")).toContainText("1セルは UTF-8 として読めないため、デコードしませんでした。最初は3行目の「URL」");
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect.poll(() => cellText(page, 0, 1)).toBe("https://ja.wikipedia.org/wiki/%E6%9D%B1");
 });
 

@@ -53,74 +53,6 @@
   box-shadow: 0 6px 16px var(--shadow-soft);
 }
 
-/* クイックアクセスツールバー（リボンの下。アイコンだけの小さなボタン） */
-.quick-access {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 8px;
-  border-top: 1px solid var(--border-soft);
-}
-
-.quick-access-button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: none;
-  color: var(--text);
-  cursor: pointer;
-  touch-action: none;
-}
-
-.quick-access-button:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--hover-2);
-}
-
-.quick-access-button:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: -1px;
-}
-
-.quick-access-button.pressed {
-  background: var(--selected);
-  border-color: transparent;
-}
-
-.quick-access-button:is(:disabled, [aria-disabled="true"]) {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.quick-access-button.dragging {
-  opacity: 0.5;
-}
-
-/* ドラッグで落とす先の縦線 */
-.quick-access-button.drop-before::before,
-.quick-access-button.drop-after::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-}
-
-.quick-access-button.drop-before::before {
-  left: -2px;
-}
-
-.quick-access-button.drop-after::after {
-  right: -2px;
-}
-
 /* リボンの選択は下線、キーボードフォーカスは背景で示す。 */
 .ribbon-tab {
   position: relative;
@@ -286,14 +218,12 @@
 }
 
 @media (max-width: 720px) {
-  .ribbon-tab-list,
-  .quick-access {
+  .ribbon-tab-list {
     overflow-x: auto;
   }
 
   .ribbon-tab,
-  .ribbon-collapse,
-  .quick-access-button {
+  .ribbon-collapse {
     flex: none;
     white-space: nowrap;
   }

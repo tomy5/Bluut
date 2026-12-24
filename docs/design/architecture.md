@@ -168,7 +168,7 @@ Web、CLI、拡張は同じ型とエンジンを同時に検証するため、�
 | --- | --- |
 | 操作を追加する | [commands](../../app/web/src/ui/commands) で名前・キー・実行条件を定義し、[actions](../../app/web/src/ui/actions) に処理を置く。表示先は [ribbon](../../app/web/src/ui/ribbon) と [menus](../../app/web/src/ui/menus) |
 | 画面の配置や部品を変える | [layout](../../app/web/src/ui/layout) はヘッダー、ステータスバー、左サイドパネル、[panels](../../app/web/src/ui/panels) は右サイドパネル、[dialogs](../../app/web/src/ui/dialogs) は汎用のダイアログ。マクロとユーザー定義関数のエディター、補完、デバッグと専用スタイルは [scripts](../../app/web/src/ui/scripts) にまとめる。[components](../../app/web/src/ui/components) に共通の部品を置く |
-| 検索や個人設定を変える | 検索画面は [ui/search](../../app/web/src/ui/search)、検索の実行は [engine/search](../../app/web/src/engine/search)。言語とテーマの保存は [preferences](../../app/web/src/ui/preferences)、クイックアクセスの設定はリボンと一緒に管理する |
+| 検索や個人設定を変える | 検索画面は [ui/search](../../app/web/src/ui/search)、検索の実行は [engine/search](../../app/web/src/engine/search)。言語・テーマ・リボンの開閉状態の保存は [preferences](../../app/web/src/ui/preferences) で管理する |
 | 表の操作を変える | [grid/layout](../../app/web/src/grid/layout) が位置と選択範囲を計算し、[paint](../../app/web/src/grid/paint) が描画する。入力欄と候補の表示は [editor](../../app/web/src/grid/editor) |
 | 数式を扱う | 入力支援や説明など画面とエンジンで共有する処理は [shared/formula](../../app/web/src/shared/formula)、式の解析と計算は [engine/formula](../../app/web/src/engine/formula) |
 | 開く・保存する手順を変える | ファイル選択、確認、書き込みは [ui/files](../../app/web/src/ui/files)。中身の解析と生成は [engine/io](../../app/web/src/engine/io) |

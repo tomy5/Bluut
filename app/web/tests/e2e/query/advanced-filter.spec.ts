@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "../fixtures";
-import { openApp, importCsv, csv, clickCell, columnText, ribbonButton, saveBook, openSaved } from "../helpers";
+import { openApp, importCsv, csv, clickCell, columnText, headerButton, ribbonButton, saveBook, openSaved } from "../helpers";
 
 async function sales(page: Page) {
   await openApp(page);
@@ -66,7 +66,7 @@ test("通常条件と詳細条件を組み合わせて保存し、開き直し�
   await manage.getByRole("button", { name: "削除" }).click();
   await manage.getByRole("button", { name: "適用" }).click();
   await expect(size).not.toContainText("東京のみ");
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(size).toContainText("東京のみ");
 });
 

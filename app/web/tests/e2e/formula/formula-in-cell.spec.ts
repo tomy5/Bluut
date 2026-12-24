@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, chooseFileToOpen, csv, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { cellText, chooseFileToOpen, csv, headerButton, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { editor, openSales } from "./formulaHelpers";
 
 // セルで「=」から打つと計算列になる（型がまだ決まっていない空の列だけ）。打っているあいだは列名・関数名の候補を出す
@@ -36,8 +36,8 @@ test("右端の空の列で「=」から打つと、候補で列名を入れら�
   await expect.poll(() => cellText(page, 0, 3)).toBe("300");
   expect(await cellText(page, 1, 3)).toBe("0");
   expect(await page.evaluate(() => window.__bluut!.grid!.typeIconName(3))).toBe("数式、結果は数値");
-  await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", /計算列にする/);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await expect(headerButton(page, "元に戻す")).toHaveAccessibleName(/計算列にする/);
+  await headerButton(page, "元に戻す").click();
   await expect(page.getByTestId("table-size")).toHaveText("3行 × 3列");
 });
 

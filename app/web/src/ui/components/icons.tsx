@@ -125,22 +125,6 @@ export const RedoIcon = (p: Props) => (
   </Icon>
 );
 
-/** 行を追加：横の線（行）とプラス */
-export const AddRowIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="3" y="4" width="18" height="6" rx="1" />
-    <path d="M12 14v6M9 17h6" />
-  </Icon>
-);
-
-/** 行を削除：横の線（行）とバツ */
-export const DeleteRowIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="3" y="4" width="18" height="6" rx="1" />
-    <path d="M9.5 14.5l5 5M14.5 14.5l-5 5" />
-  </Icon>
-);
-
 /** 重複を削除：同じ形の行が2つ並び、下の行に × */
 export const RemoveDuplicatesIcon = (p: Props) => (
   <Icon {...p}>
@@ -182,28 +166,11 @@ export const CopyWithoutHistoryIcon = (p: Props) => (
   </Icon>
 );
 
-/** 列を追加：縦の線（列）とプラス */
-export const AddColumnIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="4" y="3" width="6" height="18" rx="1" />
-    <path d="M17 9v6M14 12h6" />
-  </Icon>
-);
-
 /** 列の設定：つまみの付いた調整バー */
 export const GearIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M10.4 2h3.2l.6 2.5 1.6.7L18 3.9 20.1 6l-1.3 2.2.7 1.6 2.5.6v3.2l-2.5.6-.7 1.6 1.3 2.2-2.1 2.1-2.2-1.3-1.6.7-.6 2.5h-3.2l-.6-2.5-1.6-.7L6 20.1 3.9 18l1.3-2.2-.7-1.6-2.5-.6v-3.2l2.5-.6.7-1.6L3.9 6 6 3.9l2.2 1.3 1.6-.7Z" />
     <circle cx="12" cy="12" r="3.5" />
-  </Icon>
-);
-
-export const ColumnSettingsIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
-    <circle cx="15" cy="6" r="2" />
-    <circle cx="9" cy="12" r="2" />
-    <circle cx="17" cy="18" r="2" />
   </Icon>
 );
 
@@ -248,71 +215,6 @@ export const SearchIcon = (p: Props) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="6" />
     <path d="M20 20l-4.5-4.5" />
-  </Icon>
-);
-
-/** 上に行を追加：プラスと、その下の横の線（行） */
-export const AddRowAboveIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M12 4v6M9 7h6" />
-    <rect x="3" y="14" width="18" height="6" rx="1" />
-  </Icon>
-);
-
-/** 左に列を追加：プラスと、その右の縦の線（列） */
-export const AddColumnLeftIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M7 9v6M4 12h6" />
-    <rect x="14" y="3" width="6" height="18" rx="1" />
-  </Icon>
-);
-
-/** 列を削除：縦の線（列）とバツ */
-export const DeleteColumnIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="4" y="3" width="6" height="18" rx="1" />
-    <path d="M14.5 9.5l5 5M19.5 9.5l-5 5" />
-  </Icon>
-);
-
-/** 切り取り：はさみ */
-export const CutIcon = (p: Props) => (
-  <Icon {...p}>
-    <circle cx="6" cy="18" r="3" />
-    <circle cx="18" cy="18" r="3" />
-    <path d="M8.5 16L18 3M15.5 16L6 3" />
-  </Icon>
-);
-
-/** コピー：重なった2枚の紙 */
-export const CopyIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="9" y="9" width="12" height="12" rx="2" />
-    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-  </Icon>
-);
-
-/** 貼り付け：クリップボード */
-export const PasteIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3" />
-    <rect x="9" y="2" width="6" height="4" rx="1" />
-  </Icon>
-);
-
-/** 拡大：プラスの虫めがね */
-export const ZoomInIcon = (p: Props) => (
-  <Icon {...p}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="M21 21l-5-5M11 8v6M8 11h6" />
-  </Icon>
-);
-
-/** 縮小：マイナスの虫めがね */
-export const ZoomOutIcon = (p: Props) => (
-  <Icon {...p}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="M21 21l-5-5M8 11h6" />
   </Icon>
 );
 
@@ -364,25 +266,6 @@ export const ColumnStripesIcon = (p: Props) => (
     <rect x="3" y="4" width="18" height="16" rx="2" />
     <path d="M9 4v16M15 4v16" />
     <path d="M10.6 5.5v13M12 5.5v13M13.4 5.5v13" strokeWidth={1.2} />
-  </Icon>
-);
-
-/** 列の幅を合わせる：左右の線のあいだを、両端まで届く矢印 */
-export const FitColumnsIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M4 4v16M20 4v16" />
-    <path d="M7.5 12h9" />
-    <path d="M10 9l-3 3 3 3M14 9l3 3-3 3" />
-  </Icon>
-);
-
-/** 列を固定：左の列を塗り、その右に太い境目の線を引いた表 */
-export const FreezeColumnsIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="M4.5 7.5h3M4.5 10.5h3M4.5 13.5h3M4.5 16.5h3" strokeWidth={1.2} />
-    <path d="M9.5 4v16" strokeWidth={2.6} />
-    <path d="M15.5 4v16" strokeWidth={1.2} />
   </Icon>
 );
 
@@ -536,14 +419,6 @@ export const ArrowDownIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M12 5v14" />
     <path d="M6 13l6 6 6-6" />
-  </Icon>
-);
-
-/** 左パネル：枠の左に細い欄 */
-export const SidebarIcon = (p: Props) => (
-  <Icon {...p}>
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="M9 4v16" />
   </Icon>
 );
 

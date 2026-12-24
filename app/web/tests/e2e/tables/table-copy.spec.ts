@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { SMALL_CSV, activeTable, cellText, columnText, expectColumnName, importCsv, newBookTab, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { SMALL_CSV, activeTable, cellText, columnText, expectColumnName, importCsv, newBookTab, openApp, headerButton, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -40,7 +40,7 @@ test("左サイドパネルで ⌘C を押すとテーブルをまるごとコ�
   await expect.poll(() => cellText(page, 0, 3)).toBe("9600");
   // 一覧の貼ったテーブルにフォーカスが残り、続けて貼れる。元に戻すで1回で消える
   await expect(tableItems(page).filter({ hasText: "sales-small (2)" })).toBeFocused();
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(tableItems(page)).toHaveText([/^sales-small$/]);
 
   // 別のブック（「新規」で開いた新しいタブ）に貼る
@@ -78,7 +78,7 @@ test("CSVを一覧に直接貼ると先頭行が列名になり、元に戻す�
   await expect.poll(() => columnText(page, 0, 3)).toEqual(["001", "002", "003"]);
   await expect.poll(() => columnText(page, 1, 3)).toEqual(['東京, "本店"', "上段\n下段", ""]);
   await expect.poll(() => columnText(page, 2, 3)).toEqual(["3", "", "5"]);
-  await (await ribbonButton(page, "元に戻す")).click();
+  await headerButton(page, "元に戻す").click();
   await expect(tableItems(page)).toHaveText([/^テーブル1$/]);
 });
 
