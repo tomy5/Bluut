@@ -46,10 +46,10 @@ export const TRANSPOSED_BLOCKED = new Set([
 ]);
 
 /**
- * 読み取り専用のテーブルで止める操作（値・行・列・並びを変えるもの）。見た目だけの操作（絞り込み・グループ化・縞模様・集計行）と、
+ * 集計表と通常の読み取り専用テーブルで共通して止める操作（値・行・列を変えるもの）。見た目だけの操作（絞り込み・グループ化・縞模様・集計行）と、
  * 元に戻す・やり直す（エンジンが、読み取り専用のテーブルを変える操作だけを止める）は止めない
  */
-export const READ_ONLY_BLOCKED = new Set([
+export const GROUP_BLOCKED = new Set([
   "cut",
   "paste",
   "insertToday",
@@ -70,12 +70,12 @@ export const READ_ONLY_BLOCKED = new Set([
   "renameColumn",
   "thousands",
   "percent",
-  "sortAscending",
-  "sortDescending",
-  "sortMulti",
   "replace",
   "columnSettings",
 ]);
+
+// 集計表では結果を並べ替えられる。通常の読み取り専用テーブルでは行順も保護する。
+export const READ_ONLY_BLOCKED = new Set([...GROUP_BLOCKED, "sortAscending", "sortDescending", "sortMulti"]);
 
 /** 検索の欄の中でも使える操作 */
 export const FIND_COMMANDS: ReadonlySet<string> = new Set(["find", "replace", "findNext", "findPrevious"]);

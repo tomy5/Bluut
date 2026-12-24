@@ -116,6 +116,31 @@ describe("グループ別集計", () => {
     expect(await raw({ type: "openFile", file: saved.file, fileName: "集計.bluut" })).not.toHaveProperty("fitSamples");
   });
 
+  it("集計表だけを複数列で並べ替え、絞り込みと編集保護を保って取り消し・やり直しできる", async () => {
+    const { send, engine } = setup();
+    const { tableId } = await importSales(send, "支店,金額\nB,20\nC,5\nA,20\nD,30");
+    const { tableId: id } = await send({ type: "applyGroup", spec: spec(tableId) });
+    const result = engine.workbook.table(id);
+    const source = engine.workbook.table(tableId);
+    const visible = () => Array.from({ length: result.viewCount() }, (_, i) => result.columns[0]!.data.value(result.viewSlot(i)));
+    await send({ type: "setFilter", tableId: id, columnId: "c2", condition: { kind: "range", min: "20", max: "" } });
+    await send({ type: "sortRows", tableId: id, keys: [{ columnId: "c2", direction: "desc" }, { columnId: "c1", direction: "asc" }] });
+    expect(visible()).toEqual(["D", "A", "B"]);
+    await send({ type: "undo" });
+    expect(visible()).toEqual(["B", "A", "D"]);
+    await send({ type: "redo" });
+    expect(visible()).toEqual(["D", "A", "B"]);
+    expect(result.groupStale).toBe(false);
+    expect(source.filtered).toBe(false);
+    expect(Array.from(source.order.slice(0, 4))).toEqual([0, 1, 2, 3]);
+    expect(await send({ type: "setCell", tableId: id, row: 0, columnId: "c2", input: "99" })).toEqual({ ok: false, message: msg.group.locked });
+    await send({ type: "applyGroup", targetId: id, spec: spec(tableId) });
+    expect(engine.workbook.table(id).viewCount()).toBe(4);
+    await send({ type: "undo" });
+    expect(engine.workbook.table(id)).toBe(result);
+    expect(visible()).toEqual(["D", "A", "B"]);
+  });
+
   it("明細はページをまたいでも重複せず、元表の変更後は更新まで明細を出さない", async () => {
     const { send, engine } = setup();
     const { tableId } = await importSales(send, "支店,金額\n" + "東京,1\n大阪,2\n".repeat(51));

@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { cellCenter, cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook } from "../helpers";
+import { cellCenter, cellText, columnText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook } from "../helpers";
 
 test("集計表のプレビュー・保存・手動更新・条件編集・通常表への変換", async ({ page }) => {
   await openApp(page);
@@ -144,4 +144,38 @@ test("末尾のメモを消すと集計の対象が減り、元に戻すと要�
   await expect(group.getByTestId("group-stale")).toBeVisible();
   await headerButton(page, "元に戻す").click();
   await expect(group.getByTestId("group-current")).toBeVisible();
+});
+
+test("集計結果を合計で絞り込んで並べ替え、明細を確認して元に戻せる", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, csv("売上.csv", "支店,金額\n東京,10\n大阪,30\n福岡,5\n東京,10\n"));
+  await clickCell(page, 0, 0);
+  await (await ribbonButton(page, "集計表を作成")).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: "金額の合計" }).check();
+  await dialog.getByRole("button", { name: "作成", exact: true }).click();
+  await expect(page.getByTestId("read-only")).toBeVisible();
+  const openFilter = async () => {
+    await clickCell(page, 0, 2);
+    await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  };
+  await openFilter();
+  await page.getByTestId("filter-min").fill("20");
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("2 / 3行を表示");
+  await openFilter();
+  await page.getByRole("button", { name: "降順で並べ替え" }).click();
+  await expect.poll(() => columnText(page, 0, 2)).toEqual(["大阪", "東京"]);
+  const point = await cellCenter(page, 0, 2);
+  await page.mouse.dblclick(point.x, point.y);
+  await expect(dialog.locator("tbody td")).toHaveText(["大阪", "30"]);
+  await page.keyboard.press("Escape");
+  await headerButton(page, "元に戻す").click();
+  await expect.poll(() => columnText(page, 0, 2)).toEqual(["東京", "大阪"]);
+  await clickCell(page, 0, 2);
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+KeyO");
+  await expect.poll(() => columnText(page, 0, 2)).toEqual(["大阪", "東京"]);
+  await openFilter();
+  await page.getByTestId("filter-remove").click();
+  await expect.poll(() => columnText(page, 0, 3)).toEqual(["大阪", "東京", "福岡"]);
 });

@@ -1413,7 +1413,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                     anchor={filterOpen.anchor}
                     loadValues={loadFilterValues(activeTable.id, column.id)}
                     apply={(condition) => setFilter(column.id, condition)}
-                    sortBlocked={lockMessage}
+                    sortBlocked={activeTable.group && !transposed ? null : lockMessage}
                     onSort={(direction) => {
                       closeFilter();
                       if (direction === "multi") sorting.openSortDialog();

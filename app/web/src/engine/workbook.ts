@@ -1501,7 +1501,8 @@ export class Workbook {
    * 1つ目の列で並べ、同じ値の行は2つ目の列で、…
    */
   sortRows(tableId: string, keys: SortKey[], workers?: WorkerGroup): void | Promise<void> {
-    const table = this.editable(tableId);
+    const table = this.table(tableId);
+    if (!table.group && table.readOnly) throw new EditError(readOnlyMessage(table.name));
     if (keys.length === 0) throw new EditError(msg.workbook.chooseSortColumn);
     const seen = new Set<string>();
     const columns = keys.map((key) => {
@@ -1528,7 +1529,7 @@ export class Workbook {
           table.markSorted(markBefore);
         },
         redo: apply,
-      }, table);
+      }, table.group ? null : table); // 集計表の並べ替えは読み取り専用でも取り消せる。
     };
     if (workers && workers.concurrency >= 2) {
       const inputs = keys.map((k, i) => ({ ...table.columns[columns[i]!.index]!, direction: k.direction }));

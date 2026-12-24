@@ -15,7 +15,7 @@ import type { tableActions } from "../actions/tables";
 import { many, transposedMessage } from "../appText";
 import { GITHUB_URL, bugReportUrl } from "../bugReport";
 import { colorSchemeLabel, type ColorScheme } from "../preferences/colorScheme";
-import { READ_ONLY_BLOCKED, TRANSPOSED_BLOCKED } from "./commandRules";
+import { GROUP_BLOCKED, READ_ONLY_BLOCKED, TRANSPOSED_BLOCKED } from "./commandRules";
 import type { Command } from "./commandSearch";
 import type { BookFiles, BookFilesState } from "../files/bookFiles";
 import type { FindBarHandle } from "../search/FindBar";
@@ -663,10 +663,11 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
   ];
   // 行と列を入れ替えた表示のあいだは、値などを変える操作を止める（ほかの理由で使えないときは、その理由のまま）
   // 読み取り専用のテーブルでも、値・行・列を変える操作を止める
+  const blocked = activeTable?.group ? GROUP_BLOCKED : READ_ONLY_BLOCKED;
   const viewCommands = transposed
     ? allCommands.map((c) => (TRANSPOSED_BLOCKED.has(c.id) && !c.disabledReason ? { ...c, disabledReason: transposedMessage() } : c))
     : activeTable?.readOnly
-      ? allCommands.map((c) => (READ_ONLY_BLOCKED.has(c.id) && !c.disabledReason ? { ...c, disabledReason: lockMessage } : c))
+      ? allCommands.map((c) => (blocked.has(c.id) && !c.disabledReason ? { ...c, disabledReason: lockMessage } : c))
       : allCommands;
   // 手元のファイルに保存できるブラウザでは、形式は「名前を付けて保存」で選ぶので、ダウンロードは置かない
   return FILE_SAVE ? viewCommands.filter((c) => !c.id.startsWith("download")) : viewCommands;
