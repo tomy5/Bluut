@@ -136,6 +136,11 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     await expect(home).toHaveText("");
     await expect(home).toHaveAccessibleName(lang === "ja" ? "Bluut ページ上部へ" : "Bluut – Back to top");
     await expect(home).toHaveAttribute("href", "#top");
+    const links = page.locator(".site-nav a");
+    await expect(links).toHaveText(lang === "ja" ? ["ハンドブック", "GitHub", "English"] : ["Handbook", "GitHub", "日本語"]);
+    await expect(links.nth(0)).toHaveAttribute("href", "https://tomy5.github.io/bluut/docs/");
+    await expect(links.nth(1)).toHaveAttribute("href", "https://github.com/tomy5/bluut");
+    await expect(links.nth(2)).toHaveAttribute("href", lang === "ja" ? "en/index.html" : "../index.html");
     const root = lang === "ja" ? "../" : "../../";
     for (const img of await page.locator("img").all()) {
       const src = (await img.getAttribute("src"))!;

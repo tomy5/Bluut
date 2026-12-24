@@ -110,7 +110,6 @@ footer a { display: block; width: fit-content; padding-block: 4px; }
 }
 @media (max-width: 680px) {
   .site-header .wrap { min-height: 60px; }
-  .site-nav a:not(.lang):not([href="#resources"]) { display: none; }
   .site-nav { gap: 12px; font-size: 14px; }
   .lang { padding-left: 12px; }
   .tagline { margin-top: 12px; }
@@ -124,5 +123,7 @@ footer a { display: block; width: fit-content; padding-block: 4px; }
   .end { margin-top: 20px; font-size: 12px; }
 }
 @media (max-width: 360px) {
+  .site-nav { gap: 8px; }
+  .lang { padding-left: 8px; }
   .button svg { display: none; }
 }
