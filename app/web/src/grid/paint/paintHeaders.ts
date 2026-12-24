@@ -27,7 +27,7 @@ function drawMark(ctx: CanvasRenderingContext2D, kind: ColumnIssue, x: number, y
   const c = theme.colors;
   ctx.fillStyle = {
     duplicate: c.duplicateDot,
-    empty: c.muted,
+    empty: c.emptyDot,
     edgeSpace: c.warningDot,
     validation: c.validationDot,
     formula: c.formulaError,

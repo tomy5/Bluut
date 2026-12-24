@@ -51,11 +51,13 @@ export const LIGHT_COLORS = {
   /** テキストの列で、値の全体が Web のアドレスかメールアドレスのセル（Ctrl+クリックで開ける） */
   link: "#064EAB",
   checkWarning: "#FFF0A8",
-  checkError: "#FFDADA",
+  // セルの上に各テーマの選択色が重なっても赤みを残す。
+  checkError: "#FFCDCD",
   checkErrorText: "#A31322",
   /** 計算列で計算できなかったセルの印（左上の三角） */
   formulaError: "#CF222E",
   duplicateDot: "#487AB5",
+  emptyDot: "#57606A",
   validationDot: "#D86008",
   warningDot: "#D99A00",
   /** % の列のバー（数字の後ろに敷くので薄く）と、100% を超えた印（右の端） */
@@ -99,6 +101,7 @@ export const DARK_COLORS: GridColors = {
   checkErrorText: "#FFB4B4",
   formulaError: "#FFC5BF",
   duplicateDot: "#81B7ED",
+  emptyDot: "#D0D0D0",
   validationDot: "#FFA34B",
   warningDot: "#FCD34D",
   percentBar: "rgba(83, 155, 245, 0.26)",

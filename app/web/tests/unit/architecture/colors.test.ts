@@ -101,9 +101,34 @@ describe("テーマ", () => {
   });
 });
 
+/** Canvas で不透明な色の上に半透明の選択色を描いた結果。 */
+function blend(background: string, overlay: string): string {
+  const alpha = parseInt(overlay.slice(7), 16) / 255;
+  return "#" + [1, 3, 5].map(i => {
+    const base = parseInt(background.slice(i, i + 2), 16);
+    const top = parseInt(overlay.slice(i, i + 2), 16);
+    return Math.round(base * (1 - alpha) + top * alpha).toString(16).padStart(2, "0");
+  }).join("");
+}
+
 describe("カラーテーマ", () => {
   for (const palette of palettes) {
     for (const mode of ["light", "dark"] as const) {
+      it(`${palette.name}（${mode}）の健康診断は選択中もエラーの赤と空欄のグレーを保つ`, () => {
+        const { grid } = paletteColors(palette, mode);
+        const colors = { ...(mode === "light" ? LIGHT_COLORS : DARK_COLORS), ...grid };
+        const background = blend(colors.checkError, colors.selection);
+        const text = blend(colors.checkErrorText, colors.selection);
+        const [r, g, b] = [1, 3, 5].map(i => parseInt(background.slice(i, i + 2), 16));
+        expect(r!).toBeGreaterThan(Math.max(g!, b!) + 15);
+        expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+        const dot = colors.emptyDot;
+        const green = parseInt(dot.slice(3, 5), 16);
+        expect(green).toBeGreaterThan(70);
+        expect(green).toBeLessThan(210);
+        expect(Math.abs(parseInt(dot.slice(1, 3), 16) - parseInt(dot.slice(5), 16))).toBeLessThan(25);
+      });
+
       it(`${palette.name}（${mode}）の文字と選択枠を見分けられ、データの色に影響しない`, () => {
         const vars = mode === "light" ? light : dark;
         const { css, grid } = paletteColors(palette, mode);
@@ -128,13 +153,7 @@ describe("カラーテーマ", () => {
           expect(grid.background).toBe(css.surface);
           expect(grid.line).toBe(DARK_COLORS.line);
           // 行の一部を選択すると、見出しの上に選択色が重なる。
-          const overlay = grid.selection!;
-          const alpha = parseInt(overlay.slice(7), 16) / 255;
-          const partial = "#" + [1, 3, 5].map(i => {
-            const base = parseInt(grid.headerBackground!.slice(i, i + 2), 16);
-            const top = parseInt(overlay.slice(i, i + 2), 16);
-            return Math.round(base * (1 - alpha) + top * alpha).toString(16).padStart(2, "0");
-          }).join("");
+          const partial = blend(grid.headerBackground!, grid.selection!);
           for (const fill of [grid.headerBackground!, grid.headerSelected!, partial]) {
             expect(contrast(grid.filteredRowNumber!, fill)).toBeGreaterThanOrEqual(4.5);
           }
