@@ -439,6 +439,10 @@ export default {
     removed: (count: string) => `已删除 ${count} 个重复行`,
   },
   group: {
+    details: "汇总明细",
+    previousPage: "上一页",
+    nextPage: "下一页",
+    refreshDetails: "请先刷新汇总表，再查看明细。",
     output: (column: string, method: string) => `${column} · ${method}`,
     loss: "仅保存汇总表的值。要保留汇总条件，请保存为 .bluut 格式。",
     create: "创建汇总表",

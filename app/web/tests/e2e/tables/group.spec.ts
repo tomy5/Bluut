@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook } from "../helpers";
+import { cellCenter, cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook } from "../helpers";
 
 test("集計表のプレビュー・保存・手動更新・条件編集・通常表への変換", async ({ page }) => {
   await openApp(page);
@@ -18,6 +18,15 @@ test("集計表のプレビュー・保存・手動更新・条件編集・通�
   await dialog.getByRole("button", { name: "作成", exact: true }).click();
   await expect(group).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("read-only")).toBeVisible();
+  const details = page.getByRole("dialog", { name: "集計の明細" });
+  const point = await cellCenter(page, 0, 2);
+  await page.mouse.dblclick(point.x, point.y);
+  await expect(details.locator("tbody td")).toHaveText(["東京", "10", "東京", "30"]);
+  await expect(details.locator("tbody th")).toHaveText(["1", "3"]);
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await expect(group).toHaveAttribute("aria-current", "page");
+  await expect(group.getByTestId("group-current")).toBeVisible();
   const saved = await saveBook(page);
   await openApp(page);
   await openSaved(page, saved);
@@ -28,6 +37,11 @@ test("集計表のプレビュー・保存・手動更新・条件編集・通�
   await expect(group.getByTestId("group-stale")).toBeVisible();
   await group.click();
   await expect.poll(() => cellText(page, 0, 2)).toBe("40");
+  await clickCell(page, 0, 2);
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menuitem", { name: "集計の明細" }).click();
+  await expect(details.getByRole("alert")).toContainText("集計表を更新");
+  await page.keyboard.press("Escape");
   await action("集計表を更新");
   await expect.poll(() => cellText(page, 0, 2)).toBe("80");
   await expect(group.getByTestId("group-current")).toBeVisible();
@@ -42,6 +56,26 @@ test("集計表のプレビュー・保存・手動更新・条件編集・通�
   await expect(group.getByTestId("group-current")).toBeVisible();
   await headerButton(page, "元に戻す").click();
   await expect.poll(() => cellText(page, 0, 2)).toBe("80");
+});
+
+test("集計の明細は元の行番号でページを移動し、閉じると同じ集計表に戻る", async ({ page }) => {
+  await openApp(page);
+  await importCsv(page, csv("月別.csv", "店,金額\n" + "東京,10\n大阪,20\n".repeat(51)));
+  await clickCell(page, 0, 0);
+  await (await ribbonButton(page, "集計表を作成")).click();
+  await page.getByRole("dialog").getByRole("button", { name: "作成", exact: true }).click();
+  await expect.poll(() => cellText(page, 0, 1)).toBe("51");
+  const point = await cellCenter(page, 0, 1);
+  await page.mouse.dblclick(point.x, point.y);
+  const details = page.getByRole("dialog", { name: "集計の明細" });
+  const numbers = details.getByRole("rowheader");
+  await expect(numbers).toHaveCount(50);
+  await details.getByRole("button", { name: "次のページ" }).click();
+  await expect(numbers).toHaveText(["101"]);
+  await details.getByRole("button", { name: "前のページ" }).click();
+  await expect(numbers.first()).toHaveText("1");
+  await details.getByRole("button", { name: "閉じる" }).click();
+  await expect.poll(() => cellText(page, 0, 1)).toBe("51");
 });
 
 test("複数列でまとめて列名を指定し、条件が重複したときは作成しない", async ({ page }) => {

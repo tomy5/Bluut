@@ -459,6 +459,10 @@ export const ja = {
     removed: (count: string) => `重複している ${count} 行を削除しました`,
   },
   group: {
+    details: "集計の明細",
+    previousPage: "前のページ",
+    nextPage: "次のページ",
+    refreshDetails: "集計表を更新してから明細を開いてください",
     output: (column: string, method: string) => `${column}の${method}`,
     loss: "集計表は値だけを保存します。集計条件を残すには .bluut 形式で保存してください",
     create: "集計表を作成",

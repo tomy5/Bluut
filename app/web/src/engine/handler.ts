@@ -30,6 +30,7 @@ import { cancelled, yieldToEvents } from "./handlers/control";
 import { XlsxError, writeXlsx } from "./io/excel/xlsx";
 import { entriesOf, MANIFEST_NAME, readBluutInto, rememberParts, FILE_EXTENSION, FileFormatError, packBook, writeBluut, writeSnapshotFile } from "./io/bluut/codec";
 import { writeZip, ZipError, type PackedBlob } from "./io/zip";
+import { groupDetails } from "./query/group";
 import { EditedWidths } from "./query/widest";
 import { defaultContext } from "./types/values";
 import { inputError, inspectColumn, refreshViolations, ruleError } from "./validation";
@@ -703,6 +704,11 @@ export function createEngine(options: EngineOptions = {}) {
         });
       case "selectionSummary":
         return wb.selectionSummary(request.tableId, request.columnId, request.rowStart, request.rowEnd);
+      case "groupDetails": {
+        const target = wb.table(request.tableId);
+        const source = wb.tables.find(t => t.id === target.group?.sourceId);
+        return groupDetails(source, target, request.row, request.start);
+      }
       case "previewGroup": {
         try {
           const { table, errors, count } = wb.buildGroup(request.spec, undefined, true);

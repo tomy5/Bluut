@@ -39,6 +39,7 @@ import { SortDialog } from "./dialogs/SortDialog";
 import { ValidationDialog } from "./dialogs/ValidationDialog";
 import type { GroupSpec } from "../shared/group";
 import { useFilterDialogs } from "./dialogs/SavedFilters";
+import { GroupDetailsDialog } from "./dialogs/GroupDetailsDialog";
 import { GroupDialog } from "./dialogs/GroupDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
 import type { ScriptActions } from "./scripts/ScriptsDialog";
@@ -232,6 +233,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 複数の列で並べ替える窓を開いているか */
   const [sortDialog, setSortDialog] = useState(false);
   const [validationColumnId, setValidationColumnId] = useState<string | null>(null);
+  const [details, setDetails] = useState<{ tableId: string; row: number } | null>(null);
   const [groupDialog, setGroupDialog] = useState<{ sourceId: string; targetId?: string } | null>(null);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./scripts/ScriptsDialog").ScriptsDialog>();
@@ -871,6 +873,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       checkColumn: (col) => checkColumn.current(col),
       contextMenu: setMenu,
       zoomChanged: (z) => setZoom(z),
+      groupDetails: (tableId, row) => setDetails({ tableId, row }),
       readOnlyBlocked: () => setNotice(lockRef.current ?? transposedMessage()),
       formulaBlocked: (name) => setNotice(formulaCellMessage(name)),
       fillDown: (tableId, range) => void fillDown.current(tableId, range),
@@ -1537,6 +1540,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         />
       )}
       {filterDialogs.dialogs}
+      {details && engine && activeTable?.id === details.tableId && (
+        <GroupDetailsDialog engine={engine} {...details} onClose={() => setDetails(null)} />
+      )}
       {groupDialog && groupSource && engine && (
         <GroupDialog
           engine={engine}
@@ -1673,7 +1679,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           x={menu.x}
           y={menu.y}
           label={menu.kind === "row" ? msg.app.rowMenu : menu.kind === "column" ? msg.app.columnMenu : msg.app.cellMenu}
-          items={menuItems(menu, showDecode)}
+          items={menu.kind === "cell" && activeTable.group && selection.anchor.row < activeTable.rowCount
+            ? [{ kind: "item", label: msg.group.details, onSelect: () => setDetails({ tableId: activeTable.id, row: selection.anchor.row }) },
+              ...menuItems(menu, showDecode)]
+            : menuItems(menu, showDecode)}
           onClose={closeMenu}
         />
       )}

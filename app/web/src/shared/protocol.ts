@@ -11,7 +11,7 @@ import type { GroupSpec } from "./group";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 71;
+export const ENGINE_PROTOCOL_VERSION = 72;
 
 export const CSV_ENCODINGS = {
   "utf-8": "UTF-8",
@@ -506,6 +506,7 @@ export type EngineRequestBody =
   | { type: "countChoiceUse"; tableId: string; columnId: string; optionId: number }
   /** 列の、選べる集計すべての結果（集計の一覧に、選んだら出る値を並べるため。絞り込み中は見えている行だけ） */
   | { type: "selectionSummary"; tableId: string; columnId: string; rowStart: number; rowEnd: number }
+  | { type: "groupDetails"; tableId: string; row: number; start: number }
   | { type: "previewGroup"; spec: GroupSpec }
   | { type: "applyGroup"; spec: GroupSpec; targetId?: string }
   | { type: "detachGroup"; tableId: string }
@@ -692,6 +693,8 @@ export type EngineResultMap = {
   setColumnWidths: { workbook: WorkbookInfo };
   countChoiceUse: { count: number };
   selectionSummary: { count: number; excluded: number; sum?: string; average?: string };
+  groupDetails: { ok: true; source: string; headers: string[]; rows: { number: number; values: string[] }[]; next: number | null }
+    | { ok: false; message: string };
   previewGroup: { ok: true; headers: string[]; rows: string[][]; count: number; errors: number } | { ok: false; message: string };
   applyGroup: { workbook: WorkbookInfo; tableId: string; errors: number };
   detachGroup: { workbook: WorkbookInfo };

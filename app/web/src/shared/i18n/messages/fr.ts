@@ -439,6 +439,10 @@ export default {
     removed: (count: string) => `${count} lignes en double supprimées`,
   },
   group: {
+    details: "Détail du récapitulatif",
+    previousPage: "Page précédente",
+    nextPage: "Page suivante",
+    refreshDetails: "Actualisez le tableau récapitulatif pour afficher les détails.",
     output: (column: string, method: string) => `${column} · ${method}`,
     loss: "Seules les valeurs de la synthèse seront enregistrées. Enregistrez au format .bluut pour conserver les paramètres.",
     create: "Créer un tableau de synthèse",

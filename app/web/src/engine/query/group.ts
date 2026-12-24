@@ -1,4 +1,5 @@
 import { groupKinds, isGroupSpec, type GroupKind, type GroupSpec } from "../../shared/group";
+import type { EngineResultMap } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
 import { DEFAULT_FORMAT, defaultWidth, type ColumnMeta } from "../../shared/schema";
 import { createColumn } from "../store/column";
@@ -21,6 +22,44 @@ export function groupRowCount(source: Table, checks: Uint32Array[]): number {
     }
   }
   return end;
+}
+
+/** 元の絞り込みや並び順に触れず、集計に使った行のうち1ページだけを返す。 */
+export function groupDetails(source: Table | undefined, result: Table, row: number, start: number): EngineResultMap["groupDetails"] {
+  const spec = result.group;
+  if (!source || !spec || source.id !== spec.sourceId) return { ok: false, message: msg.group.missing };
+  if (result.groupStale) return { ok: false, message: msg.group.refreshDetails };
+  if (!Number.isInteger(row) || row < 0 || row >= result.viewCount() || !Number.isInteger(start) || start < 0) {
+    return { ok: false, message: msg.group.invalid };
+  }
+  const byId = new Map(source.columns.map(c => [c.meta.id, c]));
+  const inputs = new Set([...spec.keys, ...spec.metrics.filter(m => m.kind !== "rows").map(m => m.columnId)]);
+  const checks: Uint32Array[] = [];
+  for (const id of inputs) {
+    const column = byId.get(id);
+    if (!column) return { ok: false, message: msg.group.refreshDetails };
+    if (column.errors) checks.push(column.errors.at);
+  }
+  const target = result.viewSlot(row);
+  const keys = spec.keys.map((id, i) => ({ data: byId.get(id)!.data, value: result.columns[i]!.data.value(target) }));
+  const end = groupRowCount(source, checks);
+  const rows = [];
+  const limit = Math.min(50, Math.max(1, Math.floor(2000 / source.columns.length)));
+  let next: number | null = null;
+  let chars = 0;
+  // 最初の未表示行を次の開始位置にする。全件の索引を保持せず、先頭から数え直さない。
+  outer: for (let r = start; r < end; r++) {
+    const slot = source.viewSlot(r);
+    for (const at of checks) if (at[slot]) continue outer;
+    for (const key of keys) if (key.data.value(slot) !== key.value) continue outer;
+    if (rows.length >= limit || chars >= 500_000) { next = r; break; }
+    const values = source.readRows(r, 1).map(c => c[0]!);
+    for (const error of source.errorMessages(r, 1) ?? []) values[error.col] = error.messages[0]!;
+    for (const text of values) chars += text.length;
+    rows.push({ number: source.viewPosition(r) + 1, values });
+  }
+  if (!rows.length) return { ok: false, message: msg.group.refreshDetails };
+  return { ok: true, source: source.name, headers: source.columns.map(c => c.meta.name), rows, next };
 }
 
 /** 元の表示順で同じグループの行を連続した領域に詰める。行ごとのオブジェクトや、指標ごとの行リストは作らない。 */

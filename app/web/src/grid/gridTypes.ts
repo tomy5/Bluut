@@ -100,6 +100,7 @@ export interface GridActions {
   /** 表示倍率が変わった（Ctrl+ホイール、トラックパッドのピンチ） */
   zoomChanged?(zoom: number): void;
   /** 行と列を入れ替えた表示（読み取りのみ）で、値を変える操作をしようとした */
+  groupDetails?(tableId: string, row: number): void;
   readOnlyBlocked?(): void;
   /** 計算列のセルに入力しようとした（理由を出す） */
   formulaBlocked?(columnName: string): void;

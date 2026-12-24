@@ -49,6 +49,7 @@ export function GridHost({ table, transposed = false, activeBands, healthDots, a
       contextMenu: (menu) => latest().contextMenu?.(menu),
       zoomChanged: (z) => latest().zoomChanged?.(z),
       editInTextPanel: (d) => latest().editInTextPanel?.(d),
+      groupDetails: (tableId, row) => latest().groupDetails?.(tableId, row),
       readOnlyBlocked: () => latest().readOnlyBlocked?.(),
       formulaBlocked: (name) => latest().formulaBlocked?.(name),
       fillDown: (t, range) => latest().fillDown?.(t, range),

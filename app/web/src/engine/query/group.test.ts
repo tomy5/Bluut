@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { meta, testTable } from "../../../tests/unit/engine/tableFixtures";
 import { isGroupSpec, type GroupKind, type GroupSpec } from "../../shared/group";
-import { groupTable } from "./group";
+import { groupDetails, groupTable } from "./group";
 
 function spec(...kinds: GroupKind[]): GroupSpec {
   return { sourceId: "t1", keys: ["c1"], metrics: kinds.map(kind => ({ kind, columnId: kind === "rows" ? "" : "c2", name: kind })) };
@@ -34,6 +34,13 @@ describe("集計表", () => {
     const { table, errors } = groupTable(source, spec("rows", "sum"), "t2", "結果");
     expect(errors).toBe(1);
     expect(table.readRows(0, 5)).toEqual([["B", "A"], ["1", "2"], ["6", "8"]]);
+    table.group = spec("rows", "sum");
+    table.setFilter([{ columnId: "c1", condition: { kind: "notEmpty" } }], Uint8Array.of(0, 1));
+    expect(groupDetails(source, table, 0, 0)).toMatchObject({ ok: true, rows: [
+      { number: 3, values: ["A", "5"] }, { number: 4, values: ["A", "3"] },
+    ], next: null });
+    expect(source.viewCount()).toBe(4);
+    expect(table.groupStale).toBe(false);
   });
 
   it("複合キーは区切り文字を含む組み合わせを分け、日付中央値は前の日に寄せる", () => {
@@ -43,6 +50,8 @@ describe("集計表", () => {
       [meta("c3", "担当", "text"), ["C", "B,C", "C"]],
     ]);
     const { table } = groupTable(source, { ...spec("median"), keys: ["c1", "c3"] }, "t2", "結果");
+    table.group = { ...spec("median"), keys: ["c1", "c3"] };
+    expect(groupDetails(source, table, 0, 0)).toMatchObject({ rows: [{ number: 1 }, { number: 3 }] });
     expect(table.rowCount).toBe(2);
     expect(table.columns[2]!.data.value(0)).toBe(12);
     expect(table.columns[2]!.data.value(1)).toBe(23);

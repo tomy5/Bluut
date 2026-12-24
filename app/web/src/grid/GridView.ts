@@ -1407,6 +1407,10 @@ export class GridView {
       if (hit.kind === "cell" || hit.kind === "header") this.actions.readOnlyBlocked?.();
       return;
     }
+    if (hit.kind === "cell" && this.table?.group && hit.row < this.table.rowCount && hit.col < this.table.columns.length) {
+      this.actions.groupDetails?.(this.table.id, hit.row);
+      return;
+    }
     const range = this.onFillHandle(x, y) ? fillRange(this.view) : null;
     if (range && this.table) {
       this.actions.fillDown?.(this.table.id, range);

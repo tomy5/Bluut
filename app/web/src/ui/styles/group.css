@@ -134,3 +134,10 @@
 .group-preview .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 .group-preview th { background: var(--subtle); }
 .group-preview [role="alert"], .group-preview [role="status"] { color: var(--danger-text); }
+
+.group-details { max-height: min(60vh, 540px); }
+.group-details .group-heading { flex-wrap: wrap; }
+.group-details .group-heading span:first-child { margin-right: auto; overflow-wrap: anywhere; }
+.group-details thead th { position: sticky; top: 0; }
+.group-details tbody th { position: sticky; left: 0; }
+.group-details td { user-select: text; }

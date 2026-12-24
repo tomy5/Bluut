@@ -439,6 +439,10 @@ export default {
     removed: (count: string) => `Removed ${count} duplicate rows`,
   },
   group: {
+    details: "Summary details",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    refreshDetails: "Refresh the summary table before viewing details.",
     output: (column: string, method: string) => `${column} · ${method}`,
     loss: "Only summary values will be saved. Save as .bluut to keep the summary settings.",
     create: "Create summary table",

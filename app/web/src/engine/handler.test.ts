@@ -116,6 +116,22 @@ describe("グループ別集計", () => {
     expect(await raw({ type: "openFile", file: saved.file, fileName: "集計.bluut" })).not.toHaveProperty("fitSamples");
   });
 
+  it("明細はページをまたいでも重複せず、元表の変更後は更新まで明細を出さない", async () => {
+    const { send, engine } = setup();
+    const { tableId } = await importSales(send, "支店,金額\n" + "東京,1\n大阪,2\n".repeat(51));
+    const { tableId: id } = await send({ type: "applyGroup", spec: spec(tableId) });
+    const before = engine.workbook.info();
+    const details = (start: number) => send({ type: "groupDetails", tableId: id, row: 0, start });
+    const page = await details(0);
+    if (!page.ok || page.next === null) throw new Error("明細がありません");
+    expect(page.rows).toHaveLength(50);
+    expect(page.rows[49]?.number).toBe(99);
+    expect(await details(page.next)).toMatchObject({ ok: true, rows: [{ number: 101 }], next: null });
+    expectUnchanged(before, engine.workbook.info());
+    await send({ type: "setCell", tableId, row: 0, columnId: "c2", input: "10" });
+    expect(await details(0)).toEqual({ ok: false, message: msg.group.refreshDetails });
+  });
+
   it("プレビューでは表を増やさず、編集・更新を順に戻しても値と更新表示が一致する", async () => {
     const { send, engine } = setup();
     const { tableId } = await importSales(send, "支店,金額,メモ\n東京,10,x\n大阪,30,y\n東京,5,z");
