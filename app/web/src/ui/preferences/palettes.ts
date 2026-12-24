@@ -19,6 +19,8 @@ export const palettes = [
     light: "#266237", dark: "#B8E77D", lightBar: "#D6EDBE", darkBar: "#204832", ink: "#103326" },
   { id: "porcelain", name: "Porcelain", icon: ["#FFF3DC", "#E55D43", "#17304A", "#087F82"],
     light: "#A14624", dark: "#FFAD85", lightBar: "#FFE6BB", darkBar: "#544337", ink: "#362D29" },
+  { id: "monochrome", name: "Monochrome", icon: ["#202020", "#ABABAB", "#FFFFFF", "#D6D6D6"],
+    light: "#363636", dark: "#E2E2E2", lightBar: "#DEDEDE", darkBar: "#242424", ink: "#151515" },
 ] as const;
 
 export type Palette = typeof palettes[number];
@@ -55,18 +57,20 @@ export function paletteColors(palette: Palette, scheme: ColorScheme) {
   const dark = scheme === "dark";
   const accent = dark ? palette.dark : palette.light;
   const bar = dark ? palette.darkBar : palette.lightBar;
-  const background = dark ? DARK_COLORS.background : LIGHT_COLORS.background;
-  const base = dark ? "#25272C" : background;
+  const mono = palette.id === "monochrome";
+  const background = dark ? (mono ? "#343434" : DARK_COLORS.background) : LIGHT_COLORS.background;
+  const base = dark ? (mono ? "#272727" : "#25272C") : background;
+  const line = mono ? (dark ? "#B0B0B0" : "#808080") : (dark ? "#AAB0B7" : "#78828A");
   const panel = mix(base, bar, dark ? 0.29 : 0.27);
   const header = mix(background, bar, dark ? 0.58 : 0.37);
   const selected = mix(background, accent, dark ? 0.26 : 0.18);
   const brand = dark ? mix(accent, "#FFFFFF", 0.38) : palette.ink;
-  const border = mix(panel, dark ? "#AAB0B7" : "#78828A", dark ? 0.37 : 0.3);
+  const border = mix(panel, line, dark ? 0.37 : 0.3);
   const css = {
     brand, "topbar-bg": bar, accent, "accent-2": accent, "accent-strong": brand,
     selected, "accent-soft": mix(base, accent, 0.15), "selected-border": mix(base, accent, 0.52),
     subtle: panel, "subtle-2": header, hover: mix(base, accent, 0.13), "hover-2": mix(base, accent, 0.18),
-    border, "border-soft": mix(panel, dark ? "#AAB0B7" : "#78828A", 0.21),
+    border, "border-soft": mix(panel, line, 0.21),
     "focus-ring": accent + "44", "info-bg": mix(base, accent, 0.12),
   };
   // 選択肢・警告・検索結果・数式の色には触れない。

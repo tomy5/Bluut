@@ -413,7 +413,7 @@ Mac の ⌘ は Windows の Ctrl、⌥ は Alt にあたる。「ヘルプ」の
 
 ### カラーテーマ
 
-- スイッチの隣の「カラーテーマ」で Original（標準）、Midnight、Cobalt、Glacier、Iris、Apricot、Forest、Porcelain を選ぶ。各項目にアイコンと名前を付け、選択中の項目はチェックと aria-checked で示す。表示言語と同じメニュー操作を使う。
+- スイッチの隣の「カラーテーマ」で Original（標準）、Midnight、Cobalt、Glacier、Iris、Apricot、Forest、Porcelain、Monochrome を選ぶ。Monochrome は明暗ともにアクセントを無彩色にする。各項目にアイコンと名前を付け、選択中の項目はチェックと aria-checked で示す。表示言語と同じメニュー操作を使う。
 - 選んだ配色は明暗と独立して localStorage の `bluut.palette` に小文字で保存する。値が不明な場合は Original。保存できない環境でも開いている間は切り替えられる。ブックや取り消し履歴には記録しない。
 - [配色の定義](../../app/web/src/ui/preferences/palettes.ts)からヘッダー、リボン、パネル、列見出し、選択範囲、ボタンの色をまとめて決める。セルの背景、本文、選択肢、警告、検索結果は明暗に応じた共通色を使う。
 

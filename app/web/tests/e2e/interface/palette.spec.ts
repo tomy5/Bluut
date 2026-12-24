@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, clickCell, csv, importCsv, openApp, headerButton, selection, waitForGridDrawn } from "../helpers";
 
-const colors = ["Original", "Midnight", "Cobalt", "Glacier", "Iris", "Apricot", "Forest", "Porcelain"];
+const colors = ["Original", "Midnight", "Cobalt", "Glacier", "Iris", "Apricot", "Forest", "Porcelain", "Monochrome"];
 const palette = (page: Page) => page.getByRole("button", { name: "カラーテーマ" });
 const option = (page: Page, name: string) => page.getByRole("menuitemradio", { name, exact: true });
 
@@ -17,7 +17,7 @@ function headerColor(page: Page) {
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`8色を切り替えるとヘッダー・アイコン・表に反映し、ブックの変更にはならない（${colorScheme}）`, async ({ page }) => {
+  test(`全配色を切り替えるとヘッダー・アイコン・表に反映し、ブックの変更にはならない（${colorScheme}）`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openApp(page);
     const root = page.locator("html");
@@ -32,7 +32,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(root).toHaveAttribute("data-palette", name.toLowerCase());
       await expect(root).toHaveAttribute("data-theme", colorScheme);
       await expect.poll(async () => headers.has(await headerColor(page))).toBe(false);
-      headers.add(await headerColor(page));
+      const header = await headerColor(page);
+      if (name === "Monochrome") expect(new Set(header.split(",").slice(0, 3)).size).toBe(1);
+      headers.add(header);
       bars.add(await page.locator(".topbar").evaluate(el => getComputedStyle(el).backgroundColor));
       const icon = page.locator(".app-title svg, .app-title img");
       // 角から透けるヘッダーの色だけで違いが出ないようにする。
