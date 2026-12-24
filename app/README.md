@@ -36,7 +36,7 @@ npm run dev
 | `npm test` | 型チェックと単体テスト |
 | `npm run test:watch` | 単体テストを、ファイルを変えるたびに流す。型チェックはしない |
 | `npm run test:e2e` | 本番ビルドに対して Playwright の E2E テスト |
-| `npm run bench` | 性能計測（`bench/*.bench.ts`） |
+| `npm run bench` | [性能測定](#性能測定)（`bench/*.bench.ts`） |
 | `npm run bench:browser` | ブラウザで大きな表を操作し、読み込み・検索などの時間を計測する |
 | `npm run build` | 型チェックして本番ビルド（`dist/` に出す） |
 | `npm run preview` | ビルドした `dist/` を手元で開く。先に `npm run build` が要る |
@@ -85,11 +85,65 @@ E2E を追加するときは `tests/e2e/fixtures.ts` から `test` と `expect` 
 
 実行時はポート 4173 を空けておく。毎回ビルドした内容を専用のサーバーで確認する。失敗の再現には、例えば `npx playwright test local-save.spec.ts --repeat-each=3 --trace retain-on-failure` を使う。失敗時の記録は `test-results/e2e/` に残る。
 
+## 性能測定
+
+`app/web/` で実行する。[性能目標](../docs/design/performance.md#性能目標)の判定には MacBook Air（M3）と Chrome を使い、クラウドの測定値は使わない。比較には同じ環境・行数・指標を使う。
+
+| 確かめたいこと | 測定方法 | 比較するときの注意 |
+| --- | --- | --- |
+| スクロールや入力の応答 | [ブラウザ計測](web/tests/perf/) | データの取得と描画を含め、同じ行数・表示環境で比べる |
+| 計算・検索・変換の処理時間 | [エンジン計測](web/bench/) | Node.js の測定値を画面の応答時間として扱わない |
+| 大きな編集を繰り返したときのメモリ | [連続操作](#連続操作のメモリを測る) | 回収後に残る量とプロセス全体の最大値を分ける |
+
+操作ごとの比較、連続操作、ブラウザ計測の結果はリポジトリ直下の `out/performance.jsonl` に追記され、`out/performance.html` で推移を確認できる。[性能測定結果](../docs/benchmarks.md)には測定日、対象の版、環境、データ量、測定範囲、試行回数を添える。
+
 ### 計測用のデータ
 
-`npm run bench -- workflows`、`npm run bench -- endurance --execArgv=--expose-gc`、`npm run bench:browser` で生成したグラフは `../../out/performance.html` で確認できる。
-
 計測に使う100万行の CSV は `../../site/samples/large/売上_100万行.csv`（git には入れない。`npm run bench` と `npm run bench:browser` は、なければ `tools/samples/gen-csv.ts` で作る）。列の多い表を試す10万行×100列の CSV は `npm run gen:wide` で `../../site/samples/large/売上_100000行_100列.csv`（約91MB）に作る（20列の並びを5回くり返し、2回目からは列名に「_2」…を付ける。`--columns=列数` で列の数を変えられる）。
+
+### ブラウザで測る：`npm run bench:browser`
+
+ヘッドレスの Chromium で大きな CSV を実際に開き、スクロールし、セルを直して測る。
+
+- 読み込み、スクロール、検索、数式、並べ替え、健康診断、保存と再読み込みなどを測る。検索は入力から最初のセルの選択と件数表示までをそれぞれ測る
+- 操作に応じて10万行または100万行の売上データを使う
+- 自動復旧では初回と1セル変更後の記録、記録中のセル更新、復元を Worker の要求から応答まで測る。タブを閉じて再度開き、後から編集した値が残ることも確認する
+- 設定は playwright.perf.config.ts、テストは tests/perf/
+
+### エンジンだけを測る：`npm run bench`
+
+Vitest の bench で、エンジンだけを Node.js で動かして測る。ファイルは bench/ にある。
+
+| 測るもの | ファイル |
+| --- | --- |
+| 並べ替え | sort.bench.ts |
+| 絞り込み | filter.bench.ts |
+| 検索 | find.bench.ts |
+| 数式（集計対象・LOOKUP の検索元・無関係な列の変更と全行再計算） | formula.bench.ts |
+| 集計 | summary.bench.ts |
+| 健康診断 | dataCheck.bench.ts |
+| 5万行×4列の貼り付けと取り消し | paste.bench.ts |
+| 保存時の空行整理 | save-blanks.bench.ts |
+| 編集 | edit.bench.ts |
+| ファイル | file.bench.ts |
+| CSV | csv.bench.ts |
+| 重複の削除 | duplicates.bench.ts |
+| マクロでの列の読み書き | macro.bench.ts |
+| 計測方法の検証。型付き配列と通常の配列で合計の計算時間を比較する | baseline.bench.ts |
+
+### 操作ごとの比較
+
+`npm run bench -- workflows` を実行する。売上データ（10万行・100万行、各20列）を使い、表全体のコピーと復元、ファイルの読み書き、初回の履歴作成、1行目を見出しにしたときのデータ型の再判定を計測する。セル範囲のコピーと貼り付けは両方とも先頭10万行を使う。環境変数 `BLUUT_PROFILE` に `clip`、`file`、`save`、`width` を指定すると、該当する操作に絞れる。
+
+経過時間は Node.js での処理時間。CSV の型推定、画面表示、OS のクリップボードとの転送は含まない。メモリは操作前後のプロセス全体の RSS（MiB）。先行処理や回収待ちの領域も含み、処理中の最大値や単独の確保量は表さない。各操作は1回計測する。データ型の再判定のみ、貼り付けから再判定までを3回計測する。差が小さい場合は追加で計測し、再現性を確認する。
+
+### 連続操作のメモリを測る
+
+`npm run bench -- endurance --execArgv=--expose-gc` を実行する。10万行の CSV を開いて新規ブックに戻る操作を5回、10万セルの貼り付けと一括置換を各12回繰り返す。全24回の取り消しとやり直しで値を確かめる。メモリ回収後のヒープと配列バッファの合計をプロセス全体の RSS と分けて記録する。RSS は先行する処理の影響も受けるため、ブック切り替え直後の値だけでメモリの解放を判断しない。
+
+同じコマンドで5,000行の追加と取り消しを60回繰り返し、1回目と60回目のメモリを比較する。
+
+同じコマンドの先頭に `BLUUT_STRESS=1` を付けると、200万セルの上書きと取り消し、100万行×20列の連続読み込み、100テーブルの表示行取得、4表の LOOKUP、100列の数式の再計算も測る。描画時間は含まない。3回測定した項目の95パーセンタイルは最大値に等しい。
 
 ## フォルダ構成
 

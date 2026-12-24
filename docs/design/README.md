@@ -55,7 +55,7 @@ Bluut は Web 版とデスクトップ版のどちらでもブックを端末内
 | ファイル保存 | [保存の流れ](file-io.md#保存の流れ) | [保存中の編集](workbook.md#書いているあいだの変更)・[失敗時の保護](file-io.md#書き込みと失敗時の処理)・[互換性](file-formats.md#互換性) |
 | 編集を取り消す操作 | [元に戻す](workbook.md#元に戻す) | [未保存状態](workbook.md#未保存状態の判定)・[履歴の時点](workbook.md#履歴の時点) |
 | 数式関数の追加 | [関数](formula.md#関数) | [再計算](formula.md#再計算)・[型と値](data-model.md#型の一覧)・[表示言語](languages.md) |
-| 表示性能の改善 | [測り方](performance.md#測り方) | [グリッドの描画](architecture.md#グリッドの描画と位置計算)・[列の固定](table-view.md#列の固定と表示幅) |
+| 表示性能の改善 | [測定手順](../../app/README.md#性能測定)・[性能測定結果](../benchmarks.md) | [グリッドの描画](architecture.md#グリッドの描画と位置計算)・[列の固定](table-view.md#列の固定と表示幅) |
 | リボンやメニュー | [UIの共通ルール](screen.md#uiの共通ルール) | [キーボード操作](screen.md#キーボードだけで使う)・[表示言語](languages.md) |
 | マクロの実行 | [ブック内のマクロ](macro.md#ブック内のマクロ) | [外部のマクロ](macro.md#外部のマクロ)・[通信先](distribution.md#通信する先) |
 
@@ -73,7 +73,7 @@ Bluut は Web 版とデスクトップ版のどちらでもブックを端末内
 | [ファイルの読み書き](file-io.md) | 保存先、読み込みと書き込みの手順、失敗時の保護 |
 | [ファイル形式](file-formats.md) | .bluut の構造と互換性、CSV・TSV・Excel の変換と制限 |
 | [数式](formula.md) | 構文、関数、再計算、計算列、集計行、定数 |
-| [性能](performance.md) | 目標、最適化、測定条件と実測値 |
+| [性能](performance.md) | 性能目標、処理時間とメモリ使用量を抑える仕組み |
 | [表示言語](languages.md) | 翻訳とデータ解釈の境界、既定名 |
 | [マクロ](macro.md) | 実行環境、API、CLI、VS Code 拡張 |
 | [配布とセキュリティ](distribution.md) | 配布経路、通信、ライセンス、PWA、デスクトップ版 |
