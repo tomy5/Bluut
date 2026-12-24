@@ -83,7 +83,7 @@ export type CommandInput = {
     createGroup: () => void;
     openDataCheck: (col: number) => void;
     openScripts: (mode: "functions" | "macros") => Promise<void>;
-    /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
+    /** 履歴の窓：「履歴に残す」か「履歴」の一覧 */
     setSnapshotDialog: Setter<"add" | "list" | null>;
     setHelp: Setter<HelpPage | null>;
     setPaletteOpen: Setter<boolean>;

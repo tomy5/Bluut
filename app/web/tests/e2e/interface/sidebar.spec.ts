@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
 import { cellText, chooseFileToOpen, csv, HEADER_HEIGHT, importCsv, openApp, ROW_HEIGHT, selection, waitForGridDrawn } from "../helpers";
 
-// 左サイドパネル（テーブルと定数の一覧）の開閉（ディスカッション #109）。閉じると表が広がり、フッターにテーブルの名前を出す。
+// 左サイドパネル（テーブルと定数の一覧）の開閉。閉じると表が広がり、フッターにテーブルの名前を出す。
 // 開閉の状態はブラウザに覚え、ブックには入れない
 const HEAD = Array.from({ length: 12 }, (_, i) => `列${i + 1}`).join(",");
 const ROW = (n: number) => Array.from({ length: 12 }, (_, i) => `${n}-${i + 1}`).join(",");

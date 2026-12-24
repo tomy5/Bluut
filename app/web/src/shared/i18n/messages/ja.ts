@@ -222,7 +222,7 @@ export const ja = {
     themeSwitchTo: (name: string) => `テーマを${name}にする`,
   },
   /** ダウンロードの前に、名前のないブックに名前を付ける（ui/dialogs/BookDialogs.tsx） */
-  /** 履歴の時点（ui/dialogs/SnapshotDialogs.tsx。ディスカッション #107） */
+  /** 履歴の時点（ui/dialogs/SnapshotDialogs.tsx） */
   snapshotDialog: {
     addTitle: "履歴に残す",
     addMessage: "現在のブックの状態を履歴に残します。履歴には1から順に番号が付きます。ブックを保存すると、履歴もファイルに保存されます。",

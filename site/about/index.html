@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bluut — 壊れない表を、100万行でも。</title>
+  <title>Bluut — 列ごとに型を選べるスプレッドシート</title>
   <meta name="description" content="Bluut は、ブラウザで使える無料のスプレッドシートです。列ごとにデータ型を指定でき、100万行の CSV も手元のパソコンで処理できます。">
-  <meta property="og:title" content="Bluut — 壊れない表を、100万行でも。">
+  <meta property="og:title" content="Bluut — 列ごとに型を選べるスプレッドシート">
   <meta property="og:description" content="100万行の CSV も手元で扱えるスプレッドシート。列ごとにデータ型を指定できます。無料・オープンソース。">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -30,7 +30,7 @@
     <div class="hero">
       <div class="wrap">
         <p class="eyebrow">ブラウザで使えるスプレッドシート ・ 無料 ・ オープンソース</p>
-        <h1>どんなデータも、<br>速く・見やすく・<em>壊さずに</em>。</h1>
+        <h1>列ごとに<em>型</em>を。</h1>
         <p class="lead">Bluut は、列ごとにデータ型を指定できるスプレッドシートです。商品コードはテキスト、金額は数値に設定すれば、コードの先頭のゼロを残したまま金額を集計できます。</p>
         <div class="actions">
           <a class="button primary" href="https://tomy5.github.io/bluut/">
@@ -62,9 +62,9 @@
         <ul class="pains">
           <li><strong>合計が合わない</strong><span>金額の欄に「未定」のような文字が混ざり、合計から抜けていた。</span><span class="fix">数値の列に、文字は入りません。</span></li>
           <li><strong>並べ替えたら崩れた</strong><span>途中の小計の行や結合したセルのせいで、表がばらばらに。</span><span class="fix">小計は表の下に出し、結合は使いません。</span></li>
-          <li><strong>先頭の 0 が消えた</strong><span>社員番号の「007」が「7」になった。</span><span class="fix">開いただけで、値は変わりません。</span></li>
+          <li><strong>先頭の 0 が消えた</strong><span>社員番号の「007」が「7」になった。</span><span class="fix">社員番号をテキスト列にすると「007」のまま残せます。</span></li>
           <li><strong>色の意味が伝わらない</strong><span>「赤は急ぎ」の決まりが、新しい人に分からない。</span><span class="fix">色は、名前の付いた選択肢に付けます。</span></li>
-          <li><strong>大きいと固まる</strong><span>数十万行の CSV を開いたら、画面が止まった。</span><span class="fix">100万行でも、なめらかに動きます。</span></li>
+          <li><strong>大きいと固まる</strong><span>数十万行の CSV を開いたら、画面が止まった。</span><span class="fix">表示中の行とその前後を取り出して描画します。</span></li>
         </ul>
       </div>
     </section>
@@ -74,13 +74,13 @@
         <div class="section-head">
           <p class="kicker">Start by viewing</p>
           <h2>まずは「見る」ところから</h2>
-          <p>Excel に取って代わるのではなく、Excel だとつらいところを受け持ちます。見終わったら、いつもの道具に戻せます。</p>
+          <p>CSV や Excel ファイルを開いて、必要な行を探したり、列の多い表を縦に読んだりできます。</p>
         </div>
         <div class="features">
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></div>
-            <h3>Excel では重い、大きな CSV</h3>
-            <p>100万行の CSV も約1.7秒で開き、すぐにスクロール・並べ替え・検索ができます。</p>
+            <h3>大きな CSV から探す</h3>
+            <p>売上明細を金額順に並べ替えたり、注文番号で検索したりできます。</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></div>
@@ -100,12 +100,12 @@
       <div class="wrap">
         <div class="section-head">
           <p class="kicker">Features</p>
-          <h2>Bluut の6つの強み</h2>
+          <h2>Bluut の特徴</h2>
         </div>
         <div class="features">
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
-            <h3>データが壊れない</h3>
+            <h3>列の型に合わせて入力を確認</h3>
             <p>列の型に合わない値は、理由を示して受け付けません。絞り込み中に貼り付けても、隠れた行は変わりません。</p>
           </article>
           <article class="feature">
@@ -115,18 +115,18 @@
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-            <h3>データは手元のパソコンだけ</h3>
+            <h3>手元のパソコンで処理</h3>
             <p>ブックも自動復旧用のデータも、サーバーには送りません。</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M3 13h9M9 10l3 3-3 3"/></svg></div>
-            <h3>Excel・CSV とそのままやり取り</h3>
-            <p>Excel のファイルも、Shift_JIS の CSV も、そのまま開けます。Excel 形式や CSV で書き出せます。</p>
+            <h3>Excel・CSV の読み書き</h3>
+            <p>Excel ファイルから値を読み込めます。CSV は Shift_JIS にも対応しています。Excel 形式や CSV で書き出せます。</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg></div>
             <h3>マウスでもキーボードでも</h3>
-            <p>⌘K（Windows は Ctrl+K）を押して名前を打てば、どの操作もすぐに呼び出せます。</p>
+            <p>⌘K（Windows は Ctrl+K）で「操作を探す」を開き、名前で検索して実行できます。</p>
           </article>
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></div>
@@ -168,16 +168,16 @@
       <div class="wrap">
         <div class="section-head">
           <p class="kicker">Speed</p>
-          <h2>100万行×20列でも、待たされない</h2>
-          <p>試験用に作った184MB の売上データ（100万行×20列）で、実際に測った結果です。</p>
+          <h2>100万行×20列での測定結果</h2>
+          <p>試験用の売上データ（CSV で184 MB）を使い、表が画面に表示されるまでの時間やスクロール時の描画速度を測りました。</p>
         </div>
         <div class="stats">
           <div class="stat"><b>1.7<small>秒</small></b><span>CSV を開いて表が出るまで</span></div>
-          <div class="stat"><b>60<small>fps</small></b><span>スクロール（速く回しても、縮小しても）</span></div>
+          <div class="stat"><b>60<small>fps</small></b><span>スクロール（通常・高速・50%に縮小）</span></div>
           <div class="stat"><b>41<small>ms</small></b><span>セルを1つ直して描き直すまでの平均</span></div>
           <div class="stat"><b>0.8<small>秒</small></b><span>100万行の .bluut を開いて表が出るまで</span></div>
         </div>
-        <p class="stats-note">2026年12月に MacBook Air（M3）の Chromium で測りました。計算列がある場合は、編集後に全行を再計算するため、描き直しに時間がかかります。</p>
+        <p class="stats-note">2026年12月に MacBook Air（M3）の Chromium で測りました。計算列で全行の再計算が必要な場合は、編集後の描き直しに時間がかかることがあります。</p>
       </div>
     </section>
 
@@ -185,7 +185,7 @@
       <div class="wrap">
         <div class="section-head">
           <p class="kicker">Tour</p>
-          <h2>毎日の作業を、気持ちよく</h2>
+          <h2>表の見方を変える</h2>
         </div>
         <div class="split">
           <div>
@@ -250,13 +250,13 @@
       <div class="wrap">
         <div class="section-head">
           <p class="kicker">For organizations</p>
-          <h2>会社でも、安心して使える</h2>
+          <h2>企業で利用するときの確認事項</h2>
           <p>情報システムやセキュリティの担当の方が判断するための材料は、<a href="https://tomy5.github.io/bluut/docs/enterprise.html">「企業で使うとき」のページ</a>にまとめています。</p>
         </div>
         <div class="features">
           <article class="feature">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-            <h3>データを外へ送らない</h3>
+            <h3>ブラウザ版の通信先</h3>
             <p>ブラウザ版では、アプリの通信先を配信元に限定しています。</p>
           </article>
           <article class="feature">
@@ -276,7 +276,7 @@
     <div class="cta">
       <div class="wrap">
         <h2>まずは、手元の CSV を開いてみてください。</h2>
-        <p>インストールもアカウントも要りません。データはあなたのパソコンから出ません。</p>
+        <p>インストールもアカウントも要りません。ファイルは手元のパソコンで処理します。</p>
         <div class="actions">
           <a class="button primary" href="https://tomy5.github.io/bluut/">アプリを開く</a>
           <a class="button" href="https://github.com/tomy5/bluut">GitHub で見る</a>

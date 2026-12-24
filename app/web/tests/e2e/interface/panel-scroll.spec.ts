@@ -12,7 +12,7 @@ const scrollX = (page: Page) => page.evaluate(() => window.__bluut!.grid!.scroll
 const select = (page: Page, col: number) =>
   page.evaluate((c) => window.__bluut!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
 
-/** 右サイドパネルを開く・閉じる（テキストの列に移っても自動では開かない。ディスカッション #109） */
+/** 右サイドパネルを開く・閉じる（テキストの列に移っても自動では開かない） */
 const openPanel = (page: Page) => page.getByTestId("panel-expand").click();
 const collapsePanel = (page: Page) => page.getByRole("button", { name: "右パネルを閉じる" }).click();
 

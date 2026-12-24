@@ -5,7 +5,7 @@ import { TextColumn } from "../src/engine/store/column";
 import { checkColumn, checkTable, visibleSlots } from "../src/engine/query/dataCheck";
 import { defaultContext } from "../src/engine/types/values";
 
-// 100万行×20列での健康診断（ディスカッション #81）。表全体と、型ごとの1列の時間を測る。
+// 100万行×20列での健康診断。表全体と、型ごとの1列の時間を測る。
 // 窓を開いたときだけ数えるので、目標の表に載っている操作ではない。並べ替えと同じ 500ms を目安に見る（エンジン側だけの時間）
 const FILE = "../../site/samples/large/売上_100万行.csv";
 const once = { time: 0, warmup: true, warmupTime: 0 };

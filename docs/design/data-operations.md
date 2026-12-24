@@ -281,7 +281,7 @@ src/engine/query/duplicates.ts の duplicatePositions が探し、行の削除�
 
 ## 健康診断
 
-列ごとに空欄や重複などの件数を調べ、該当する行を確認できるようにする。src/ui/menus/DataCheckMenu.tsx が src/engine/query/dataCheck.ts の集計結果を表示する。[Discussion #81](https://github.com/tomy5/bluut/discussions/81) を参照。
+列ごとに空欄や重複などの件数を調べる。空欄や重複が誤りかどうかは用途によるため、診断だけで値を変更せず、件数から対象の行を確認できるようにする。src/ui/menus/DataCheckMenu.tsx が src/engine/query/dataCheck.ts の集計結果を表示する。
 
 ### 自動診断と詳細の表示
 

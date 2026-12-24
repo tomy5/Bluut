@@ -215,9 +215,9 @@ export class Workbook {
     const bytes = (tables: Table[]) => tables.reduce((n, t) => n + t.estimatedBytes, 0);
     this.commit({ label: msg.history.macro, bytes: Math.max(bytes(previous), bytes(next)), undo: swap, redo: swap }, [...next, ...previous]);
   }
-  /** 履歴の時点（古い順。ディスカッション #107） */
+  /** 履歴の時点（古い順） */
   snapshots: FileSnapshot[] = [];
-  /** 次に残す時点の番号。時点を消しても、元に戻しても下げない（番号を使い回さない。ディスカッション #116） */
+  /** 次に残す時点の番号。時点を消しても、元に戻しても下げない（番号を使い回さない） */
   nextSnapshotNumber = 1;
   /**
    * 時点が使う列データ（名前 → 圧縮データ）。保存するときに、圧縮し直さずにそのまま入れる。
@@ -1958,7 +1958,7 @@ export class Workbook {
     return c;
   }
 
-  // ---- 履歴の時点（ディスカッション #107・#116） ----
+  // ---- 履歴の時点 ----
 
   /** 時点のメモを確かめて、前後の空白を除いたメモを返す。空でもよい */
   checkSnapshotMemo(memo: string): string {

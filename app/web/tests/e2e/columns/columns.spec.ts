@@ -25,7 +25,7 @@ test("見出しを押すと列の設定が開き、列名とデータ型の編�
   await expect(panel.getByRole("textbox", { name: "列名" })).toHaveCount(0);
   await expect(panel.getByRole("combobox", { name: "データ型" })).toHaveCount(0);
   await expect(panel.getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
-  // 「×」はなくした。右サイドパネルのボタンで閉じる（ディスカッション #109）
+  // 「×」はなくした。右サイドパネルのボタンで閉じる
   await page.getByRole("button", { name: "右パネルを閉じる" }).click();
   await expect(panel).toBeHidden();
 });

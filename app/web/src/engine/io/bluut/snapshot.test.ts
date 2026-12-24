@@ -1,4 +1,4 @@
-// 履歴の時点（ディスカッション #107・#116）：.bluutに、番号とメモの付いた時点を残す
+// 履歴の時点：.bluutに、番号とメモの付いた時点を残す
 import { describe, expect, it } from "vitest";
 import { msg } from "../../../shared/i18n";
 import { defaultContext } from "../../types/values";

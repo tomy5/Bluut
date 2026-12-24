@@ -254,7 +254,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     }
   }, [workbook.scripts, macroPanel]);
   const checkColumn = useRef<(col: number) => void>(() => {});
-  /** 履歴の窓：「履歴に残す」か「履歴」の一覧（ディスカッション #107） */
+  /** 履歴の窓：「履歴に残す」か「履歴」の一覧 */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
   /** 行と列を入れ替えて表示しているか（読み取りのみ）。テーブルごとには覚えず、ブックを開き直すと元の表示に戻る */
   const [transposed, setTransposed] = useState(false);

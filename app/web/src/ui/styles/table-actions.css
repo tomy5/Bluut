@@ -94,7 +94,7 @@
 .data-check-row strong { font-variant-numeric: tabular-nums; color: var(--accent); }
 .data-check-row .btn { flex-shrink: 0; }
 
-/* 畳んだ右パネル（ディスカッション 109）。開く矢印だけの細い欄 */
+/* 畳んだ右パネル。開く矢印だけの細い欄 */
 .side-strip {
   flex: 0 0 24px;
   display: flex;

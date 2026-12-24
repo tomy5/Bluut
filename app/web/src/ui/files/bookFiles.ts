@@ -739,7 +739,7 @@ export class BookFiles {
     }
   };
 
-  /** 履歴の1つの時点を、別のブックとして保存する（ディスカッション #107）。今のブックの保存先と保存済みの印は変えない */
+  /** 履歴の1つの時点を、別のブックとして保存する。今のブックの保存先と保存済みの印は変えない */
   saveSnapshotAs = (snapshotNumber: number): Promise<boolean> =>
     this.saveExtraFile("snapshot", msg.snapshotDialog.fileName(this.ui.book().name, snapshotNumber), (engine) => engine.request({ type: "snapshotFile", snapshotNumber }));
 

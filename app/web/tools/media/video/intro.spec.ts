@@ -184,7 +184,7 @@ test("紹介動画", async ({ page }, info) => {
     await pause(200);
     await click(page);
   };
-  /** 右パネルが開いていれば、矢印で畳む（「×」はなくした。ディスカッション #109） */
+  /** 右パネルが開いていれば、矢印で畳む（「×」はなくした） */
   const closeSidePanels = async () => {
     const button = page.getByRole("button", { name: t.app.panelCollapse, exact: true });
     if (await button.isVisible()) await clickLocator(button);

@@ -412,7 +412,7 @@ async function exec(macro: string, book: string, work: string, slow: number | nu
       ? undefined
       : () => {
           const next = `${book}.macro-step`;
-          // 履歴の時点も、そのまま写す（ディスカッション #107）。データのファイル名は SHA-256
+          // 履歴の時点も、そのまま写す。データのファイル名は SHA-256
           writeFileSync(next, writeBluutSync(wb, { hash: sha256Sync }));
           renameSync(next, book);
           if (pause) Atomics.wait(pause, 0, 0, slow);

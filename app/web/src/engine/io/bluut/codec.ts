@@ -9,7 +9,7 @@
 //   dict     テキストの辞書列の値の一覧（JSON の文字列の配列）
 //   strings  テキストの値をそのまま持つ列の値（JSON の文字列の配列）
 // ブックの定数は値が1つずつなので、manifest.json の constants に値ごと書く（ないブックでは書かない）。
-// 履歴の時点（ディスカッション #107）は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
+// 履歴の時点は manifest.json の snapshots に、テーブル・列・定数の定義ごと書く。
 // 時点のデータは、残したときに圧縮してメモリに持ち（Workbook.blobs）、保存するときは圧縮し直さずにそのまま入れる
 
 import { bindSavedChoices, isSavedFilters } from "../../query/filterPresets";
@@ -90,7 +90,7 @@ export type FileTable = {
 export type FileConstant = { id: string; name: string; type: ConstantType; format: ColumnFormat; memo?: string; value: number | string | null };
 
 /**
- * 履歴の時点（ディスカッション #107）。名前を確定したときのテーブル・列・定数の定義で、列データはファイル名（SHA-256）で指す。
+ * 履歴の時点。履歴を残したときのテーブル・列・定数の定義で、列データはファイル名（SHA-256）で指す。
  * 時点の一覧は入れない。createdAt は残した日時（ISO 8601）、appVersion は残した Bluut のバージョン
  */
 /** 履歴の時点。number は 1 からの通し番号（消しても使い回さない）。memo は空なら書かない */

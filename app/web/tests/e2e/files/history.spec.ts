@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
 import { cellText, chooseFileToOpen, clickCell, openApp, openSaved, historyItem, saveBook } from "../helpers";
 
-// 履歴の時点（ディスカッション #107・#116）：1からの番号とメモを付けて残し、保存して開き直しても一覧に出る。
+// 履歴の時点：1からの番号とメモを付けて残し、保存して開き直しても一覧に出る。
 // 時点は「別のブックとして保存」で取り出して開く。「履歴を含めずにコピーを保存」には、過去の値が入らない
 
 async function typeCell(page: Page, text: string) {

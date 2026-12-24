@@ -46,7 +46,7 @@ test.skipIf(!existsSync(FILE))("専用ファイル（100万行×20列）", async
 
 });
 
-// 履歴の時点（ディスカッション #107）：時点ごとに1つの列の値を1つ変えて、10件残す（変わった列だけが増える）
+// 履歴の時点：時点ごとに1つの列の値を1つ変えて、10件残す（変わった列だけが増える）
 test.skipIf(!existsSync(FILE))("履歴を10件残した専用ファイル（100万行×20列）", { timeout: 600_000 }, async ({ bench }) => {
   const blob = await openAsBlob(FILE);
   const ctx = defaultContext();

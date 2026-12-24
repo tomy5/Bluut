@@ -115,7 +115,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     expect(await (await request.get(favicon)).text(), favicon).toBe(appIcon);
   };
   await page.goto("/about/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("どんなデータも");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("列ごとに型を。");
   // 日英どちらのページも、サブパスに配置できる相対パスで素材を参照する。
   const checkMedia = async (lang: "ja" | "en") => {
     await checkBrand();
@@ -194,7 +194,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   // 英語版と行き来できる
   await page.getByRole("link", { name: "English" }).first().click();
   await expect(page).toHaveURL(/\/about\/en\/index\.html$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Any data");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Typed columns.");
   await checkMedia("en");
   await checkLinks();
 
@@ -207,6 +207,6 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     return { keys, top: top ? await top.text() : "" };
   });
   expect(cached.keys.some((k) => ["/about/", "/docs/", "/images/", "/videos/", "/samples/"].some((dir) => k.startsWith(dir)))).toBe(false);
-  expect(cached.top).not.toContain("どんなデータも");
+  expect(cached.top.replace(/<[^>]+>/g, "")).not.toContain("列ごとに型を。");
   expect(cached.top).toContain("<title>Bluut</title>");
 });

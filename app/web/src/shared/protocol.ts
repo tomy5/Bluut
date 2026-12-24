@@ -230,7 +230,7 @@ export type ConstantChanges = { name?: string; type?: ConstantType; currency?: C
 export const MAX_SNAPSHOT_MEMO = 100;
 
 /**
- * 履歴の時点（ディスカッション #107・#116）。number は 1 からの通し番号で、時点を消しても変えず、使い回さない。
+ * 履歴の時点。number は 1 からの通し番号で、時点を消しても変えず、使い回さない。
  * memo は空でもよい。createdAt は残した日時（ISO 8601）、appVersion は残した Bluut のバージョン
  */
 export type SnapshotInfo = { number: number; memo: string; createdAt: string; appVersion: string };
@@ -553,7 +553,7 @@ export type EngineRequestBody =
   | { type: "restoreRecovery"; key: string; previous: boolean }
   /** 今のブックをBluut 形式（.bluut）に変換する */
   | { type: "saveFile" }
-  /** 今の状態を、メモを添えて履歴に残す（ディスカッション #107・#116）。appVersion は残した Bluut のバージョン */
+  /** 今の状態を、メモを添えて履歴に残す。appVersion は残した Bluut のバージョン */
   | { type: "addSnapshot"; memo: string; appVersion: string }
   | { type: "setSnapshotMemo"; snapshotNumber: number; memo: string }
   | { type: "deleteSnapshot"; snapshotNumber: number }
