@@ -59,7 +59,7 @@ export function paletteColors(palette: Palette, scheme: ColorScheme) {
   const bar = dark ? palette.darkBar : palette.lightBar;
   const mono = palette.id === "monochrome";
   const colors = dark ? DARK_COLORS : LIGHT_COLORS;
-  const surface = mono && !dark ? "#F1F1F1" : colors.background;
+  const surface = dark ? colors.background : mono ? "#F1F1F1" : "#EFF1F4";
   const gridLine = mono && !dark ? "#DCDCDC" : colors.line;
   const background = mono && dark ? "#575757" : surface;
   const base = dark ? (mono ? "#4A4A4A" : "#444B56") : background;
@@ -78,7 +78,7 @@ export function paletteColors(palette: Palette, scheme: ColorScheme) {
   };
   // 選択肢・警告・検索結果・数式の色には触れない。
   const grid: Partial<GridColors> = {
-    background: surface, line: gridLine,
+    background: mono && !dark ? "#EBEBEB" : colors.background, line: gridLine,
     headerBackground: header, headerSelected: selected, headerLine: border, placeholder: header,
     selection: accent + (dark ? "24" : "1D"), selectionLine: accent, activeBand: accent + "14",
     activeBandLine: accent + "88", checkbox: accent, toggleOnBackground: selected,

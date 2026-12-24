@@ -17,7 +17,7 @@ export const MONO_FAMILY = '"Noto Sans Mono", "BIZ UDGothic", "Hiragino Sans", "
 
 /** 明るい画面の表の色 */
 export const LIGHT_COLORS = {
-  background: "#EFF1F4",
+  background: "#E8EBEF",
   text: "#1F2328",
   muted: "#57606A",
   line: "#D7DCE2",

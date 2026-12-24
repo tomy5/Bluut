@@ -21,7 +21,7 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   await expect(title).toHaveCSS("color", "rgb(16, 55, 140)");
   await expect(topbar).toHaveCSS("background-color", "rgb(200, 218, 242)");
   const light = await gridBackground(page);
-  expect(light).toBe("239,241,244");
+  expect(light).toBe("232,235,239");
 
   // ヘッダーの右端（「操作を探す」と言語の一覧のあいだ）。リボンにはない
   const button = page.getByRole("banner").getByRole("switch", { name: "テーマ" });

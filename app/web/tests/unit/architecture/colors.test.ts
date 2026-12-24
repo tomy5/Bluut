@@ -108,22 +108,24 @@ describe("カラーテーマ", () => {
         const vars = mode === "light" ? light : dark;
         const { css, grid } = paletteColors(palette, mode);
         for (const key of Object.keys(css)) expect(vars.has("--" + key)).toBe(true);
-        expect(grid.background).toBe(css.surface);
         expect(grid.line).toBe(css.line);
         expect(css.accent).toBe(mode === "light" ? palette.light : palette.dark);
         if (mode === "light") {
           const mono = palette.id === "monochrome";
-          expect(vars.get("--surface")!.toUpperCase()).toBe(LIGHT_COLORS.background);
+          expect(vars.get("--surface")!.toUpperCase()).toBe("#EFF1F4");
           expect(vars.get("--line")!.toUpperCase()).toBe(LIGHT_COLORS.line);
           expect(contrast(vars.get("--muted-2")!, css.surface)).toBeGreaterThanOrEqual(4.5);
           expect(css.surface).toBe(mono ? "#F1F1F1" : "#EFF1F4");
+          expect(grid.background).toBe(mono ? "#EBEBEB" : "#E8EBEF");
+          expect(contrast(LIGHT_COLORS.muted, grid.background!)).toBeGreaterThanOrEqual(4.5);
           expect(css.line).toBe(mono ? "#DCDCDC" : "#D7DCE2");
-          for (const fill of [css.surface, css.subtle, css["subtle-2"], css.selected, css["topbar-bg"]]) {
+          for (const fill of [grid.background!, css.surface, css.subtle, css["subtle-2"], css.selected, css["topbar-bg"]]) {
             expect(contrast(LIGHT_COLORS.text, fill)).toBeGreaterThanOrEqual(4.5);
             if (mono) expect(fill).toMatch(/^#([0-9a-f]{2})\1\1$/i);
           }
         } else {
           expect(grid.background).toBe(DARK_COLORS.background);
+          expect(grid.background).toBe(css.surface);
           expect(grid.line).toBe(DARK_COLORS.line);
           // 行の一部を選択すると、見出しの上に選択色が重なる。
           const overlay = grid.selection!;

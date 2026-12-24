@@ -56,5 +56,5 @@ export function applyColorSchemeToPage(scheme: ColorScheme, palette: Palette): v
   for (const [key, value] of Object.entries(css)) document.documentElement.style.setProperty("--" + key, value);
   applyColorScheme(scheme);
   Object.assign(theme.colors, grid);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.colors.background.toLowerCase());
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", css.surface.toLowerCase());
 }

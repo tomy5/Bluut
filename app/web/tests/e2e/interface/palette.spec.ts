@@ -33,10 +33,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(root).toHaveAttribute("data-theme", colorScheme);
       const surface = colorScheme === "dark" ? "80,87,98" : name === "Monochrome" ? "241,241,241" : "239,241,244";
       await expect(root).toHaveCSS("background-color", "rgb(" + surface.replaceAll(",", ", ") + ")");
+      const background = colorScheme === "dark" ? surface : name === "Monochrome" ? "235,235,235" : "232,235,239";
       await expect.poll(() => page.evaluate(() => {
-        const canvas = window.__bluut!.grid!.canvas;
-        return canvas.getContext("2d")!.getImageData(canvas.width - 40, Math.round(canvas.height / 2), 1, 1).data.join(",");
-      })).toBe(surface + ",255");
+        const grid = window.__bluut!.grid!;
+        const canvas = grid.canvas;
+        const scale = canvas.width / canvas.getBoundingClientRect().width;
+        const pixel = (x: number, y: number) => canvas.getContext("2d")!.getImageData(x * scale, y * scale, 1, 1).data.join(",");
+        const { x, y, width, height } = grid.cellBox(1, 1)!;
+        return [pixel(x + 6, y + 6), pixel(x + width + 6, y + 6), pixel(x + 6, y + height + 6)];
+      })).toEqual(Array(3).fill(background + ",255"));
       await expect.poll(async () => headers.has(await headerColor(page))).toBe(false);
       const header = await headerColor(page);
       if (name === "Monochrome") expect(new Set(header.split(",").slice(0, 3)).size).toBe(1);
