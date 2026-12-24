@@ -7,7 +7,7 @@
 | Bluut を使う | [ハンドブック](../site/handbook/index.html)・[数式リファレンス](../site/handbook/formulas.html)・[サンプル](../site/samples/README.md) |
 | 採用や更新を判断する | [設計思想](../site/handbook/philosophy.html)・[企業向け資料](../site/handbook/enterprise.html)・[変更履歴](CHANGELOG.md) |
 | 仕様と根拠を調べる | [設計書の作業別索引](design/README.md#作業別の参照先)・[必ず守る条件と例外](design/README.md#必ず守る条件) |
-| 開発・検証・配布する | [開発環境](../app/README.md)・[開発ガイドライン](development.md)・[デスクトップ版](../app/desktop/README.md) |
+| 開発・検証・配布する | [開発環境](../app/README.md)・[開発ガイドライン](development-guidelines.md)・[デスクトップ版](../app/desktop/README.md) |
 | 紹介素材を作る | [紹介ページと写真](marketing/website.md)・[動画制作](marketing/video.md)・日本語台本（[長編](marketing/intro-long-ja.md)・[短編](marketing/intro-short-ja.md)） |
 
 ## 文書を置く場所

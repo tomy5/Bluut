@@ -30,7 +30,7 @@ describe("stats", () => {
       expect(group(root + "display.test.cjs")).toBe("tests");
       expect(group(root + "package-win.cjs")).toBe("tools");
     }
-    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "site/handbook/index.html", "site/handbook/handbook.css", "docs/design/files.md"]) {
+    for (const path of ["README.md", "app/docs/DESIGN.md", "docs/handbook/index.html", "site/handbook/index.html", "site/handbook/handbook.css", "docs/design/file-io.md"]) {
       expect(group(path), path).toBe("docs");
     }
     for (const path of ["site/about/site.css", "docs/about/index.html", "docs/marketing/intro-ja.md",

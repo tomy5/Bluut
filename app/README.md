@@ -1,6 +1,6 @@
 # app（開発用）
 
-作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../docs/development.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../site/handbook/index.html)にまとめている。
+作業分担と完了条件は[開発体制](../AGENTS.md)、Bluut 固有の実装・検証の決まりは[開発ガイドライン](../docs/development-guidelines.md)を参照。仕組みと判断の理由は[設計書](../docs/design/README.md)、使い方は[ハンドブック](../site/handbook/index.html)にまとめている。
 
 ## 開発環境と起動
 
@@ -58,7 +58,7 @@ npm run dev
 - 紹介ページの日英の対応は `npx vitest run tests/unit/docs/about-parity.test.ts` で確認する。
 - ハンドブックと紹介ページを含む本番ビルドの確認には `npx playwright test tests/e2e/distribution/pwa.spec.ts` を使う。
 
-テストの範囲と全件を実行する条件は[開発ガイドライン](../docs/development.md#テストの範囲)に従う。
+テストの範囲と全件を実行する条件は[開発ガイドライン](../docs/development-guidelines.md#テストの範囲)に従う。
 
 ### 対象を絞って実行する
 

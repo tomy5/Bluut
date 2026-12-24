@@ -53,7 +53,7 @@ Spotlight に同じアプリが並ばないよう、ビルドしたアプリは 
 
 ## 統合担当の配布手順
 
-Apple Silicon の Mac で両アプリの依存関係を準備し、リポジトリ直下で `node app/desktop/scripts/release.cjs` に以下の引数を付けて実行します。コミット、タグ付け、main への統合、push は[統合担当の手順](../../docs/development.md#統合担当の手順)に従って別途行います。
+Apple Silicon の Mac で両アプリの依存関係を準備し、リポジトリ直下で `node app/desktop/scripts/release.cjs` に以下の引数を付けて実行します。コミット、タグ付け、main への統合、push は[統合担当の手順](../../docs/development-guidelines.md#統合担当の手順)に従って別途行います。
 
 | 引数 | 処理 |
 | --- | --- |
@@ -68,11 +68,11 @@ Windows 版の作成を明示的に依頼された場合のみ、`build`、`veri
 
 ## 動作確認
 
-[全件テスト](../../docs/development.md#クラウドでの検査)で Windows 版を作成・検証します。配布版だけを検証するときは GitHub Actions の「デスクトップ配布版の検証」を手動で実行します。既定では Mac 版を作成します。Windows 版も依頼された場合だけ「Windows 版も作成して検証する」を選びます。配布物の公開は行いません。
+[全件テスト](../../docs/development-guidelines.md#クラウドでの検査)で Windows 版を作成・検証します。配布版だけを検証するときは GitHub Actions の「デスクトップ配布版の検証」を手動で実行します。既定では Mac 版を作成します。Windows 版も依頼された場合だけ「Windows 版も作成して検証する」を選びます。配布物の公開は行いません。
 
 CSV を開いた直後に日付が省略されず、手動で幅を合わせても列幅が変わらないことを確認します。セルを編集して .bluut に保存し、別の利用者設定で開き直して編集結果と日付の表示を確かめます。Windows ではインストーラー用と単体 exe 用の展開済みアプリを、それぞれ表示倍率 100%、125%、150% 相当で試します。
 
-Mac 版は[統合担当の手順](../../docs/development.md#統合担当の手順)に従って手元の Mac で、Windows 版は GitHub Actions で `npm test` を実行する。Electron の画面は起動せず、ファイル操作、画面の復元、ヘルプ、更新処理を確認する。公開前は配布対象の OS でアプリを起動し、以下も確認する。
+Mac 版は[統合担当の手順](../../docs/development-guidelines.md#統合担当の手順)に従って手元の Mac で、Windows 版は GitHub Actions で `npm test` を実行する。Electron の画面は起動せず、ファイル操作、画面の復元、ヘルプ、更新処理を確認する。公開前は配布対象の OS でアプリを起動し、以下も確認する。
 
 - テスト用ブックの値を変更して保存し、再起動後に開き直して値とデータ型が一致することを確認する。
 - テスト用の CSV と Excel ファイルを開き、上書きの確認をキャンセルすると元のファイルが変わらないことを確認します。

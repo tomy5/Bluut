@@ -187,7 +187,7 @@ describe("設計書とハンドブックの仕様を実装と照合する", () =
   });
 
   it("テキスト・テーブル・定数の上限が設計値と一致する", () => {
-    const data = read("docs/design/data.md");
+    const data = read("docs/design/data-model.md");
     const workbook = read("docs/design/workbook.md");
     const limit = data.split(/\r?\n/).find(line => line.includes("`MAX_TEXT_LENGTH`"));
     expect(limit).toContain("1セル" + MAX_TEXT_LENGTH / 10_000 + "万字");
