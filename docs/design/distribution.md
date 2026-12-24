@@ -210,7 +210,7 @@ Electron 版の更新を配布する場合は、[更新ファイルの作成手�
 
 ## PWA
 
-サイトの定時公開は Web 版と PWA を対象とする。[Electron 版](#electron-版のローカル検証)は Mac と Windows で個別に検証する。
+夜間統合後の[サイトの自動公開](../development-guidelines.md#サイトの公開)は Web 版と PWA を対象とする。[Electron 版](#electron-版のローカル検証)は Mac と Windows で個別に検証する。
 
 PWA は独立したウィンドウで開き、初回のキャッシュ作成後はオフラインでも起動できる。Mac の Safari では「ファイル」→「Dock に追加」を使う。Chrome・Edge では手元のファイルを直接上書きでき、インストール後は関連付けたファイルからも起動できる。
 
