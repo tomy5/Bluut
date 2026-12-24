@@ -72,6 +72,9 @@ export class CellEditor {
   /** 「=」から数式を打っているときの手助け */
   private readonly formula: FormulaAssist;
   private editing = false;
+  private initialText = "";
+  private loading: Promise<string> | null = null;
+  private editId = 0;
   private busy = false;
   /** 今の確定（待つあいだに打った分を続けて確定し終えるまで）。確定していなければ null */
   private inflight: Promise<boolean> | null = null;
@@ -149,6 +152,10 @@ export class CellEditor {
     this.choiceButton.title = msg.cellEditor.choices;
     this.choices.applyLabels();
     this.formula.applyLabels();
+  }
+
+  get hasDraft(): boolean {
+    return this.editing && !this.browsing && (this.busy || this.textarea.value !== this.initialText);
   }
 
   get isEditing(): boolean {
@@ -254,6 +261,7 @@ export class CellEditor {
     if (!meta) return;
     this.host.revealActive();
     this.editing = true;
+    this.editId++;
     this.browsing = browse;
     this.choiceButton.hidden = true;
     this.textarea.classList.remove("idle");
@@ -261,15 +269,23 @@ export class CellEditor {
     const columns = this.host.formulaColumns();
     this.formula.begin(columns, columns === null ? [] : this.host.formulaConstants(), columns === null ? [] : this.host.formulaTables(),
       columns === null ? [] : this.host.functionSignatures());
-    const value = text ?? (await this.host.loadText());
-    if (!this.editing || (browse && !this.browsing)) return;
-    // 改行を含む値は、セルの中では1行に縮めて見せているので、右のパネルで編集する
-    if (!browse && text === undefined && !formula && (value.includes("\n") || value.includes("\r"))) {
-      this.cancel();
-      this.host.editInTextPanel(null);
-      return;
+    if (text === undefined) {
+      const loading = this.loading = this.host.loadText();
+      const value = await loading;
+      if (loading !== this.loading) return;
+      this.loading = null;
+      if (browse && !this.browsing) return;
+      // F2 の直後、元の値が届く前に打った文字も末尾に残す。
+      const typed = this.textarea.value;
+      if (!browse && !formula && (value.includes("\n") || value.includes("\r"))) {
+        const draft = value + typed;
+        this.cancel();
+        this.host.editInTextPanel(typed ? { text: draft, caret: draft.length } : null);
+        return;
+      }
+      this.initialText = value.replace(/\r\n?/g, "\n");
+      this.textarea.value = value + typed;
     }
-    if (text === undefined) this.textarea.value = value;
     const end = this.textarea.value.length;
     this.textarea.setSelectionRange(browse ? 0 : end, end);
     this.updateChoices();
@@ -281,6 +297,8 @@ export class CellEditor {
   /** 入力をやめる（確定しない） */
   cancel(): void {
     this.editing = false;
+    this.initialText = "";
+    this.loading = null;
     this.browsing = false;
     this.busy = false;
     this.queue = [];
@@ -295,7 +313,15 @@ export class CellEditor {
   }
 
   /** 入力中なら確定する。型に合わなければ入力を続ける（false を返す） */
-  async commit(move: AfterCommit, addChoice = false, text = this.textarea.value): Promise<boolean> {
+  async commit(move: AfterCommit, addChoice = false, text?: string): Promise<boolean> {
+    if (this.loading && !this.browsing) {
+      const id = this.editId;
+      const typed = this.textarea.value;
+      await this.loading;
+      if (!this.editing || this.editId !== id) return false;
+      text ??= this.initialText + typed;
+    }
+    text ??= this.textarea.value;
     if (!this.editing) return true;
     if (this.browsing) {
       this.cancel();

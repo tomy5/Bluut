@@ -174,6 +174,7 @@ function TextField({
         <span>{label}</span>
         <input
           data-field={field}
+          data-book-draft={draft !== value || undefined}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => void commit()}

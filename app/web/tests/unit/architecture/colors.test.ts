@@ -109,6 +109,17 @@ describe("カラーテーマ", () => {
         const { css, grid } = paletteColors(palette, mode);
         for (const key of Object.keys(css)) expect(vars.has("--" + key)).toBe(true);
         if (mode === "dark") {
+          // 行の一部を選択すると、見出しの上に選択色が重なる。
+          const overlay = grid.selection!;
+          const alpha = parseInt(overlay.slice(7), 16) / 255;
+          const partial = "#" + [1, 3, 5].map(i => {
+            const base = parseInt(grid.headerBackground!.slice(i, i + 2), 16);
+            const top = parseInt(overlay.slice(i, i + 2), 16);
+            return Math.round(base * (1 - alpha) + top * alpha).toString(16).padStart(2, "0");
+          }).join("");
+          for (const fill of [grid.headerBackground!, grid.headerSelected!, partial]) {
+            expect(contrast(grid.filteredRowNumber!, fill)).toBeGreaterThanOrEqual(4.5);
+          }
           expect(vars.get("--surface")!.toUpperCase()).toBe(DARK_COLORS.background);
           expect(vars.get("--line")!.toUpperCase()).toBe(DARK_COLORS.line);
           for (const fill of [DARK_COLORS.background, css.subtle, css["subtle-2"], css.selected, css["topbar-bg"]]) {

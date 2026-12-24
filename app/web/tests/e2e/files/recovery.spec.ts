@@ -315,3 +315,23 @@ test("絞り込んだ表を復旧しても、別の行に入力先が移らな�
   await expect.poll(() => cellText(restored, 2, 1)).toBe("777");
   expect((await selection(restored)).anchor).toEqual({ row: 2, col: 1 });
 });
+
+test("別タブを閉じた後はファイルタブを経由せず設定から復旧できる", async ({ page, context }) => {
+  await edit(page, "123");
+  await waitForRecord(page);
+  const other = await context.newPage();
+  await openApp(other);
+  await other.bringToFront();
+  await openFileSettings(other, "自動復旧");
+  const restore = other.getByRole("button", { name: "復旧する" });
+  await expect(restore).toBeDisabled();
+  await other.keyboard.press("Escape");
+  await page.close();
+  await expect.poll(() => other.evaluate(async () =>
+    (await navigator.locks.query()).held?.some(lock => lock.name?.startsWith("bluut-recovery:")))).toBe(false);
+  await openFileSettings(other, "自動復旧");
+  await expect(restore).toBeEnabled();
+  await restore.click();
+  await dialog(other).getByRole("button", { name: "復旧する" }).click();
+  await expect.poll(() => cellText(other, 0, 0)).toBe("123");
+});

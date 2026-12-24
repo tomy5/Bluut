@@ -294,6 +294,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const apply = useCallback((next: WorkbookInfo, activate?: string) => {
     blankRef.current = next.blank;
     tablesRef.current = next.tables;
+    constantsRef.current = next.constants;
+    snapshotCountRef.current = next.snapshots.length;
     setWorkbook(next);
     setActiveId((current) => {
       const wanted = activate ?? current;
@@ -513,6 +515,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       },
       focusGrid: () => grid.current?.focus(),
       snapshotCount: () => snapshotCountRef.current,
+      hasConstants: () => constantsRef.current.some(c => !c.untouched || c.usedBy.length > 0),
       hasScripts: () => hasScriptsRef.current,
   }));
 
@@ -617,7 +620,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   showBookRef.current = showBook;
 
   const recovery = useRecovery({
-    engine, ready: status.kind === "ready", fileTab: ribbonTab === "file",
+    engine, ready: status.kind === "ready", settingsOpen,
     confirm: askConfirm, notice: setNotice, error: setError,
     describe: () => ({
       name: book.named ? book.name : "",
@@ -655,6 +658,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   useLeaveGuard({
     hasUnsaved,
     protect: hasUnsaved || savingInBackground || engineWaiting !== null || status.kind === "failed",
+    hasDraft: () => !!grid.current?.hasDraft || !!textPanel.current?.hasDraft() || !!document.querySelector("[data-book-draft]"),
     editingScripts: functionsOpen || !!macroPanel,
     asking: !!unsavedAsk,
     confirmDiscard: async () => {
@@ -1688,7 +1692,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         <ColumnNameEditor
           // 右端の空の列は、列を足すたびに別の入力欄にする（空の名前から始める）
           key={renamingColumn === NEW_COLUMN ? `${NEW_COLUMN}${activeTable.columns.length}` : renamingColumn}
-          name={initialColumnName ?? (renamingColumn === NEW_COLUMN ? "" : activeTable.columns.find((c) => c.id === renamingColumn)!.name)}
+          name={renamingColumn === NEW_COLUMN ? "" : activeTable.columns.find((c) => c.id === renamingColumn)!.name}
+          initial={initialColumnName}
           locate={() => {
             const col = renamingColumn === NEW_COLUMN ? activeTable.columns.length : activeTable.columns.findIndex((c) => c.id === renamingColumn);
             return col < 0 ? null : (grid.current?.columnNameRect(col) ?? null);

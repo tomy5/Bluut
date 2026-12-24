@@ -18,6 +18,19 @@ test.beforeEach(async ({ page }) => {
   await waitForGridDrawn(page);
 });
 
+test("セルの値パネルの未確定入力も閉じる前に確認する", async ({ page }) => {
+  const blocked = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+  await clickCell(page, 0, 1, W);
+  await page.getByTestId("panel-expand").click();
+  await expect(panelInput(page)).toHaveValue("1行目\n2行目");
+  expect(await blocked()).toBe(false);
+  await panelInput(page).fill("書きかけ");
+  expect(await blocked()).toBe(true);
+  await panelInput(page).press("Escape");
+  await expect(panelInput(page)).toHaveValue("1行目\n2行目");
+  expect(await blocked()).toBe(false);
+});
+
 test("表の中では改行を「↵」にして1行で見せ、右サイドパネルの「セルの値」を広げて全文を読み書きする", async ({ page }) => {
   await expect.poll(() => drawn(page, 0, 1)).toBe("1行目↵2行目");
   await expect.poll(() => drawn(page, 2, 1)).toBe("上↵中↵下");

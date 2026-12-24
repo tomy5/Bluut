@@ -79,7 +79,7 @@ export function paletteColors(palette: Palette, scheme: ColorScheme) {
     selection: accent + (dark ? "24" : "1D"), selectionLine: accent, activeBand: accent + "14",
     activeBandLine: accent + "88", checkbox: accent, toggleOnBackground: selected,
     toggleOnHover: mix(background, accent, 0.35), headerButtonHover: css["hover-2"],
-    filteredRowNumber: accent, scrollTrack: panel,
+    filteredRowNumber: dark ? mix(accent, "#FFFFFF", 0.92) : accent, scrollTrack: panel,
   };
   return { css, grid };
 }

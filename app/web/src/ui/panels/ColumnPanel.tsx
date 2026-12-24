@@ -385,6 +385,7 @@ function FormulaField({
           <textarea
             ref={input}
             className="highlighted"
+            data-book-draft={text !== saved || undefined}
             value={text}
             rows={3}
             onScroll={(e) => {
@@ -985,6 +986,7 @@ function ChoiceRow({
       )}
       <input
         aria-label={msg.columnPanel.choiceName}
+        data-book-draft={label !== option.label || undefined}
         value={label}
         onChange={(e) => setLabel(e.target.value)}
         onBlur={() => {

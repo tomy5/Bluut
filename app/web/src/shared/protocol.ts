@@ -208,6 +208,8 @@ export const CONSTANT_TYPES: readonly ConstantType[] = COLUMN_TYPES.filter((type
 
 /** ブックの定数（税率など、ブックに1つだけある値。数式では {名前} で使う） */
 export type ConstantInfo = {
+  /** 追加直後でまだ編集していない定数 */
+  untouched?: boolean;
   id: string;
   name: string;
   type: ConstantType;

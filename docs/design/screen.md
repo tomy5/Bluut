@@ -436,7 +436,7 @@ app.css から機能別の CSS を読み込む。色とフォントは [tokens.c
 
 ### Canvas の色
 
-src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme で theme.colors の中身を入れ替えて選択中の配色を反映し、GridView.redraw で描き直す。
+src/grid/theme.ts に LIGHT_COLORS と DARK_COLORS を置く。applyColorScheme で theme.colors の中身を入れ替えて選択中の配色を反映し、GridView.redraw で描き直す。ダーク表示で絞り込んだときの行番号は、通常時、行全体の選択時、行の一部の選択時に、背景とのコントラスト比を 4.5:1 以上にする。
 
 選択肢のラベルの色は、明るい色が CHOICE_COLORS、暗い色が DARK_CHOICE_COLORS。描くときに choiceColor() で選ぶ。HTML 側は --choice-{色}-bg・--choice-{色}-text の変数を使う。保存する値は blue などの名前のままで、画面の色によって変わらない。
 

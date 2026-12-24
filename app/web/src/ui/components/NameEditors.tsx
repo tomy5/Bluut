@@ -14,17 +14,19 @@ export const NEW_COLUMN = "\u0000new-column";
  */
 export function ColumnNameEditor({
   name,
+  initial,
   locate,
   onDone,
   onTab,
 }: {
   name: string;
+  initial: string | undefined;
   locate: () => NameRect | null;
   onDone: (name: string | null, backToGrid: boolean) => void;
   /** Tab・Shift+Tab で隣の列へ移る。移れなかったら false（入力欄を開いたままにする） */
   onTab: (name: string, back: boolean) => Promise<boolean>;
 }) {
-  const [value, setValue] = useState(name);
+  const [value, setValue] = useState(initial ?? name);
   const [rect, setRect] = useState<NameRect | null>(() => locate());
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -82,6 +84,7 @@ export function ColumnNameEditor({
       ref={input}
       className="column-name-input"
       aria-label={msg.app.renameColumn}
+      data-book-draft={value !== name || undefined}
       value={value}
       style={{
         left: rect.left,
@@ -133,6 +136,7 @@ export function TableNameEditor({ name, active, onDone }: { name: string; active
     <input
       className={`table-item-input${active ? " active" : ""}`}
       aria-label={msg.app.renameTable}
+      data-book-draft={value !== name || undefined}
       value={value}
       autoFocus
       onFocus={(e) => {

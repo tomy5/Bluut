@@ -8,7 +8,7 @@ import { acquire, lockName, RecoverySession } from "./recoverySession";
 type Options = {
   engine: EngineClient | null;
   ready: boolean;
-  fileTab: boolean;
+  settingsOpen: boolean;
   describe: ConstructorParameters<typeof RecoverySession>[2];
   notice: (message: string) => void;
   error: (message: string) => void;
@@ -17,7 +17,7 @@ type Options = {
 };
 
 export function useRecovery(options: Options) {
-  const { engine, ready, fileTab } = options;
+  const { engine, ready, settingsOpen } = options;
   const latest = useRef(options);
   latest.current = options;
   const [scope] = useState(() => encodeURIComponent(new URL(".", location.href).pathname.slice(1)));
@@ -88,8 +88,8 @@ export function useRecovery(options: Options) {
   }, [ready, refresh, scope]);
 
   useEffect(() => {
-    if (fileTab && ready) void refresh();
-  }, [fileTab, ready, refresh]);
+    if (settingsOpen && ready) void refresh();
+  }, [settingsOpen, ready, refresh]);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;

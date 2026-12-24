@@ -242,6 +242,21 @@ function localBook(answers: Answers = {}, options: Parameters<typeof fakeLocal>[
   return { e, f, u, files: new BookFiles(f.access, u.ui) };
 }
 
+it.each(["定数", "入力規則", "集計行の数式"])("%s があると .bluut を提案し、Excel に書き出しても閉じない", async (item) => {
+  const { u, f, files, e } = localBook({ unsaved: true, unsavedChoice: "save", confirm: [true] }, { saveAs: ["出力.xlsx"] });
+  const target = opened("元.tsv", "tsv");
+  files.bookOpened(target);
+  u.ui.hasConstants = () => item === "定数";
+  u.ui.tables = () => [{ id: "t1", revision: 1, columns: [
+    item === "入力規則" ? { validation: { kind: "length", min: 1 } } : item === "集計行の数式" ? { summaryFormula: "SUM(A)" } : {},
+  ] }];
+  expect(await files.confirmDiscard()).toBe(false);
+  expect(f.picks[0]?.preferred).toBe("bluut");
+  expect(f.written).toHaveLength(1);
+  expect(e.types()).not.toContain("fileSaved");
+  expect(files.getState().target).toEqual(target);
+});
+
 it("保存した絞り込み条件があると .bluut を優先し、集計条件の消失もまとめて知らせる", async () => {
   const { u, f, files } = localBook({ confirm: [false] }, { saveAs: ["結果.xlsx"] });
   const target = opened("元.xlsx", "xlsx");

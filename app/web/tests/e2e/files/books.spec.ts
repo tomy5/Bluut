@@ -297,3 +297,23 @@ test("値を入れたあとに空の行を100回足しても「保存してい�
   await (await dialog).accept();
   await reloaded;
 });
+
+test("未確定のセル入力は再読み込みから保護し、Esc で取り消すと保護を解除する", async ({ page }) => {
+  const editor = page.getByTestId("cell-editor");
+  const blocked = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+  await clickCell(page, 0, 0, W);
+  await page.keyboard.press("F2");
+  await expect(editor).not.toHaveClass(/idle/);
+  expect(await blocked()).toBe(false);
+  await page.keyboard.type("draft");
+  await expect(editor).toHaveValue("draft");
+  expect(await blocked()).toBe(true);
+  const dialog = page.waitForEvent("dialog");
+  await page.evaluate(() => { setTimeout(() => location.reload(), 0); });
+  const warning = await dialog;
+  expect(warning.type()).toBe("beforeunload");
+  await warning.dismiss();
+  await expect(editor).toHaveValue("draft");
+  await page.keyboard.press("Escape");
+  expect(await blocked()).toBe(false);
+});

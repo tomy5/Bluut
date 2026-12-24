@@ -580,7 +580,10 @@ export class GridView {
     return this.editor.commit("none");
   }
 
-  /** セルに入力中か */
+  get hasDraft(): boolean {
+    return this.editor.hasDraft;
+  }
+
   get isEditing(): boolean {
     return this.editor.isEditing;
   }

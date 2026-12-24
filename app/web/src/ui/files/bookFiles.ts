@@ -66,7 +66,9 @@ export type BookFilesUi = {
   /** 何も入っていないブックか（保存するものがない） */
   isBlank(): boolean;
   /** 入力確定後の最新の全テーブル。絞り込みで隠れた行の違反も含む */
-  tables(): Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete" | "group" | "savedFilters" | "id" | "formulaErrors" | "revision">[];
+  tables(): (Pick<WorkbookInfo["tables"][number], "violations" | "validationIncomplete" | "group" | "savedFilters" | "id" | "formulaErrors" | "revision"> & {
+    columns?: Pick<ColumnMeta, "formula" | "summaryFormula" | "validation">[];
+  })[];
   showReason(name: string, reason: string): void;
   /** 入力中のセルを確定する。型に合わなければ false */
   commitEdit(): Promise<boolean>;
@@ -114,6 +116,7 @@ export type BookFilesUi = {
   focusGrid(): void;
   /** 今のブックに残した履歴の数（保存の知らせに添える） */
   snapshotCount?(): number;
+  hasConstants?(): boolean;
   /** 他形式への上書きでコードを失わないようにする */
   hasScripts?(): boolean;
 };
@@ -876,9 +879,21 @@ export class BookFiles {
     }
   }
 
-  /** 元の形式では複数の表や集計・絞り込み条件を保持できない場合に保存先を選び直す。 */
+  /** 保存時だけ列定義を調べる。絞り込みの状態や表示行数には依存しない。 */
+  private bookOnlyItems(): string[] {
+    const items: string[] = [];
+    if (this.ui.snapshotCount?.()) items.push(msg.snapshotDialog.listTitle);
+    if (this.ui.hasConstants?.()) items.push(msg.app.constants);
+    const tables = this.ui.tables();
+    if (tables.some(t => t.columns?.some(c => c.formula !== undefined || c.summaryFormula !== undefined))) items.push(msg.columnPanel.formula);
+    if (tables.some(t => t.columns?.some(c => c.validation))) items.push(msg.validation.title);
+    return items;
+  }
+
+  /** 元の形式ではブックの内容を保持できない場合に保存先を選び直す。 */
   private needsBookFormat(): boolean {
-    if (this.state.target?.format !== "bluut" && this.ui.tables().some(t => t.group || t.savedFilters?.length)) return true;
+    if (this.state.target?.format === "bluut") return false;
+    if (this.bookOnlyItems().length || this.ui.tables().some(t => t.group || t.savedFilters?.length)) return true;
     const format = this.state.target?.format;
     return (format === "csv" || format === "tsv") && this.ui.tables().length > 1;
   }
@@ -955,6 +970,9 @@ export class BookFiles {
     const { handle, format } = target;
     const current = this.exportGuard();
     const paragraphs = this.settingsWarnings(format);
+    const omitted = format === "bluut" ? [] : this.bookOnlyItems();
+    const copyOnly = omitted.length > 0 || paragraphs.length > 0;
+    if (omitted.length) paragraphs.push(msg.app.bookOnly(omitted.join(msg.app.listSeparator)));
     if (isNew && (format === "csv" || format === "tsv")) {
       paragraphs.push(msg.app.overwriteText(FORMAT_LABELS[format]));
     } else if (!isNew && !target.overwriteChecked && format !== "bluut") {
@@ -999,6 +1017,13 @@ export class BookFiles {
       if (checked === false || generation !== this.bookGeneration) return false;
       const version = await access.write(handle, r.file, checked);
       if (generation !== this.bookGeneration) return false;
+      // 書き出しでは保存先や保存の基準を変えず、自動復旧の記録も残す。
+      // 閉じる前の「保存する」でも、ブック全体を保存するまでは先へ進まない。
+      if (copyOnly) {
+        this.ui.saveError(null);
+        this.ui.notice(withRenamed(msg.app.exportedCopy(handle.name), r.renamed));
+        return false;
+      }
       await this.markFileSaved(engine, r.revision, baseName(handle.name));
       pending = undefined;
       if (generation !== this.bookGeneration) return false;

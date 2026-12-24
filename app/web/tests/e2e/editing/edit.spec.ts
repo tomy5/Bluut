@@ -293,3 +293,19 @@ test("切り取りのコピー待ちに書き換えた値は消さない", async
   await expect(page.getByTestId("notice")).toHaveText("1セルをコピーしました");
   expect(await cellText(page, 0, 1)).toBe("福岡");
 });
+
+test("F2 で元の値が届く前に文字と Enter を入力しても末尾に追記できる", async ({ page }) => {
+  await clickCell(page, 0, 1);
+  const original = await cellText(page, 0, 1);
+  expect(original).not.toBe("");
+  // Worker から元の値が返る前に、同じイベントループ内で確定まで進める。
+  await page.getByTestId("cell-editor").evaluate((el) => {
+    const input = el as HTMLTextAreaElement;
+    const press = (key: string) => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    press("F2");
+    input.value = "駅";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, data: "駅" }));
+    press("Enter");
+  });
+  await expect.poll(() => cellText(page, 0, 1)).toBe(original + "駅");
+});

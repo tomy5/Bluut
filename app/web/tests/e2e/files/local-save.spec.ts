@@ -594,7 +594,7 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   expect(back.table(back.tables[0]!.id).readRows(0, 1)).toEqual([["200"]]);
 });
 
-test("CSVの初回上書きで数式エラーの行数もまとめて確認し、中止時は元のファイルと未保存状態を守る", async ({ page }) => {
+test("計算列は .bluut を提案し、CSVを選ぶと数式エラーの行数もまとめて確認する", async ({ page }) => {
   const original = "a,z\n-2.5,0\n-7,3\n";
   await openLocalFile(page, "test.csv", original);
   await page.keyboard.press("ArrowRight");
@@ -605,6 +605,9 @@ test("CSVの初回上書きで数式エラーの行数もまとめて確認し�
   await input.press("ControlOrMeta+Enter");
   await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.cellError(0, 2))).toBeTruthy();
   await page.keyboard.press("ControlOrMeta+s");
+  await expect.poll(async () => (await fs(page)).savePickers.at(-1)?.suggestedName).toBe("test.bluut");
+  await setFs(page, { nextSave: "test.csv" });
+  await page.keyboard.press("ControlOrMeta+s");
   const confirm = page.getByRole("dialog");
   await expect(confirm).toContainText("値だけを書きます");
   await expect(confirm).toContainText("計算できない行が1行あります");
@@ -613,7 +616,34 @@ test("CSVの初回上書きで数式エラーの行数もまとめて確認し�
   expect(await fileText(page, "test.csv")).toBe(original);
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   await page.keyboard.press("ControlOrMeta+s");
-  await confirm.getByRole("button", { name: "上書き保存" }).click();
+  await confirm.getByRole("button", { name: "保存", exact: true }).click();
   await expect.poll(() => fileText(page, "test.csv")).toContain("\r\n-2.5,0,\r\n-7,3,-2.");
   await expect(confirm).toHaveCount(0);
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+});
+
+test("CSVで履歴を追加すると通常保存は .bluut を提案し、履歴付きで保存できる", async ({ page }) => {
+  const original = "数量\r\n10\r\n";
+  await openLocalFile(page, "在庫.csv", original);
+  await (await historyItem(page, "履歴に残す")).click();
+  const memo = page.getByRole("textbox", { name: "メモ" });
+  await memo.fill("締め前");
+  await memo.press("Enter");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect.poll(async () => (await fs(page)).savePickers.at(-1)?.suggestedName).toBe("在庫.bluut");
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  await setFs(page, { nextSave: "在庫.xlsx" });
+  await page.keyboard.press("ControlOrMeta+s");
+  const confirm = page.getByRole("dialog");
+  await expect(confirm).toContainText("履歴");
+  await confirm.getByRole("button", { name: "保存", exact: true }).click();
+  await expect.poll(async () => (await fs(page)).files["在庫.xlsx"]?.bytes.length).toBeGreaterThan(0);
+  await expect(status(page)).toHaveAttribute("data-status", "unsaved");
+  await expect(page.getByTestId("save-target")).toHaveText("在庫.csv");
+  await setFs(page, { nextSave: "在庫.bluut" });
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(status(page)).toHaveAttribute("data-status", "saved");
+  expect((await savedBook(page, "在庫.bluut")).snapshots.map(s => s.memo)).toEqual(["締め前"]);
+  expect(await fileText(page, "在庫.csv")).toBe(original);
 });

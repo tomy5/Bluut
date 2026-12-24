@@ -3,20 +3,21 @@ import { useEffectEvent, useLayoutEffect, useRef } from "react";
 type Options = {
   hasUnsaved: boolean;
   protect: boolean;
+  hasDraft: () => boolean;
   editingScripts: boolean;
   asking: boolean;
   confirmDiscard: () => Promise<boolean>;
 };
 
-export function useLeaveGuard({ hasUnsaved, protect, editingScripts, asking, confirmDiscard }: Options) {
+export function useLeaveGuard({ hasUnsaved, protect, hasDraft, editingScripts, asking, confirmDiscard }: Options) {
   const leaving = useRef(false);
+  const editing = useEffectEvent(hasDraft);
   const askBeforeReload = useEffectEvent(confirmDiscard);
   // 未保存表示と同じ描画で両方の保護を更新し、直後の操作を取りこぼさない。
   // 保存していない変更があるまま（裏で保存している途中も）閉じようとしたら、ブラウザの確認を出す（文言は変えられない）
   useLayoutEffect(() => {
-    if (!protect) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (leaving.current) return;
+      if (leaving.current || (!protect && !editing())) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -33,6 +34,7 @@ export function useLeaveGuard({ hasUnsaved, protect, editingScripts, asking, con
         e.preventDefault();
         return;
       }
+      // 未確定の入力だけなら、フォーカスを移さずブラウザの確認で守る。
       if (!hasUnsaved) return;
       e.preventDefault();
       e.stopPropagation();

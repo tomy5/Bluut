@@ -225,7 +225,7 @@ export const ja = {
   /** 履歴の時点（ui/dialogs/SnapshotDialogs.tsx） */
   snapshotDialog: {
     addTitle: "履歴に残す",
-    addMessage: "現在のブックの状態を履歴に残します。履歴には1から順に番号が付きます。ブックを保存すると、履歴もファイルに保存されます。",
+    addMessage: "現在のブックの状態を履歴に残します。履歴には1から順に番号が付きます。履歴をファイルに残すには .bluut で保存してください。",
     memoLabel: "メモ",
     memoHint: "メモは書かなくても残せます。あとから変えられます。",
     add: "残す",
@@ -246,7 +246,7 @@ export const ja = {
     removeOf: (n: number) => `履歴 ${n} を削除`,
     close: "閉じる",
     totalSize: (size: string) => `履歴がファイルに足す大きさ：約 ${size}`,
-    added: (n: number) => `履歴 ${n} を残しました。保存すると、ファイルに入ります`,
+    added: (n: number) => `履歴 ${n} を残しました。履歴をファイルに残すには .bluut で保存してください。`,
     removed: (n: number, undoKey: string) => `履歴 ${n} を削除しました。${undoKey} で元に戻せます`,
     fileName: (book: string, n: number) => `${book}_履歴${n}`,
     savedWithHistory: (count: number) => `履歴 ${count.toLocaleString("en-US")} 件も含めて保存しました`,
@@ -878,6 +878,8 @@ export const ja = {
     changedOutside: "このファイルは、最後に開くか保存したあとに、ほかのアプリなどで書き換えられています。上書きすると、その変更は消えます。",
     savingProgress: "保存中…",
     exportingProgress: "書き出し中…",
+    bookOnly: (items: string) => `この形式では次の情報が残りません：${items}。ブック全体を保存するには .bluut を選んでください。`,
+    exportedCopy: (file: string) => `「${file}」に書き出しました。ブックの保存先と保存状態は変わりません`,
     savedTo: (file: string) => `「${file}」に保存しました`,
     badExtension: (file: string) => `「${file}」には保存できません。ファイル名の最後を .bluut・.xlsx・.csv・.tsv のどれかにしてください`,
     downloaded: (file: string) => `「${file}」をダウンロードしました`,

@@ -14,6 +14,7 @@ export function constantInfo(tables: readonly Table[], c: BookConstant): Constan
   const raw = c.data.isNull(0) ? null : c.data.get(0);
   return {
     id: c.meta.id,
+    ...(c.untouched && { untouched: true }),
     name: c.meta.name,
     type: c.meta.type as ConstantType,
     currency: c.meta.format.currency,
