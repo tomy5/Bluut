@@ -18,8 +18,8 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   expect(await theme(page)).toBe("light");
   const title = page.getByRole("heading", { name: "Bluut" });
   const topbar = page.locator(".topbar");
-  await expect(title).toHaveCSS("color", "rgb(4, 46, 53)");
-  await expect(topbar).toHaveCSS("background-color", "rgb(189, 237, 228)");
+  await expect(title).toHaveCSS("color", "rgb(16, 55, 140)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(213, 231, 255)");
   const light = await gridBackground(page);
   expect(light).toBe("255,255,255");
 
@@ -34,11 +34,11 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   // 押すとダーク：画面も表も暗くなる
   await button.click();
   await expect(button).toHaveAttribute("aria-checked", "true");
-  await expect(title).toHaveCSS("color", "rgb(147, 240, 225)");
-  await expect(topbar).toHaveCSS("background-color", "rgb(18, 75, 77)");
+  await expect(title).toHaveCSS("color", "rgb(234, 245, 255)");
+  await expect(topbar).toHaveCSS("background-color", "rgb(82, 107, 140)");
   expect(await theme(page)).toBe("dark");
-  await expect.poll(() => gridBackground(page)).toBe("50,52,56");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#323438");
+  await expect.poll(() => gridBackground(page)).toBe("80,87,98");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#505762");
   expect(await pageBackground(page)).not.toBe("rgb(255, 255, 255)");
 
   // 見た目の設定なので、元に戻す記録には残さない
@@ -49,7 +49,7 @@ test("ヘッダーの「テーマ」のスイッチでライトとダークを�
   expect(await theme(page)).toBe("dark");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await waitForGridDrawn(page);
-  await expect.poll(() => gridBackground(page)).toBe("50,52,56");
+  await expect.poll(() => gridBackground(page)).toBe("80,87,98");
 
   // ショートカットキー（⇧⌥⌘D / Ctrl+Alt+Shift+D）でも切り替えられる
   await page.getByTestId("cell-editor").focus();

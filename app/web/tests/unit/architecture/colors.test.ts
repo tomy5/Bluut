@@ -108,6 +108,13 @@ describe("カラーテーマ", () => {
         const vars = mode === "light" ? light : dark;
         const { css, grid } = paletteColors(palette, mode);
         for (const key of Object.keys(css)) expect(vars.has("--" + key)).toBe(true);
+        if (mode === "dark") {
+          expect(vars.get("--surface")!.toUpperCase()).toBe(DARK_COLORS.background);
+          expect(vars.get("--line")!.toUpperCase()).toBe(DARK_COLORS.line);
+          for (const fill of [DARK_COLORS.background, css.subtle, css["subtle-2"], css.selected, css["topbar-bg"]]) {
+            expect(contrast(DARK_COLORS.text, fill), fill).toBeGreaterThanOrEqual(4.5);
+          }
+        }
         expect(contrast(css.brand, css["topbar-bg"])).toBeGreaterThanOrEqual(4.5);
         for (const fill of [css.accent, css["accent-strong"]]) {
           expect(contrast(vars.get("--on-accent")!, fill)).toBeGreaterThanOrEqual(4.5);

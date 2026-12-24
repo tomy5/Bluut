@@ -4,23 +4,23 @@ import type { ColorScheme } from "./colorScheme";
 // アイコンは背景・縦線・上段・下段の順。名前は言語を切り替えても共通。
 export const palettes = [
   { id: "original", name: "Original", icon: ["#E1EFFF", "#54ADF2", "#164BC4", "#4688DD"],
-    light: "#1247CE", dark: "#82BDFF", lightBar: "#D5E7FF", darkBar: "#17386A", ink: "#10378C" },
+    light: "#1247CE", dark: "#ACD7FF", lightBar: "#D5E7FF", darkBar: "#526B8C", ink: "#10378C" },
   { id: "midnight", name: "Midnight", icon: ["#101F42", "#50DCCB", "#F4FCFF", "#629FFF"],
-    light: "#244E94", dark: "#88B8FF", lightBar: "#C6D9F5", darkBar: "#1B335B", ink: "#0F213D" },
+    light: "#244E94", dark: "#BCD5F6", lightBar: "#C6D9F5", darkBar: "#525F76", ink: "#0F213D" },
   { id: "cobalt", name: "Cobalt", icon: ["#2549DC", "#91F5DE", "#FFFFFF", "#BCD4FF"],
-    light: "#2549DC", dark: "#9AB0FF", lightBar: "#BFCBFF", darkBar: "#273D87", ink: "#152461" },
+    light: "#2549DC", dark: "#BDCEFF", lightBar: "#BFCBFF", darkBar: "#586599", ink: "#152461" },
   { id: "glacier", name: "Glacier", icon: ["#E1F4FA", "#009D94", "#103359", "#2567BE"],
-    light: "#036A91", dark: "#63DBF1", lightBar: "#C2EFFB", darkBar: "#174656", ink: "#0D3241" },
+    light: "#036A91", dark: "#A2E5F1", lightBar: "#C2EFFB", darkBar: "#496E79", ink: "#0D3241" },
   { id: "iris", name: "Iris", icon: ["#29204C", "#C69AFF", "#FFFAFF", "#81DAFF"],
-    light: "#6941B2", dark: "#C69AFF", lightBar: "#E1D3FF", darkBar: "#49316B", ink: "#2B1D46" },
+    light: "#6941B2", dark: "#DFC7FF", lightBar: "#E1D3FF", darkBar: "#705F89", ink: "#2B1D46" },
   { id: "apricot", name: "Apricot", icon: ["#441F37", "#FF957E", "#FFF3DC", "#FFCA68"],
-    light: "#A54131", dark: "#FF9D82", lightBar: "#FFD4BE", darkBar: "#643040", ink: "#441F37" },
+    light: "#A54131", dark: "#FFCABE", lightBar: "#FFD4BE", darkBar: "#855F66", ink: "#441F37" },
   { id: "forest", name: "Forest", icon: ["#103E32", "#C7EF72", "#FFFFEB", "#64D6AA"],
-    light: "#266237", dark: "#B8E77D", lightBar: "#D6EDBE", darkBar: "#204832", ink: "#103326" },
+    light: "#266237", dark: "#CCEBAF", lightBar: "#D6EDBE", darkBar: "#52705E", ink: "#103326" },
   { id: "porcelain", name: "Porcelain", icon: ["#FFF3DC", "#E55D43", "#17304A", "#087F82"],
-    light: "#A14624", dark: "#FFAD85", lightBar: "#FFE6BB", darkBar: "#544337", ink: "#362D29" },
+    light: "#A14624", dark: "#FFD6B5", lightBar: "#FFE6BB", darkBar: "#7B6758", ink: "#362D29" },
   { id: "monochrome", name: "Monochrome", icon: ["#202020", "#ABABAB", "#FFFFFF", "#D6D6D6"],
-    light: "#363636", dark: "#E2E2E2", lightBar: "#DEDEDE", darkBar: "#242424", ink: "#151515" },
+    light: "#363636", dark: "#E8E8E8", lightBar: "#DEDEDE", darkBar: "#676767", ink: "#151515" },
 ] as const;
 
 export type Palette = typeof palettes[number];
@@ -58,13 +58,13 @@ export function paletteColors(palette: Palette, scheme: ColorScheme) {
   const accent = dark ? palette.dark : palette.light;
   const bar = dark ? palette.darkBar : palette.lightBar;
   const mono = palette.id === "monochrome";
-  const background = dark ? (mono ? "#343434" : DARK_COLORS.background) : LIGHT_COLORS.background;
-  const base = dark ? (mono ? "#272727" : "#25272C") : background;
+  const background = dark ? (mono ? "#575757" : DARK_COLORS.background) : LIGHT_COLORS.background;
+  const base = dark ? (mono ? "#4A4A4A" : "#444B56") : background;
   const line = mono ? (dark ? "#B0B0B0" : "#808080") : (dark ? "#AAB0B7" : "#78828A");
   const panel = mix(base, bar, dark ? 0.29 : 0.27);
   const header = mix(background, bar, dark ? 0.58 : 0.37);
-  const selected = mix(background, accent, dark ? 0.26 : 0.18);
-  const brand = dark ? mix(accent, "#FFFFFF", 0.38) : palette.ink;
+  const selected = mix(background, accent, dark ? 0.14 : 0.18);
+  const brand = dark ? mix(accent, "#FFFFFF", 0.75) : palette.ink;
   const border = mix(panel, line, dark ? 0.37 : 0.3);
   const css = {
     brand, "topbar-bg": bar, accent, "accent-2": accent, "accent-strong": brand,
@@ -76,7 +76,7 @@ export function paletteColors(palette: Palette, scheme: ColorScheme) {
   // 選択肢・警告・検索結果・数式の色には触れない。
   const grid: Partial<GridColors> = {
     headerBackground: header, headerSelected: selected, headerLine: border, placeholder: header,
-    selection: accent + (dark ? "31" : "1D"), selectionLine: accent, activeBand: accent + "14",
+    selection: accent + (dark ? "24" : "1D"), selectionLine: accent, activeBand: accent + "14",
     activeBandLine: accent + "88", checkbox: accent, toggleOnBackground: selected,
     toggleOnHover: mix(background, accent, 0.35), headerButtonHover: css["hover-2"],
     filteredRowNumber: accent, scrollTrack: panel,
