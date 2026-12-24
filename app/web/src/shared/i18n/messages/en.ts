@@ -1015,7 +1015,7 @@ export default {
     discard: "Discard",
     later: "Later",
     rows: (n: string) => `Rows: ${n}`,
-    notice: "Unsaved changes are recorded on this device for recovery within 7 days. You can turn off AutoRecover in File → Settings.",
+    notice: "Unsaved changes are recorded on this device for 7 days. To turn this off, open Settings in the upper right and select AutoRecover.",
     failed: "Could not record recovery data. Save your work manually.",
     restoreFailed: "Could not recover the workbook.",
     confirmDelete: "Delete all recovery data for workbooks that are not open? This cannot be undone.",

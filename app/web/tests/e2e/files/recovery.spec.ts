@@ -207,6 +207,10 @@ test("復旧候補があってもすぐに編集でき、復旧を中止した�
   await next.setViewportSize({ width: 390, height: 844 });
   await openApp(next);
   await expect(recoveryLink(next)).toBeInViewport({ ratio: 1 });
+  const size = await next.getByTestId("table-size").boundingBox();
+  const link = await recoveryLink(next).boundingBox();
+  // 行数・列数と復旧ボタンの縦の中心をそろえる。
+  expect(Math.abs(size!.y + size!.height / 2 - (link!.y + link!.height / 2))).toBeLessThan(1);
   await expect(next.locator(".zoom-control")).toBeInViewport({ ratio: 1 });
   await expect(dialog(next)).toBeHidden();
   await edit(next, "200");
@@ -218,7 +222,7 @@ test("復旧候補があってもすぐに編集でき、復旧を中止した�
   await expect.poll(() => cellText(next, 0, 0)).toBe("200");
 });
 
-test("復旧を保留してからファイルタブで破棄できる", async ({ page }) => {
+test("復旧を保留してから設定の「自動復旧」で破棄できる", async ({ page }) => {
   await edit(page, "100");
   await waitForRecord(page);
   const next = await restart(page);

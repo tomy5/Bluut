@@ -194,6 +194,16 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   // ハンドブックも docs/ に載る
   // 左の目次の上のリンクで各ページを行き来でき、どれも見た目（handbook.css）と写真が届く
   await page.goto("/docs/");
+  const types = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "列の型", exact: true }) });
+  await expect(types.getByRole("cell").nth(2)).toContainText("再判定");
+  const health = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "健康診断", exact: true }) });
+  const summary = health.locator("summary").filter({ hasText: "点の色と表示設定" });
+  await expect(health).toContainText("重複の点だけは非表示の行も含みます");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(health.locator("details[open]")).toContainText("重複する値");
+  await page.keyboard.press("Enter");
+  await expect(health.locator("details[open]")).toHaveCount(0);
   for (const [name, id] of [["ハンドブック", "features"], ["設計思想", "usable-over-capable"], ["企業で使うとき", "intranet"]] as const) {
     await page.locator(".pages").getByRole("link", { name }).click();
     await expect(page.locator(".pages [aria-current]")).toHaveText(name);

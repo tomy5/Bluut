@@ -16,6 +16,16 @@ function shape(value: unknown, path = ""): string[] {
 afterEach(() => setLocale("ja"));
 
 describe("表示言語", () => {
+  it("自動復旧の案内はファイルタブを経由せず、設定から自動復旧へ案内する", async () => {
+    for (const id of languages) {
+      await setLocale(id);
+      const notice = msg.recovery.notice;
+      expect(notice, id).not.toContain(msg.ribbon.tabs.file);
+      expect(notice, id).toContain(msg.ribbon.settings);
+      expect(notice, id).toContain(msg.recovery.label);
+    }
+  });
+
   it("どの言語でもヘルプと履歴の製品名は Bluut と表示する", async () => {
     for (const id of languages) {
       await setLocale(id);

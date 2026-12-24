@@ -58,6 +58,8 @@
 }
 
 .statusbar .statusbar-recovery {
+  display: flex;
+  align-items: center;
   flex-shrink: 1;
   min-width: 4em;
 }
@@ -67,7 +69,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: middle;
 }
 
 /* エラー：知らせと同じく、狭いときは省略して縮める（全文はマウスを当てると出る）。高さはフッターの行に収める */

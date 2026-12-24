@@ -1021,7 +1021,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     discard: "Verwerfen",
     later: "Später",
     rows: (n: string) => `Zeilen: ${n}`,
-    notice: "Nicht gespeicherte Änderungen werden auf diesem Gerät erfasst und können 7 Tage lang wiederhergestellt werden. Sie können AutoWiederherstellen unter „Datei“ → „Einstellungen“ deaktivieren.",
+    notice: "Ungespeicherte Änderungen werden 7 Tage auf diesem Gerät gespeichert. Zum Deaktivieren wählen Sie oben rechts „Einstellungen“ → „AutoWiederherstellen“.",
     failed: "Die Wiederherstellungsdaten konnten nicht aufgezeichnet werden. Bitte speichern Sie manuell.",
     restoreFailed: "Die Arbeitsmappe konnte nicht wiederhergestellt werden.",
     confirmDelete: "Alle Wiederherstellungsdaten geschlossener Arbeitsmappen löschen? Dies lässt sich nicht rückgängig machen.",

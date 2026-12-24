@@ -1023,7 +1023,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     discard: "Scarta",
     later: "Più tardi",
     rows: (n: string) => `Righe: ${n}`,
-    notice: "Le modifiche non salvate vengono registrate su questo dispositivo e sono recuperabili per 7 giorni. Puoi disattivare il ripristino automatico in File → Impostazioni.",
+    notice: "Le modifiche non salvate restano su questo dispositivo per 7 giorni. Per disattivare questa funzione, apri Impostazioni in alto a destra e scegli Ripristino automatico.",
     failed: "Impossibile registrare i dati di ripristino. Salva il lavoro manualmente.",
     restoreFailed: "Impossibile ripristinare la cartella di lavoro.",
     confirmDelete: "Eliminare tutti i dati di ripristino delle cartelle di lavoro chiuse? Questa operazione non può essere annullata.",

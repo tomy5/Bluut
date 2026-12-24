@@ -1015,7 +1015,7 @@ export default {
     discard: "Supprimer",
     later: "Plus tard",
     rows: (n: string) => `Lignes : ${n}`,
-    notice: "Les modifications non enregistrées sont stockées sur cet appareil et peuvent être récupérées pendant 7 jours. Vous pouvez désactiver la récupération automatique dans Fichier → Paramètres.",
+    notice: "Les modifications non enregistrées sont conservées sur cet appareil pendant 7 jours. Pour désactiver cette option, ouvrez Paramètres en haut à droite, puis Récupération automatique.",
     failed: "Impossible d’enregistrer les données de récupération. Enregistrez votre travail manuellement.",
     restoreFailed: "Impossible de récupérer le classeur.",
     confirmDelete: "Supprimer toutes les données de récupération des classeurs fermés ? Cette action est irréversible.",
