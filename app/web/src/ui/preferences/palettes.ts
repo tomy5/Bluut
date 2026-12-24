@@ -3,8 +3,8 @@ import type { ColorScheme } from "./colorScheme";
 
 // アイコンは背景・縦線・上段・下段の順。名前は言語を切り替えても共通。
 export const palettes = [
-  { id: "original", name: "Original", icon: ["#053F46", "#50E7CE", "#FFFFFF", "#9CCBFF"],
-    light: "#06766C", dark: "#50E7CE", lightBar: "#BDEDE4", darkBar: "#124B4D", ink: "#042E35" },
+  { id: "original", name: "Original", icon: ["#E1EFFF", "#54ADF2", "#164BC4", "#4688DD"],
+    light: "#1247CE", dark: "#82BDFF", lightBar: "#D5E7FF", darkBar: "#17386A", ink: "#10378C" },
   { id: "midnight", name: "Midnight", icon: ["#101F42", "#50DCCB", "#F4FCFF", "#629FFF"],
     light: "#244E94", dark: "#88B8FF", lightBar: "#C6D9F5", darkBar: "#1B335B", ink: "#0F213D" },
   { id: "cobalt", name: "Cobalt", icon: ["#2549DC", "#91F5DE", "#FFFFFF", "#BCD4FF"],

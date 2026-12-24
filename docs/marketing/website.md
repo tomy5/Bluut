@@ -18,19 +18,18 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 
 ## 紹介ページ
 
-「ヘルプ」の「Bluut について」と README からリンクする。日本語版を基準に、機能・性能値・写真の変更を英語版にも反映する。
+「ヘルプ」の「Bluut について」と README からリンクする。冒頭は左に製品名と起動・ダウンロード、右に操作画面を置く。狭い画面では操作画面をボタンの下に置く。続いて3つの特徴、展開して見る動画とサンプル、関連情報を並べる。日本語版を基準に、機能・性能値・写真の変更を英語版にも反映する。
 
 - 製品名は Bluut とし、読み仮名や名前の由来は載せない。
 - 1項目は1〜2文に絞り、追加する前に既存項目との入れ替えを検討する。詳細はハンドブックにまとめる。
-- 見た目は、日本語版と英語版で共通の site/about/site.css。白と淡い青を背景に、本文には濃紺、強調する見出しと主なボタンには「Bluut」と同じ青を使う。
-- 紹介ページとハンドブックの見出しは、ライトテーマのアプリ上部と同じ濃い青（`#082FD1`）で「Bluut」を表示する。
-- 紹介ページとハンドブックでは「Bluut」の左にアプリのアイコンを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と site/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
+- 見た目は、日本語版と英語版で共通の site/about/site.css。白と淡い水色を背景にする。特徴のアイコン、主なボタン、紹介ページとハンドブックの製品名は、青（`#1247CE`）を使う。アプリアイコンは Ice の配色で、淡い水色の背景に青の濃淡で文字を描く。
+- 紹介ページのヘッダーはアイコンだけでページ上部に戻れるようにし、リンク先を代替テキストで伝える。ハンドブックの見出しでは製品名の左にアイコンを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と site/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
 
 [画面の撮影](../../app/web/tools/media/screenshots/screenshots.spec.ts)と[日本語動画の売上シーン](../../app/web/tools/media/video/sales.ts)では、診断結果を見せるため画面右上の「設定」→「健康診断」の重複と空欄の点を有効にする。[初期状態](../design/data-operations.md#自動診断と詳細の表示)ではどちらも非表示。
 
 ### 公開の場所
 
-[日本語版](https://tomy5.github.io/bluut/about/)と[英語版](https://tomy5.github.io/bluut/about/en/)の公開パスは、[vite.config.ts](../../app/web/vite.config.ts) の `introSite` で設定する。
+[日本語版](https://tomy5.github.io/bluut/about/)と[英語版](https://tomy5.github.io/bluut/about/en/)の公開パスは、[vite.config.ts](../../app/web/vite.config.ts) の `introSite` で設定する。Web 版の番号はビルド時にアプリと同じ値を埋め込む。デスクトップ版は GitHub Releases の最新版へ案内する。
 
 | リポジトリ内の配置 | ビルド先（`app/web/` 基準） |
 | --- | --- |

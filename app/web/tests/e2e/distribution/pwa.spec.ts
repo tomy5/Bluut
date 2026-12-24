@@ -102,12 +102,13 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   };
   await checkFont(".app-title");
   const checkBrand = async () => {
-    await checkFont("h1 .brand, .site-header .brand");
+    const name = "h1 .brand, .hero h1";
+    await checkFont(name);
     await expect(page).toHaveTitle(/Bluut/);
-    const brand = page.locator("h1 .brand, .site-header .brand");
+    const brand = page.locator(name);
     await expect(brand).toContainText("Bluut");
-    await expect(brand).toHaveCSS("color", "rgb(8, 47, 209)");
-    const icon = brand.locator("img");
+    await expect(brand).toHaveCSS("color", "rgb(18, 71, 206)");
+    const icon = page.locator("h1 .brand img, .site-header .brand img");
     await expect(icon).toBeVisible();
     const favicon = await page.locator('link[rel="icon"]').evaluate((el: HTMLLinkElement) => el.href);
     await expect(icon).toHaveJSProperty("src", favicon);
@@ -115,10 +116,26 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     expect(await (await request.get(favicon)).text(), favicon).toBe(appIcon);
   };
   await page.goto("/about/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("列ごとに型を。");
+  const checkHero = async (tagline: string) => {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bluut");
+    await expect(page.locator(".hero .tagline")).toHaveText(tagline);
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+    await expect(page.locator(".hero .version")).toContainText(version);
+    const preview = page.locator(".hero #viewer");
+    await expect(preview).toHaveAttribute("href", await preview.locator("img").getAttribute("src") ?? "");
+    await expect(preview.locator("img")).toBeVisible();
+    await expect(page.locator("#features h3")).toHaveCount(3);
+    await expect(page.locator(".hero .actions a").nth(1)).toHaveAttribute("href", "https://github.com/tomy5/bluut/releases/latest");
+  };
+  const jaTagline = "データを扱う人のためのスプレッドシート。";
+  await checkHero(jaTagline);
   // 日英どちらのページも、サブパスに配置できる相対パスで素材を参照する。
   const checkMedia = async (lang: "ja" | "en") => {
     await checkBrand();
+    const home = page.locator(".site-header .brand");
+    await expect(home).toHaveText("");
+    await expect(home).toHaveAccessibleName(lang === "ja" ? "Bluut ページ上部へ" : "Bluut – Back to top");
+    await expect(home).toHaveAttribute("href", "#top");
     const root = lang === "ja" ? "../" : "../../";
     for (const img of await page.locator("img").all()) {
       const src = (await img.getAttribute("src"))!;
@@ -148,6 +165,9 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     ["sales-100k", "large/売上_10万行.csv", "large/売上_10万行.csv"],
   ] as const;
   const checkLinks = async () => {
+    await expect(page.locator("#samples")).toBeHidden();
+    await page.locator('a[href="#samples"]').click();
+    await expect(page.locator("#samples")).toBeVisible();
     const cards = page.locator(".downloads .download");
     await expect(cards).toHaveCount(samples.length);
     for (const [id, , file] of samples) {
@@ -182,6 +202,7 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   }
   // アプリの関数一覧から参照する解説も配信される
   await page.goto("/docs/formulas.html");
+  await checkBrand();
   await expect(page.locator("body")).toContainText("LOOKUP");
   await expect(page.locator("body")).toContainText("ROUND");
   // 前の URL で来ても、案内から移した先へ進める
@@ -194,9 +215,13 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
   // 英語版と行き来できる
   await page.getByRole("link", { name: "English" }).first().click();
   await expect(page).toHaveURL(/\/about\/en\/index\.html$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Typed columns.");
+  await checkHero("A spreadsheet for people who work with data.");
   await checkMedia("en");
   await checkLinks();
+
+  // ハンドブックからの直リンクでも動画の欄が展開される。
+  await page.goto("/about/#video");
+  await expect(page.locator("#video video")).toBeVisible();
 
   // 取り置いたアプリの画面は、アプリのまま（紹介ページで上書きしていない）
   const cached = await page.evaluate(async () => {
@@ -207,6 +232,6 @@ test("紹介ページ（about/・英語版 about/en/）とハンドブック（d
     return { keys, top: top ? await top.text() : "" };
   });
   expect(cached.keys.some((k) => ["/about/", "/docs/", "/images/", "/videos/", "/samples/"].some((dir) => k.startsWith(dir)))).toBe(false);
-  expect(cached.top.replace(/<[^>]+>/g, "")).not.toContain("列ごとに型を。");
+  expect(cached.top.replace(/<[^>]+>/g, "")).not.toContain(jaTagline);
   expect(cached.top).toContain("<title>Bluut</title>");
 });

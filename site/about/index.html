@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bluut — 列ごとに型を選べるスプレッドシート</title>
+  <title>Bluut — データを扱う人のためのスプレッドシート</title>
   <meta name="description" content="Bluut は、ブラウザで使える無料のスプレッドシートです。列ごとにデータ型を指定でき、100万行の CSV も手元のパソコンで処理できます。">
-  <meta property="og:title" content="Bluut — 列ごとに型を選べるスプレッドシート">
+  <meta property="og:title" content="Bluut — データを扱う人のためのスプレッドシート">
   <meta property="og:description" content="100万行の CSV も手元で扱えるスプレッドシート。列ごとにデータ型を指定できます。無料・オープンソース。">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -15,11 +15,11 @@
 <body>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="#top"><img src="icon.svg" width="32" height="32" alt="">Bluut</a>
+      <a class="brand" href="#top"><img src="icon.svg" width="36" height="36" alt="Bluut ページ上部へ"></a>
       <nav class="site-nav" aria-label="ページの中">
-        <a href="#features">特長</a>
-        <a href="#speed">速さ</a>
-        <a href="#start">はじめ方</a>
+        <a href="#viewer">操作画面</a>
+        <a href="#features">特徴</a>
+        <a href="#resources">関連情報</a>
         <a href="https://github.com/tomy5/bluut">GitHub</a>
         <a class="lang" href="en/index.html" hreflang="en" lang="en">English</a>
       </nav>
@@ -27,268 +27,116 @@
   </header>
 
   <main id="top">
-    <div class="hero">
-      <div class="wrap">
-        <p class="eyebrow">ブラウザで使えるスプレッドシート ・ 無料 ・ オープンソース</p>
-        <h1>列ごとに<em>型</em>を。</h1>
-        <p class="lead">Bluut は、列ごとにデータ型を指定できるスプレッドシートです。商品コードはテキスト、金額は数値に設定すれば、コードの先頭のゼロを残したまま金額を集計できます。</p>
-        <div class="actions">
-          <a class="button primary" href="https://tomy5.github.io/bluut/">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            アプリを開く
-          </a>
-          <a class="button" href="https://github.com/tomy5/bluut">
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
-            ソースコードを見る
-          </a>
-          <a class="button" href="#video">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-            動画で見る（約3分）
-          </a>
+    <div class="intro">
+      <div class="hero wrap">
+        <div>
+          <h1>Bluut</h1>
+          <p class="tagline"><span>データを扱う人のための</span><span>スプレッドシート。</span></p>
+          <div class="actions">
+            <a class="button primary" href="https://tomy5.github.io/bluut/">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              アプリを開く
+            </a>
+            <a class="button" href="https://github.com/tomy5/bluut/releases/latest">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              ダウンロード
+            </a>
+            <a class="version" href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">Web 版<!-- web-version --> · 変更履歴</a>
+          </div>
         </div>
-        <p class="note">インストールもアカウントも要りません。画面は8言語に対応しています。</p>
-        <div class="shot">
+        <a id="viewer" class="shot" href="../images/overview.png" aria-label="操作画面を原寸で見る">
           <img src="../images/overview.png" alt="Bluut の画面。上にボタンを並べたリボン、左にテーブルの一覧、右に日付・支店・担当者・金額などの列を持つ表がある" width="1280" height="760">
-        </div>
+        </a>
       </div>
     </div>
 
-    <section>
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Why</p>
-          <h2>スプレッドシートで、こんな経験はありませんか？</h2>
-        </div>
-        <ul class="pains">
-          <li><strong>合計が合わない</strong><span>金額の欄に「未定」のような文字が混ざり、合計から抜けていた。</span><span class="fix">数値の列に、文字は入りません。</span></li>
-          <li><strong>並べ替えたら崩れた</strong><span>途中の小計の行や結合したセルのせいで、表がばらばらに。</span><span class="fix">小計は表の下に出し、結合は使いません。</span></li>
-          <li><strong>先頭の 0 が消えた</strong><span>社員番号の「007」が「7」になった。</span><span class="fix">社員番号をテキスト列にすると「007」のまま残せます。</span></li>
-          <li><strong>色の意味が伝わらない</strong><span>「赤は急ぎ」の決まりが、新しい人に分からない。</span><span class="fix">色は、名前の付いた選択肢に付けます。</span></li>
-          <li><strong>大きいと固まる</strong><span>数十万行の CSV を開いたら、画面が止まった。</span><span class="fix">表示中の行とその前後を取り出して描画します。</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="tint" id="viewer">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Start by viewing</p>
-          <h2>まずは「見る」ところから</h2>
-          <p>CSV や Excel ファイルを開いて、必要な行を探したり、列の多い表を縦に読んだりできます。</p>
-        </div>
-        <div class="features">
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></div>
-            <h3>大きな CSV から探す</h3>
-            <p>売上明細を金額順に並べ替えたり、注文番号で検索したりできます。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></div>
-            <h3>列の多いデータを1件ずつ</h3>
-            <p>行と列を入れ替えて、横に長いデータを1件ずつ縦に読めます。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M17 8h1M17 12h1M6 8h5M6 12h5M6 16h3"/></svg></div>
-            <h3>長い文章の混ざったデータ</h3>
-            <p>問い合わせの履歴やログも、右パネルで全文を読めます。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
     <section id="features">
       <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Features</p>
-          <h2>Bluut の特徴</h2>
+        <h2 class="visually-hidden">Bluut の特徴</h2>
+        <div class="columns">
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6h24v20H4z M4 12h24M4 19h24M12 6v20"/></svg>
+            <h3>大きなデータ</h3>
+            <p>100万行の CSV を開き、注文番号で検索したり、金額を支店ごとに集計したりできます。</p>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 25l7-19 7 19M5 18h8M22 8l-3 16M29 8l-3 16M18 13h13M17 19h13"/></svg>
+            <h3>型のある表</h3>
+            <p>商品コードはテキスト、金額は数値に。先頭のゼロを残したまま、金額を計算できます。</p>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h24v17H4zM12 27h8M16 22v5M11 13l4 4 7-8"/></svg>
+            <h3>ローカル処理</h3>
+            <p>ファイルは手元の端末で処理します。ブックや自動復旧用のデータをサーバーに送りません。</p>
+          </div>
         </div>
-        <div class="features">
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
-            <h3>列の型に合わせて入力を確認</h3>
-            <p>列の型に合わない値は、理由を示して受け付けません。絞り込み中に貼り付けても、隠れた行は変わりません。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg></div>
-            <h3>列の名前で計算・集計</h3>
-            <p><code>[単価] * [数量]</code> のように列の名前で1回書けば、すべての行を計算します。合計や平均は、表の下で選ぶだけです。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-            <h3>手元のパソコンで処理</h3>
-            <p>ブックも自動復旧用のデータも、サーバーには送りません。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M3 13h9M9 10l3 3-3 3"/></svg></div>
-            <h3>Excel・CSV の読み書き</h3>
-            <p>Excel ファイルから値を読み込めます。CSV は Shift_JIS にも対応しています。Excel 形式や CSV で書き出せます。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg></div>
-            <h3>マウスでもキーボードでも</h3>
-            <p>⌘K（Windows は Ctrl+K）で「操作を探す」を開き、名前で検索して実行できます。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></div>
-            <h3>無料で、ソースも公開</h3>
-            <p>Apache License 2.0 のオープンソースです。誰でも無料で使えます。</p>
-          </article>
-        </div>
-        <div class="shot" id="video">
+      </div>
+    </section>
+
+    <section class="wrap examples" aria-label="動画とサンプル">
+      <details>
+        <summary><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 7l14 9-14 9z"/></svg>紹介動画を見る</summary>
+        <div id="video">
+          <p class="stats-note">約3分の紹介動画。音が出ます。ナレーション：VOICEVOX:雨晴はう</p>
           <video controls playsinline preload="none" poster="../videos/intro-ja.jpg" width="1440" height="900" aria-label="紹介動画">
             <source src="../videos/intro-ja.mp4" type="video/mp4">
           </video>
         </div>
-        <p class="stats-note">約3分の紹介動画。音が出ます。ナレーション：VOICEVOX:雨晴はう</p>
-      </div>
-    </section>
-
-    <section class="tint">
-      <div class="wrap">
-        <div class="split">
-          <div>
-            <h3>止めるときは、理由と代わりの方法を示す</h3>
-            <p>金額の列に「未定」と入力すると、その場でエラーを表示します。</p>
-          </div>
-          <div class="mock" role="img" aria-label="金額の列に「未定」と入れようとして、「数値として読めません：「未定」」と止められている画面の見本">
-            <div class="mock-grid" aria-hidden="true">
-              <div class="head">商品</div><div class="head num">金額</div>
-              <div>ボールペン 黒</div><div class="num">1,200</div>
-              <div>付箋 75mm</div><div class="num editing">未定</div>
-              <div>クリアファイル</div><div class="num">4,935</div>
+      </details>
+      <details>
+        <summary><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4h13l7 7v17H6zM19 4v8h7M11 17h10M11 22h7"/></svg>サンプルデータを試す</summary>
+        <div id="samples">
+          <p>アプリで開くと、新しいタブにサンプルを表示します。</p>
+          <div class="downloads">
+            <div class="download">
+              <strong>売上の表</strong><span>30行 × 9列・3KB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=sales" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/01_%E5%A3%B2%E4%B8%8A_%E5%9F%BA%E6%9C%AC.csv" download>ダウンロード</a></p>
             </div>
-            <div class="mock-error" aria-hidden="true">数値として読めません：「未定」</div>
-            <p class="mock-caption" aria-hidden="true">まだ決まっていない値は、空のままにしておけます（空と 0 も区別します）。</p>
+            <div class="download">
+              <strong>長い文章を含む表</strong><span>12行 × 6列・36KB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=long-text" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/14_%E9%95%B7%E3%81%84%E6%96%87%E7%AB%A0.csv" download>ダウンロード</a></p>
+            </div>
+            <div class="download">
+              <strong>計算列（数式）の入った表</strong><span>4つの表・計算列17列・9KB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=formulas" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/15_%E6%95%B0%E5%BC%8F.bluut" download>ダウンロード</a></p>
+            </div>
+            <div class="download">
+              <strong>10万行の売上</strong><span>10万行 × 20列・18MB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=sales-100k" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/large/%E5%A3%B2%E4%B8%8A_10%E4%B8%87%E8%A1%8C.csv" download>ダウンロード</a></p>
+            </div>
           </div>
         </div>
-      </div>
+      </details>
+      <p class="note">いまは開発版です。長く残すデータは、Excel 形式や CSV でも保存してください。</p>
     </section>
-
-    <section id="speed">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Speed</p>
-          <h2>100万行×20列での測定結果</h2>
-          <p>試験用の売上データ（CSV で184 MB）を使い、表が画面に表示されるまでの時間やスクロール時の描画速度を測りました。</p>
-        </div>
-        <div class="stats">
-          <div class="stat"><b>1.7<small>秒</small></b><span>CSV を開いて表が出るまで</span></div>
-          <div class="stat"><b>60<small>fps</small></b><span>スクロール（通常・高速・50%に縮小）</span></div>
-          <div class="stat"><b>41<small>ms</small></b><span>セルを1つ直して描き直すまでの平均</span></div>
-          <div class="stat"><b>0.8<small>秒</small></b><span>100万行の .bluut を開いて表が出るまで</span></div>
-        </div>
-        <p class="stats-note">2026年12月に MacBook Air（M3）の Chromium で測りました。計算列で全行の再計算が必要な場合は、編集後の描き直しに時間がかかることがあります。</p>
-      </div>
-    </section>
-
-    <section class="tint">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Tour</p>
-          <h2>表の見方を変える</h2>
-        </div>
-        <div class="split">
-          <div>
-            <h3>長い文章も、表を崩さずに</h3>
-            <p>表の中では1行で表示します。右パネルの「セルの値」では、長文を折り返して読み書きできます。</p>
-          </div>
-          <figure class="figure"><img src="../images/text-panel.png" alt="選択した住所が右パネルの「セルの値」に表示されている" width="1280" height="760" loading="lazy"></figure>
-        </div>
-        <div class="gallery">
-          <figure>
-            <img src="../images/hide-repeats-on.png" alt="支店と担当者の列で、上と同じ値が隠れている表" width="330" height="398" loading="lazy">
-            <figcaption><strong>グループ化</strong>上の行と同じ値を見えなくします。値はそのまま残ります。</figcaption>
-          </figure>
-          <figure>
-            <img src="../images/stripes.png" alt="1行おきに薄い灰色が付いた表" width="569" height="342" loading="lazy">
-            <figcaption><strong>縞模様</strong>横に長い表も、目で追いやすくなります。</figcaption>
-          </figure>
-          <figure>
-            <img src="../images/dark.png" alt="暗い色の Bluut の画面" width="1280" height="760" loading="lazy">
-            <figcaption><strong>ダークテーマ</strong>スイッチ1つで、表まで暗い色に変わります。</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <section id="start">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">Get started</p>
-          <h2>はじめ方は、3ステップ</h2>
-        </div>
-        <ol class="steps">
-          <li><strong>アプリを開く</strong><p>ブラウザで開くだけ。インストールすれば、オフラインでも使えます。</p></li>
-          <li><strong>ファイルをドロップ</strong><p>Excel や CSV のファイルを、表の上に置きます。型は自動で決まります。</p></li>
-          <li><strong>整えて、保存する</strong><p>並べ替えや絞り込みで整えたら、⌘S（Windows は Ctrl+S）で保存します。</p></li>
-        </ol>
-        <p class="stats-note">いまは開発版です。長く残すデータは、Excel 形式や CSV でも保存してください。</p>
-        <p class="downloads-lead">試すためのデータもあります。アプリで開くか、ダウンロードしてアプリにドロップしてください。</p>
-        <div class="downloads">
-          <div class="download">
-            <strong>売上の表</strong><span>30行 × 9列・3KB</span>
-            <p><a href="https://tomy5.github.io/bluut/?sample=sales" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/01_%E5%A3%B2%E4%B8%8A_%E5%9F%BA%E6%9C%AC.csv" download>ダウンロード</a></p>
-          </div>
-          <div class="download">
-            <strong>長い文章を含む表</strong><span>12行 × 6列・36KB</span>
-            <p><a href="https://tomy5.github.io/bluut/?sample=long-text" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/14_%E9%95%B7%E3%81%84%E6%96%87%E7%AB%A0.csv" download>ダウンロード</a></p>
-          </div>
-          <div class="download">
-            <strong>計算列（数式）の入った表</strong><span>4つの表・計算列17列・9KB</span>
-            <p><a href="https://tomy5.github.io/bluut/?sample=formulas" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/15_%E6%95%B0%E5%BC%8F.bluut" download>ダウンロード</a></p>
-          </div>
-          <div class="download">
-            <strong>10万行の売上</strong><span>10万行 × 20列・18MB</span>
-            <p><a href="https://tomy5.github.io/bluut/?sample=sales-100k" target="_blank" rel="noopener">アプリで開く</a><a href="https://tomy5.github.io/bluut/samples/large/%E5%A3%B2%E4%B8%8A_10%E4%B8%87%E8%A1%8C.csv" download>ダウンロード</a></p>
-          </div>
-        </div>
-        <p class="stats-note">ほかにできることは、<a href="https://tomy5.github.io/bluut/docs/#features">ハンドブック</a>にまとめています。</p>
-      </div>
-    </section>
-
-    <section class="tint" id="enterprise">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="kicker">For organizations</p>
-          <h2>企業で利用するときの確認事項</h2>
-          <p>情報システムやセキュリティの担当の方が判断するための材料は、<a href="https://tomy5.github.io/bluut/docs/enterprise.html">「企業で使うとき」のページ</a>にまとめています。</p>
-        </div>
-        <div class="features">
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-            <h3>ブラウザ版の通信先</h3>
-            <p>ブラウザ版では、アプリの通信先を配信元に限定しています。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
-            <h3>社内のサーバーに置ける</h3>
-            <p>zip の中身を社内の Web サーバーに置くだけ。インターネットにつながらなくても使えます。</p>
-          </article>
-          <article class="feature">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></div>
-            <h3>ソースコードと変更履歴を公開</h3>
-            <p>業務でも無料で使えます。バージョンごとの変更内容は GitHub で確認できます。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <div class="cta">
-      <div class="wrap">
-        <h2>まずは、手元の CSV を開いてみてください。</h2>
-        <p>インストールもアカウントも要りません。ファイルは手元のパソコンで処理します。</p>
-        <div class="actions">
-          <a class="button primary" href="https://tomy5.github.io/bluut/">アプリを開く</a>
-          <a class="button" href="https://github.com/tomy5/bluut">GitHub で見る</a>
-        </div>
-      </div>
-    </div>
   </main>
 
-  <footer class="site-footer">
+  <footer id="resources">
     <div class="wrap">
-      <span>Bluut — Apache License 2.0</span>
-      <span><a href="https://github.com/tomy5/bluut">GitHub</a> ・ <a href="en/index.html" hreflang="en" lang="en">English</a></span>
+      <div class="columns">
+        <div>
+          <h2>使い方</h2>
+          <a href="https://tomy5.github.io/bluut/docs/">ハンドブック</a>
+          <a href="https://tomy5.github.io/bluut/docs/formulas.html">数式リファレンス</a>
+          <a href="#samples">サンプルデータ</a>
+        </div>
+        <div>
+          <h2>Bluut について</h2>
+          <a href="https://tomy5.github.io/bluut/docs/philosophy.html">設計思想</a>
+          <a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能の記録">性能測定結果</a>
+          <a href="https://tomy5.github.io/bluut/docs/enterprise.html">企業での利用</a>
+        </div>
+        <div>
+          <h2>開発</h2>
+          <a href="https://github.com/tomy5/bluut">GitHub</a>
+          <a href="https://github.com/tomy5/bluut/tree/main/docs/design">設計書</a>
+          <a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更履歴</a>
+        </div>
+      </div>
+      <div class="end">
+        <span>Bluut · Apache License 2.0</span>
+        <a href="#top">ページ上部へ ↑</a>
+      </div>
     </div>
   </footer>
 </body>

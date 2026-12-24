@@ -24,42 +24,41 @@
       <p class="toc-title">目次</p>
       <ol>
           <li class="toc-top"><a href="#usable-over-capable">できることより、使えること</a></li>
-          <li class="toc-top"><a href="#no-excel-compat">Excel との互換</a></li>
-          <li class="toc-top"><a href="#no-broken-data">データを壊す使い方を止める</a></li>
-          <li class="toc-top"><a href="#no-old-limits">行数や文字数の上限をどう決めるか</a></li>
-          <li class="toc-top"><a href="#speed-goals">速さの目標</a></li>
+          <li class="toc-top"><a href="#no-broken-data">データの構造と意味を守る</a></li>
+          <li class="toc-top"><a href="#data-and-display">データと表示を分ける</a></li>
+          <li class="toc-top"><a href="#simplicity">単純で一貫した仕組みを選ぶ</a></li>
+          <li class="toc-top"><a href="#keep-thinking">考えることを妨げない</a></li>
       </ol>
     </nav>
     <main class="doc">
         <h1><span class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</span> 設計思想</h1>
-        <p class="doc-lead">Bluut の設計で大切にしていることを紹介します。操作のしかたは<a href="index.html">ハンドブック</a>へ。</p>
+        <p class="doc-lead">Bluut の設計で大切にしている五つの考え方です。</p>
 
-        <div class="decision" id="usable-over-capable">
-          <p class="decision-title">できることより、使えることを大切にする</p>
-          <p>新しい機能を加えると、使う人が覚えることも増えます。まず、今ある操作を使って同じ目的を果たせないか考えます。たとえば、売上を金額の大きい順に並べるときも、一定額以上に絞り込むときも、同じ「金額」の列見出しから始められます。</p>
-          <p>操作を一つ減らすために、裏側でいくつもの例外が必要になることもあります。そんなときは、どの処理が何を受け持つかを見直します。使う人が結果を予想でき、作る側も変更の影響を確かめられるようにするためです。</p>
-        </div>
-        <div class="decision" id="no-excel-compat">
-          <p class="decision-title">Excel との互換は目指さない</p>
-          <p>セル番地（A1）ではなく列の名前で考え、列ごとに型を持たせます。セルごとに自由な型や数式を置く「方眼紙」のような使い方はしません。Excel のファイルとは、値を読み込むことと、Excel を使う人に渡すための書き出しでやり取りします。</p>
-          <p class="related">くわしい説明：<a href="index.html#screens-files-formats">形式ごとに残るもの</a></p>
-        </div>
-        <div class="decision" id="no-broken-data">
-          <p class="decision-title">データを壊す使い方は、最初からできないようにする</p>
-          <p>データを壊すおそれのある操作を制限するときは、その理由と、同じかそれより少ない手間で目的を達成できる方法を示します。たとえば、同じ値が続くセルを縦に結合せずにまとめて表示できるよう、「グループ化」を用意しました。</p>
-          <p>ファイルを開いた年や画面の言語で、入力した値の意味が変わらないようにします。たとえば、「12/6」のように年を省いた日付に、ファイルを開いた年を自動で補いません。表示言語を切り替えても、日付の表示形式や並べ替えの順序は変わりません。</p>
-          <p class="related">くわしい説明：<a href="index.html#about-alternatives">Excel と違うところ</a></p>
-        </div>
-        <div class="decision" id="no-old-limits">
-          <p class="decision-title">行数や文字数の上限をどう決めるか</p>
-          <p>行数や文字数の上限は、誤操作を防ぎ、処理速度を保てるように決めます。Excel 固有の上限は、.xlsx ファイルに書き出すときに適用します。</p>
-        </div>
-        <div class="decision" id="speed-goals">
-          <p class="decision-title">100万行×20列での速さの目標</p>
-          <p>スクロールは60fps、再計算は200ms以内、並べ替えは500ms以内が目標です。どの形式から開いたブックにも同じ目標を設けています。</p>
-          <p>読み書きの目標時間を設定するのは、Bluut 形式（.bluut）だけです。CSV や Excel ファイルの読み書きでは、操作を続けられること、進捗が分かること、失敗時に原因が表示されることを優先します。たとえば、文字コードを判別し直すために CSV を先頭から読み直すことがあり、そのぶん時間がかかります。これらの形式でも処理時間を測定し、記録しています。</p>
-          <p class="related">測った結果：<a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能の記録">設計書の「性能の記録」</a></p>
-        </div>
+        <section class="decision" id="usable-over-capable">
+          <h2 class="decision-title">できることより、使えること。</h2>
+          <p>覚えることを減らすために、まず、使い慣れた操作で目的を果たせないか考えます。たとえば、売上を金額順に並べるときも、一定額以上に絞り込むときも、同じ「金額」の列見出しから始められます。</p>
+        </section>
+        <section class="decision" id="no-broken-data">
+          <h2 class="decision-title">データの構造と意味を守る。</h2>
+          <p>商品コードの「007」と数量の「7」では、先頭のゼロの意味が違います。列ごとに値の扱いを決め、入力した人の意図を守ります。値をそのまま受け取れないときは、理由と対処方法を示します。</p>
+        </section>
+        <section class="decision" id="data-and-display">
+          <h2 class="decision-title">データと表示を分ける。</h2>
+          <p>同じ支店名が何行も続くときは、最初の行だけに支店名を表示できます。どの行にも支店名は残るので、並べ替えても売上と支店の対応は変わりません。</p>
+        </section>
+        <section class="decision" id="simplicity">
+          <h2 class="decision-title">単純で一貫した仕組みを選ぶ。</h2>
+          <p>メニューから選んでも、ショートカットキーを押しても、同じ操作なら結果は同じです。画面の手順を減らすために内部の例外が増えるときは、処理の分担から見直します。</p>
+        </section>
+        <section class="decision" id="keep-thinking">
+          <h2 class="decision-title">考えることを妨げない。</h2>
+          <p>作業の途中で浮かんだ疑問を、その場で確かめられるようにします。たとえば、ある支店の売上がいつもより多いときは、集計表からその支店の明細を開けます。明細を閉じると、見ていた集計表に戻ります。</p>
+        </section>
+
+        <!-- 以前の節への直リンクを開いたときだけ移動先を案内する。 -->
+        <p class="moved" id="no-excel-compat"><a href="index.html#about-alternatives">Excel と違うところ</a>はハンドブックに移りました。</p>
+        <p class="moved" id="no-old-limits"><a href="index.html#excel-limits">Excel 形式の行数と文字数の上限</a>はハンドブックに移りました。</p>
+        <p class="moved" id="speed-goals"><a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能目標">性能目標と測定結果</a>は性能設計を参照してください。</p>
     </main>
   </div>
 </body>

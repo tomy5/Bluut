@@ -105,7 +105,7 @@ function ensureLargeSample() {
 }
 
 /** 紹介ページ、ハンドブックとその素材、サンプルは、Service Worker の取り置きの一覧を作ったあとに写す */
-function introSite(): Plugin {
+function introSite(version: string): Plugin {
   let outDir = "dist";
   return {
     name: "bluut-intro-site",
@@ -124,6 +124,10 @@ function introSite(): Plugin {
     },
     writeBundle() {
       cpSync("../../site/about", join(outDir, "about"), { recursive: true });
+      for (const file of ["about/index.html", "about/en/index.html"]) {
+        const html = join(outDir, file);
+        writeFileSync(html, readFileSync(html, "utf8").replace("<!-- web-version -->", " " + version));
+      }
       // 公開済みの /docs/ を維持する。共有画像は原稿と配布先で同じ相対パスを使う。
       cpSync("../../site/handbook", join(outDir, "docs"), { recursive: true });
       cpSync("../../site/images", join(outDir, "images"), { recursive: true });
@@ -257,13 +261,15 @@ function buildInfo() {
   return { version, commit, date, released };
 }
 
+const appBuild = buildInfo();
+
 export default defineConfig({
-  define: { __APP_BUILD__: JSON.stringify(buildInfo()) },
+  define: { __APP_BUILD__: JSON.stringify(appBuild) },
   // 置く場所のパスによらず動くよう、相対パスでビルドする（GitHub Pages の /bluut/ にも、社内のサーバーの
   // /tools/bluut/ のような途中のパスにも、同じビルドをそのまま置ける。2026-12-10）
   base: "./",
   // licenses は serviceWorker より先に置く（licenses.txt も取り置く一覧に入れるため）
-  plugins: [emitCompiler, resolveCompiler, react(), contentSecurityPolicy(), licenses(), serviceWorker(), introSite()],
+  plugins: [emitCompiler, resolveCompiler, react(), contentSecurityPolicy(), licenses(), serviceWorker(), introSite(appBuild.version)],
   worker: {
     format: "es",
     plugins: () => [resolveCompiler],

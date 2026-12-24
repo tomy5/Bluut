@@ -94,7 +94,7 @@ async function addOverlay(page: Page) {
       Object.assign(icon.style, { width: "200px", height: "200px" });
       const name = document.createElement("div");
       name.textContent = "Bluut";
-      Object.assign(name.style, { fontSize: "72px", fontWeight: "700", color: "#082fd1", letterSpacing: "0.01em" });
+      Object.assign(name.style, { fontSize: "72px", fontWeight: "700", color: "#1247ce", letterSpacing: "0.01em" });
       const tagline = document.createElement("div");
       Object.assign(tagline.style, { fontSize: "28px", fontWeight: "500", color: "#5f6368" });
       const credit = document.createElement("div");

@@ -45,7 +45,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 見出しと本文 */
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
 h1 { font-size: 40px; line-height: 1.4; margin: 0 0 14px; }
-.brand { color: #082fd1; font-family: "Outfit", var(--sans); font-weight: 700; white-space: nowrap; }
+.brand { color: #1247ce; font-family: "Outfit", var(--sans); font-weight: 700; white-space: nowrap; }
 .brand img { width: 1.4em; height: 1.4em; margin-right: 0.25em; vertical-align: -0.31em; }
 .doc-lead { color: var(--muted); margin: 0 0 28px; }
 h2 { font-size: 28px; line-height: 1.45; margin: 0 0 12px; padding-top: 8px; }
@@ -79,10 +79,9 @@ th { background: var(--head-bg); font-weight: 500; color: var(--muted); white-sp
 
 /* 設計思想の1項目 */
 .decision { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 0 0 22px; }
-.decision-title { font-weight: 650; margin: 0 0 2px; }
+.decision-title { font-size: 1.15em; margin: 0 0 6px; padding: 0; }
 .decision p:last-child { margin-bottom: 0; }
-/* くわしい説明へのリンク */
-.related { font-size: 13.5px; color: var(--muted); }
+.moved:not(:target) { display: none; }
 
 /* 写真 */
 figure { margin: 6px 0 26px; }
