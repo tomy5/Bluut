@@ -72,7 +72,6 @@ export function DataCheckMenu({ anchor, column, check, onFilter, onTrim, onClose
         e.preventDefault();
       }}
     >
-      <div className="data-check-title">{column.name}</div>
       {(status || !checks.length) && (
         <div className="data-check-status" role="status" data-testid="data-check-status">
           {status}{done && !checks.length && <span> {msg.dataCheck.noMatches}</span>}

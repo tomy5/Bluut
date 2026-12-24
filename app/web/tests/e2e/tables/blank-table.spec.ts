@@ -627,7 +627,7 @@ test("左サイドパネルにはテーブル名だけを出し、行数は出�
   await expect(page.getByRole("navigation", { name: "テーブル" }).getByRole("button")).toHaveText(["sales-small"]);
 });
 
-test("テーブル名を変える入力欄に変わっても、位置と大きさは変わらない。保存の状態はブック名（名前のないブックではアプリの名前）のすぐ右", async ({ page }) => {
+test("テーブル名の編集中も位置と大きさは変わらず、無題のブックの保存状態は「やり直す」のすぐ右に表示される", async ({ page }) => {
   // 保存の状態は変更があると出る
   await clickCell(page, 0, 0, W);
   await page.keyboard.type("1");
@@ -643,9 +643,11 @@ test("テーブル名を変える入力欄に変わっても、位置と大き�
   expect(await plus.boundingBox()).toEqual(plusBox);
   await page.keyboard.press("Escape");
 
-  // 保存の状態は、名前のないブックではアプリの名前のすぐ右
   await expect(page.getByTestId("book-name")).toHaveCount(0);
-  const bookBox = (await page.getByRole("heading", { name: "Bluut" }).boundingBox())!;
+  const redoBox = (await headerButton(page, "やり直す").boundingBox())!;
   const statusBox = (await page.getByTestId("save-status").boundingBox())!;
-  expect(statusBox.x - (bookBox.x + bookBox.width)).toBeLessThan(16);
+  const gap = statusBox.x - (redoBox.x + redoBox.width);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(16);
+  expect(Math.abs(statusBox.y + statusBox.height / 2 - (redoBox.y + redoBox.height / 2))).toBeLessThan(1);
 });

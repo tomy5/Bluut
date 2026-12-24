@@ -296,6 +296,7 @@ test("印を押した列だけの該当項目が並び、件数を押すとメ�
   await expect(menu(page)).toHaveAccessibleName("健康診断：コード");
   await expect(menu(page)).not.toHaveAttribute("aria-modal", "true");
   await expect(menu(page).getByRole("button")).toHaveCount(3);
+  await expect(menu(page)).not.toContainText("コード");
   await expect(menu(page).getByRole("button", { name: /不可視文字の 1 行を見る/ })).toHaveText(/不可視文字\s*1/);
   await expect(menu(page).getByRole("button", { name: /重複する値の 2 行を見る/ })).toHaveText(/重複する値\s*2/);
   await expect(menu(page).getByRole("button", { name: /不可視文字を削除/ })).toBeVisible();
