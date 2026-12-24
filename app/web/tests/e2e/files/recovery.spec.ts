@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openFileSettings, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 import { fileText, fs, installFakeFs, setFs } from "./fakeFs";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "ブックの復旧" });
+const recoveryLink = (page: Page) => page.getByRole("button", { name: "復旧できるブックがあります" });
 const status = (page: Page) => page.getByTestId("save-status");
 
 // タイマーが発火しても Worker の出力や IndexedDB の書き込みは非同期。
@@ -40,17 +41,16 @@ async function waitForRecord(page: Page) {
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
 }
 
-async function openMenu(page: Page) {
-  await page.getByRole("tab", { name: "ファイル" }).click();
-  await page.getByRole("banner").getByRole("button", { name: "自動復旧", exact: true }).click();
-}
-
 async function restart(page: Page) {
   const context = page.context();
   await page.close();
   const next = await context.newPage();
   await installFakeFs(next);
   await next.goto("/?debug");
+  await expect(recoveryLink(next)).toBeVisible();
+  await expect(dialog(next)).toBeHidden();
+  await expect(next.getByTestId("cell-editor")).toBeFocused();
+  await recoveryLink(next).click();
   await expect(dialog(next)).toBeVisible();
   return next;
 }
@@ -80,9 +80,10 @@ test("最後の編集から10秒で記録し、使用中のタブを閉じると
 
   const other = await context.newPage();
   await openApp(other);
-  await openMenu(other);
-  await expect(other.getByRole("menuitem", { name: "復旧する" })).toBeDisabled();
+  await openFileSettings(other);
+  await expect(other.getByRole("button", { name: "復旧する" })).toBeDisabled();
   await expect(dialog(other)).toBeHidden();
+  await expect(recoveryLink(other)).toBeHidden();
   await other.close();
 
   const restored = await restart(page);
@@ -92,6 +93,7 @@ test("最後の編集から10秒で記録し、使用中のタブを閉じると
   await expect.poll(() => cellText(restored, 1, 0)).toBe("20");
   await expect(status(restored)).toHaveAttribute("data-status", "unsaved");
   await expect(restored.getByTestId("save-target")).toHaveCount(0);
+  await expect(recoveryLink(restored)).toBeHidden();
   // 「保存」を押しても元のCSVに上書きせず、保存先の選択を求める。ここではキャンセルする。
   await (await ribbonButton(restored, "保存")).click();
   await expect.poll(async () => (await fs(restored)).savePickers.length).toBe(1);
@@ -126,15 +128,17 @@ test("手動保存が失敗したら記録を残し、保存に成功したら�
 });
 
 test("自動復旧を無効にすると次の起動でも編集を記録しない", async ({ page }) => {
-  const option = page.getByRole("menuitemcheckbox", { name: "自動復旧を有効にする" });
-  await openMenu(page);
+  const option = page.getByRole("checkbox", { name: "自動復旧を有効にする" });
+  await openFileSettings(page);
   await expect(option).toBeChecked();
   await option.click();
-  await page.getByRole("dialog").getByRole("button", { name: "復旧データを削除" }).click();
-  await openMenu(page);
+  await page.keyboard.press("Escape");
+  await expect(option).toBeChecked();
+  await option.click();
+  await page.getByRole("dialog", { name: "自動復旧" }).getByRole("button", { name: "復旧データを削除" }).click();
   await expect(option).not.toBeChecked();
   await openApp(page, { fileSave: true });
-  await openMenu(page);
+  await openFileSettings(page);
   await expect(option).not.toBeChecked();
   await page.keyboard.press("Escape");
   await edit(page, "100");
@@ -164,6 +168,7 @@ test("7日を過ぎた記録と共有部品を次の起動時に消す", async (
   await waitForGridDrawn(page);
   await expect.poll(() => recordedTimes(page)).toEqual([]);
   await expect(dialog(page)).toBeHidden();
+  await expect(recoveryLink(page)).toBeHidden();
   expect(await page.evaluate(async () => {
     const name = (await indexedDB.databases()).find(db => db.name?.startsWith("bluut-recovery-v1"))!.name!;
     return new Promise<number>(resolve => {
@@ -193,17 +198,38 @@ test("記録先が使えないときにも編集と通常保存ができる", as
   await expect.poll(async () => (await fs(page)).files["手動.bluut"]?.bytes.length).toBeGreaterThan(0);
 });
 
+test("復旧候補があってもすぐに編集でき、復旧を中止したら新しい入力と候補が残る", async ({ page, context }) => {
+  await edit(page, "100");
+  await waitForRecord(page);
+  await page.close();
+  const next = await context.newPage();
+  await next.setViewportSize({ width: 390, height: 844 });
+  await openApp(next);
+  await expect(recoveryLink(next)).toBeInViewport({ ratio: 1 });
+  await expect(next.locator(".zoom-control")).toBeInViewport({ ratio: 1 });
+  await expect(dialog(next)).toBeHidden();
+  await edit(next, "200");
+  await recoveryLink(next).press("Enter");
+  await dialog(next).getByRole("button", { name: "復旧する" }).click();
+  await next.getByRole("dialog", { name: "保存していない変更があります" }).getByRole("button", { name: "キャンセル" }).click();
+  await expect(dialog(next)).toBeHidden();
+  await expect(recoveryLink(next)).toBeVisible();
+  await expect.poll(() => cellText(next, 0, 0)).toBe("200");
+});
+
 test("復旧を保留してからファイルタブで破棄できる", async ({ page }) => {
   await edit(page, "100");
   await waitForRecord(page);
   const next = await restart(page);
   await dialog(next).getByRole("button", { name: "あとで" }).click();
-  await openMenu(next);
-  await next.getByRole("menuitem", { name: "復旧する" }).click();
+  await expect(recoveryLink(next)).toBeVisible();
+  await openFileSettings(next);
+  await next.getByRole("button", { name: "復旧する" }).click();
   await dialog(next).getByRole("button", { name: "破棄" }).click();
   await next.getByRole("dialog").getByRole("button", { name: "破棄" }).click();
   await expect.poll(() => recordedTimes(next)).toEqual([]);
   await expect(dialog(next)).toBeHidden();
+  await expect(recoveryLink(next)).toBeHidden();
 });
 
 for (const target of ["見出し", "ブック本体"] as const) {
@@ -236,8 +262,8 @@ for (const target of ["見出し", "ブック本体"] as const) {
     if (target === "ブック本体") {
       await dialog(next).getByRole("button", { name: "復旧する" }).click();
       await expect(next.getByText("ブックを復旧できませんでした。")).toBeVisible();
-      await openMenu(next);
-      await next.getByRole("menuitem", { name: "復旧する" }).click();
+      await openFileSettings(next);
+      await next.getByRole("button", { name: "復旧する" }).click();
       await dialog(next).getByRole("checkbox").check();
     } else {
       await expect(dialog(next).getByRole("checkbox")).toHaveCount(0);
@@ -252,8 +278,8 @@ test("無効化は他のタブにも反映され、記録済みの内容も消�
   await waitForRecord(page);
   const other = await context.newPage();
   await openApp(other);
-  await openMenu(other);
-  await other.getByRole("menuitemcheckbox", { name: "自動復旧を有効にする" }).click();
+  await openFileSettings(other);
+  await other.getByRole("checkbox", { name: "自動復旧を有効にする" }).click();
   await other.getByRole("dialog").getByRole("button", { name: "復旧データを削除" }).click();
   await expect.poll(() => recordedTimes(page)).toEqual([]);
   await edit(page, "200");

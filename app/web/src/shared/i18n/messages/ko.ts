@@ -1003,6 +1003,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     theme: "주제",
   },
   recovery: {
+    available: "복구할 수 있는 통합 문서가 있습니다",
     label: "자동 복구",
     toggle: "자동 복구 사용",
     restore: "복구",
@@ -1012,7 +1013,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     discard: "버리기",
     later: "나중에",
     rows: (n: string) => `${n}행`,
-    notice: "저장하지 않은 내용은 이 기기에 기록되며 7일 이내에 복구할 수 있습니다. 파일 탭에서 자동 복구를 끌 수 있습니다.",
+    notice: "저장하지 않은 내용은 이 기기에 기록되며 7일 이내에 복구할 수 있습니다. 파일 → 설정에서 자동 복구를 끌 수 있습니다.",
     failed: "복구 데이터를 기록할 수 없습니다. 직접 저장해 주세요.",
     restoreFailed: "통합 문서를 복구할 수 없습니다.",
     confirmDelete: "열려 있지 않은 통합 문서의 복구 데이터를 모두 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
@@ -1022,6 +1023,8 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
   },
   numberFormat: "표시 형식",
   ribbon: {
+    settings: "설정",
+    showHistory: "기록 보기",
     detect: "자동 감지",
     detectOnOpen: "파일을 열 때 선택지 감지",
     autoChoiceColors: "선택지 자동 배색",

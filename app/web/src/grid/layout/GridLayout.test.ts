@@ -75,6 +75,40 @@ describe("列の固定・表示倍率・入れ替えの組み合わせ", () => {
           });
 });
 
+describe("横スクロールの描画位置", () => {
+  it("100% 表示で横のつまみを 1px ずつ動かしても列名の描画位置に端数が出ない", () => {
+    const l = layoutOf();
+    const start = l.columnX(2);
+    for (let i = 1; i <= 18; i++) {
+      const x = l.scrollFromThumb("x", i)!;
+      l.scrollTo(x, 0);
+      expect(l.columnX(2)).toBe(start - Math.round(x));
+    }
+  });
+
+  for (const dpr of [1, 1.25, 1.5, 2]) {
+    it(`画面倍率 ${dpr} で小さな移動を蓄積し、通常・入れ替えとも物理ピクセル単位で動く`, () => {
+      for (const zoom of [0.8, 1, 1.25]) {
+        for (const transposed of [false, true]) {
+          const l = layoutOf({ frozen: 1, zoom, transposed });
+          l.resize(500, 400, dpr);
+          const edge = () => transposed ? l.transposedX(1) : l.columnX(2);
+          const start = edge();
+          for (let i = 1; i <= 20; i++) {
+            l.scrollTo(l.scrollX + 0.25, 0);
+            expect(l.scrollX).toBe(i / 4);
+            expect((start - edge()) * dpr * zoom).toBeCloseTo(Math.round(i / 4 * (dpr * zoom)));
+            if (!transposed) expect(l.columnX(0)).toBe(LEFT);
+            const y = l.topHeight() + ROW / 2;
+            const hit = l.cellAtPoint(edge() + 0.01, y);
+            expect(hit).toEqual(transposed ? { row: 1, col: 0 } : { row: 0, col: 2 });
+          }
+        }
+      }
+    });
+  }
+});
+
 describe("セルの位置", () => {
   it("固定した列は横にスクロールせず、ほかの列は固定した列の下に隠れたら null", () => {
     const l = layoutOf({ frozen: 1 });

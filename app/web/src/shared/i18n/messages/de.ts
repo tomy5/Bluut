@@ -1001,6 +1001,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     theme: "Thema",
   },
   recovery: {
+    available: "Arbeitsmappen zur Wiederherstellung verfügbar",
     label: "AutoWiederherstellen",
     toggle: "AutoWiederherstellen aktivieren",
     restore: "Wiederherstellen",
@@ -1010,7 +1011,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     discard: "Verwerfen",
     later: "Später",
     rows: (n: string) => `Zeilen: ${n}`,
-    notice: "Nicht gespeicherte Änderungen werden auf diesem Gerät erfasst und können 7 Tage lang wiederhergestellt werden. Sie können AutoWiederherstellen unter „Datei“ deaktivieren.",
+    notice: "Nicht gespeicherte Änderungen werden auf diesem Gerät erfasst und können 7 Tage lang wiederhergestellt werden. Sie können AutoWiederherstellen unter „Datei“ → „Einstellungen“ deaktivieren.",
     failed: "Die Wiederherstellungsdaten konnten nicht aufgezeichnet werden. Bitte speichern Sie manuell.",
     restoreFailed: "Die Arbeitsmappe konnte nicht wiederhergestellt werden.",
     confirmDelete: "Alle Wiederherstellungsdaten geschlossener Arbeitsmappen löschen? Dies lässt sich nicht rückgängig machen.",
@@ -1020,6 +1021,8 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
   },
   numberFormat: "Zahlenformat",
   ribbon: {
+    settings: "Einstellungen",
+    showHistory: "Verlauf anzeigen",
     detect: "Automatisch erkennen",
     detectOnOpen: "Auswahlwerte beim Öffnen erkennen",
     autoChoiceColors: "Auswahlwerte automatisch färben",

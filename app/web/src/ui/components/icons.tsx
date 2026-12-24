@@ -26,20 +26,6 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
 
 type Props = { size?: number };
 
-export const DetectChoicesIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M3 5h15M3 11h5M3 17h5" />
-    <circle cx="15" cy="15" r="4" />
-    <path d="m18 18 4 4" />
-  </Icon>
-);
-
-export const HealthDotsIcon = (p: Props) => (
-  <Icon {...p}>
-    <path d="M3 12h4l3-8 4 16 3-8h4" />
-  </Icon>
-);
-
 export function TableIcon({ size = 16 }: Props) {
   return (
     <Icon size={size}>
@@ -205,6 +191,13 @@ export const AddColumnIcon = (p: Props) => (
 );
 
 /** 列の設定：つまみの付いた調整バー */
+export const GearIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M10.4 2h3.2l.6 2.5 1.6.7L18 3.9 20.1 6l-1.3 2.2.7 1.6 2.5.6v3.2l-2.5.6-.7 1.6 1.3 2.2-2.1 2.1-2.2-1.3-1.6.7-.6 2.5h-3.2l-.6-2.5-1.6-.7L6 20.1 3.9 18l1.3-2.2-.7-1.6-2.5-.6v-3.2l2.5-.6.7-1.6L3.9 6 6 3.9l2.2 1.3 1.6-.7Z" />
+    <circle cx="12" cy="12" r="3.5" />
+  </Icon>
+);
+
 export const ColumnSettingsIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />

@@ -26,7 +26,7 @@ Excel との間でデータを受け渡す手順と、[形式ごとに残る情�
 - 紹介ページとハンドブックの見出しは、ライトテーマのアプリ上部と同じ濃い青（`#082FD1`）で「Bluut」を表示する。
 - 紹介ページとハンドブックでは「Bluut」の左にアプリのアイコンを添える。見出しとタブのアイコンは app/web/public/icon.svg の写しを、site/about/icon.svg と site/images/icon.svg に置く。`app/web/` で `npm run icons` を実行すると、PNG の生成と同時に両方の SVG を更新する
 
-[画面の撮影](../../app/web/tools/media/screenshots/screenshots.spec.ts)と[日本語動画の売上シーン](../../app/web/tools/media/video/sales.ts)では、診断結果を見せるため「表示」→「健康診断」の重複と空欄の点を有効にする。[初期状態](../design/data-operations.md#自動診断と詳細の表示)ではどちらも非表示。
+[画面の撮影](../../app/web/tools/media/screenshots/screenshots.spec.ts)と[日本語動画の売上シーン](../../app/web/tools/media/video/sales.ts)では、診断結果を見せるため画面右上の「設定」→「健康診断」の重複と空欄の点を有効にする。[初期状態](../design/data-operations.md#自動診断と詳細の表示)ではどちらも非表示。
 
 ### 公開の場所
 

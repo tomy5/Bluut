@@ -1020,6 +1020,7 @@ export const ja = {
     theme: "テーマ",
   },
   recovery: {
+    available: "復旧できるブックがあります",
     label: "自動復旧",
     toggle: "自動復旧を有効にする",
     restore: "復旧する",
@@ -1029,7 +1030,7 @@ export const ja = {
     discard: "破棄",
     later: "あとで",
     rows: (n: string) => `${n}行`,
-    notice: "未保存の内容をこの端末に記録します。復旧期限は7日間です。「ファイル」タブの「自動復旧」で無効にできます。",
+    notice: "未保存の内容をこの端末に記録します。復旧期限は7日間です。「ファイル」→「設定」→「自動復旧」で無効にできます。",
     failed: "復旧データを記録できませんでした。手動で保存してください。",
     restoreFailed: "ブックを復旧できませんでした。",
     confirmDelete: "開いていないブックの復旧データをすべて削除しますか？ この操作は取り消せません。",
@@ -1040,6 +1041,8 @@ export const ja = {
   numberFormat: "表示形式",
   /** リボンのまとまりとボタン（App.tsx） */
   ribbon: {
+    settings: "設定",
+    showHistory: "履歴を表示",
     detect: "自動判定",
     detectOnOpen: "ファイルを開くときに選択肢を判定",
     autoChoiceColors: "選択肢を自動配色",

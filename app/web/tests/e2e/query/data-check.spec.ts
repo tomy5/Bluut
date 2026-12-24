@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { CHECK_HEIGHT, COLUMN_NUMBER_Y, cellCenter, cellText, clickCell, csv, importCsv, openApp, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { CHECK_HEIGHT, COLUMN_NUMBER_Y, cellCenter, cellText, clickCell, csv, importCsv, openApp, openFileSettings, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 
 // 印を押すと、その列で見えている行のうち、該当する項目だけが並ぶ。
 const DATA = 'コード,支店,金額\nA,東京,100\nA,大阪,\n"B ",東京,300\nB,東京,300\nC,大阪,200\n';
@@ -39,10 +39,10 @@ function headerDots(page: Page, count: number) {
   }, { count, height: CHECK_HEIGHT });
 }
 
-const optionalDot = (page: Page, name: string) => page.getByRole("menuitemcheckbox", { name, exact: true });
+const optionalDot = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true });
 
 async function showOptionalDots(page: Page) {
-  await (await ribbonButton(page, "健康診断")).click();
+  await openFileSettings(page);
   await optionalDot(page, "重複する値").click();
   await optionalDot(page, "空のセル").click();
   await page.keyboard.press("Escape");
@@ -86,7 +86,7 @@ test("重複と空欄の印は独立して切り替わり、再起動して別�
   const duplicate = optionalDot(page, "重複する値");
   const blank = optionalDot(page, "空のセル");
   const state = await page.getByTestId("save-status").getAttribute("data-status");
-  await (await ribbonButton(page, "健康診断")).click();
+  await openFileSettings(page);
   await expect(duplicate).not.toBeChecked();
   await expect(blank).not.toBeChecked();
   await duplicate.click();
@@ -95,7 +95,7 @@ test("重複と空欄の印は独立して切り替わり、再起動して別�
   await page.keyboard.press("Escape");
   await hoverIssue(page, 2, "duplicate");
 
-  await (await ribbonButton(page, "健康診断")).click();
+  await openFileSettings(page);
   await blank.click();
   await expect(duplicate).toBeChecked();
   await expect(blank).toBeChecked();
@@ -109,7 +109,7 @@ test("重複と空欄の印は独立して切り替わり、再起動して別�
   await importCsv(page, csv("別の表.csv", "名前,個数\nA,3\nB,\nC,3\n"));
   await waitForGridDrawn(page);
   await hoverIssue(page, 1, "blank");
-  await (await ribbonButton(page, "健康診断")).click();
+  await openFileSettings(page);
   await expect(duplicate).not.toBeChecked();
   await expect(blank).toBeChecked();
   await blank.click();

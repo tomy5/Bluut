@@ -995,6 +995,7 @@ export default {
     theme: "Thème",
   },
   recovery: {
+    available: "Des classeurs peuvent être récupérés",
     label: "Récupération automatique",
     toggle: "Activer la récupération automatique",
     restore: "Récupérer",
@@ -1004,7 +1005,7 @@ export default {
     discard: "Supprimer",
     later: "Plus tard",
     rows: (n: string) => `Lignes : ${n}`,
-    notice: "Les modifications non enregistrées sont stockées sur cet appareil et peuvent être récupérées pendant 7 jours. Vous pouvez désactiver la récupération automatique dans l’onglet Fichier.",
+    notice: "Les modifications non enregistrées sont stockées sur cet appareil et peuvent être récupérées pendant 7 jours. Vous pouvez désactiver la récupération automatique dans Fichier → Paramètres.",
     failed: "Impossible d’enregistrer les données de récupération. Enregistrez votre travail manuellement.",
     restoreFailed: "Impossible de récupérer le classeur.",
     confirmDelete: "Supprimer toutes les données de récupération des classeurs fermés ? Cette action est irréversible.",
@@ -1014,6 +1015,8 @@ export default {
   },
   numberFormat: "Format des nombres",
   ribbon: {
+    settings: "Paramètres",
+    showHistory: "Afficher l’historique",
     detect: "Détection automatique",
     detectOnOpen: "Détecter les choix à l’ouverture",
     autoChoiceColors: "Colorer les choix automatiquement",

@@ -1,4 +1,5 @@
 import { useRecovery } from "./files/useRecovery";
+import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { RecoveryDialog } from "./dialogs/RecoveryDialog";
 import type { RecoveryDraft, RecoveryMeta } from "../shared/recovery";
 import { type FunctionSignature } from "../shared/functionInfo";
@@ -235,6 +236,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [groupDialog, setGroupDialog] = useState<{ sourceId: string; targetId?: string } | null>(null);
   const [duplicateDialog, setDuplicateDialog] = useState(false);
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./scripts/ScriptsDialog").ScriptsDialog>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [functionsOpen, setFunctionsOpen] = useState(false);
   const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean; draft?: RecoveryDraft } | null>(null);
   const [macroMinimized, setMacroMinimized] = useState(false);
@@ -868,7 +870,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       functionSignatures: () => signaturesRef.current,
       moveColumns: (_tableId, start, count, to) => columnsDropped.current(start, count, to),
       checkColumn: (col) => checkColumn.current(col),
-      contextMenu: (kind, x, y) => setMenu({ kind, x, y }),
+      contextMenu: setMenu,
       zoomChanged: (z) => setZoom(z),
       readOnlyBlocked: () => setNotice(lockRef.current ?? transposedMessage()),
       formulaBlocked: (name) => setNotice(formulaCellMessage(name)),
@@ -1229,6 +1231,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           localeChoices={localeChoices}
           uiLocale={uiLocale}
           onPalette={() => setPaletteOpen(true)}
+          onSettings={() => setSettingsOpen(true)}
           onToggleColorScheme={toggleColorScheme}
           onLocale={(l) => void changeLocale(l)}
           focusGrid={() => grid.current?.focus()}
@@ -1242,17 +1245,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           onContextMenu={(e) => ribbonContextMenu(e, openQuickMenu, "ribbon")}
         >
           <RibbonContent
-            {...recovery.ribbon}
             savedFilters={filterDialogs.menu(cmd("advancedFilter").disabledReason ?? null)}
             tab={ribbonTab}
-            choiceDetection={choiceDetection}
-            onToggleDetection={key => {
-              const enabled = !choiceDetection[key];
-              if (key === "colors") void engine?.request({ type: "setAutoColors", enabled }).catch(fail);
-              setChoiceDetection(prev => ({ ...prev, [key]: enabled }));
-            }}
-            healthDots={healthDots}
-            onToggleDot={key => setHealthDots(prev => ({ ...prev, [key]: !prev[key] }))}
             items={ribbonItems}
             onMenu={openQuickMenu}
             canWriteInPlace={FILE_SAVE}
@@ -1509,10 +1503,25 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         onEditFilter={() => { if (!cmd("advancedFilter").disabledReason) void filterDialogs.open(); }}
         onReapplyFilter={() => void reapplyFilter()}
         onUnlock={(table) => void toggleReadOnly(table)}
+        onOpenRecovery={recovery.settings.hasRecovery ? () => recovery.settings.onRecovery("restore") : null}
         onCloseError={() => setError(null)}
         onZoom={(z) => grid.current?.setZoom(z)}
       />
 
+      {settingsOpen && !confirm && (
+        <SettingsDialog
+          onClose={() => setSettingsOpen(false)}
+          {...recovery.settings}
+          choiceDetection={choiceDetection}
+          onToggleDetection={key => {
+            const enabled = !choiceDetection[key];
+            if (key === "colors") void engine?.request({ type: "setAutoColors", enabled }).catch(fail);
+            setChoiceDetection(prev => ({ ...prev, [key]: enabled }));
+          }}
+          healthDots={healthDots}
+          onToggleDot={key => setHealthDots(prev => ({ ...prev, [key]: !prev[key] }))}
+        />
+      )}
       {recovery.dialog && !unsavedAsk && !confirm && <RecoveryDialog {...recovery.dialog} />}
       {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
       {unsavedAsk && (
@@ -1670,7 +1679,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           x={menu.x}
           y={menu.y}
           label={menu.kind === "row" ? msg.app.rowMenu : menu.kind === "column" ? msg.app.columnMenu : msg.app.cellMenu}
-          items={menuItems(menu.kind, showDecode)}
+          items={menuItems(menu, showDecode)}
           onClose={closeMenu}
         />
       )}

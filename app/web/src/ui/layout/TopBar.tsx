@@ -7,7 +7,7 @@ import { saveLabel } from "../appText";
 import type { ColorScheme } from "../preferences/colorScheme";
 import type { Busy } from "../actions/context";
 import type { BookFilesState } from "../files/bookFiles";
-import { GlobeIcon, MoonIcon, CommandPaletteIcon, SunIcon } from "../components/icons";
+import { GearIcon, GlobeIcon, MoonIcon, CommandPaletteIcon, SunIcon } from "../components/icons";
 import { HeaderMenu } from "../menus/HeaderMenu";
 import { palettes, defaultPalette, type Palette } from "../preferences/palettes";
 import { SHORTCUTS, formatShortcut, withShortcut } from "../commands/shortcuts";
@@ -44,6 +44,7 @@ export function TopBar({
   onPalette,
   onToggleColorScheme,
   onLocale,
+  onSettings,
   focusGrid,
 }: {
   book: BookInfo;
@@ -66,6 +67,7 @@ export function TopBar({
   onPalette: () => void;
   onToggleColorScheme: () => void;
   onLocale: (locale: Locale) => void;
+  onSettings: () => void;
   focusGrid: () => void;
 }) {
   const language = LOCALES.find((item) => item.id === uiLocale)?.name ?? uiLocale;
@@ -108,8 +110,6 @@ export function TopBar({
         <span>{msg.palette.title}</span>
         <kbd>{formatShortcut(SHORTCUTS.commandPalette)}</kbd>
       </button>
-      {/* 画面そのものの設定（ブックには入れず、ブラウザに覚える）は、どのタブを開いていてもすぐ切り替えられるようにヘッダーの右端に置く
-          （操作を探す・テーマ・言語の順。2026-12-10 に開発者が決めた） */}
       {/* テーマのスイッチ。左が太陽（ライト）、右が月（ダーク）で、つまみが今のテーマの上に乗る */}
       <div className="theme-controls">
         <button
@@ -159,6 +159,10 @@ export function TopBar({
           onDone={focusGrid}
         />
       )}
+      <button type="button" className="header-menu-button settings-button" aria-haspopup="dialog"
+        aria-label={msg.ribbon.settings} title={msg.ribbon.settings} onClick={onSettings}>
+        <GearIcon size={18} />
+      </button>
     </div>
   );
 }

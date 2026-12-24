@@ -995,6 +995,7 @@ export default {
     theme: "Theme",
   },
   recovery: {
+    available: "Workbooks available for recovery",
     label: "AutoRecover",
     toggle: "Enable AutoRecover",
     restore: "Recover",
@@ -1004,7 +1005,7 @@ export default {
     discard: "Discard",
     later: "Later",
     rows: (n: string) => `Rows: ${n}`,
-    notice: "Unsaved changes are recorded on this device for recovery within 7 days. You can turn off AutoRecover on the File tab.",
+    notice: "Unsaved changes are recorded on this device for recovery within 7 days. You can turn off AutoRecover in File → Settings.",
     failed: "Could not record recovery data. Save your work manually.",
     restoreFailed: "Could not recover the workbook.",
     confirmDelete: "Delete all recovery data for workbooks that are not open? This cannot be undone.",
@@ -1014,6 +1015,8 @@ export default {
   },
   numberFormat: "Number format",
   ribbon: {
+    settings: "Settings",
+    showHistory: "View history",
     detect: "Auto-detect",
     detectOnOpen: "Detect choices when opening files",
     autoChoiceColors: "Auto-color choices",

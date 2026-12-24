@@ -48,7 +48,7 @@ test("2つの数値を選んでつまみをダブルクリックすると、同�
 test("列を固定していても、固定していない列・固定した列のどちらでもつまみが使える", async ({ page }) => {
   await clickCell(page, 0, 0, W);
   await page.getByTestId("panel-expand").click();
-  await (await ribbonButton(page, "列を固定")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit8");
   await expect(page.getByTestId("notice")).toHaveText("左から1列を固定しました");
 
   await fillByHandle(page, 0, 0, 1, 1);
@@ -59,7 +59,7 @@ test("列を固定していても、固定していない列・固定した列�
 
 test("固定した列の右端でも、つまみが固定の境目の線に隠れず、四角の全体が同じ色で見える", async ({ page }) => {
   await clickCell(page, 0, 0, W);
-  await (await ribbonButton(page, "列を固定")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit8");
   await expect(page.getByTestId("notice")).toHaveText("左から1列を固定しました");
   await clickCell(page, 1, 0, W);
 

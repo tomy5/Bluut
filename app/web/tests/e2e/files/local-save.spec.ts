@@ -6,7 +6,7 @@ import { defaultContext } from "../../../src/engine/types/values";
 import { Workbook } from "../../../src/engine/workbook";
 import { readBluutInto, writeBluut } from "../../../src/engine/io/bluut/codec";
 import { macroBook } from "../../../src/macro/api";
-import { activeTable, cellText, clickCell, csv, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { activeTable, cellText, clickCell, csv, openApp, historyItem, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { type FakeFs, fs, setFs, fileText, installFakeFs, launchFile, changeOutside, waitForWrite, finishWrite } from "./fakeFs";
 
 /** ファイル（内容は文字かバイト）を置き、「開く」で選ぶ */
@@ -565,7 +565,7 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   const before = (await fs(page)).files["履歴.bluut"]!;
 
-  await (await ribbonButton(page, "履歴に残す")).click();
+  await (await historyItem(page, "履歴に残す")).click();
   const dialog = page.getByRole("dialog", { name: "履歴に残す" });
   await dialog.getByRole("textbox", { name: "メモ" }).fill("締め前");
   await dialog.getByRole("textbox", { name: "メモ" }).press("Enter");
@@ -578,7 +578,7 @@ test("履歴を残したブックの保存に失敗しても、元のファイ�
   await expect(page.getByRole("alert")).toContainText("履歴.bluut");
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   expect((await fs(page)).files["履歴.bluut"]).toEqual(before);
-  await (await ribbonButton(page, "履歴")).click();
+  await (await historyItem(page, "履歴を表示")).click();
   const list = page.getByRole("dialog", { name: "履歴" });
   await expect(list.getByTestId("snapshot-1")).toContainText("締め前");
   await list.getByRole("button", { name: "閉じる" }).click();

@@ -40,22 +40,26 @@ function menuKey(e: ReactKeyboardEvent<HTMLButtonElement>, open: (x: number, y: 
  * キーは操作の可否にかかわらず表示し、使えないときは説明を理由に置き換える。
  * 右クリックで、クイックアクセスツールバーに足す・外すメニューを出す（押せないボタンでも出す）
  */
-export function RibbonCommand({ id, item, onMenu }: { id: string; item: RibbonItem; onMenu: QuickAccessMenuOpener }) {
+export function RibbonCommand({ id, item, onMenu, closeMenu }: {
+  id: string; item: RibbonItem; onMenu: QuickAccessMenuOpener; closeMenu?: () => void;
+}) {
   const { command, icon, label = command.label, title, pressed } = item;
   return (
     <ActionButton
       name={command.label}
       reason={command.disabledReason}
-      className={`ribbon-button${pressed ? " pressed" : ""}`}
+      className={closeMenu ? "dropdown-item dropdown-command" : `ribbon-button${pressed ? " pressed" : ""}`}
+      role={closeMenu ? "menuitem" : undefined}
+      tabIndex={closeMenu ? -1 : undefined}
       data-command-id={id}
       title={shortcutTip(command.shortcut)}
       aria-description={command.disabledReason ?? title}
       aria-pressed={pressed}
-      onClick={() => run(item)}
+      onClick={() => { closeMenu?.(); run(item); }}
       onKeyDown={(e) => menuKey(e, (x, y) => onMenu(id, x, y, "ribbon"))}
     >
-      {icon({ size: 22 })}
-      <span className="ribbon-label">{label}</span>
+      {icon({ size: closeMenu ? 16 : 22 })}
+      <span className={closeMenu ? "dropdown-title" : "ribbon-label"}>{label}</span>
     </ActionButton>
   );
 }

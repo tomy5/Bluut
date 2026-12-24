@@ -1,8 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ActionButton } from "../components/ActionButton";
 
+type Option<T> = { value: T; title: string; detail?: string; disabled?: boolean; checked?: boolean };
+type Contents<T> =
+  | { options: readonly Option<T>[]; onChoose: (value: T) => void; children?: never }
+  | { children: (close: () => void) => ReactNode; options?: never; onChoose?: never };
+
 export function RibbonDropdown<T extends string>({
-  icon, label, menuLabel, title, description, disabledReason, options, openNow, onOpened, onChoose, hover = false,
+  icon, label, menuLabel, title, description, disabledReason, options, children, openNow, onOpened, onChoose, hover = false,
 }: {
   icon: ReactNode;
   label: string;
@@ -10,12 +15,10 @@ export function RibbonDropdown<T extends string>({
   title?: string;
   description?: string;
   disabledReason: string | null;
-  options: readonly { value: T; title: string; detail?: string; disabled?: boolean; checked?: boolean }[];
   openNow?: boolean;
   onOpened?: () => void;
-  onChoose: (value: T) => void;
   hover?: boolean;
-}) {
+} & Contents<T>) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -158,7 +161,8 @@ export function RibbonDropdown<T extends string>({
           aria-label={menuLabel}
           onKeyDown={onMenuKeyDown}
         >
-          {options.map((o) => (
+          {children?.(backToButton)}
+          {options?.map((o) => (
             <button
               key={o.value}
               type="button"
@@ -171,7 +175,7 @@ export function RibbonDropdown<T extends string>({
               onClick={(e) => {
                 if (o.checked === undefined) setOpen(false);
                 else e.stopPropagation(); // 折り畳んだリボンでも続けて選べるようにする
-                onChoose(o.value);
+                onChoose?.(o.value);
               }}
             >
               <span className="dropdown-title">{o.title}</span>

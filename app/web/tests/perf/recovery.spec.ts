@@ -47,6 +47,7 @@ test("100万行の自動復旧中に編集し、次の記録から最後の値�
   await page.close();
   const restored = await context.newPage();
   await restored.goto("/?debug");
+  await restored.getByRole("button", { name: "復旧できるブックがあります" }).click();
   await restored.getByRole("dialog", { name: "ブックの復旧" }).getByRole("button", { name: "復旧する" }).click();
   await expect.poll(() => cellText(restored, 0, 8), { timeout: 30_000 }).toBe("333");
   const restore = await durations(restored, "restoreRecovery");

@@ -52,6 +52,7 @@ export class GridLayout {
   height = 0;
   /** 表示倍率 */
   zoom = 1;
+  private pixelRatio = 1;
   scrollX = 0;
   scrollY = 0;
   /**
@@ -156,7 +157,8 @@ export class GridLayout {
    * 右のパネルを閉じたときに表が左右に動かないように。2026-12-09 に開発者が決めた）。
    * はみ出したスクロール位置は、このあとの scrollTo で収める
    */
-  resize(cssWidth: number, cssHeight: number): void {
+  resize(cssWidth: number, cssHeight: number, pixelRatio = 1): void {
+    this.pixelRatio = pixelRatio;
     const before = this.width;
     this.width = cssWidth / this.zoom;
     this.height = cssHeight / this.zoom;
@@ -273,7 +275,7 @@ export class GridLayout {
 
   /** 横にスクロールする部分で、一部でも見えている列の範囲（固定した列は除く。入れ替えていない表示） */
   visibleScrollColumns(): Range {
-    const { first, last } = visibleColumns(this.scrollOffsets, this.scrollX, this.scrollViewWidth());
+    const { first, last } = visibleColumns(this.scrollOffsets, this.displayScrollX, this.scrollViewWidth());
     return { first: first + this.frozen, last: last + this.frozen };
   }
 
@@ -306,11 +308,17 @@ export class GridLayout {
 
   // ---- 行・列・セルの位置 ----
 
+  /** 入力の端数は scrollX に残し、描画と位置判定では文字が同じ濃さで動くよう物理ピクセル単位にそろえる。 */
+  get displayScrollX(): number {
+    const scale = this.pixelRatio * this.zoom;
+    return Math.round(this.scrollX * scale) / scale;
+  }
+
   /** 列の左端の画面上の位置 */
   columnX(col: number): number {
     const left = this.rowNumberWidth;
     if (col < this.frozen) return left + this.offsets[col]!;
-    return left + this.offsets[col]! - this.scrollX;
+    return left + this.offsets[col]! - this.displayScrollX;
   }
 
   /** 行の上端の画面上の位置 */
@@ -320,7 +328,7 @@ export class GridLayout {
 
   /** 入れ替えた表示で、元の行 row の左端・元の列 col の上端の画面上の位置 */
   transposedX(row: number): number {
-    return this.nameWidth + row * TRANSPOSED_CELL_WIDTH - this.scrollX;
+    return this.nameWidth + row * TRANSPOSED_CELL_WIDTH - this.displayScrollX;
   }
 
   transposedY(col: number): number {
@@ -437,7 +445,7 @@ export class GridLayout {
     const top = this.topHeight();
     const left = this.nameWidth;
     if (x >= left + this.bodyWidth() || y >= top + this.bodyHeight()) return { kind: "none" };
-    const row = Math.floor((x - left + this.scrollX) / TRANSPOSED_CELL_WIDTH);
+    const row = Math.floor((x - left + this.displayScrollX) / TRANSPOSED_CELL_WIDTH);
     if (y < top) {
       if (x < left) return { kind: "corner" };
       return row < table.rowCount ? { kind: "rowHeader", row } : { kind: "none" };
@@ -453,7 +461,7 @@ export class GridLayout {
     const inBody = x - this.rowNumberWidth;
     if (inBody < 0) return -1;
     if (inBody < this.frozenWidth) return columnAt(this.offsets, inBody);
-    const i = columnAt(this.scrollOffsets, inBody - this.frozenWidth + this.scrollX);
+    const i = columnAt(this.scrollOffsets, inBody - this.frozenWidth + this.displayScrollX);
     return i < 0 ? -1 : i + this.frozen;
   }
 
@@ -475,7 +483,7 @@ export class GridLayout {
     if (this.transposed) {
       if (table.rowCount === 0 || table.columns.length === 0) return null;
       return {
-        row: clamp(Math.floor((x - this.nameWidth + this.scrollX) / TRANSPOSED_CELL_WIDTH), 0, table.rowCount - 1),
+        row: clamp(Math.floor((x - this.nameWidth + this.displayScrollX) / TRANSPOSED_CELL_WIDTH), 0, table.rowCount - 1),
         col: clamp(Math.floor((y - this.topHeight() + this.scrollY) / theme.rowHeight), 0, table.columns.length - 1),
       };
     }

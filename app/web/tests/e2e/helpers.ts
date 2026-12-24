@@ -172,9 +172,7 @@ const RIBBON_TAB: Record<string, string> = {
   保存: "ファイル",
   名前を付けて保存: "ファイル",
   ダウンロード: "ファイル",
-  履歴に残す: "ファイル",
   履歴: "ファイル",
-  履歴なしで保存: "ファイル",
   元に戻す: "操作",
   やり直す: "操作",
   検索: "操作",
@@ -188,10 +186,7 @@ const RIBBON_TAB: Record<string, string> = {
   "1行目を見出しにする": "操作",
   ユーザー定義関数: "開発",
   マクロ: "開発",
-  幅を合わせる: "表示",
-  列を固定: "表示",
   行と列の強調: "表示",
-  健康診断: "表示",
   行の縞: "表示",
   列の縞: "表示",
   集計行: "表示",
@@ -206,6 +201,18 @@ export async function ribbonButton(page: Page, name: string) {
   if (!tab) throw new Error(`リボンのタブが未登録です。ボタン名「${name}」`);
   await page.getByRole("tab", { name: tab, exact: true }).click();
   return page.getByRole("banner").getByRole("toolbar", { name: "メニュー" }).getByRole("button", { name, exact: true });
+}
+
+export async function historyItem(page: Page, name: string) {
+  await (await ribbonButton(page, "履歴")).click();
+  return page.getByRole("menu", { name: "履歴", exact: true }).getByRole("menuitem", { name, exact: true });
+}
+
+export async function openFileSettings(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "設定", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "設定", exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 export async function openColumnMenu(page: Page, col: number) {

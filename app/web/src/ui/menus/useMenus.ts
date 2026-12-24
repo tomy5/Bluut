@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
 import type { GridView } from "../../grid/GridView";
-import type { ContextMenuKind } from "../../grid/gridTypes";
+import type { GridMenu } from "../../grid/gridTypes";
 import type { ColumnPopover } from "../actions/filter";
 import type { SummaryPreview } from "../actions/summary";
 
 import type { ActionContext } from "../actions/context";
-
-type GridMenu = { kind: ContextMenuKind; x: number; y: number };
 
 /** 表示中のメニューと選択範囲に対応する結果だけを使う。セル移動だけでは問い合わせない。 */
 export function useDecodeItem(menu: GridMenu | null, ctx: ActionContext) {

@@ -49,7 +49,7 @@ export function clampZoom(zoom: number): number {
 export type FindMarks = { rows: Uint32Array; cols: Uint32Array; current: number };
 
 /** 右クリックで出すメニューの種類（どこを押したか） */
-export type ContextMenuKind = "cell" | "row" | "column";
+export type GridMenu = { x: number; y: number } & ({ kind: "cell" | "row" } | { kind: "column"; col: number });
 
 /** グリッドから画面（App）へ頼む操作 */
 export interface GridActions {
@@ -96,7 +96,7 @@ export interface GridActions {
   moveColumns?(tableId: string, start: number, count: number, to: number): void;
   /** 右クリック（またはメニューキー）。x, y は画面（ビューポート）上の位置 */
   checkColumn?(col: number): void;
-  contextMenu?(kind: ContextMenuKind, x: number, y: number): void;
+  contextMenu?(menu: GridMenu): void;
   /** 表示倍率が変わった（Ctrl+ホイール、トラックパッドのピンチ） */
   zoomChanged?(zoom: number): void;
   /** 行と列を入れ替えた表示（読み取りのみ）で、値を変える操作をしようとした */

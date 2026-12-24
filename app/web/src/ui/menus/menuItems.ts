@@ -1,6 +1,6 @@
 // 右クリックのメニューの項目（表・クイックアクセスツールバー・左サイドパネルのテーブル一覧）。App が描き直すたびに作り直す
 
-import type { ContextMenuKind } from "../../grid/gridTypes";
+import type { GridMenu } from "../../grid/gridTypes";
 import { msg } from "../../shared/i18n";
 import type { TableInfo } from "../../shared/protocol";
 import type { ActionContext, Setter } from "../actions/context";
@@ -37,13 +37,14 @@ export function gridMenu(
   const { toggleHideRepeats } = columnOps;
 
   /** 右クリックのメニュー。値を変えられないテーブルでは、見る・選ぶ・見た目を変える項目のほかは選べなくし、理由を付ける */
-  const menuItems = (kind: ContextMenuKind, showDecode: boolean): MenuItem[] => {
-    const items = allMenuItems(kind, showDecode);
+  const menuItems = (menu: GridMenu, showDecode: boolean): MenuItem[] => {
+    const items = allMenuItems(menu, showDecode);
     if (!lockMessage) return items;
-    const allowed = new Set([msg.commands.filterByCell, msg.app.clearFilterMenu, msg.commands.hideRepeats, msg.commands.showRepeats, ...(ctx.activeTable?.readOnly ? [msg.commands.fitColumns] : [])]);
+    const allowed = new Set([msg.commands.filterByCell, msg.app.clearFilterMenu, msg.commands.hideRepeats, msg.commands.showRepeats, msg.commands.freezeColumns, msg.commands.unfreezeColumns, ...(ctx.activeTable?.readOnly ? [msg.commands.fitColumns] : [])]);
     return items.map((item) => (item.kind === "item" && !allowed.has(item.label) ? { ...item, reason: item.reason ?? lockMessage } : item));
   };
-  const allMenuItems = (kind: ContextMenuKind, showDecode: boolean): MenuItem[] => {
+  const allMenuItems = (menu: GridMenu, showDecode: boolean): MenuItem[] => {
+    const { kind } = menu;
     const rowItems: MenuItem[] = [
       { kind: "item", label: msg.app.insertRowAbove, shortcut: INSERT_SHORTCUT, onSelect: () => void insertRows(true) },
       { kind: "item", label: msg.app.insertRowBelow, shortcut: formatShortcut(SHORTCUTS.addRows), onSelect: () => void insertRows(false) },
@@ -82,7 +83,26 @@ export function gridMenu(
     switch (kind) {
       case "row":
         return [...rowItems, { kind: "separator" }, deleteRowItem];
-      case "column":
+      case "column": {
+        const frozen = activeTable?.frozenColumns ?? 0;
+        const freezeItems: MenuItem[] = [];
+        if (menu.col + 1 !== frozen) {
+          freezeItems.push({
+            kind: "item",
+            label: msg.commands.freezeColumns,
+            ...(menu.col === activeCol ? { shortcut: formatShortcut(SHORTCUTS.freezeColumns) } : {}),
+            reason: activeTable?.columns[menu.col] ? null : WHY.freezeSelect,
+            onSelect: () => void columnOps.setFrozen(menu.col + 1),
+          });
+        }
+        if (frozen > 0) {
+          freezeItems.push({
+            kind: "item",
+            label: msg.commands.unfreezeColumns,
+            ...(columnOps.frozenHere ? { shortcut: formatShortcut(SHORTCUTS.freezeColumns) } : {}),
+            onSelect: () => void columnOps.setFrozen(0),
+          });
+        }
         return [
           ...columnItems,
           { kind: "separator" },
@@ -93,6 +113,7 @@ export function gridMenu(
             onSelect: () => void toggleHideRepeats(),
           },
           { kind: "item", label: msg.commands.fitColumns, shortcut: formatShortcut(SHORTCUTS.fitColumns), reason: ctx.fitReason, onSelect: fitting.fitSelectedColumns },
+          ...freezeItems,
           ...fillItems,
           ...(showDecode ? [decodeItem] : []),
           {
@@ -104,6 +125,7 @@ export function gridMenu(
           { kind: "separator" },
           deleteColumnItem,
         ];
+      }
       case "cell":
         return [
           { kind: "item", label: msg.commands.filterByCell, reason: onEmptyColumn || selection.anchor.row >= (activeTable?.rowCount ?? 0) ? WHY.filterSelectCell : null, onSelect: () => void filterByCell() },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { openApp, ribbonButton } from "../helpers";
+import { openApp, historyItem, ribbonButton } from "../helpers";
 
 // クイックアクセスツールバー（リボンの下のアイコンだけのボタン）と、リボンを隠す仕組み
 const bar = (page: Page) => page.getByRole("toolbar", { name: "クイックアクセスツールバー" });
@@ -61,7 +61,8 @@ test("重複を削除・履歴の3操作も、開き直して同じ順に使え�
   await openApp(page);
   const added = ["重複を削除", "履歴に残す", "履歴", "履歴なしで保存"];
   for (const name of added) {
-    await (await ribbonButton(page, name)).click({ button: "right", force: true });
+    const item = name === "重複を削除" ? await ribbonButton(page, name) : await historyItem(page, name === "履歴" ? "履歴を表示" : name);
+    await item.click({ button: "right", force: true });
     await menu(page).getByRole("menuitem", { name: "クイックアクセスツールバーに追加" }).click();
   }
   const expected = ["保存", "元に戻す", "やり直す", ...added];

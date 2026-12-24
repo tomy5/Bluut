@@ -131,10 +131,10 @@ export function columnActions(
   /** 左端から今の列までを固定しているか（そのときは、もう一度押すと解除する） */
   const frozenHere = !!activeTable && activeTable.frozenColumns === activeCol + 1;
 
-  /** 左端から今の列までを固定する。すでにそうなら解除する */
-  const toggleFrozen = async () => {
-    if (!engine || !activeTable?.columns[activeCol]) return;
-    const count = frozenHere ? 0 : activeCol + 1;
+  const toggleFrozen = () => setFrozen(frozenHere ? 0 : activeCol + 1);
+
+  const setFrozen = async (count: number) => {
+    if (!engine || !activeTable || count < 0 || count > activeTable.columns.length || count === activeTable.frozenColumns) return;
     if (!(await tableOp(engine.request({ type: "setFrozen", tableId: activeTable.id, count })))) return;
     const shown = grid.current?.fittingFrozen(count) ?? count;
     setNotice(count === 0 ? msg.app.unfroze : shown < count ? msg.app.frozePartly(count, shown) : msg.app.froze(count));
@@ -254,6 +254,7 @@ export function columnActions(
     toggleHideRepeatsAll,
     frozenHere,
     toggleFrozen,
+    setFrozen,
     clickTypeIcon,
     closeTypeMenu,
     startColumnRename,

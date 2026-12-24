@@ -85,7 +85,7 @@ test("固定列をまたいで行が強調され、先頭列の左端にも罫�
   await importCsv(page, csv("数量.csv", "朝,昼,夜\n1,2,3\n4,5,6\n7,8,9\n"));
   await waitForGridDrawn(page);
   await clickCell(page, 0, 0);
-  await (await ribbonButton(page, "列を固定")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit8");
   await clickCell(page, 1, 0);
   const leftEdge = () => page.getByRole("grid").evaluate((element) => {
     const canvas = element as HTMLCanvasElement;

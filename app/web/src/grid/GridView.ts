@@ -647,7 +647,7 @@ export class GridView {
     const dpr = window.devicePixelRatio || 1;
     const cssWidth = Math.max(0, Math.floor(rect.width));
     const cssHeight = Math.max(0, Math.floor(rect.height));
-    layout.resize(cssWidth, cssHeight);
+    layout.resize(cssWidth, cssHeight, dpr);
     this.canvas.width = Math.floor(cssWidth * dpr);
     this.canvas.height = Math.floor(cssHeight * dpr);
     this.ctx.setTransform(dpr * layout.zoom, 0, 0, dpr * layout.zoom, 0, 0);
@@ -1109,7 +1109,11 @@ export class GridView {
             : hit.col >= range.colStart && hit.col < range.colEnd && range.rowStart === 0;
       if (!inside) this.selectHit(hit, false);
       this.editor.focus();
-      this.actions.contextMenu?.(hit.kind === "cell" ? "cell" : hit.kind === "rowHeader" ? "row" : "column", event.clientX, event.clientY);
+      // 選択範囲を保ったまま、固定の境界には右クリックした列を使う。
+      const point = { x: event.clientX, y: event.clientY };
+      this.actions.contextMenu?.(hit.kind === "header"
+        ? { ...point, kind: "column", col: hit.col }
+        : { ...point, kind: hit.kind === "cell" ? "cell" : "row" });
     };
     if (this.editor.isEditing) this.commitThen(open);
     else open();
@@ -1126,7 +1130,7 @@ export class GridView {
     const box = this.canvas.getBoundingClientRect();
     const x = box.left + (rect ? rect.x + rect.w / 2 : this.layout.rowNumberWidth) * this.layout.zoom;
     const y = box.top + (rect ? rect.y + rect.h : theme.headerHeight) * this.layout.zoom;
-    this.actions.contextMenu?.("cell", x, y);
+    this.actions.contextMenu?.({ kind: "cell", x, y });
   }
 
   private onCheckbox(cell: Cell, x: number): boolean {

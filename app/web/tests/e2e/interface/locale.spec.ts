@@ -55,7 +55,7 @@ for (const [lang, html, actions, left, right, view] of [
   });
 }
 
-test("ブラウザの言語（日本語）で開き、ヘッダーの右端に8つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
+test("ブラウザの言語（日本語）で開き、ヘッダーの右側に8つの言語を、それぞれの言語の名前で出す", async ({ page }) => {
   await page.goto("/?debug");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
@@ -127,7 +127,7 @@ test.describe("ブラウザの言語がオーストリアのドイツ語なら",
   });
 });
 
-test("?lang=fr で開くとフランス語。ヘッダーの右端の言語の一覧で日本語に戻すと、覚えて次も日本語で開く", async ({ page }) => {
+test("?lang=fr で開くとフランス語。ヘッダーの右側の言語の一覧で日本語に戻すと、覚えて次も日本語で開く", async ({ page }) => {
   await page.goto("/?debug&lang=fr");
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await waitForGridDrawn(page);

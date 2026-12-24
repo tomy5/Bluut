@@ -995,6 +995,7 @@ export default {
     theme: "主题",
   },
   recovery: {
+    available: "有可恢复的工作簿",
     label: "自动恢复",
     toggle: "启用自动恢复",
     restore: "恢复",
@@ -1004,7 +1005,7 @@ export default {
     discard: "丢弃",
     later: "稍后",
     rows: (n: string) => `${n} 行`,
-    notice: "未保存的更改会记录在此设备上，可在 7 天内恢复。可在“文件”选项卡中关闭“自动恢复”。",
+    notice: "未保存的更改会记录在此设备上，可在 7 天内恢复。可在“文件”→“设置”中关闭“自动恢复”。",
     failed: "无法记录恢复数据。请手动保存。",
     restoreFailed: "无法恢复工作簿。",
     confirmDelete: "要删除所有未打开的工作簿的恢复数据吗？此操作无法撤销。",
@@ -1014,6 +1015,8 @@ export default {
   },
   numberFormat: "数字格式",
   ribbon: {
+    settings: "设置",
+    showHistory: "查看历史记录",
     detect: "自动识别",
     detectOnOpen: "打开文件时识别选项",
     autoChoiceColors: "为选项自动配色",

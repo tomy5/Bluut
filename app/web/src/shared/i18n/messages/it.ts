@@ -1003,6 +1003,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     theme: "Tema",
   },
   recovery: {
+    available: "Ci sono cartelle di lavoro da recuperare",
     label: "Ripristino automatico",
     toggle: "Attiva il ripristino automatico",
     restore: "Ripristina",
@@ -1012,7 +1013,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     discard: "Scarta",
     later: "Più tardi",
     rows: (n: string) => `Righe: ${n}`,
-    notice: "Le modifiche non salvate vengono registrate su questo dispositivo e sono recuperabili per 7 giorni. Puoi disattivare il ripristino automatico nella scheda File.",
+    notice: "Le modifiche non salvate vengono registrate su questo dispositivo e sono recuperabili per 7 giorni. Puoi disattivare il ripristino automatico in File → Impostazioni.",
     failed: "Impossibile registrare i dati di ripristino. Salva il lavoro manualmente.",
     restoreFailed: "Impossibile ripristinare la cartella di lavoro.",
     confirmDelete: "Eliminare tutti i dati di ripristino delle cartelle di lavoro chiuse? Questa operazione non può essere annullata.",
@@ -1022,6 +1023,8 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
   },
   numberFormat: "Formato numero",
   ribbon: {
+    settings: "Impostazioni",
+    showHistory: "Mostra cronologia",
     detect: "Rilevamento automatico",
     detectOnOpen: "Rileva le opzioni all’apertura dei file",
     autoChoiceColors: "Colora automaticamente le opzioni",

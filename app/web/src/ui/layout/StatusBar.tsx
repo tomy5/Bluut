@@ -28,6 +28,7 @@ export function StatusBar({
   onClearFilter,
   onReapplyFilter,
   onUnlock,
+  onOpenRecovery,
   onCloseError,
   onZoom,
 }: {
@@ -48,6 +49,7 @@ export function StatusBar({
   onClearFilter: () => void;
   onReapplyFilter: () => void;
   onUnlock: (table: TableInfo) => void;
+  onOpenRecovery: (() => void) | null;
   onCloseError: () => void;
   onZoom: (zoom: number) => void;
 }) {
@@ -120,6 +122,14 @@ export function StatusBar({
         </span>
       )}
       <StatusNotice text={notice} blocked={blocked} />
+      {onOpenRecovery && (
+        <span className="statusbar-recovery" role="status">
+          <button type="button" className="statusbar-link" aria-haspopup="dialog"
+            title={msg.recovery.available} onClick={onOpenRecovery}>
+            {msg.recovery.available}
+          </button>
+        </span>
+      )}
       {loadSeconds !== null && (
         <span data-testid="load-time" data-seconds={loadSeconds.toFixed(3)}>
           {msg.app.loadTime(loadSeconds.toFixed(1))}

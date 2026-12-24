@@ -163,6 +163,26 @@ test("空のブックの最初の入力中に名前を付けて保存すると�
   expect(await cellText(page, 0, 0)).toBe("123");
 });
 
+test("未保存の表示に変わった直後から、タブを閉じる操作と Ctrl+R を保護する", async ({ page }) => {
+  // Playwright の次の操作を待つと、表示とイベント処理の更新のずれを検出できない。
+  const guard = await page.getByTestId("save-status").evaluateHandle((status) => {
+    const result = { closeBlocked: false, reloadBlocked: false };
+    const observer = new MutationObserver(() => {
+      if (status.getAttribute("data-status") !== "unsaved") return;
+      observer.disconnect();
+      result.closeBlocked = !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+      const reload = new KeyboardEvent("keydown", { key: "r", ctrlKey: true, cancelable: true, bubbles: true });
+      result.reloadBlocked = !(document.activeElement ?? document.body).dispatchEvent(reload);
+    });
+    observer.observe(status, { attributeFilter: ["data-status"] });
+    return result;
+  });
+  await typeValue(page, "100");
+  expect(await guard.jsonValue()).toEqual({ closeBlocked: true, reloadBlocked: true });
+  await unsavedDialog(page).getByRole("button", { name: "キャンセル" }).click();
+  await expect.poll(() => cellText(page, 0, 0)).toBe("100");
+});
+
 test("⌘R（Ctrl+R）で読み込み直す前に、保存するかを聞く", async ({ page }) => {
   await typeValue(page, "100");
 

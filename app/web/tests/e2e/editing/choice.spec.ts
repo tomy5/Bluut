@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { COLUMN_NAME_Y, cellCenter, cellText, clickCell, csv, iconName, importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { COLUMN_NAME_Y, cellCenter, cellText, clickCell, csv, iconName, importCsv, openApp, openFileSettings, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -9,11 +9,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("自動配色は再起動後も保持し、次に開いたファイルから反映する", async ({ page }) => {
-  const colors = page.getByRole("menuitemcheckbox", { name: "選択肢を自動配色" });
-  const settings = async () => {
-    await page.getByRole("tab", { name: "ファイル", exact: true }).click();
-    await page.getByRole("button", { name: "自動判定", exact: true }).click();
-  };
+  const colors = page.getByRole("checkbox", { name: "選択肢を自動配色" });
+  const settings = () => openFileSettings(page);
   const openBranch = async (name: string) => {
     await importCsv(page, csv(name, "支店,売上\n東京,1\n大阪,2\n東京,3\n大阪,4\n"));
     await waitForGridDrawn(page);
@@ -26,7 +23,7 @@ test("自動配色は再起動後も保持し、次に開いたファイルか�
   await openApp(page);
   await settings();
   await expect(colors).not.toBeChecked();
-  await expect(page.getByRole("menuitemcheckbox", { name: "ファイルを開くときに選択肢を判定" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "ファイルを開くときに選択肢を判定" })).toBeChecked();
   await page.keyboard.press("Escape");
   await openBranch("支店1.csv");
   const tokyo = page.getByRole("button", { name: /^「東京」の色：/ });
@@ -40,12 +37,9 @@ test("自動配色は再起動後も保持し、次に開いたファイルか�
 });
 
 test("ファイルと貼り付けの自動判定は別々に保存し、次の取り込みから反映する", async ({ page }) => {
-  const file = page.getByRole("menuitemcheckbox", { name: "ファイルを開くときに選択肢を判定" });
-  const paste = page.getByRole("menuitemcheckbox", { name: "貼り付け時に選択肢を判定" });
-  const settings = async () => {
-    await page.getByRole("tab", { name: "ファイル", exact: true }).click();
-    await page.getByRole("button", { name: "自動判定", exact: true }).click();
-  };
+  const file = page.getByRole("checkbox", { name: "ファイルを開くときに選択肢を判定" });
+  const paste = page.getByRole("checkbox", { name: "貼り付け時に選択肢を判定" });
+  const settings = () => openFileSettings(page);
   await settings();
   await expect(file).toBeChecked();
   await expect(paste).not.toBeChecked();

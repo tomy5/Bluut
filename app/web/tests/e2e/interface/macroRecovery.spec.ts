@@ -21,6 +21,7 @@ test("マクロの下書きだけを編集して閉じても、名前と未完�
 
   const next = await context.newPage();
   await next.goto("/?debug");
+  await next.getByRole("button", { name: "復旧できるブックがあります" }).click();
   const dialog = next.getByRole("dialog", { name: "ブックの復旧" });
   await dialog.getByRole("button", { name: "復旧する" }).click();
   const draft = next.getByRole("region", { name: "マクロ", exact: true });
@@ -59,6 +60,7 @@ test("最小化した下書きは別のブックを開いた後も元のブッ�
 
   const next = await context.newPage();
   await next.goto("/?debug");
+  await next.getByRole("button", { name: "復旧できるブックがあります" }).click();
   const dialog = next.getByRole("dialog", { name: "ブックの復旧" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "復旧する" }).click();

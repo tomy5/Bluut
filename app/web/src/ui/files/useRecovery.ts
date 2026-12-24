@@ -49,7 +49,6 @@ export function useRecovery(options: Options) {
       const available = records.filter(c => !locked.has(lockName(c.id)));
       list(available);
       if (!available.length) show(false);
-      else if (startup && !document.querySelector('[role="dialog"]')) show(true);
       if (startup) {
         try {
           const flag = "bluut.recoveryNotice:" + scope;
@@ -127,7 +126,7 @@ export function useRecovery(options: Options) {
     finally { release(); }
   }
 
-  function menu(action: "toggle" | "restore" | "delete") {
+  function onRecovery(action: "toggle" | "restore" | "delete") {
     if (action === "restore") { show(true); return; }
     void run(async () => {
       if (action === "toggle") {
@@ -142,7 +141,7 @@ export function useRecovery(options: Options) {
   const changeDraft = useCallback((draft?: RecoveryDraft) => session.current?.changeDraft(draft), []);
   return {
     failed: failed || unavailable, changeDraft, discard: () => session.current?.discard(),
-    ribbon: { recoveryEnabled: enabled, hasRecovery: !!candidates.length, onRecovery: menu },
+    settings: { recoveryEnabled: enabled, hasRecovery: !!candidates.length, busy, onRecovery },
     dialog: visible && candidates.length ? {
       candidates, busy, onClose: () => show(false),
       onDiscard: (id: string) => run(async () => {

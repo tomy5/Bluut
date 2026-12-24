@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "../fixtures";
-import { chooseFileToOpen, clickCell, cellText, csv, downloadAs, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { chooseFileToOpen, clickCell, cellText, csv, downloadAs, importCsv, openApp, openColumnMenu, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
-// 列の右端のダブルクリックとリボンの「幅を合わせる」で、列名とすべての行の値に合わせて列幅を調整する。広すぎる列は 600px で止める
+// 列の右端のダブルクリックや「操作を探す」などで、列名とすべての行の値に合わせて列幅を調整する。広すぎる列は 600px で止める
 const LONG = "とても長い説明の文です。".repeat(20);
 const DATA = `記号,説明,数\nA,${LONG},1\nB,短い,22\n`;
 
@@ -108,7 +108,7 @@ test("列を丸ごと選んでいるときは、選んだ列をそれぞれ合�
   expect(await widthOf(page, 0)).toBeLessThan(120);
 });
 
-test("リボンの「幅を合わせる」：列を丸ごと選んでいなければ、すべての列を合わせる。離れた行の値も入る", async ({ page }) => {
+test("「操作を探す」で列幅を調整すると、列を丸ごと選んでいなければ、すべての列を合わせる。離れた行の値も入る", async ({ page }) => {
   const rows = Array.from({ length: 3000 }, (_, i) => `A,${i === 2800 ? "離れた行にある、少し長い値" : "短い"}`);
   await importCsv(page, csv("離れた行.csv", `記号,説明\n${rows.join("\n")}\n`));
   await waitForGridDrawn(page);
@@ -118,20 +118,36 @@ test("リボンの「幅を合わせる」：列を丸ごと選んでいなけ�
   await resize(page, 0, 160);
   await resize(page, 1, 120);
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
-  await (await ribbonButton(page, "幅を合わせる")).click();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("幅を値にあわせる");
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を値にあわせました");
   expect(await widthOf(page, 0)).toBeLessThan(120);
   expect(await widthOf(page, 1)).toBe(fitted);
 });
 
-test("リボンの「幅を合わせる」：列を丸ごと選んでいれば、その列だけを合わせる", async ({ page }) => {
+test("列見出しの右クリックで列幅を調整すると、列を丸ごと選んでいれば、その列だけを合わせる", async ({ page }) => {
   await resize(page, 0, 160);
   await resize(page, 1, 160);
   const before = await widthOf(page, 0);
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } }));
-  await (await ribbonButton(page, "幅を合わせる")).click();
+  const menu = await openColumnMenu(page, 1);
+  await menu.getByRole("menuitem", { name: "幅を値にあわせる" }).click();
   await expect.poll(() => widthOf(page, 1)).toBe(600);
   expect(await widthOf(page, 0)).toBe(before);
+});
+
+test("リボンから外しても登録済みのクイックアクセスから幅を合わせられる", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("bluut.quickAccess", JSON.stringify(["fitColumns"])));
+  await openApp(page);
+  await importCsv(page, csv("説明.csv", DATA));
+  await waitForGridDrawn(page);
+  await resize(page, 1, 160);
+  await page.getByRole("tab", { name: "表示", exact: true }).click();
+  await expect(page.getByRole("toolbar", { name: "メニュー", exact: true }).getByRole("button", { name: "幅を合わせる" })).toHaveCount(0);
+  const quick = page.getByRole("toolbar", { name: "クイックアクセスツールバー" });
+  await quick.getByRole("button", { name: "幅を合わせる" }).click();
+  await expect.poll(() => widthOf(page, 1)).toBe(600);
 });
 
 test("行が多い表では、時間がかかることを先に伝える。やめれば幅は変わらない", async ({ page }) => {
@@ -139,7 +155,7 @@ test("行が多い表では、時間がかかることを先に伝える。や�
   await waitForGridDrawn(page);
   await resize(page, 0, 200);
   const before = await widthOf(page, 0);
-  await (await ribbonButton(page, "幅を合わせる")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit7");
   const dialog = page.getByRole("dialog", { name: "列の幅を値にあわせますか？" });
   await expect(dialog).toContainText("この表は1,000,000行あります。2列のすべての行の値を調べるので、時間がかかることがあります。");
   await dialog.getByRole("button", { name: "やめる" }).click();
@@ -159,7 +175,7 @@ test("行が多い表では、時間がかかることを先に伝える。や�
       },
     });
   });
-  await (await ribbonButton(page, "幅を合わせる")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit7");
   await dialog.getByRole("button", { name: "幅を合わせる" }).click();
   const loading = page.locator(".loading");
   await expect(loading).toContainText("50%");
@@ -169,7 +185,7 @@ test("行が多い表では、時間がかかることを先に伝える。や�
   await expect(page.getByTestId("cell-editor")).toBeFocused();
   expect(await widthOf(page, 0)).toBe(before);
 
-  await (await ribbonButton(page, "幅を合わせる")).click();
+  await page.keyboard.press("ControlOrMeta+Alt+Digit7");
   await dialog.getByRole("button", { name: "幅を合わせる" }).click();
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を値にあわせました");
   expect(await widthOf(page, 0)).toBeLessThan(before);

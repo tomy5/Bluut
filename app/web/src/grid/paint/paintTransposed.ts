@@ -26,7 +26,7 @@ export function paintTransposed(ctx: CanvasRenderingContext2D, v: Readonly<Paint
   const nRows = table.rowCount;
   const nCols = table.columns.length;
   // 見えている元の行（横）と元の列（縦）
-  const rows = visibleRows(v.layout.scrollX, bodyW, cw, nRows);
+  const rows = visibleRows(v.layout.displayScrollX, bodyW, cw, nRows);
   const cols = visibleRows(v.layout.scrollY, bodyH, rowH, nCols);
   v.cache.prefetch(rows.first, rows.last, nRows);
   const range = rangeOf(v.sel);

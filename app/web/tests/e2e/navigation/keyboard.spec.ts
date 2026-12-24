@@ -19,8 +19,7 @@ test("リボンのボタンには割り当てたキーだけを表示し、ヘ�
   const both = isMac ? "⇧⌥⌘" : "Ctrl+Alt+Shift+";
   const tabs = {
     ファイル: {
-      新規: alt + "N", 開く: mod + "O", 取り込み: null, 自動判定: null, 自動復旧: null, サンプルを開く: both + "N", 保存: mod + "S",
-      履歴に残す: both + "1", 履歴: both + "2", 履歴なしで保存: both + "3",
+      新規: alt + "N", 開く: mod + "O", 取り込み: null, 履歴: null, サンプルを開く: both + "N", 保存: mod + "S",
       ダウンロード: alt + "S / " + shift + "S",
     },
     操作: {
@@ -29,9 +28,9 @@ test("リボンのボタンには割り当てたキーだけを表示し、ヘ�
       詳細フィルター: null, 保存した条件: null, 集計表を作成: null, 重複を削除: both + "U", "1行目を見出しにする": both + "P",
     },
     表示: {
-      桁区切り: alt + "5", パーセント: alt + "6", 幅を合わせる: alt + "7", 列を固定: alt + "8",
+      桁区切り: alt + "5", パーセント: alt + "6",
       すべての列をグループ化: alt + "0", 行の縞: alt + "3", 列の縞: alt + "4",
-      行と列の強調: alt + "X", 健康診断: null, 行と列を入れ替え: both + "X",
+      行と列の強調: alt + "X", 行と列を入れ替え: both + "X",
     },
     開発: { ユーザー定義関数: both + "F", マクロ: both + "M" },
     ヘルプ: {
@@ -50,6 +49,11 @@ test("リボンのボタンには割り当てたキーだけを表示し、ヘ�
       else await expect(button, name).toHaveAttribute("title", key);
     }
   }
+  await (await ribbonButton(page, "履歴")).click();
+  for (const [i, name] of ["履歴に残す", "履歴を表示", "履歴なしで保存"].entries()) {
+    await expect(page.getByRole("menuitem", { name, exact: true })).toHaveAttribute("title", both + (i + 1));
+  }
+  await page.keyboard.press("Escape");
   await expect(await ribbonButton(page, "保存")).toHaveAttribute("aria-description", "Bluut 形式のファイルをダウンロード");
   await expect(await ribbonButton(page, "元に戻す")).toHaveAttribute("aria-description", "元に戻す操作はありません");
 });
@@ -358,4 +362,44 @@ test("列名で直接入力すると先頭の文字から置き換え、Escで�
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("columnheader", { name: "店舗" })).toBeFocused();
   expect(await cellText(page, 0, 1)).toBe("東京");
+});
+
+test("設定はキーボードで切り替えられ、Esc で閉じても変更が残る", async ({ page }) => {
+  const settings = page.getByRole("banner").getByRole("button", { name: "設定", exact: true });
+  await settings.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "設定", exact: true });
+  await expect(dialog.getByRole("checkbox")).toHaveCount(6);
+  await expect(dialog.getByRole("checkbox", { name: "ファイルを開くときに選択肢を判定" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const paste = dialog.getByRole("checkbox", { name: "貼り付け時に選択肢を判定" });
+  await expect(paste).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(paste).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  await settings.press("Enter");
+  await expect(paste).toBeChecked();
+  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("狭い画面でも設定の各項目を操作できる", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.getByRole("button", { name: "リボンを隠す" }).click();
+  const gear = page.getByRole("banner").getByRole("button", { name: "設定", exact: true });
+  await expect(gear).toHaveAttribute("title", "設定");
+  await expect(gear).toHaveText("");
+  await expect(gear).toBeInViewport({ ratio: 1 });
+  const locale = await page.getByTestId("locale-button").boundingBox();
+  expect((await gear.boundingBox())!.x).toBeGreaterThanOrEqual(locale!.x + locale!.width);
+  await gear.click();
+  const dialog = page.getByRole("dialog", { name: "設定", exact: true });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  for (const name of ["自動判定", "自動復旧", "健康診断"]) {
+    await expect(dialog.getByRole("group", { name, exact: true })).toBeVisible();
+  }
+  await dialog.getByRole("checkbox", { name: "空のセル" }).check();
+  expect(await dialog.evaluate(el => [...el.querySelectorAll("*")].every(node => node.scrollWidth <= node.clientWidth + 1 || !node.clientWidth))).toBe(true);
+  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  await expect(page.getByRole("button", { name: "リボンを表示" })).toHaveAttribute("aria-expanded", "false");
 });
