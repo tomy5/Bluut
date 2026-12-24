@@ -42,7 +42,7 @@ function headerDots(page: Page, count: number) {
 const optionalDot = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true });
 
 async function showOptionalDots(page: Page) {
-  await openFileSettings(page);
+  await openFileSettings(page, "健康診断");
   await optionalDot(page, "重複する値").click();
   await optionalDot(page, "空のセル").click();
   await page.keyboard.press("Escape");
@@ -86,7 +86,7 @@ test("重複と空欄の印は独立して切り替わり、再起動して別�
   const duplicate = optionalDot(page, "重複する値");
   const blank = optionalDot(page, "空のセル");
   const state = await page.getByTestId("save-status").getAttribute("data-status");
-  await openFileSettings(page);
+  await openFileSettings(page, "健康診断");
   await expect(duplicate).not.toBeChecked();
   await expect(blank).not.toBeChecked();
   await duplicate.click();
@@ -95,7 +95,7 @@ test("重複と空欄の印は独立して切り替わり、再起動して別�
   await page.keyboard.press("Escape");
   await hoverIssue(page, 2, "duplicate");
 
-  await openFileSettings(page);
+  await openFileSettings(page, "健康診断");
   await blank.click();
   await expect(duplicate).toBeChecked();
   await expect(blank).toBeChecked();
@@ -109,7 +109,7 @@ test("重複と空欄の印は独立して切り替わり、再起動して別�
   await importCsv(page, csv("別の表.csv", "名前,個数\nA,3\nB,\nC,3\n"));
   await waitForGridDrawn(page);
   await hoverIssue(page, 1, "blank");
-  await openFileSettings(page);
+  await openFileSettings(page, "健康診断");
   await expect(duplicate).not.toBeChecked();
   await expect(blank).toBeChecked();
   await blank.click();

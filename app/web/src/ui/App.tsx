@@ -1501,8 +1501,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         onZoom={(z) => grid.current?.setZoom(z)}
       />
 
-      {settingsOpen && !confirm && (
+      {settingsOpen && (
         <SettingsDialog
+          confirming={!!confirm}
           onClose={() => setSettingsOpen(false)}
           {...recovery.settings}
           choiceDetection={choiceDetection}

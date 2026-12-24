@@ -91,21 +91,52 @@
 .change-preview td { white-space: pre-wrap; }
 .change-preview td:first-child { white-space: nowrap; }
 
-.app-settings fieldset {
-  margin: 0;
-  padding: 4px 0;
+.modal:has(.app-settings) {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.app-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr);
+  gap: 16px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.app-settings [role="tablist"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+}
+
+.app-settings [role="tab"] {
+  padding: 8px 10px;
+  min-height: 36px;
   border: 0;
-  min-width: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.app-settings fieldset + fieldset {
-  margin-top: 12px;
-}
-
-.app-settings legend {
-  padding: 0;
+.app-settings [role="tab"]:hover { background: var(--hover); }
+.app-settings [role="tab"]:focus-visible { outline: var(--focus-outline); }
+.app-settings [role="tab"][aria-selected="true"] {
+  background: var(--selected);
+  color: var(--accent);
   font-weight: 600;
 }
+
+/* 同じマスに重ね、最も高いタブに合わせて枠の高さを保つ。 */
+.app-settings [role="tabpanel"] { grid-area: 1 / 2; }
+.app-settings [role="tabpanel"][inert] { visibility: hidden; }
+
+.app-settings label { min-height: 36px; }
+.app-settings label + label { margin-top: 4px; }
 
 .app-settings label,
 .settings-recovery {
@@ -117,4 +148,19 @@
 
 .settings-recovery {
   flex-wrap: wrap;
+}
+
+.settings-recovery .btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding-block: 6px;
+  white-space: normal;
+}
+
+@media (max-width: 540px) {
+  .modal:has(.app-settings) > * { padding-inline: 12px; }
+  .app-settings { gap: 8px; grid-template-columns: fit-content(40%) minmax(0, 1fr); }
+  .app-settings [role="tablist"] { padding-right: 6px; }
+  .app-settings [role="tab"] { padding: 8px 4px; }
 }

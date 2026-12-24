@@ -367,7 +367,19 @@ test("設定はキーボードで切り替えられ、Esc で閉じても変更�
   const settings = page.getByRole("banner").getByRole("button", { name: "設定", exact: true });
   await settings.press("Enter");
   const dialog = page.getByRole("dialog", { name: "設定", exact: true });
-  await expect(dialog.getByRole("checkbox")).toHaveCount(6);
+  const tabs = dialog.getByRole("tablist");
+  await expect(tabs).toHaveAttribute("aria-orientation", "vertical");
+  await expect(tabs.getByRole("tab")).toHaveText(["自動判定", "自動復旧", "健康診断"]);
+  const active = tabs.getByRole("tab", { selected: true });
+  await expect(active).toBeFocused();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+  for (const [key, name] of [["ArrowDown", "自動復旧"], ["ArrowUp", "自動判定"], ["ArrowUp", "健康診断"], ["Home", "自動判定"]] as const) {
+    await page.keyboard.press(key);
+    await expect(active).toHaveText(name);
+    await expect(active).toBeFocused();
+    await expect(dialog.getByRole("tabpanel")).toHaveAccessibleName(name);
+  }
+  await page.keyboard.press("Tab");
   await expect(dialog.getByRole("checkbox", { name: "ファイルを開くときに選択肢を判定" })).toBeFocused();
   await page.keyboard.press("Tab");
   const paste = dialog.getByRole("checkbox", { name: "貼り付け時に選択肢を判定" });
@@ -394,8 +406,12 @@ test("狭い画面でも設定の各項目を操作できる", async ({ page }) 
   await gear.click();
   const dialog = page.getByRole("dialog", { name: "設定", exact: true });
   await expect(dialog).toBeInViewport({ ratio: 1 });
+  const bounds = await dialog.boundingBox();
   for (const name of ["自動判定", "自動復旧", "健康診断"]) {
-    await expect(dialog.getByRole("group", { name, exact: true })).toBeVisible();
+    await dialog.getByRole("tab", { name }).click();
+    await expect(dialog.getByRole("tabpanel")).toHaveAccessibleName(name);
+    expect(await dialog.boundingBox()).toEqual(bounds);
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   await dialog.getByRole("checkbox", { name: "空のセル" }).check();
   expect(await dialog.evaluate(el => [...el.querySelectorAll("*")].every(node => node.scrollWidth <= node.clientWidth + 1 || !node.clientWidth))).toBe(true);

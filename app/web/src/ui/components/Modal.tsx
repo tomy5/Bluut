@@ -24,7 +24,7 @@ export function Modal({ title, children, footer, onClose, wide = false, closeOnO
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     // 確認時は先頭の「やめる」、ヘルプでは本文のリンクを飛ばして「閉じる」に合わせる。
-    const first = ref.current?.querySelector<HTMLElement>(".function-code [data-autofocus]")
+    const first = ref.current?.querySelector<HTMLElement>('.function-code [data-autofocus], [role="tab"][aria-selected="true"]')
       ?? ref.current?.querySelector<HTMLElement>(":is([data-autofocus], button, select, input, textarea):not(:disabled)");
     first?.focus();
     const onKey = (e: KeyboardEvent) => {

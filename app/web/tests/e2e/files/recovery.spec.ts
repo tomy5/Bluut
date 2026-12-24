@@ -80,7 +80,7 @@ test("最後の編集から10秒で記録し、使用中のタブを閉じると
 
   const other = await context.newPage();
   await openApp(other);
-  await openFileSettings(other);
+  await openFileSettings(other, "自動復旧");
   await expect(other.getByRole("button", { name: "復旧する" })).toBeDisabled();
   await expect(dialog(other)).toBeHidden();
   await expect(recoveryLink(other)).toBeHidden();
@@ -129,16 +129,17 @@ test("手動保存が失敗したら記録を残し、保存に成功したら�
 
 test("自動復旧を無効にすると次の起動でも編集を記録しない", async ({ page }) => {
   const option = page.getByRole("checkbox", { name: "自動復旧を有効にする" });
-  await openFileSettings(page);
+  await openFileSettings(page, "自動復旧");
   await expect(option).toBeChecked();
   await option.click();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("tab", { name: "自動復旧", selected: true })).toBeFocused();
   await expect(option).toBeChecked();
   await option.click();
   await page.getByRole("dialog", { name: "自動復旧" }).getByRole("button", { name: "復旧データを削除" }).click();
   await expect(option).not.toBeChecked();
   await openApp(page, { fileSave: true });
-  await openFileSettings(page);
+  await openFileSettings(page, "自動復旧");
   await expect(option).not.toBeChecked();
   await page.keyboard.press("Escape");
   await edit(page, "100");
@@ -223,7 +224,7 @@ test("復旧を保留してからファイルタブで破棄できる", async ({
   const next = await restart(page);
   await dialog(next).getByRole("button", { name: "あとで" }).click();
   await expect(recoveryLink(next)).toBeVisible();
-  await openFileSettings(next);
+  await openFileSettings(next, "自動復旧");
   await next.getByRole("button", { name: "復旧する" }).click();
   await dialog(next).getByRole("button", { name: "破棄" }).click();
   await next.getByRole("dialog").getByRole("button", { name: "破棄" }).click();
@@ -262,7 +263,7 @@ for (const target of ["見出し", "ブック本体"] as const) {
     if (target === "ブック本体") {
       await dialog(next).getByRole("button", { name: "復旧する" }).click();
       await expect(next.getByText("ブックを復旧できませんでした。")).toBeVisible();
-      await openFileSettings(next);
+      await openFileSettings(next, "自動復旧");
       await next.getByRole("button", { name: "復旧する" }).click();
       await dialog(next).getByRole("checkbox").check();
     } else {
@@ -278,7 +279,7 @@ test("無効化は他のタブにも反映され、記録済みの内容も消�
   await waitForRecord(page);
   const other = await context.newPage();
   await openApp(other);
-  await openFileSettings(other);
+  await openFileSettings(other, "自動復旧");
   await other.getByRole("checkbox", { name: "自動復旧を有効にする" }).click();
   await other.getByRole("dialog").getByRole("button", { name: "復旧データを削除" }).click();
   await expect.poll(() => recordedTimes(page)).toEqual([]);
