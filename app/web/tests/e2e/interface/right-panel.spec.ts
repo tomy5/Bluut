@@ -8,9 +8,9 @@ import { COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, 
 const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短いメモ,5\n納品,"上\n中\n下",7\n';
 
 const grid = (page: Page) => page.getByRole("grid", { name: "表" });
-// 「閉じた右パネル」にも部分一致しないよう、名前は完全一致で探す
-const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
-const strip = (page: Page) => page.getByRole("complementary", { name: "閉じた右パネル" });
+// 「閉じた右サイドパネル」にも部分一致しないよう、名前は完全一致で探す
+const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右サイドパネル", exact: true });
+const strip = (page: Page) => page.getByRole("complementary", { name: "閉じた右サイドパネル" });
 const textInput = (page: Page) => page.getByTestId("text-panel-input");
 const columnPanel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
 const textPanel = (page: Page) => page.getByTestId("text-panel");
@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
 
 test("初めは閉じている。列ヘッダーを押すと右サイドパネルに列の設定、その下にセルの値が表示される", async ({ page }) => {
   await expect(strip(page)).toBeVisible();
-  await expect(strip(page).getByRole("button", { name: "右パネルを開く" })).toHaveAttribute("aria-expanded", "false");
+  await expect(strip(page).getByRole("button", { name: "右サイドパネルを開く" })).toHaveAttribute("aria-expanded", "false");
   await expect(rightPanel(page)).toHaveCount(0);
   // テキストの列のセルを押しても、閉じたまま
   await clickCell(page, 0, 1);
@@ -42,7 +42,7 @@ test("初めは閉じている。列ヘッダーを押すと右サイドパネ�
   await expect(textInput(page)).toHaveValue("1行目\n2行目");
   await clickCell(page, 0, 2);
   await expect(rightPanel(page).getByRole("tab")).toHaveCount(0);
-  await expect(rightPanel(page).getByRole("button", { name: "右パネルを閉じる" })).toHaveAttribute("aria-expanded", "true");
+  await expect(rightPanel(page).getByRole("button", { name: "右サイドパネルを閉じる" })).toHaveAttribute("aria-expanded", "true");
   await expect(columnPanel(page)).toBeVisible();
   await expect(textPanel(page)).toBeVisible();
   await expect(rightPanel(page).getByTestId("text-panel")).toBeVisible();
@@ -71,7 +71,7 @@ test("セル移動で表示形式の設定とセルの値が同時に変わり�
   await expect(page.getByTestId("text-panel-toggle")).toHaveAttribute("aria-expanded", "true");
 
   // 右サイドパネルを閉じた状態でも、ショートカットで開いて編集できる
-  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
+  await rightPanel(page).getByRole("button", { name: "右サイドパネルを閉じる" }).click();
   await expect(strip(page)).toBeVisible();
   await page.keyboard.press("Alt+ControlOrMeta+p");
   await expect(textInput(page)).toBeFocused();
@@ -127,12 +127,12 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
 
   await clickHeader(page, 2);
   const narrow = (await grid(page).boundingBox())!.width;
-  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
+  await rightPanel(page).getByRole("button", { name: "右サイドパネルを閉じる" }).click();
   await expect(rightPanel(page)).toHaveCount(0);
   expect(Math.round((await strip(page).boundingBox())!.width)).toBeLessThanOrEqual(24);
   await expect.poll(async () => (await grid(page).boundingBox())!.width).toBeGreaterThan(narrow + 200);
 
-  await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
+  await strip(page).getByRole("button", { name: "右サイドパネルを開く" }).click();
   await expect(columnPanel(page)).toBeVisible();
 
   // 旧バージョンで「開く」が記録されていても、起動時は閉じる。
@@ -141,10 +141,10 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(strip(page)).toBeVisible();
   await expect(rightPanel(page)).toHaveCount(0);
-  await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
+  await strip(page).getByRole("button", { name: "右サイドパネルを開く" }).click();
   await expect(textPanel(page)).toBeVisible();
   // 閉じて読み込み直すと、閉じたまま始まる
-  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
+  await rightPanel(page).getByRole("button", { name: "右サイドパネルを閉じる" }).click();
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect(strip(page)).toBeVisible();
@@ -153,8 +153,8 @@ test("ボタンで閉じると 24px の欄になって表が広がり、開く�
   await importCsv(page, csv("メモ.csv", DATA));
   await waitForGridDrawn(page);
   const after = await status.getAttribute("data-status");
-  await strip(page).getByRole("button", { name: "右パネルを開く" }).click();
-  await rightPanel(page).getByRole("button", { name: "右パネルを閉じる" }).click();
+  await strip(page).getByRole("button", { name: "右サイドパネルを開く" }).click();
+  await rightPanel(page).getByRole("button", { name: "右サイドパネルを閉じる" }).click();
   await expect(status).toHaveAttribute("data-status", after ?? "");
   expect(after).toBe(before);
   expect(await headerButton(page, "元に戻す").isDisabled()).toBe(undoDisabled);

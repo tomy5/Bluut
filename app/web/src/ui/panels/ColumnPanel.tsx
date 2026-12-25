@@ -80,7 +80,7 @@ type Props = {
   table: TableInfo;
   colIndex: number;
   ops: PanelOps;
-  /** Esc で表に戻る。パネルは閉じない（閉じるのは右パネルの矢印だけ） */
+  /** Esc で表に戻る。パネルは閉じない（閉じるのは右サイドパネルの矢印だけ） */
   onLeave: () => void;
   /** 数が変わったら、パネルの最初の入力欄へフォーカスを移す（キーボードで開いたとき） */
   focusRequest?: number;

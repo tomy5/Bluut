@@ -51,7 +51,7 @@ export function useMenus(grid: RefObject<GridView | null>) {
     grid.current?.focus();
   }, [grid]);
   /**
-   * 値を変えるメニュー（型・列名の入力）を閉じる。右パネルを閉じずに変更できない理由を出す
+   * 値を変えるメニュー（型・列名の入力）を閉じる。右サイドパネルを閉じずに変更できない理由を出す
    */
   const closeEditingPanels = () => {
     setMenu(null);

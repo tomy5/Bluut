@@ -9,7 +9,7 @@ const drawn = (page: Page, row: number, col: number) =>
   page.evaluate(([r, c]) => window.__bluut!.grid!.cellDrawnText(r!, c!), [row, col]);
 const panel = (page: Page) => page.getByTestId("text-panel");
 const toggle = (page: Page) => page.getByTestId("text-panel-toggle");
-const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
+const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右サイドパネル", exact: true });
 const panelInput = (page: Page) => page.getByTestId("text-panel-input");
 
 test.beforeEach(async ({ page }) => {

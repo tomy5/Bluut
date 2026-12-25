@@ -61,13 +61,13 @@ test("貼り付けでは、10万字を超えるセルだけ入れずに理由を
   expect(await cellText(page, 0, 0)).toBe("短い");
 });
 
-test("10万字を超えるセルのある CSV は、切り詰めて開くか聞く。「やめる」なら開かず、「切り詰めて開く」なら10万字にして知らせる", async ({ page }) => {
+test("10万字を超えるセルのある CSV は、切り詰めて開くか聞く。「キャンセル」なら開かず、「切り詰めて開く」なら10万字にして知らせる", async ({ page }) => {
   const long = "あ".repeat(100_005);
   const file = csv("長文.csv", `メモ,数\n${long},1\n短い,2\n`);
   await page.getByTestId("open-file-input").setInputFiles(file);
   const dialog = page.getByRole("dialog", { name: "「長文.csv」を開く" });
   await expect(dialog).toContainText("「メモ」の1件が、1セルに入る100,000字を超えています");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("book-name")).toHaveCount(0);
 

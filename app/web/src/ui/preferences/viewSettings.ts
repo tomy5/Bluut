@@ -55,7 +55,7 @@ export function saveActiveBands(enabled: boolean): void {
   }
 }
 
-/** 左パネルを閉じているか。読めなければ開いている */
+/** 左サイドパネルを閉じているか。読めなければ開いている */
 export function loadSidebarCollapsed(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
   try {
     return readPreference(storage, SIDEBAR_COLLAPSED_KEY) === "true";

@@ -101,7 +101,7 @@ test("違反のあるブックの保存を取り消すと未保存のまま。�
   await expect(proceed).toBeVisible();
   const warning = page.getByRole("dialog").filter({ has: proceed });
   await expect(warning).toContainText("1個のセルが入力規則に違反しています");
-  await warning.getByRole("button", { name: "やめる" }).click();
+  await warning.getByRole("button", { name: "キャンセル" }).click();
   await expect(proceed).toBeHidden();
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "unsaved");
   expect(downloads).toEqual([]);

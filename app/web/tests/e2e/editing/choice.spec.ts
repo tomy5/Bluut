@@ -113,7 +113,7 @@ test("選択肢セルの右端を押すと全候補が開き、今の値と異�
   await expect.poll(() => cellText(page, 0, 1)).toBe("完了");
 });
 
-test("右パネルから空欄を設定し、元に戻しても判定時の件数を表示する", async ({ page }) => {
+test("右サイドパネルから空欄を設定し、元に戻しても判定時の件数を表示する", async ({ page }) => {
   await clickCell(page, 0, 1);
   await page.getByTestId("panel-expand").click();
   const choices = page.getByTestId("text-panel").getByRole("combobox");
@@ -129,7 +129,7 @@ test("右パネルから空欄を設定し、元に戻しても判定時の件�
   await expect(choices).toHaveValue("未着手");
 });
 
-test("読み取り専用の表ではセルと右パネルから選択肢を変更できない", async ({ page }) => {
+test("読み取り専用の表ではセルと右サイドパネルから選択肢を変更できない", async ({ page }) => {
   await page.getByRole("navigation", { name: "テーブル" }).getByRole("button", { name: /進捗/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "読み取り専用にする" }).click();
   await expect(page.getByTestId("read-only")).toBeVisible();

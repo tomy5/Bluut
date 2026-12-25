@@ -38,7 +38,7 @@ test("「グループ化」で上の行と同じ値を見えなくする。値�
 
   // 右クリックのメニューから、担当者の列も隠す。4行目の「鈴木」は支店が変わっても、担当者が上と同じなので隠す
   await openColumnMenu(page, 1);
-  await expect(menu.getByRole("menuitem", { name: "幅を値にあわせる" })).toHaveAttribute("title", /^(⌥⌘7|Ctrl\+Alt\+7)$/);
+  await expect(menu.getByRole("menuitem", { name: "幅を値に合わせる" })).toHaveAttribute("title", /^(⌥⌘7|Ctrl\+Alt\+7)$/);
   await group.click();
   await expect.poll(() => hiddenRows(page, 1)).toEqual([false, true, false, true, true]);
 

@@ -119,7 +119,7 @@ test("「操作を探す」で列幅を調整すると、列を丸ごと選ん�
   await resize(page, 1, 120);
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } }));
   await page.keyboard.press("ControlOrMeta+k");
-  await page.keyboard.type("幅を値にあわせる");
+  await page.keyboard.type("幅を値に合わせる");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("notice")).toHaveText("2列の幅を値にあわせました");
   expect(await widthOf(page, 0)).toBeLessThan(120);
@@ -132,7 +132,7 @@ test("列見出しの右クリックで列幅を調整すると、列を丸ご�
   const before = await widthOf(page, 0);
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 1, col: 1 } }));
   const menu = await openColumnMenu(page, 1);
-  await menu.getByRole("menuitem", { name: "幅を値にあわせる" }).click();
+  await menu.getByRole("menuitem", { name: "幅を値に合わせる" }).click();
   await expect.poll(() => widthOf(page, 1)).toBe(600);
   expect(await widthOf(page, 0)).toBe(before);
 });
@@ -145,7 +145,7 @@ test("行が多い表では、時間がかかることを先に伝える。や�
   await page.keyboard.press("ControlOrMeta+Alt+Digit7");
   const dialog = page.getByRole("dialog", { name: "列の幅を値にあわせますか？" });
   await expect(dialog).toContainText("この表は1,000,000行あります。2列のすべての行の値を調べるので、時間がかかることがあります。");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect(dialog).toHaveCount(0);
   expect(await widthOf(page, 0)).toBe(before);
   // 2列目の計測だけを保留し、1列目が測れた時点で確実にキャンセルする。

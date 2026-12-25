@@ -295,7 +295,7 @@ test("名前のない下書きは F5 で確認なしに試せる。ブックで�
   const commit = dialog.getByRole("button", { name: "ブックで実行", exact: true });
   await commit.click();
   await expect(dialog.getByRole("alert")).toContainText("一度に取り消せます");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect(source).toHaveValue(double);
   await expect.poll(() => cellText(page, 0, 0)).toBe("129");
 
@@ -345,7 +345,7 @@ test("保存したマクロはブックを開いた時や確認を取り消し�
   await expect(dialog.getByTestId("script-source")).toHaveValue(double);
   await dialog.getByRole("button", { name: "ブックで実行", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("金額を倍にする");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect.poll(() => cellText(page, 0, 0)).toBe("129");
 
   await runOnBook(dialog);
@@ -737,7 +737,7 @@ test("ライブラリのマクロは別のブックで下書きに読み込め�
   await original.getByRole("button", { name: "ライブラリ" }).click();
   await library(page).getByRole("button", { name: "保存", exact: true }).click();
   await expect(library(page).getByRole("alert")).toContainText("上書き");
-  await library(page).getByRole("button", { name: "やめる" }).click();
+  await library(page).getByRole("button", { name: "キャンセル" }).click();
   await library(page).getByRole("button", { name: "閉じる" }).click();
 
   const other = await context.newPage();
@@ -855,7 +855,7 @@ test("下書きの破棄を取り消すと編集を保持し、確定すると�
   await source.fill(draft);
   const revert = editor.getByRole("button", { name: "元に戻す", exact: true });
   await revert.click();
-  await editor.getByRole("button", { name: "やめる" }).click();
+  await editor.getByRole("button", { name: "キャンセル" }).click();
   await expect(source).toHaveValue(draft);
   await revert.click();
   await editor.getByRole("button", { name: "変更を破棄" }).click();

@@ -36,7 +36,7 @@ const broken = {
 describe("リボンと左サイドパネルの表示状態", () => {
   it.each([
     ["リボン", RIBBON_COLLAPSED_KEY, loadRibbonCollapsed, saveRibbonCollapsed, false],
-    ["左パネル", SIDEBAR_COLLAPSED_KEY, loadSidebarCollapsed, saveSidebarCollapsed, false],
+    ["左サイドパネル", SIDEBAR_COLLAPSED_KEY, loadSidebarCollapsed, saveSidebarCollapsed, false],
   ] as const)("%s は開閉を覚え、設定を読めないときは初期状態を使う", (_, key, load, save, initial) => {
     const s = memory();
     expect(load(s)).toBe(initial);

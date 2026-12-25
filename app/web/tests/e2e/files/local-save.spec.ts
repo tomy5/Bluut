@@ -169,7 +169,7 @@ test("開いた CSV には、初めの1回だけ確かめてから上書きす�
   await page.keyboard.press("ControlOrMeta+s");
   const confirm = page.getByRole("dialog", { name: "「売上.csv」に上書き保存" });
   await expect(confirm).toContainText("値だけを書きます");
-  await confirm.getByRole("button", { name: "やめる" }).click();
+  await confirm.getByRole("button", { name: "キャンセル" }).click();
   expect(await fileText(page, "売上.csv")).toBe("支店,金額\n東京,1200\n大阪,300\n");
 
   await page.keyboard.press("ControlOrMeta+s");
@@ -191,7 +191,7 @@ test("開いた CSV には、初めの1回だけ確かめてから上書きす�
   await typeFirstCell(page, "那覇");
   await page.keyboard.press("ControlOrMeta+s");
   await expect(confirm).toContainText("ほかのアプリなどで書き換えられています");
-  await confirm.getByRole("button", { name: "やめる" }).click();
+  await confirm.getByRole("button", { name: "キャンセル" }).click();
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   expect(await fileText(page, "売上.csv")).toContain("札幌,");
   await page.keyboard.press("ControlOrMeta+s");
@@ -321,7 +321,7 @@ test("ほかのフォントの Excel のファイルに上書きするときは�
   await page.keyboard.press("ControlOrMeta+s");
   const confirm = page.getByRole("dialog", { name: "「游.xlsx」に上書き保存" });
   await expect(confirm).toContainText("本文のフォントは、元の「游ゴシック」から BIZ UDゴシック に変えます。BIZ UDゴシック は等幅なので、英字と数字の混ざったコードでも桁がずれません");
-  await expect(confirm.getByRole("button")).toHaveText(["やめる", "上書き保存"]);
+  await expect(confirm.getByRole("button")).toHaveText(["キャンセル", "上書き保存"]);
   await confirm.getByRole("button", { name: "上書き保存" }).click();
   await expect(status(page)).toHaveAttribute("data-status", "saved");
   expect(await fontOf(page, "游.xlsx")).toMatchObject({ name: "BIZ UDゴシック", size: 11 });
@@ -612,7 +612,7 @@ test("計算列は .bluut を提案し、CSVを選ぶと数式エラーの行数
   await expect(confirm).toContainText("値だけを書きます");
   await expect(confirm).toContainText("計算できない行が1行あります");
   await expect(confirm).toContainText("空欄");
-  await confirm.getByRole("button", { name: "やめる" }).click();
+  await confirm.getByRole("button", { name: "キャンセル" }).click();
   expect(await fileText(page, "test.csv")).toBe(original);
   await expect(status(page)).toHaveAttribute("data-status", "unsaved");
   await page.keyboard.press("ControlOrMeta+s");

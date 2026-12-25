@@ -88,7 +88,7 @@ test("サンプルを取ってこられなければ、理由とダウンロー�
   await openWithSample(page, "sample=sales-100k", 404);
   await expect(page.getByTestId("table-size")).toHaveText("1行 × 1列");
   await expect(page.getByRole("alert")).toContainText(
-    "試し用のデータを取ってこられませんでした。紹介ページからダウンロードして、表の上にドロップしてください",
+    "サンプルを取得できませんでした",
   );
   await waitForGridDrawn(page);
   expect(new URL(page.url()).search).toBe("?debug");

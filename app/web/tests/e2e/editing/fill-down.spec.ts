@@ -94,7 +94,7 @@ test("下に値があるときは上書きしてよいか聞く。やめると�
   await fillByHandle(page, 0, 1, 3, 3);
   const confirm = page.getByRole("dialog", { name: "最後の行まで続きを入れる" });
   await expect(confirm).toContainText("3件の値を上書きします");
-  await confirm.getByRole("button", { name: "やめる" }).click();
+  await confirm.getByRole("button", { name: "キャンセル" }).click();
   expect(await columnText(page, 3, 5)).toEqual(["東京", "大阪", "東京", "大阪", "東京"]);
 
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 3 }, focus: { row: 0, col: 3 } }));

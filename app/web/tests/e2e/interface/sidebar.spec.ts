@@ -24,12 +24,12 @@ test("ボタンで閉じると表が広がり、フッターにテーブルの�
   expect(sidebarOpen).toBe(240);
   await expect(page.getByTestId("statusbar-table")).toHaveCount(0);
 
-  await expect(toggle(page)).toHaveAccessibleName("左パネルを閉じる");
+  await expect(toggle(page)).toHaveAccessibleName("左サイドパネルを閉じる");
   await toggle(page).click();
   await expect.poll(() => width(page, "sidebar")).toBeLessThanOrEqual(24);
   await expect.poll(() => width(page, "grid")).toBeGreaterThanOrEqual(gridOpen + 200);
   await expect(page.getByTestId("statusbar-table")).toHaveText("テーブル：横長");
-  await expect(toggle(page)).toHaveAccessibleName("左パネルを開く");
+  await expect(toggle(page)).toHaveAccessibleName("左サイドパネルを開く");
   await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
   // 一覧は見えない
   await expect(sidebar(page).getByRole("button", { name: /横長/ })).toBeHidden();
@@ -77,7 +77,7 @@ test("閉じたまま読み込み直すと閉じた状態で始まり、保存�
   await page.reload();
   await expect(page.locator('[data-engine-status="ready"]')).toBeAttached();
   await expect.poll(() => width(page, "sidebar")).toBeLessThanOrEqual(24);
-  await expect(toggle(page)).toHaveAccessibleName("左パネルを開く");
+  await expect(toggle(page)).toHaveAccessibleName("左サイドパネルを開く");
   await toggle(page).click();
   await expect.poll(() => width(page, "sidebar")).toBe(240);
 });
@@ -89,8 +89,8 @@ test("閉じたままでも、ファイルを開け、「操作を探す」と�
 
   await page.keyboard.press("ControlOrMeta+KeyK");
   const palette = page.getByRole("dialog", { name: "操作を探す" });
-  await page.keyboard.type("左パネル");
-  await palette.getByRole("option", { name: /左パネルを開く/ }).click();
+  await page.keyboard.type("左サイドパネル");
+  await palette.getByRole("option", { name: /左サイドパネルを開く/ }).click();
   await expect.poll(() => width(page, "sidebar")).toBe(240);
 
   await toggle(page).click();

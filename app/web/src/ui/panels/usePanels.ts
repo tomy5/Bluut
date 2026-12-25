@@ -16,7 +16,7 @@ export function usePanels(grid: RefObject<GridView | null>, engine: EngineClient
   // 起動時は表を広く使えるよう、前回の開閉状態を引き継がない。
   const [panelCollapsed, setPanelCollapsed] = useState(true);
   /**
-   * true：右パネルを「列の設定」で開く。
+   * true：右サイドパネルを「列の設定」で開く。
    * false：別のブックを開いたときなど。定数の設定を開いていれば列の設定に戻す。開閉は変えない
    */
   const setPanelOpen = useCallback(
@@ -49,7 +49,7 @@ export function usePanels(grid: RefObject<GridView | null>, engine: EngineClient
     if (textDraft) setTextDraft(null);
     if (textPanelFocus) setTextPanelFocus(0);
   }, [textDraft, textPanelFocus]);
-  /** 右パネルの幅。タブで共通にし、左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
+  /** 右サイドパネルの幅。タブで共通にし、左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
   const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(PANEL_DEFAULT_WIDTH));
   /** 列の設定を開いたときに、パネルへフォーカスを移す（キーボードで開いたとき）。数が変わるたびに移す */
   const [panelFocus, setPanelFocus] = useState(0);
@@ -84,7 +84,7 @@ export function usePanels(grid: RefObject<GridView | null>, engine: EngineClient
     setPanelOpen(true);
     setTextPanelFocus((n) => n + 1);
   };
-  /** 右パネルを開閉する。閉じるときは、全文の書きかけを先に確定する（確定できなければ閉じない） */
+  /** 右サイドパネルを開閉する。閉じるときは、全文の書きかけを先に確定する（確定できなければ閉じない） */
   const togglePanelCollapsed = async () => {
     if (panelCollapsed) {
       setPanelCollapsed(false);

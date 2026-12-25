@@ -38,7 +38,7 @@ test("アイコンを押すと型のメニューが出て、選ぶと型が変�
   await page.getByTestId("type-menu").getByRole("radio", { name: "日付", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "型の変更" });
   await expect(dialog).toContainText("2行の値が日付として読めないため、空値になります");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   expect(await iconName(page, 0)).toBe("テキスト");
 
   // Esc で閉じる

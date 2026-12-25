@@ -156,14 +156,14 @@ test("左右のパネルを個別に開閉でき、ボタンの説明とヘル�
   const rightKey = isMac ? "⌥⌘2" : "Ctrl+Alt+2";
   const left = page.getByTestId("sidebar-toggle");
   const right = page.getByTestId("panel-expand");
-  await expect(left).toHaveAttribute("title", `左パネルを閉じる（${leftKey}）`);
-  await expect(right).toHaveAttribute("title", `右パネルを開く（${rightKey}）`);
+  await expect(left).toHaveAttribute("title", `左サイドパネルを閉じる（${leftKey}）`);
+  await expect(right).toHaveAttribute("title", `右サイドパネルを開く（${rightKey}）`);
 
   await page.keyboard.press("ControlOrMeta+Alt+Digit1");
-  await expect(left).toHaveAttribute("title", `左パネルを開く（${leftKey}）`);
+  await expect(left).toHaveAttribute("title", `左サイドパネルを開く（${leftKey}）`);
   await expect(right).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Alt+Digit2");
-  await expect(page.getByTestId("panel-collapse")).toHaveAttribute("title", `右パネルを閉じる（${rightKey}）`);
+  await expect(page.getByTestId("panel-collapse")).toHaveAttribute("title", `右サイドパネルを閉じる（${rightKey}）`);
   await expect(left).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("ControlOrMeta+Alt+Digit1");
   await expect(left).toHaveAttribute("aria-expanded", "true");
@@ -171,8 +171,8 @@ test("左右のパネルを個別に開閉でき、ボタンの説明とヘル�
 
   await (await ribbonButton(page, "ショートカットキー")).click();
   const dialog = page.getByRole("dialog", { name: "ショートカットキー" });
-  await expect(dialog.getByRole("row", { name: /左パネルを開く・閉じる/ })).toContainText(leftKey);
-  await expect(dialog.getByRole("row", { name: /右パネルを開く・閉じる/ })).toContainText(rightKey);
+  await expect(dialog.getByRole("row", { name: /左サイドパネルを開く・閉じる/ })).toContainText(leftKey);
+  await expect(dialog.getByRole("row", { name: /右サイドパネルを開く・閉じる/ })).toContainText(rightKey);
 });
 
 test("直接保存できないときはショートカット一覧にもダウンロードの形式とキーを表示する", async ({ page }) => {

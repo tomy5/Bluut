@@ -26,7 +26,7 @@ test("見出しを押すと列の設定が開き、列名とデータ型の編�
   await expect(panel.getByRole("combobox", { name: "データ型" })).toHaveCount(0);
   await expect(panel.getByRole("checkbox", { name: "桁区切り" })).toBeVisible();
   // 「×」はなくした。右サイドパネルのボタンで閉じる
-  await page.getByRole("button", { name: "右パネルを閉じる" }).click();
+  await page.getByRole("button", { name: "右サイドパネルを閉じる" }).click();
   await expect(panel).toBeHidden();
 });
 
@@ -167,7 +167,7 @@ test("エラーは下の欄に出し、表をずらさない。「×」で閉じ
 
 test("URL のない列の右クリックには列の固定と空欄補完を表示し、グループ化すると解除に変わる", async ({ page }) => {
   const menu = page.getByRole("menu", { name: "列のメニュー" });
-  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値にあわせる", "列を固定", "列を分割…", "空欄を上の値で埋める", "入力規則…", "列を削除"];
+  const labels = (group: string) => ["左に列を挿入", "右に列を挿入", group, "幅を値に合わせる", "列を固定", "列を分割…", "空欄を上の値で埋める", "入力規則…", "列を削除"];
   await clickHeader(page, 2, "right");
   await expect(menu.locator(".menu-label")).toHaveText(labels("グループ化"));
   await menu.getByRole("menuitem", { name: "グループ化" }).click();
@@ -205,7 +205,7 @@ test("型を変えると、空値になる行の数を確かめてから変え�
   // 確かめる窓は、外を押しても閉じない（押し損ねて取りやめにならないように）
   await page.mouse.click(5, 5);
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect.poll(() => iconName(page, 2)).toBe("テキスト");
 
   // 支店を選択肢にする（失敗はないので確認なしで変わる）

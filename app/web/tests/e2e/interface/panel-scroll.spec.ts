@@ -7,14 +7,14 @@ const HEAD = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `文${i}` : `�
 const ROW = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? `あ${i}` : `${i}`)).join(",");
 const DATA = `${HEAD}\n${ROW}\n${ROW}\n`;
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "右パネル", exact: true });
+const panel = (page: Page) => page.getByRole("complementary", { name: "右サイドパネル", exact: true });
 const scrollX = (page: Page) => page.evaluate(() => window.__bluut!.grid!.scrollPosition.x);
 const select = (page: Page, col: number) =>
   page.evaluate((c) => window.__bluut!.grid!.select({ anchor: { row: 0, col: c }, focus: { row: 0, col: c } }), col);
 
 /** 右サイドパネルを開く・閉じる（テキストの列に移っても自動では開かない） */
 const openPanel = (page: Page) => page.getByTestId("panel-expand").click();
-const collapsePanel = (page: Page) => page.getByRole("button", { name: "右パネルを閉じる" }).click();
+const collapsePanel = (page: Page) => page.getByRole("button", { name: "右サイドパネルを閉じる" }).click();
 
 /** パネルの開け閉めで表の広さが変わり終わるのを待つ */
 const frames = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

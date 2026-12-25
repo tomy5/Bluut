@@ -23,7 +23,7 @@ export function Modal({ title, children, footer, onClose, wide = false, closeOnO
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    // 確認時は先頭の「やめる」、ヘルプでは本文のリンクを飛ばして「閉じる」に合わせる。
+    // 確認時は先頭の「キャンセル」、ヘルプでは本文のリンクを飛ばして「閉じる」に合わせる。
     const first = ref.current?.querySelector<HTMLElement>('.function-code [data-autofocus], [role="tab"][aria-selected="true"]')
       ?? ref.current?.querySelector<HTMLElement>(":is([data-autofocus], button, select, input, textarea):not(:disabled)");
     first?.focus();
@@ -74,7 +74,7 @@ function keepFocusInside(e: ReactKeyboardEvent<HTMLDivElement>) {
   }
 }
 
-/** 下のボタン（「やめる」「削除する」など）のあいだを ←→ で移る。端では止まる */
+/** 下のボタン（「キャンセル」「削除する」など）のあいだを ←→ で移る。端では止まる */
 function moveAmongButtons(e: ReactKeyboardEvent<HTMLDivElement>) {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -91,7 +91,7 @@ export type ConfirmRequest = {
   confirmLabel: string;
   danger?: boolean;
   onConfirm: () => void;
-  /** 「やめる」・Esc で閉じたとき */
+  /** 「キャンセル」・Esc で閉じたとき */
   onCancel?: () => void;
 };
 

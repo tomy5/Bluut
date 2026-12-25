@@ -125,8 +125,7 @@ function aggregate(kind: GroupKind, input: TableColumn | null, slots: Uint32Arra
   if (kind === "count") return count;
   if (kind === "empty") return end - start - count;
   if (!count && kind !== "sum") return null;
-  if (sum) result = roundSignificant(sum.total());
-  if (kind === "average") result /= count;
+  if (sum) result = roundSignificant(kind === "average" ? sum.total() / count : sum.total());
   if (values) result = medianOf(values.subarray(0, count), input.meta.type);
   return Number.isFinite(result) ? result : invalid();
 }

@@ -35,7 +35,7 @@ export function StatusBar({
   engine: EngineClient | null;
   status: EngineStatus;
   activeTable: TableInfo | null;
-  /** 左パネルを閉じているときに出す、開いているテーブルの名前。開いているときは null */
+  /** 左サイドパネルを閉じているときに出す、開いているテーブルの名前。開いているときは null */
   tableName: string | null;
   /** 選んでいる範囲 */
   range: CellRange | null;

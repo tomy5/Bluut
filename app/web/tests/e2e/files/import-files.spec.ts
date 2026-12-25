@@ -81,7 +81,7 @@ test("長文を含む一括取り込みは確認を断ると全件中止し、�
   const dialog = page.getByRole("dialog", { name: "取り込み" });
   await importFiles(page, files);
   await expect(dialog).toContainText("長文.csv");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect(tables(page)).toHaveText(["元"]);
   await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved");
   await importFiles(page, files);

@@ -35,7 +35,7 @@ type Props = {
 const COUNT_LATER_FROM = 20_000;
 const COUNT_DELAY_MS = 150;
 
-/** 右パネルの欄：選んでいるセルの値を、表と同じ入力規則で編集する */
+/** 右サイドパネルの欄：選んでいるセルの値を、表と同じ入力規則で編集する */
 export const TextPanel = forwardRef<TextPanelHandle, Props>(function TextPanel(
   { table, locked, row, col, loadText, save, draft, focusRequest, onDone },
   ref,

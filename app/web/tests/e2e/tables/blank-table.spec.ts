@@ -227,7 +227,7 @@ test("250万セルを超える貼り付け・切り取り・コピーは件数�
     await expect(dialog).toContainText("2,500,020セル");
     const accept = dialog.getByRole("button", { name: action, exact: true });
     await expect(accept).toBeVisible();
-    await (proceed ? accept : dialog.getByRole("button", { name: "やめる" })).click();
+    await (proceed ? accept : dialog.getByRole("button", { name: "キャンセル" })).click();
     await expect(dialog).toBeHidden();
   };
 
@@ -530,14 +530,14 @@ test("左サイドパネルでテーブルを複数選び、まとめて削除�
   await expect(picked).toHaveText(["テーブル1", "テーブル3"]);
   await expect(activeTable(page)).toHaveText("テーブル1");
 
-  // 選んだテーブルの上で右クリックすると、選んだ数だけ消す。「やめる」なら何も変わらない
+  // 選んだテーブルの上で右クリックすると、選んだ数だけ消す。「キャンセル」なら何も変わらない
   await item("テーブル3").click({ button: "right" });
   await page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name: "2つのテーブルを削除" }).click();
   await expect(dialog.getByRole("listitem")).toHaveText(["テーブル1", "テーブル3"]);
-  // 下のボタンは ←→ でも移れ、端では止まる（初めは「やめる」）。「やめる」なら何も変わらない
-  await expect(dialog.getByRole("button", { name: "やめる" })).toBeFocused();
+  // 下のボタンは ←→ でも移れ、端では止まる（初めは「キャンセル」）。「キャンセル」なら何も変わらない
+  await expect(dialog.getByRole("button", { name: "キャンセル" })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
-  await expect(dialog.getByRole("button", { name: "やめる" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "キャンセル" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(dialog.getByRole("button", { name: "削除する" })).toBeFocused();
   await page.keyboard.press("ArrowRight");

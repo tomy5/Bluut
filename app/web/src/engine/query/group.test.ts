@@ -99,7 +99,7 @@ describe("集計表", () => {
     expect(table.columns[2]!.meta.type).toBe("currency");
     expect(table.columns[2]!.meta.formula).toBeUndefined();
     const row = (i: number) => table.columns.map(c => c.data.value(i));
-    expect(row(0)).toEqual([1, 4, 7, 7 / 3, 1, 5, 1, 3, 1, 2]);
+    expect(row(0)).toEqual([1, 4, 7, 2.33333333333333, 1, 5, 1, 3, 1, 2]);
     expect(row(1)).toEqual([null, 1, 2, 2, 2, 2, 2, 1, 0, 1]);
     expect(row(2)).toEqual([0, 1, 0, null, null, null, null, 0, 1, 0]);
   });

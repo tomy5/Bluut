@@ -25,7 +25,7 @@ export function ConstantPanel({
 }: {
   constant: ConstantInfo;
   ops: ConstantOps;
-  /** Esc で表に戻る。パネルは閉じない（閉じるのは右パネルの矢印だけ） */
+  /** Esc で表に戻る。パネルは閉じない（閉じるのは右サイドパネルの矢印だけ） */
   onLeave: () => void;
   /** 数が変わったら、名前の欄へフォーカスを移す（定数を追加したとき） */
   focusRequest?: number;

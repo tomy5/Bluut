@@ -130,7 +130,7 @@ test("選択肢の改名を表示中の条件と保存した条件に反映す�
   const dialog = page.getByRole("dialog", { name: "条件を保存" });
   await dialog.getByRole("textbox").fill("関西");
   await dialog.getByRole("button", { name: "保存", exact: true }).click();
-  await page.getByRole("button", { name: "右パネルを開く" }).click();
+  await page.getByRole("button", { name: "右サイドパネルを開く" }).click();
   const option = page.getByRole("textbox", { name: "選択肢の名前" }).nth(1);
   await expect(option).toHaveValue("大阪");
   await option.fill("大阪店");

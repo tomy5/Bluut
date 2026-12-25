@@ -85,7 +85,7 @@ test("左サイドパネルの右クリックで切り替えられる。読み�
   await page.getByRole("menu", { name: "テーブルのメニュー" }).getByRole("menuitem", { name: "テーブルを削除" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("テーブル「売上」は読み取り専用です。それでも削除しますか？");
-  await dialog.getByRole("button", { name: "やめる" }).click();
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect(activeTable(page)).toHaveText("売上");
 });
 

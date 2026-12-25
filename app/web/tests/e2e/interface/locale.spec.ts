@@ -6,7 +6,7 @@ import { waitForGridDrawn } from "../helpers";
 const languageNames = ["日本語", "English", "简体中文", "Français", "Deutsch", "Italiano", "한국어", "Español"];
 
 for (const [lang, html, actions, left, right, view] of [
-  ["ja", "ja", "操作", "左パネルを閉じる", "右パネルを閉じる", "表示"],
+  ["ja", "ja", "操作", "左サイドパネルを閉じる", "右サイドパネルを閉じる", "表示"],
   ["en", "en", "Actions", "Close left panel", "Close right panel", "View"],
   ["zh", "zh-Hans", "操作", "关闭左侧面板", "关闭右侧面板", "视图"],
   ["fr", "fr", "Actions", "Fermer le panneau gauche", "Fermer le panneau droit", "Affichage"],
