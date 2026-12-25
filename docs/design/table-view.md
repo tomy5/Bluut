@@ -85,7 +85,7 @@
 | --- | --- |
 | CSV・TSV・TXT・Excel ファイルを開く・取り込む | 読み込んだ各テーブルのすべての列 |
 | 値や列名の編集、貼り付け、元に戻す・やり直し | 内容が変わった列。列ヘッダーの境界をドラッグして幅を決めた列は除く |
-| 列ヘッダーの右クリックの「幅を値にあわせる」・「操作を探す」・ショートカット | 丸ごと選んでいる列。なければすべての列 |
+| 列ヘッダーの右クリックの「幅を値に合わせる」・「操作を探す」・ショートカット | 丸ごと選んでいる列。なければすべての列 |
 | 列ヘッダーの右端のダブルクリック | その列。丸ごと選んだ列の右端なら、選んだ列をそれぞれ |
 
 ### しくみ
@@ -266,7 +266,7 @@ Worker の Table.repeatFlags で行う。getRows が行の値と一緒に、隠�
 
 状態は App の transposed だけに持ち、保存しない。別のテーブルを開いても入れ替えたままで、ブックを開き直すと元に戻る。
 
-### 確かめ方
+### 検証方法
 
 - tests/e2e/display/transpose.spec.ts と src/shared/tsv.test.ts。テスト用に GridView.isTransposed と cellBox(row, col) がある
 - 速さは `npm run bench:browser` の scrollTransposedNormal・scrollTransposedFast・scrollTransposedZoomedOut。前の測定で右端まで行っているので、測る前に左端へ戻す
@@ -308,6 +308,6 @@ src/shared/links.ts の linkTarget が決める。
 - 計算列は対象にしない。読み取り専用と、入れ替えた表示では止める
 - 関数は shared/links.ts の decodeWebAddress と、Workbook.decodeUrls
 
-### サンプルと確かめ方
+### サンプルと検証方法
 
-site/samples/csv/16_リンクとメールアドレス.csv で試せる。アドレスは、例のためのドメインと、公開のサイトだけを使う。確かめるのは links.test.ts・workbook.test.ts・tests/e2e/editing/links.spec.ts・tests/e2e/editing/url-decode.spec.ts。
+リンクは [16_リンクとメールアドレス.csv](../../site/samples/csv/16_リンクとメールアドレス.csv)、URLデコードは [18_エンコードされたURL.csv](../../site/samples/csv/18_エンコードされたURL.csv) で試せる。アドレスは、例のためのドメインと、公開のサイトだけを使う。確かめるのは links.test.ts・workbook.test.ts・tests/e2e/editing/links.spec.ts・tests/e2e/editing/url-decode.spec.ts。

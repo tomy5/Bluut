@@ -105,7 +105,7 @@ src/macro/valueConversion.ts で変える。
 | 時刻 | "09:30"、"09:30:15"、"09:30:15.250" |
 | 空値 | null |
 
-書くときは型を確かめ、合わなければ、列・行・直し方を添えた MacroError で止める。日付・日時・時刻は、ISO の形だけを受け付ける。
+書き込み時に型を検査し、不一致なら列・行・修正方法を示す `MacroError` で実行を中止する。日付・日時・時刻は、ISO の形だけを受け付ける。
 
 ### 型定義
 
@@ -206,18 +206,18 @@ src/vscode/commands.ts の Session が実行中のコマンドを1つに制限�
 - 利用者が実行を停止した場合は、エラーを通知しない
 - 停止対象はターミナル単位で管理する。ターミナルを閉じた通知が遅れて届いても、次のコマンドを誤って終了させないため
 
-### 型の確かめ
+### 型検査
 
 VS Code に入っている TypeScript を使い、コマンドに BLUUT_TSC で渡す。場所は `vscode.env.appRoot` の extensions/node_modules/typescript/lib/typescript.js。拡張には入れない。入れると、.vsix が OS ごとに分かれ、大きくなるため。
 
 - VS Code にはライブラリだけがあり、tsc.js は入っていない。コマンドは `node -e` で executeCommandLine を呼ぶ。引数と出力は tsc と同じ
 - TypeScript 6 は、空の `--types` を受け付けない。空の一覧の設定は渡さない
 
-### 言葉
+### 表示言語
 
 VS Code の言語から選び、コマンドにも BLUUT_LANG で渡す。文言は[各言語の辞書](../../app/web/src/shared/i18n/messages)の `vscode` に置く。拡張の一覧・設定に出る package.nls*.json は、ビルドのときに src/vscode/manifest.ts が i18n の表から作る。既定は英語。
 
-### ビルドと配り方
+### ビルドと配布
 
 `npm run vscode:package` が、app/web/release/bluut-macro-<バージョン>.vsix を作る。tools/packaging/vscodePackage.ts。
 

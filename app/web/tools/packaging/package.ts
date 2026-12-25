@@ -1,4 +1,4 @@
-// 社内のサーバーに置くための zip（npm run package）を作る。ビルドした dist/ のうち、アプリとハンドブックを
+// 社内のサーバーに置くための zip（npm run package）を作る。ビルドした dist/ のうち、アプリ・ハンドブック・サンプルを
 // bluut/ のフォルダに入れ、LICENSE・NOTICE と置き方の短い説明（README.txt）を添える。
 // アプリのヘルプから開くハンドブックと、そこで使う画像は社内でも同じパスで読めるようにする。
 // 作ったものは app/web/release/bluut-<版>.zip。依存ライブラリを増やさないよう、ZIP は Node の zlib（deflate・crc32）で自前で書く
@@ -27,9 +27,9 @@ export const README = `Bluut
 - HTTPS で配ってください。HTTP では、アプリとしてのインストール・ネットにつながらないときの起動・
   手元のファイルへの上書き保存（Chrome・Edge）が使えません（ダウンロードでの保存だけになります）
 - 拡張子ごとの Content-Type：.js は text/javascript、.webmanifest は application/manifest+json、
-  .woff2 は font/woff2、.svg は image/svg+xml（ほかはふつうの設定で足ります）
+  .wasm は application/wasm、.woff2 は font/woff2、.svg は image/svg+xml
 - 更新するときは、フォルダの中身をすべて入れ替えてください（古いファイルは消してかまいません）
-- アプリは、置いた場所以外へ通信しません。データはサーバーにも送りません
+- アプリは同一オリジンのファイルだけを取得し、ブックのデータをサーバーに送信しません
 - くわしい手順：https://tomy5.github.io/bluut/docs/enterprise.html#intranet
 
 [English]
@@ -39,9 +39,9 @@ Any path works (e.g. https://intra.example.co.jp/tools/bluut/).
 - Serve it over HTTPS. Over plain HTTP, installing as an app, starting offline, and saving
   over a local file (Chrome, Edge) are not available (saving falls back to downloads).
 - Content-Type by extension: .js text/javascript, .webmanifest application/manifest+json,
-  .woff2 font/woff2, .svg image/svg+xml (defaults are fine for the rest).
+  .wasm application/wasm, .woff2 font/woff2, .svg image/svg+xml.
 - To update, replace the whole folder contents (old files can be deleted).
-- The app talks only to the place it is served from. No data is sent to any server.
+- The app fetches files from its own origin only. It does not send workbook data to the server.
 - Details (Japanese): https://tomy5.github.io/bluut/docs/enterprise.html#intranet
 
 License: Apache License 2.0 (see LICENSE and NOTICE).

@@ -45,9 +45,9 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 
 ### Content-Security-Policy
 
-ビルドした index.html に、`<meta http-equiv="Content-Security-Policy">` を入れる。文字コードの宣言のすぐ後に置く。受け持つのは vite.config.ts の contentSecurityPolicy で、中身は CONTENT_SECURITY_POLICY。
+ビルドした index.html に、`<meta http-equiv="Content-Security-Policy">` を入れる。文字コードの宣言のすぐ後に置く。設定は `vite.config.ts` の `CONTENT_SECURITY_POLICY` で定義し、`contentSecurityPolicy` で挿入する。
 
-ページからの接続やリソースの読み込みを制限する。適用範囲は次のディレクティブで定め、実際の通信先は[操作テスト](#通信の確かめ方)で確認する。
+ページからの接続やリソースの読み込みを制限する。適用範囲は次のディレクティブで定め、実際の通信先は[操作テスト](#通信の検証)で確認する。
 
 | 決まり | 値 |
 | --- | --- |
@@ -63,19 +63,19 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 - 開発中の Vite は、ページの中にスクリプトを入れる。そのため、ビルドのときだけ付ける
 - 使う人がリンクを押して外のページへ移るのは、このポリシーの対象外とする
 
-### 通信の確かめ方
+### 通信の検証
 
 tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探す・保存・書き出し・言語の切り替えを一通り行い、次のことを確かめる。
 
-- ページ・Worker・Service Worker の通信が、すべて同じ場所であること。blob:・data: は通信ではないので除く
+- ページ・Worker・Service Worker の通信が、すべて同一オリジンであること。blob:・data: は通信ではないので除く
 - 通常操作でページの securitypolicyviolation が発生しないこと
 - 別オリジンの応答を Playwright で模擬する。ページからの fetch は meta で遮断され、実際の計算エンジンからの fetch は Worker の CSP ヘッダーがないと届き、設定すると遮断されること
 
 ブラウザ版の通信先は開発者ツールの「ネットワーク」で確認できる。Electron 版のメインプロセスによる更新確認とダウンロードは、このブラウザテストの対象外とする。
 
-## 社内のサーバーに置く
+## 社内サーバーへの配備
 
-置き方の手順は、企業向け資料の[社内のサーバーに置く](../../site/handbook/enterprise.html#intranet)にある。QuickJS の `.wasm` は `Content-Type: application/wasm` で配信する。
+配備手順は企業向け資料の[社内サーバーへの配備](../../site/handbook/enterprise.html#intranet)にある。QuickJS の `.wasm` は `Content-Type: application/wasm` で配信する。
 
 ### 相対パスでビルドする
 
@@ -198,14 +198,14 @@ Electron 版の更新を配布する場合は、[更新ファイルの作成手�
 
 - **.github/SECURITY.md**：日本語と英語で書く。脆弱性は公開の Issue に書かず、GitHub の Private vulnerability reporting で知らせてもらう。直すのは、最新のバージョンだけ
 - **GitHub の設定**：Private vulnerability reporting と Dependabot alerts を入れてある
-- **更新のプルリクエスト**：Dependabot version updates は使用していない
+- **更新のプルリクエスト**：[Dependabot](../../.github/dependabot.yml) が Web 版とデスクトップ版の npm 依存関係を毎週確認し、マイナー・パッチ更新をグループ化する
 
 ## 企業で使うときの説明
 
 情報システム・セキュリティの担当が、社内で使ってよいかを判断するための材料。[企業向け資料](../../site/handbook/enterprise.html)にまとめる。
 
-- 中身は、データの置き場所・通信・使い方の形・ブラウザごとの違い・社内のサーバーに置く・配布と更新・ライセンスと費用・続けていく体制
-- 紹介ページの「会社でも、安心して使える」と、.github/SECURITY.md からリンクする
+- 中身は、データの置き場所・通信・利用形態・ブラウザごとの違い・社内サーバーへの配備・配布と更新・ライセンスと費用・保守体制
+- 紹介ページの「企業での利用」と[セキュリティ方針](../../.github/SECURITY.md)からリンクする
 - 自動のテストは Chromium だけ、個人で開発、正式リリースまで .bluut の形が変わることがある、といった事実も書く
 
 ## PWA
@@ -225,7 +225,7 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/web/tools/p
 | アプリ | public/icon.svg | タブ・紹介ページ・ハンドブック。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
 | ファイル | public/file-icon.svg | .bluut のファイル。256・512px の PNG を、file_handlers の icons に書く |
 
-- アプリのアイコンは青緑の角丸の正方形に、ミント色の縦棒と横向きの白と水色の「U」で「B」を描く。角の外側は透明にし、iPhone 用のみ白で塗る。OS・タブ・サイトのアイコンは Original に固定する。SVG の幅が16px以下のときとデスクトップ用の16px画像では、縦線と曲線の間に1pxの隙間を確保した専用の図形を使う
+- アプリのアイコンは淡い水色の角丸の正方形に、水色の縦線と濃淡の異なる青い曲線で「B」を描く。角の外側は透明にし、iPhone 用のみ白で塗る。OS・タブ・サイトのアイコンは Original に固定する。SVG の幅が16px以下のときとデスクトップ用の16px画像では、縦線と曲線の間に1pxの隙間を確保した専用の図形を使う
 - ファイルは右上を折り返した白い書類に同じロゴを描く。Mac 版ではアプリに `Bluut.icns`、.bluut の書類に画像のハッシュを含む `BluutBook-<ハッシュ>.icns` を使う
 - Mac の Chrome では、ファイルのアイコンは使われない。Chrome が作るアプリの Info.plist に、書類のアイコンの指定がないため。Windows など、使う環境のために残す
 

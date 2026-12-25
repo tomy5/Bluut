@@ -25,13 +25,13 @@
       <ol>
           <li class="toc-top"><a href="#data">データの置き場所</a></li>
           <li class="toc-top"><a href="#communication">通信</a></li>
-          <li class="toc-sub"><a href="#contents">置いてあるものごとの違い</a></li>
-          <li class="toc-top"><a href="#editions">使い方の形</a></li>
+          <li class="toc-sub"><a href="#contents">配布物ごとの違い</a></li>
+          <li class="toc-top"><a href="#editions">利用形態</a></li>
           <li class="toc-top"><a href="#browsers">ブラウザごとの違い</a></li>
-          <li class="toc-top"><a href="#intranet">社内のサーバーに置く</a></li>
+          <li class="toc-top"><a href="#intranet">社内サーバーへの配備</a></li>
           <li class="toc-top"><a href="#update">配布と更新</a></li>
           <li class="toc-top"><a href="#license">ライセンスと費用</a></li>
-          <li class="toc-top"><a href="#support">続けていく体制</a></li>
+          <li class="toc-top"><a href="#support">保守体制</a></li>
       </ol>
     </nav>
     <main class="doc">
@@ -63,10 +63,10 @@
         </table></div>
         <ul>
           <li><strong>接続先の制限</strong>　HTML の Content-Security-Policy（CSP）は、ページの <code>fetch</code> などの接続先を同一オリジンに制限します。別ファイルから起動する計算エンジン（Worker）には適用されません。</li>
-          <li><strong>確かめ方</strong>：ブラウザの開発者ツールのネットワークのタブを開いたまま、ファイルを開く・直す・保存すると、置いた場所以外への通信がないことを見られます。開発でも、同じことを自動のテストで毎回確かめています。</li>
+          <li><strong>通信の検証</strong>　ブラウザの開発者ツールで「ネットワーク」を開くと、ファイルの読み込み・編集・保存中の通信先を確認できます。</li>
         </ul>
 
-        <h3 id="contents">置いてあるものごとの違い</h3>
+        <h3 id="contents">配布物ごとの違い</h3>
         <div class="table-wrap"><table class="row-heads">
           <thead><tr><th></th><th>アプリ本体</th><th>紹介ページ</th><th>ハンドブック・このページ</th></tr></thead>
           <tbody>
@@ -78,15 +78,15 @@
 
         <hr>
 
-        <h2 id="editions">使い方の形</h2>
+        <h2 id="editions">利用形態</h2>
         <div class="table-wrap"><table class="row-heads">
-          <thead><tr><th></th><th>ブラウザで公開版を使う</th><th>社内のサーバーに置く</th><th>デスクトップ版を使う</th></tr></thead>
+          <thead><tr><th></th><th>ブラウザで公開版を使う</th><th>社内サーバーへの配備</th><th>デスクトップ版を使う</th></tr></thead>
           <tbody>
             <tr><td>場所</td><td><code>https://tomy5.github.io/bluut/</code></td><td>社内の Web サーバーの好きな場所（<a href="#intranet">置き方</a>）</td><td>利用者のパソコン</td></tr>
             <tr><td>準備</td><td>要りません</td><td>zip の中身を置くだけ（サーバーのプログラムやデータベースは要りません。HTTPS が要ります）</td><td>Mac 版または Windows 版を GitHub Releases から取得します</td></tr>
             <tr><td>バージョン</td><td>いつも最新。開発者が更新するたびに変わります</td><td>置いたバージョンのまま。更新する時期を自分で決められます</td><td>Windows インストーラー版は「再起動して更新」で適用します。ほかは手動で入れ替えます</td></tr>
             <tr><td>ネット</td><td>一度開けば、つながらなくても使えます</td><td>インターネットにつながらない社内でも使えます</td><td>オフラインでも使えます。更新の確認と取得には接続が必要です</td></tr>
-            <tr><td>気をつけること</td><td>アプリのプログラムは GitHub から届きます。CSP も配信される HTML に含まれ、配信内容の改変や同一オリジンへの送信は防げません</td><td>新しいバージョンで直ったことを取り込むには、置き直しが要ります（<a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更の履歴</a>）</td><td>Mac は Apple Silicon、Windows は x64 に対応します</td></tr>
+            <tr><td>気をつけること</td><td>アプリのプログラムは GitHub から届きます。CSP も配信される HTML に含まれ、配信内容の改変や同一オリジンへの送信は防げません</td><td>新しいバージョンで直ったことを取り込むには、置き直しが要ります（<a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更の履歴</a>）</td><td>Mac 版（Apple Silicon）は通常アドホック署名、Windows 版（x64）は未署名です。OS の設定により警告が表示されたり、起動が制限されたりすることがあります</td></tr>
           </tbody>
         </table></div>
 
@@ -106,13 +106,13 @@
 
         <hr>
 
-        <h2 id="intranet">社内のサーバーに置く</h2>
+        <h2 id="intranet">社内サーバーへの配備</h2>
         <p>Bluut は、HTML・JavaScript・フォントなどの静的なファイルだけでできています。動かすためのサーバーのプログラムやデータベースは要らず、社内の Web サーバー（IIS・nginx・Apache など）にファイルを置くだけで使えます。公開版（GitHub Pages）は、開発者が更新するたびに中身が変わります。社内で使うバージョンを決めて管理したいときは、社内のサーバーに置いてください。</p>
         <ol>
-          <li><strong>配布用の zip を用意する</strong>：<code>app/web/</code> で <code>npm run package</code> を実行すると、<code>app/web/release/bluut-（バージョン）.zip</code> ができます。中身は <code>bluut/</code> のフォルダで、アプリ、ハンドブックとその画像、LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。サンプルも同梱しています。紹介ページ・動画は入れていません（公開の場所で見られます）。GitHub Releases には一部のバージョンのみ掲載しています。</li>
-          <li><strong>置く</strong>：<code>bluut/</code> の中身を、Web サーバーの好きな場所にそのまま置きます。置く場所のパスは自由です（例：<code>https://intra.example.co.jp/tools/bluut/</code>）。どこに置いても同じファイルで動きます。</li>
+          <li><strong>配布用 ZIP を用意する</strong>：<code>app/web/</code> で <code>npm run package</code> を実行すると、<code>app/web/release/bluut-（バージョン）.zip</code> ができます。中身は <code>bluut/</code> のフォルダで、アプリ、ハンドブックとその画像、LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。サンプルも同梱しています。紹介ページ・動画は入れていません（公開の場所で見られます）。GitHub Releases には一部のバージョンのみ掲載しています。</li>
+          <li><strong>配置する</strong>　<code>bluut/</code> の内容を Web サーバーの任意のパスに配置します（例：<code>https://intra.example.co.jp/tools/bluut/</code>）。どこに置いても同じファイルで動きます。</li>
           <li><strong>HTTPS で配る</strong>：アプリとしてのインストール、ネットにつながらないときの起動（Service Worker）、手元のファイルへの上書き保存（Chrome・Edge）は、ブラウザが HTTPS のときしか使わせません。HTTP で配ると、表を開く・直す・ダウンロードで保存することはできますが、これらは使えません。</li>
-          <li><strong>ファイルの種類（Content-Type）を確かめる</strong>：多くのサーバーは初めから正しく返します。返さないときは、下の表のとおりに設定します。</li>
+          <li><strong>MIME タイプ（Content-Type）を確認する</strong>：多くのサーバーは初めから正しく返します。返さないときは、下の表のとおりに設定します。</li>
         </ol>
         <div class="table-wrap"><table>
           <thead><tr><th>拡張子</th><th>Content-Type</th></tr></thead>
@@ -128,7 +128,7 @@
         <ul>
           <li><strong>Worker の接続先も制限する</strong>　アプリの HTML と、Worker を含む JavaScript の両方に、Web サーバーで次のレスポンスヘッダーを設定します。<code>'wasm-unsafe-eval'</code> はマクロの WebAssembly 実行に必要です。開発者ツールの「ネットワーク」で両方のレスポンスを確認してください。<br><code>Content-Security-Policy: connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'</code></li>
           <li><strong>インターネットにつながらない社内でも</strong>：すべての機能が動きます。アプリは置いた場所以外へ通信しません。外へのリンク（「Bluut について」の紹介ページ・GitHub・不具合を報告）は、押しても開けないだけで、ほかの動きは止まりません。紹介ページは公開の場所のものを開きます。</li>
-          <li><strong>確かめ方</strong>：途中のパス（<code>/tools/bluut/</code>）に置いて CSV を開くことと、ネットを切って開き直しても使えることを、自動のテストで毎回確かめています。</li>
+          <li><strong>動作検証</strong>　サブディレクトリ（<code>/tools/bluut/</code>）に配置した状態で、CSV の読み込みとオフライン起動を自動テストしています。</li>
         </ul>
 
         <hr>
@@ -145,12 +145,12 @@
         <h2 id="license">ライセンスと費用</h2>
         <ul>
           <li><strong>Apache License 2.0</strong>：費用はかからず、会社の仕事でも使えます。ソースコードはすべて <a href="https://github.com/tomy5/bluut">GitHub</a> で読めます。</li>
-          <li><strong>中に入っているもの</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans JP、Noto Sans Mono、Outfit（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」からライセンスのリンクを開くと読めます。開発だけで使うものも含めた一覧は、<code>app/web/</code> で <code>npm run licenses</code> で出せます。</li>
+          <li><strong>同梱ライブラリとフォント</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans JP、Noto Sans Mono、Outfit（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」からライセンスのリンクを開くと読めます。開発だけで使うものも含めた一覧は、<code>app/web/</code> で <code>npm run licenses</code> で出せます。</li>
         </ul>
 
         <hr>
 
-        <h2 id="support">続けていく体制</h2>
+        <h2 id="support">保守体制</h2>
         <ul>
           <li><strong>体制</strong>：個人で開発しています。不具合や要望は <a href="https://github.com/tomy5/bluut/issues">GitHub の Issues</a> へ。脆弱性は公開の Issue に書かず、<a href="https://github.com/tomy5/bluut/security/policy">セキュリティの方針</a>のとおり非公開で知らせてください。直すのは最新のバージョンだけです。</li>
         </ul>

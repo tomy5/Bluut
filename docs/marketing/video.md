@@ -4,18 +4,18 @@
 
 ## 紹介動画
 
-紹介ページの日本語版と英語版の「強み」の節の下に、Bluut ならではの機能を見せる動画を載せている。
+紹介ページの日本語版と英語版で現在公開している動画は次のとおり。
 
 | | 日本語版 | 英語版 |
 | --- | --- | --- |
 | 動画 | site/videos/intro-ja.mp4 | site/videos/intro-en.mp4 |
-| 表紙の絵 | site/videos/intro-ja.jpg | site/videos/intro-en.jpg |
-| 長さ | 1分41秒 | 約2分32秒 |
-| 音 | ナレーションあり | なし |
+| ポスター画像 | site/videos/intro-ja.jpg | site/videos/intro-en.jpg |
+| 長さ | 約3分 | 約2分32秒 |
+| 音声 | VOICEVOX:雨晴はう | なし |
 
 画面の写真を置く site/images/ とは分ける。
 
-動画は操作の手順と結果を示す。100万行での速度は、測定条件を併記できる紹介ページの表で扱う。
+動画では操作の手順と結果を示す。性能の測定条件と結果は[ベンチマーク](../benchmarks.md)で扱う。
 
 ### 撮り方
 
@@ -23,10 +23,12 @@
 
 #### 日本語版（売上データ編）
 
+以下は制作中の短編の手順。公開中の日本語版とは台本とナレーションが異なる。
+
 1. [短編の台本](intro-short-ja.md)で画面操作とナレーション兼字幕を確認し、VOICEVOX のエンジンを起動する。
 2. 収録素材を更新する場合は、[長編の台本](intro-long-ja.md)を使って `sh tools/media/video/build-sales.sh` を実行する。長編の出力先は `../../out/Bluut-intro-ja-v4.mp4`。短編では million・products・sales の生映像と収録時刻を使う。
 3. `python3 tools/media/video/short-demo.py` で映像と音声を合成する。映像は 1280×720、25fps。100万行の場面は実時間で見せる。素材の場所は環境変数 `TAKES`、音声エンジンのポートは `VOICE_PORT` で指定できる。
-4. `../../out/film/Bluut-ja.mp4` と同名の字幕ファイルを確認する。プレビューの作成だけでは公開版を上書きしない。採用した映像を `../../site/videos/intro-ja.mp4` にコピーし、売上明細を開いた場面から表紙を作る。
+4. `../../out/film/Bluut-ja.mp4` と同名の字幕ファイルを確認する。プレビューでは公開版を上書きしない。採用した映像を `../../site/videos/intro-ja.mp4` にコピーし、売上明細を開いた場面からポスター画像を作る。
 
 ```sh
 ffmpeg -y -ss 5 -i ../../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../../site/videos/intro-ja.jpg
@@ -34,21 +36,21 @@ ffmpeg -y -ss 5 -i ../../site/videos/intro-ja.mp4 -frames:v 1 -q:v 2 ../../site/
 
 #### 英語版（問い合わせ編）
 
-`EN_ONLY=1 npm run docs:video` で英語版だけを撮る。`tools/media/video/intro.spec.ts` で 1280×720 の操作を録画し、`tools/media/video/build.ts` で冒頭の待ち時間を除き、音声のない mp4 と表紙の jpg を生成する。`EN_ONLY` を省くと日本語版も問い合わせ編に置き換わり、VOICEVOX のユーザー辞書も更新される。
+`EN_ONLY=1 npm run docs:video` で英語版だけを撮る。`tools/media/video/intro.spec.ts` で 1280×720 の操作を録画し、`tools/media/video/build.ts` で冒頭の待ち時間を除き、音声のない mp4 とポスター画像の jpg を生成する。`EN_ONLY` を省くと日本語版も問い合わせ編に置き換わり、VOICEVOX のユーザー辞書も更新される。
 
 ### 置き場
 
 #### 動画
 
 - mp4 は git に入れない。再撮影のたびに動画の履歴がリポジトリに蓄積するため
-- GitHub の Releases の media に置く。media はアプリのバージョンではないので、プレリリースにして、最新のバージョンとして出ないようにする
-- 公開版のビルドの .github/workflows/pages.yml が、`gh release download media` で site/videos/ に取ってくる。そのあと introSite が写す
+- GitHub Releases の `media` に置く。media はアプリのバージョンではないので、プレリリースにして、最新のバージョンとして出ないようにする
+- 公開時に [GitHub Pages](../../.github/workflows/pages.yml) が `gh release download media` で `site/videos/` にダウンロードし、`introSite` がビルド先にコピーする
 - 公開動画の差し替えと push の両方についてユーザーの許可を得た場合だけ、push の前に `npm run docs:video:upload` で既存の動画を上書きする。
 - 手元や CI の E2E のビルドで mp4 がなければ、動画のないまま写す
 
 LFS は使わない。入れた分の履歴は減らず、無料の転送量の上限に公開版のビルドが引っかかりやすいため。
 
-#### 表紙の絵
+#### ポスター画像
 
 jpg は小さいので git に入れる。
 
@@ -63,8 +65,8 @@ jpg は小さいので git に入れる。
 | ③ 定数 | 「時給」を作り、数式の 3000 を `{時給}` に替える。値を 3600 に変えて計算し直す |
 | ④ 集計 | 費用の合計と時間の平均。担当で絞り込み、見えている3件の合計が3900になることを撮影時に検証する |
 | ⑤ グループ化 | 担当と日付の列をグループ化し、「表示」で「行と列の強調」をオンにして選択を移す |
-| ⑥ セルの値 | 文章に合わせて広がる右パネルの「セルの値」で本文に書き足し、⌘Enter で確定する |
-| ⑦ URL のデコード | 右クリックの「デコード」で読める形に戻す |
+| ⑥ セルの値 | 文章に合わせて広がる右サイドパネルの「セルの値」で本文に書き足し、⌘Enter で確定する |
+| ⑦ URL のデコード | 右クリックの「Decode URL」で読める形に戻す |
 | ⑧ 列の移動 | 種類の列を、見出しのドラッグで左端へ移す |
 | ⑨ 行と列の入れ替え | 読み取り専用で縦に読み、元の表示に戻す |
 
@@ -85,8 +87,8 @@ jpg は小さいので git に入れる。
 - カーソルの赤い丸と字幕は、ページに足した要素で描く。アプリ本体には入れない
 - ④ の章だけ、集計行を隠さないよう、字幕を少し上に出す
 
-### 日本語版のナレーション
+### 制作中の短編のナレーション
 
 - `tools/media/video/short-demo.py` が台本を文ごとに分け、VOICEVOX の春日部つむぎ（ノーマル）で読み上げる。読みの調整は音声用の文字列だけに適用する。
 - `../../out/film/speech.json` に字幕、音声ファイル名と再生時刻を記録する。`tools/media/video/short-captions.mjs` が字幕を描画し、合成時に台本と照合する。
-- 動画の最後と紹介ページの動画の下に「VOICEVOX:春日部つむぎ」と表示する。
+- 短編を公開する場合は、動画のクレジットと紹介ページの音声表記を「VOICEVOX:春日部つむぎ」にそろえる。
