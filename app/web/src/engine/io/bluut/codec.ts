@@ -500,7 +500,7 @@ function checkFormat(raw: unknown, where: string): ColumnFormat {
     if (f.bar) format.bar = true;
   }
   if ("currency" in f) {
-    if (typeof f.currency !== "string" || !(f.currency in CURRENCIES)) throw new FileFormatError(msg.bluut.invalid(where, msg.bluut.field_currency));
+    if (typeof f.currency !== "string" || !Object.hasOwn(CURRENCIES, f.currency)) throw new FileFormatError(msg.bluut.invalid(where, msg.bluut.field_currency));
     format.currency = f.currency as ColumnFormat["currency"];
   }
   if ("datePattern" in f) {
@@ -531,7 +531,7 @@ function checkOptions(raw: unknown, where: string): ChoiceOption[] {
     if (typeof o.label !== "string" || o.label.trim() === "" || labels.has(o.label)) {
       throw new FileFormatError(msg.bluut.choiceNameEmptyOrDuplicate(where));
     }
-    if (typeof o.color !== "string" || !(o.color in CHOICE_COLORS)) throw new FileFormatError(msg.bluut.invalid(where, msg.bluut.field_choiceColor));
+    if (typeof o.color !== "string" || !Object.hasOwn(CHOICE_COLORS, o.color)) throw new FileFormatError(msg.bluut.invalid(where, msg.bluut.field_choiceColor));
     ids.add(o.id);
     labels.add(o.label);
     return { id: o.id, label: o.label, color: o.color as ChoiceOption["color"] };
@@ -702,6 +702,12 @@ function checkTables(raw: unknown): FileTable[] {
     const names = new Set(columns.map((c) => c.name));
     if (ids.size !== columns.length) throw new FileFormatError(msg.bluut.duplicateColumnId(name));
     if (names.size !== columns.length) throw new FileFormatError(msg.bluut.duplicateColumnName(name));
+    // 列を削除した後は欠番がある。保存済みの採番位置を戻さず、既存の c番号も再発行しない。
+    let nextColumnId = isInt(t.nextColumnId, 1, 0x7fffffff) ? t.nextColumnId : 1;
+    for (const id of ids) {
+      const n = Number(/^c(\d+)$/.exec(id)?.[1]);
+      if (isInt(n, 1, 0x7fffffff)) nextColumnId = Math.max(nextColumnId, n + 1);
+    }
     const savedFilters = t.savedFilters;
     if (savedFilters !== undefined && !isSavedFilters(savedFilters)) throw new FileFormatError(msg.filter.invalidPreset);
     const group = t.group;
@@ -720,7 +726,7 @@ function checkTables(raw: unknown): FileTable[] {
       ...(t.readOnly === true && { readOnly: true }),
       ...(savedFilters !== undefined && { savedFilters: bindSavedChoices(savedFilters, columns) }),
       ...(group !== undefined && { group, groupStale: t.groupStale === true, groupFiltered: t.groupFiltered === true, readOnly: true }),
-      nextColumnId: isInt(t.nextColumnId, 1, 0x7fffffff) ? t.nextColumnId : columns.length + 1,
+      nextColumnId,
       columns,
     };
   });

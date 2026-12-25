@@ -106,6 +106,46 @@ describe("専用ファイル（.bluut）", () => {
     expect(rowsOf(back, tableId)).toEqual(rowsOf(wb, tableId));
   });
 
+  it("列と定数の通貨に継承プロパティを指定しても開かない", async () => {
+    const { wb } = sample();
+    wb.constants = [makeConstant("k1", "金額", "currency")];
+    const zip = await ZipReader.open(await writeBluut(wb));
+    for (const field of ["column", "constant"]) {
+      const file = await rewriteManifest(zip, (m) => {
+        const target = field === "column" ? m.tables[0]!.columns[4]! : m.constants![0]!;
+        Object.assign(target.format, { currency: "toString" });
+      });
+      await expect(reopen(file)).rejects.toThrow("通貨が正しくありません");
+    }
+  });
+
+  it("選択肢の色は定義済みの色だけを許し、継承プロパティを拒む", async () => {
+    const wb = new Workbook(defaultContext);
+    const id = wb.createTable();
+    wb.setCell(id, 0, "c1", "東京");
+    wb.changeType(id, "c1", "choice");
+    const zip = await ZipReader.open(await writeBluut(wb));
+    const file = await rewriteManifest(zip, (m) => {
+      Object.assign(m.tables[0]!.columns[0]!.options[0]!, { color: "constructor" });
+    });
+    await expect(reopen(file)).rejects.toThrow("選択肢の色が正しくありません");
+  });
+
+  it("欠番があっても列 ID を再発行せず、保存済みの採番位置は戻さない", async () => {
+    const { wb, tableId } = sample();
+    const zip = await ZipReader.open(await writeBluut(wb));
+    for (const [stored, expected] of [[1, "c6"], [0, "c6"], [20, "c20"]] as const) {
+      const file = await rewriteManifest(zip, (m) => {
+        const t = m.tables[0]!;
+        t.columns = [t.columns[0]!, t.columns[4]!];
+        t.nextColumnId = stored;
+      });
+      const back = await reopen(file);
+      expect(back.addColumns(tableId, 2, 1)).toEqual([expected]);
+      expect((await roundTrip(back)).table(tableId).columns.map(c => c.meta.id)).toEqual(["c1", "c5", expected]);
+    }
+  });
+
   it("壊れた規則や列の型に合わない規則を無視して開かない", async () => {
     const zip = await ZipReader.open(await writeBluut(sample().wb));
     for (const validation of [null, { kind: "regex", value: "[" }, { kind: "number", min: 1 }, { kind: "length", min: 3, max: 1 }]) {
