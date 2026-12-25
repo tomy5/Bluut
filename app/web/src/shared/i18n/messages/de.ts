@@ -1267,6 +1267,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     field_summary: "Zusammenfassung",
     field_summaryFormula: "Zusammenfassungsformel",
     field_memo: "Memo",
+    formulaCapacity: "Zum Wiederherstellen der berechneten Spalten und der Zeilenreihenfolge ist mehr als 1 GiB erforderlich. Verteilen Sie die Daten auf mehrere Arbeitsmappen oder reduzieren Sie die Anzahl der berechneten Spalten.",
     field_rowCount: "Zeilenanzahl",
     invalid: (where: string, field: string) => `${where}: ungültig ${field}`,
     invalidOrDuplicate: (where: string, field: string) => `${where}: ungültig oder doppelter ${field}`,

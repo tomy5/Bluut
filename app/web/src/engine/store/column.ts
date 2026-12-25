@@ -29,7 +29,7 @@ export function storageFor(type: ColumnType): Storage {
 
 type NumericArray = Float64Array | Int32Array | Uint8Array | Uint16Array;
 
-const INITIAL_CAPACITY = 1024;
+export const INITIAL_CAPACITY = 1024;
 
 function grow<T extends NumericArray | Uint32Array>(array: T, needed: number): T {
   if (needed <= array.length) return array;

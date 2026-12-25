@@ -25,7 +25,7 @@ export type { SortKey };
 /** 最後に並べ替えた列と向き（複数の列なら、その順）。並べ替えたときの表示順と値の版番号を持ち、どちらかが変わったら無効になる */
 type SortMark = { keys: SortKey[]; orderVersion: number; dataVersion: number };
 
-const INITIAL_ORDER = 1024;
+export const INITIAL_ORDER = 1024;
 
 /** 作ったときのままの列名（列1、Column1…。どの言語の名前でも） */
 export { isDefaultColumnName };

@@ -1261,6 +1261,7 @@ export default {
     field_summary: "synthèse",
     field_summaryFormula: "formule de synthèse",
     field_memo: "mémo",
+    formulaCapacity: "La restauration des colonnes calculées et de l’ordre des lignes nécessite plus de 1 GiB. Répartissez les données entre plusieurs classeurs ou réduisez le nombre de colonnes calculées.",
     field_rowCount: "nombre de lignes",
     invalid: (where: string, field: string) => `${where} : ${field} non valide`,
     invalidOrDuplicate: (where: string, field: string) => `${where} : ${field} non valide ou en double`,

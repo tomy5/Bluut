@@ -1261,6 +1261,7 @@ export default {
     field_summary: "汇总",
     field_summaryFormula: "汇总公式",
     field_memo: "备注",
+    formulaCapacity: "恢复计算列和行顺序所需的空间超过 1 GiB。请将数据拆分到多个工作簿中或减少计算列的数量。",
     field_rowCount: "行数",
     invalid: (where: string, field: string) => `${where}的${field}不正确`,
     invalidOrDuplicate: (where: string, field: string) => `${where}的${field}不正确或重复`,

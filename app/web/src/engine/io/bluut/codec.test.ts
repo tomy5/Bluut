@@ -1,10 +1,11 @@
 import type { TableInfo } from "../../../shared/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { Column } from "../../store/column";
 import { makeConstant } from "../../store/constant";
 import { Table } from "../../store/table";
 import { defaultContext } from "../../types/values";
 import { Workbook } from "../../workbook";
-import { FileFormatError, readBluutInto, writeBluut, writeBluutSync } from "./codec";
+import { FileFormatError, packBook, writeSnapshotFile, readBluutInto, writeBluut, writeBluutSync } from "./codec";
 import { ZipReader, writeZip } from "../zip";
 import { contentNames, reopen, rewriteManifest, rowsOf, text } from "../../../../tests/unit/engine/bluutFixtures";
 
@@ -144,6 +145,55 @@ describe("専用ファイル（.bluut）", () => {
       expect(back.addColumns(tableId, 2, 1)).toEqual([expected]);
       expect((await roundTrip(back)).table(tableId).columns.map(c => c.meta.id)).toEqual(["c1", "c5", expected]);
     }
+  });
+
+  it("計算列だけの表で過大な行数を指定しても、領域を確保せず編集内容を保つ", async () => {
+    const { wb, tableId } = sample();
+    const before = rowsOf(wb, tableId);
+    const column = { id: "c1", name: "金額", type: "number", format: {}, width: 120, encoding: "formula", formula: "1" };
+    const table = { id: "t1", name: "表", rowCount: 400_000_000, columns: [column] };
+    const manifest = { format: "frogel", version: 7, byteOrder: "little", tables: [table] };
+    const file = await writeZip([{ name: "manifest.json", data: text(JSON.stringify(manifest)) }]);
+    // 検証が抜けても、大きな配列を実際に確保する前に試験を止める。
+    const allocate = vi.spyOn(Column.prototype, "ensureLength").mockImplementation(() => {
+      throw new Error("計算列の確保に進みました");
+    });
+    try {
+      await expect(readBluutInto(wb, file)).rejects.toThrow(FileFormatError);
+      expect(allocate).not.toHaveBeenCalled();
+    } finally {
+      allocate.mockRestore();
+    }
+    expect(rowsOf(wb, tableId)).toEqual(before);
+  });
+
+  it("計算列と行順は複数表で合計1 GiBまで保存でき、履歴は時点ごとに判定する", async () => {
+    const wb = new Workbook(defaultContext);
+    // 行を実際に作らず、数式だけを保存する。値と空欄ビットで520 + 260 MiB、行順で244 MiB。
+    for (let i = 0; i < 2; i++) {
+      const id = wb.createTable();
+      const t = wb.table(id);
+      wb.setFormula(id, t.columns[0]!.meta.id, "1");
+    }
+    wb.tables[0]!.rowCount = 41 * 2 ** 20;
+    wb.tables[1]!.rowCount = 20 * 2 ** 20;
+    const { tables } = await packBook(wb, new Map());
+    const snapshot = { number: 1, createdAt: "2026-12-01", appVersion: "0.7.48", tables };
+    const file = await writeBluut({ tables: wb.tables, snapshots: [snapshot] });
+    // 履歴は開くまで配列を確保しないので、境界値の読み込みも実際に検査できる。
+    const history = await rewriteManifest(await ZipReader.open(file), m => { m.tables = []; });
+    expect((await reopen(history)).snapshots).toHaveLength(1);
+    const invalid = await rewriteManifest(await ZipReader.open(history), m => {
+      m.snapshots![0]!.tables[0]!.rowCount++;
+    });
+    await expect(reopen(invalid)).rejects.toThrow("1 GiB");
+    tables[0]!.rowCount++;
+    await expect(writeSnapshotFile(snapshot, new Map())).rejects.toThrow("1 GiB");
+    await expect(writeBluut({ tables: [], snapshots: [snapshot] })).rejects.toThrow("1 GiB");
+    wb.tables[0]!.rowCount++;
+    await expect(packBook(wb, new Map())).rejects.toThrow("1 GiB");
+    await expect(writeBluut(wb)).rejects.toThrow("1 GiB");
+    expect(() => writeBluutSync(wb, { hash: contentNames() })).toThrow("1 GiB");
   });
 
   it("壊れた規則や列の型に合わない規則を無視して開かない", async () => {

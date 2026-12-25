@@ -35,10 +35,10 @@ import {
   type ChoiceOption,
   type SummaryKind,
 } from "../../../shared/schema";
-import { TextColumn, TypedColumn, createColumn, storageFor, type Column, type Storage } from "../../store/column";
+import { INITIAL_CAPACITY, TextColumn, TypedColumn, createColumn, storageFor, type Column, type Storage } from "../../store/column";
 import { MS_PER_DAY } from "../../types/values";
 import { isGroupSpec, type GroupSpec } from "../../../shared/group";
-import { Table } from "../../store/table";
+import { INITIAL_ORDER, Table } from "../../store/table";
 import type { Workbook } from "../../workbook";
 import { CONSTANT_TYPES, MAX_SNAPSHOT_MEMO, type ConstantType } from "../../../shared/protocol";
 import { makeConstant, MAX_CONSTANT_MEMO, type BookConstant } from "../../store/constant";
@@ -292,6 +292,7 @@ function describeBook(
       }),
     };
   });
+  checkFormulaCapacity(tables);
   const constants: FileConstant[] = (source.constants ?? []).map((c) => ({
     id: c.meta.id,
     name: c.meta.name,
@@ -398,6 +399,8 @@ function validTime(value: number): boolean {
 /** 定義とデータを ZIP の項目にする（manifest を先頭に、データが続く）。時点のデータも入れる */
 export function entriesOf(book: PackedBook, snapshots: readonly FileSnapshot[], snapshotBlobs: ReadonlyMap<string, PackedBlob>, nextNumber = 1):
   [{ name: string; data: Uint8Array }, ...{ name: string; packed: PackedBlob }[]] {
+  checkFormulaCapacity(book.tables);
+  for (const snapshot of snapshots) checkFormulaCapacity(snapshot.tables);
   const blobs = new Map(book.blobs);
   for (const name of snapshotBlobNames(snapshots)) {
     if (blobs.has(name)) continue;
@@ -684,7 +687,7 @@ function checkTables(raw: unknown): FileTable[] {
   if (!Array.isArray(raw)) throw new FileFormatError(msg.bluut.badTableList);
   const tableIds = new Set<string>();
   const tableNames = new Set<string>();
-  return raw.map((t, i): FileTable => {
+  const tables = raw.map((t, i): FileTable => {
     if (!isObject(t)) throw new FileFormatError(msg.bluut.invalid(msg.bluut.tableAt(i + 1), msg.bluut.field_definition));
     if (typeof t.id !== "string" || !ID_PATTERN.test(t.id) || tableIds.has(t.id)) {
       throw new FileFormatError(msg.bluut.invalidOrDuplicate(msg.bluut.tableAt(i + 1), msg.bluut.field_id));
@@ -730,6 +733,27 @@ function checkTables(raw: unknown): FileTable[] {
       columns,
     };
   });
+  checkFormulaCapacity(tables);
+  return tables;
+}
+
+// 数式は値を保存しないため、ZIP のサイズから復元時の配列の大きさを判定できない。
+// 現在のブックと各時点は別々に復元する。同時に開く全テーブルで上限を共有する。
+function checkFormulaCapacity(tables: readonly FileTable[]): void {
+  let bytes = 0;
+  for (const table of tables) {
+    let bytesPerRow = 0;
+    for (const column of table.columns) {
+      if (column.encoding !== "formula") continue;
+      const storage = storageFor(column.type);
+      bytesPerRow += (storage === "text" ? Uint32Array.BYTES_PER_ELEMENT : BYTES[storage]) + 1 / 8;
+    }
+    if (!bytesPerRow) continue;
+    // Column の値と空欄ビットは倍増する。Table.resetOrder は必要な行数だけ確保する。
+    const capacity = 2 ** Math.ceil(Math.log2(Math.max(INITIAL_CAPACITY, table.rowCount)));
+    bytes += capacity * bytesPerRow + Math.max(INITIAL_ORDER, table.rowCount) * Uint32Array.BYTES_PER_ELEMENT;
+    if (bytes > 2 ** 30) throw new FileFormatError(msg.bluut.formulaCapacity);
+  }
 }
 
 function checkConstants(raw: unknown): FileConstant[] {

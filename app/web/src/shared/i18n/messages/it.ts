@@ -1269,6 +1269,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     field_summary: "riassunto",
     field_summaryFormula: "formula riassuntiva",
     field_memo: "nota",
+    formulaCapacity: "Il ripristino delle colonne calcolate e dell’ordine delle righe richiede più di 1 GiB. Dividi i dati tra più cartelle di lavoro o riduci il numero di colonne calcolate.",
     field_rowCount: "numero di righe",
     invalid: (where: string, field: string) => `${where}: non valido ${field}`,
     invalidOrDuplicate: (where: string, field: string) => `${where}: non valido o duplicato ${field}`,

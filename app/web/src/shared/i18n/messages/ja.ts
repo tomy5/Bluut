@@ -1292,6 +1292,7 @@ export const ja = {
     field_summary: "集計",
     field_summaryFormula: "集計の式",
     field_memo: "メモ",
+    formulaCapacity: "計算列と行順の復元に必要な領域が 1 GiB を超えます。データを複数のブックに分けるか、計算列を減らしてください。",
     field_rowCount: "行数",
     invalid: (where: string, field: string) => `${where}の${field}が正しくありません`,
     invalidOrDuplicate: (where: string, field: string) => `${where}の${field}が正しくないか、重なっています`,

@@ -1261,6 +1261,7 @@ export default {
     field_summary: "summary",
     field_summaryFormula: "summary formula",
     field_memo: "memo",
+    formulaCapacity: "Restoring calculated columns and row order requires more than 1 GiB. Split the data across workbooks or reduce the number of calculated columns.",
     field_rowCount: "row count",
     invalid: (where: string, field: string) => `${where}: invalid ${field}`,
     invalidOrDuplicate: (where: string, field: string) => `${where}: invalid or duplicate ${field}`,

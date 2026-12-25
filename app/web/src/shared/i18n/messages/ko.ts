@@ -1269,6 +1269,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     field_summary: "요약",
     field_summaryFormula: "요약 수식",
     field_memo: "메모",
+    formulaCapacity: "계산 열과 행 순서를 복원하는 데 1 GiB를 초과하는 공간이 필요합니다. 데이터를 여러 통합 문서로 나누거나 계산 열 수를 줄이세요.",
     field_rowCount: "행 수",
     invalid: (where: string, field: string) => `${where}: 무효 ${field}`,
     invalidOrDuplicate: (where: string, field: string) => `${where}: 유효하지 않거나 중복됨 ${field}`,
