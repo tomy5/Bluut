@@ -97,28 +97,15 @@ self.addEventListener("fetch", (event) => {
     // アプリの画面のときだけ。紹介ページなどを開いたときに、その内容をアプリの画面として取り置かないように
     if (url.pathname !== appPath && url.pathname !== `${appPath}index.html`) return;
     event.waitUntil(collectCaches(false));
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) keep(scope, response.clone());
-          return response;
-        })
-        .catch(() => caches.match(scope, MATCH).then((hit) => hit ?? Response.error())),
-    );
+    // 新版のインストールが失敗しても、旧版の HTML と assets の組を保つ。
+    // これらのキャッシュは install の addAll だけで更新する。
+    event.respondWith(fetch(request).catch(() => caches.match(scope, MATCH).then((hit) => hit ?? Response.error())));
     return;
   }
   if (!isCacheable(url)) return;
+  if (url.pathname === appPath || url.pathname === `${appPath}index.html`) return;
   if (url.pathname.startsWith(assetsPath)) {
-    event.respondWith(
-      matchAsset(request).then(
-        (hit) =>
-          hit ??
-          fetch(request).then((response) => {
-            if (response.ok) keep(request, response.clone());
-            return response;
-          }),
-      ),
-    );
+    event.respondWith(matchAsset(request).then((hit) => hit ?? fetch(request)));
     return;
   }
   // アイコンなど：ネットを先に使い、つながらないときは取り置き

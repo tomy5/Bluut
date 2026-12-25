@@ -87,5 +87,7 @@ for (const withHeader of [false, true]) {
     expect(requests).toBe(0);
     expect(await worker.evaluate(probe, target)).toBe(withHeader ? "blocked" : "ok");
     expect(requests).toBe(withHeader ? 0 : 1);
+    // Service Worker が同じスクリプトを事前取得中なら、応答の差し替えが終わるまで待つ。
+    await context.unrouteAll({ behavior: "wait" });
   });
 }

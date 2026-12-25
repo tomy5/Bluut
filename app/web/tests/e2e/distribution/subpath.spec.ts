@@ -1,7 +1,7 @@
 import { build } from "vite";
 import { macroEditor } from "../interface/macroEditor";
 import { createServer, type Server } from "node:http";
-import { readFile, readdir, stat } from "node:fs/promises";
+import { cp, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { expect, test, type Page } from "../fixtures";
 import { SMALL_CSV, cellText, chooseFileToOpen, clickCell, waitForGridDrawn, withoutFilePickers } from "../helpers";
@@ -173,4 +173,50 @@ test("配信更新後も旧タブで未保存の値と初回のマクロ編集�
   const reopened = await context.newPage();
   await openAt(reopened);
   await expect.poll(() => versions(reopened)).toEqual(beforeClose.filter(k => k !== oldCache));
+});
+
+test("新版のインストールに失敗しても、オフラインで旧版の画面と計算エンジンが起動する", async ({ page, context }, info) => {
+  await openAt(page);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const scope = origin + BASE;
+  const oldCache = await page.evaluate(async url => (await caches.keys()).find(k => k.startsWith("bluut-" + url + "::"))!, scope);
+  const cachedHtml = () => page.evaluate(async ({ oldCache, scope }) =>
+    (await caches.match(scope, { cacheName: oldCache, ignoreVary: true }))!.text(), { oldCache, scope });
+  const original = await cachedHtml();
+
+  // 新版の画面は配信済みだが、事前キャッシュの対象ファイルが一つ欠けている。
+  const next = info.outputPath("incomplete");
+  await cp(root, next, { recursive: true });
+  const entry = original.match(/assets\/index-[\w-]+\.js/)![0];
+  const updated = "assets/index-next.js";
+  await rename(join(next, entry), join(next, updated));
+  await writeFile(join(next, "index.html"), original.replaceAll(entry, updated));
+  const script = await readFile(join(next, "sw.js"), "utf8");
+  await writeFile(join(next, "sw.js"), script.replaceAll(entry, updated)
+    .replace("const PRECACHE = [", 'const PRECACHE = ["missing.js",')
+    .replace("const CACHE = cachePrefix + ", 'const CACHE = cachePrefix + "next-" + '));
+  root = next;
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const result = new Promise<string>(resolve => registration.addEventListener("updatefound", () => {
+      const worker = registration.installing!;
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "redundant" || worker.state === "activated") resolve(worker.state);
+      });
+    }, { once: true }));
+    await registration.update();
+    return result;
+  });
+  expect(state).toBe("redundant");
+  expect(served).toContain(BASE + "missing.js");
+  await openAt(page);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", "./" + updated);
+  expect(await cachedHtml()).toBe(original);
+  expect(await page.evaluate(async ({ oldCache, url }) =>
+    !!await caches.match(url, { cacheName: oldCache, ignoreVary: true }), { oldCache, url: scope + updated })).toBe(false);
+  await context.setOffline(true);
+  await openAt(page);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", "./" + entry);
+  await chooseFileToOpen(page, SMALL_CSV);
+  await expect.poll(() => cellText(page, 0, 1)).toBe("東京");
 });
