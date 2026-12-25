@@ -73,7 +73,7 @@
   align-self: center;
 }
 
-/* 左の境界線。引っ張るとパネルの幅が変わる */
+/* 左右のパネルと表の境界線 */
 .panel-resizer {
   position: absolute;
   top: 0;
@@ -85,9 +85,17 @@
   touch-action: none;
 }
 
+/* 一覧をスクロールしても境界線は動かさず、表の幅も消費しない。 */
+.sidebar-resizer {
+  position: relative;
+  left: auto;
+  flex: none;
+  margin: 0 -4px;
+}
+
 .panel-resizer:hover,
 .panel-resizer:focus-visible,
-body.resizing-panel .panel-resizer {
+.panel-resizer:active {
   outline: none;
   background: linear-gradient(to right, transparent 3px, var(--accent-2) 3px, var(--accent-2) 5px, transparent 5px);
 }

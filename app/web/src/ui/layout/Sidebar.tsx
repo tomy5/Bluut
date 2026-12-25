@@ -1,14 +1,28 @@
 // 左サイドパネル（テーブルと、名前付きの定数）
 
-import { useState, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { msg } from "../../shared/i18n";
 import type { TableInfo, WorkbookInfo } from "../../shared/protocol";
 import type { Setter } from "../actions/context";
 import type { PickedTables, tableActions } from "../actions/tables";
+import { PanelResizer } from "../components/PanelResizer";
 import { ActionButton } from "../components/ActionButton";
 import { ConstantIcon, GroupRefreshIcon, GroupTableIcon, LockIcon, PlusIcon, TableIcon } from "../components/icons";
 import { TableNameEditor } from "../components/NameEditors";
 import { IS_MAC, shortcutTip } from "../commands/shortcuts";
+
+export function Sidebar({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
+  const [width, setWidth] = useState(240);
+  return (
+    <>
+      <aside className={collapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}
+        style={collapsed ? undefined : { flexBasis: width }}>
+        {children}
+      </aside>
+      {!collapsed && <PanelResizer side="left" width={width} onResize={setWidth} />}
+    </>
+  );
+}
 
 /** テーブルの一覧。押して開く・複数選ぶ・ドラッグで並べ替える・名前を変える・コピーと貼り付け・消す */
 export function TableList({

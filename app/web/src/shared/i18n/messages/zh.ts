@@ -949,6 +949,7 @@ export default {
     panelExpand: "打开右侧面板",
     panelStrip: "已关闭的右侧面板",
     rightPanel: "右侧面板",
+    sidebarWidth: "左侧面板宽度",
     panelWidth: "面板宽度",
     tables: "表",
     noTables: "还没有表",

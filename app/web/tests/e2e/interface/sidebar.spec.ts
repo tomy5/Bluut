@@ -96,3 +96,41 @@ test("閉じたままでも、ファイルを開け、「操作を探す」と�
   await toggle(page).click();
   await expect.poll(() => width(page, "sidebar")).toBeLessThanOrEqual(24);
 });
+
+test("左サイドパネルの右端をドラッグし、矢印キーでも幅を調整できる", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  const handle = page.getByRole("separator", { name: "左サイドパネルの幅" });
+  const drag = async (dx: number) => {
+    const rect = (await handle.boundingBox())!;
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y, { steps: 5 });
+    await page.mouse.up();
+  };
+  const gridWidth = await width(page, "grid");
+  const before = await selection(page);
+  await expect(handle).toHaveAttribute("aria-valuenow", "240");
+  await drag(100);
+  await expect.poll(() => width(page, "sidebar")).toBe(340);
+  await expect.poll(() => width(page, "grid")).toBe(gridWidth - 100);
+  await handle.press("ArrowLeft");
+  await expect(handle).toHaveAttribute("aria-valuenow", "324");
+  await handle.press("ArrowRight");
+  await toggle(page).click();
+  await expect(handle).toBeHidden();
+  await toggle(page).click();
+  await expect.poll(() => width(page, "sidebar")).toBe(340);
+  await drag(-300);
+  await expect.poll(() => width(page, "sidebar")).toBe(160);
+  await drag(600);
+  await expect.poll(() => width(page, "sidebar")).toBe(480);
+  await page.getByTestId("panel-expand").click();
+  await page.setViewportSize({ width: 800, height: 720 });
+  await expect.poll(() => width(page, "sidebar")).toBe(320);
+  expect(await width(page, "grid")).toBeGreaterThan(0);
+  expect(await selection(page)).toEqual(before);
+  await page.reload();
+  await expect(handle).toHaveAttribute("aria-valuenow", "240");
+});

@@ -949,6 +949,7 @@ export default {
     panelExpand: "Ouvrir le panneau droit",
     panelStrip: "Panneau droit fermé",
     rightPanel: "Panneau droit",
+    sidebarWidth: "Largeur du panneau gauche",
     panelWidth: "Largeur du panneau",
     tables: "Tableaux",
     noTables: "Aucun pour l’instant",

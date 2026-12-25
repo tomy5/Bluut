@@ -4,7 +4,6 @@ import { msg } from "../../shared/i18n";
 import type { EngineClient } from "../engineClient";
 import type { SidePanel } from "../actions/constants";
 import type { TextPanelHandle } from "./TextPanel";
-import { PANEL_DEFAULT_WIDTH, clampPanelWidth } from "./RightPanel";
 
 export function usePanels(grid: RefObject<GridView | null>, engine: EngineClient | null) {
   const [sidePanel, setSidePanel] = useState<NonNullable<SidePanel>>("column");
@@ -50,7 +49,7 @@ export function usePanels(grid: RefObject<GridView | null>, engine: EngineClient
     if (textPanelFocus) setTextPanelFocus(0);
   }, [textDraft, textPanelFocus]);
   /** 右サイドパネルの幅。タブで共通にし、左の境界線を引っ張ると変わる（ページを開いているあいだだけ覚える） */
-  const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(PANEL_DEFAULT_WIDTH));
+  const [panelWidth, setPanelWidth] = useState(320);
   /** 列の設定を開いたときに、パネルへフォーカスを移す（キーボードで開いたとき）。数が変わるたびに移す */
   const [panelFocus, setPanelFocus] = useState(0);
   /** 数が変わったら、列の設定で今の列の数式の欄を出す */

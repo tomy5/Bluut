@@ -974,6 +974,7 @@ export const ja = {
     panelExpand: "右サイドパネルを開く",
     panelStrip: "閉じた右サイドパネル",
     rightPanel: "右サイドパネル",
+    sidebarWidth: "左サイドパネルの幅",
     panelWidth: "パネルの幅",
     tables: "テーブル",
     noTables: "まだありません",

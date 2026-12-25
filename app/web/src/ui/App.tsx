@@ -73,7 +73,7 @@ import { FIND_COMMANDS } from "./commands/commandRules";
 import { ColumnNameEditor, NEW_COLUMN } from "./components/NameEditors";
 import { Ribbon } from "./ribbon/Ribbon";
 import { RibbonContent } from "./ribbon/RibbonContent";
-import { ConstantList, TableList } from "./layout/Sidebar";
+import { ConstantList, Sidebar, TableList } from "./layout/Sidebar";
 import { useColumnChecks } from "./layout/useColumnChecks";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
 import { usePanels } from "./panels/usePanels";
@@ -1294,7 +1294,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         </Ribbon>
       </header>
       <div className="workspace">
-        <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} aria-label={msg.app.tablesList}>
+        <Sidebar collapsed={sidebarCollapsed}>
           <PanelToggle side="left" open={!sidebarCollapsed} onToggle={toggleSidebar} />
           <input
             ref={openFileInput}
@@ -1347,7 +1347,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             onAdd={() => void cmd("newConstant").run()}
             onOpen={openConstant}
           />
-        </aside>
+        </Sidebar>
         <main
           className={`main${dragging ? " dragging" : ""}`}
           onDragOver={(e) => {
