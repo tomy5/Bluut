@@ -47,7 +47,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 
 ビルドした index.html に、`<meta http-equiv="Content-Security-Policy">` を入れる。文字コードの宣言のすぐ後に置く。受け持つのは vite.config.ts の contentSecurityPolicy で、中身は CONTENT_SECURITY_POLICY。
 
-外部への接続や外部リソースの読み込みをブラウザ側でも制限する。適用範囲は次のディレクティブで定め、実際の通信先は[操作テスト](#通信の確かめ方)で確認する。
+ページからの接続やリソースの読み込みを制限する。適用範囲は次のディレクティブで定め、実際の通信先は[操作テスト](#通信の確かめ方)で確認する。
 
 | 決まり | 値 |
 | --- | --- |
@@ -57,7 +57,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 | object-src・form-action | 'none' |
 
 - [ブック内のマクロ](macro.md#ブック内のマクロ)で QuickJS を使うため、WebAssembly のコンパイルを許可する。JavaScript の文字列を実行する `unsafe-eval` は許可しない
-- GitHub Pages ではレスポンスのヘッダーを付けられないので、meta にした。frame-ancestors・report-uri は効かないが、要るのは connect-src などなので足りる
+- GitHub Pages では HTML の meta に設定する。worker-src は Worker の読み込み元を制限する。URL から起動した Worker 内の通信には、そのスクリプトのレスポンスヘッダーで CSP を指定する必要がある（[社内配布の設定例](../../site/handbook/enterprise.html#intranet)）。同一オリジンへの送信や配信物の改変を防ぐ仕組みではない
 - ページの中のスクリプトを許さないので、描く前にテーマを決めるスクリプトは public/theme.js に分けた。ハッシュを書く案は、書き換えるたびに直す手間があるので採らない
 - スタイルは React の style だけで、ページの中の `<style>` や style 属性の文字は使わない。'unsafe-inline' は要らない
 - 開発中の Vite は、ページの中にスクリプトを入れる。そのため、ビルドのときだけ付ける
@@ -68,8 +68,8 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 tests/e2e/distribution/no-external-traffic.spec.ts で、開く・直す・探す・保存・書き出し・言語の切り替えを一通り行い、次のことを確かめる。
 
 - ページ・Worker・Service Worker の通信が、すべて同じ場所であること。blob:・data: は通信ではないので除く
-- securitypolicyviolation が、1つも起きないこと
-- ページと Worker から外へ fetch すると、止まること
+- 通常操作でページの securitypolicyviolation が発生しないこと
+- 別オリジンの応答を Playwright で模擬する。ページからの fetch は meta で遮断され、実際の計算エンジンからの fetch は Worker の CSP ヘッダーがないと届き、設定すると遮断されること
 
 ブラウザ版の通信先は開発者ツールの「ネットワーク」で確認できる。Electron 版のメインプロセスによる更新確認とダウンロードは、このブラウザテストの対象外とする。
 

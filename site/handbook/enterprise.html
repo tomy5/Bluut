@@ -62,7 +62,7 @@
           </tbody>
         </table></div>
         <ul>
-          <li><strong>ブラウザにも守らせている</strong>：アプリの Content-Security-Policy で、<code>fetch</code> などの接続先を同じオリジンに制限しています（<code>connect-src 'self'</code>）。</li>
+          <li><strong>接続先の制限</strong>　HTML の Content-Security-Policy（CSP）は、ページの <code>fetch</code> などの接続先を同一オリジンに制限します。別ファイルから起動する計算エンジン（Worker）には適用されません。</li>
           <li><strong>確かめ方</strong>：ブラウザの開発者ツールのネットワークのタブを開いたまま、ファイルを開く・直す・保存すると、置いた場所以外への通信がないことを見られます。開発でも、同じことを自動のテストで毎回確かめています。</li>
         </ul>
 
@@ -72,7 +72,7 @@
           <tbody>
             <tr><td>公開の場所</td><td>あります</td><td>あります（about/）</td><td>あります（docs/）</td></tr>
             <tr><td>社内向けの zip</td><td>入っています</td><td>入っていません</td><td>入っています</td></tr>
-            <tr><td>Content-Security-Policy</td><td>付けています</td><td>付けていません</td><td>付けていません</td></tr>
+            <tr><td>Content-Security-Policy</td><td>アプリの HTML に設定</td><td>付けていません</td><td>付けていません</td></tr>
           </tbody>
         </table></div>
 
@@ -86,7 +86,7 @@
             <tr><td>準備</td><td>要りません</td><td>zip の中身を置くだけ（サーバーのプログラムやデータベースは要りません。HTTPS が要ります）</td><td>Mac 版または Windows 版を GitHub Releases から取得します</td></tr>
             <tr><td>バージョン</td><td>いつも最新。開発者が更新するたびに変わります</td><td>置いたバージョンのまま。更新する時期を自分で決められます</td><td>Windows インストーラー版は「再起動して更新」で適用します。ほかは手動で入れ替えます</td></tr>
             <tr><td>ネット</td><td>一度開けば、つながらなくても使えます</td><td>インターネットにつながらない社内でも使えます</td><td>オフラインでも使えます。更新の確認と取得には接続が必要です</td></tr>
-            <tr><td>気をつけること</td><td>アプリのプログラムは GitHub から届きます。届くものが変わっても、データを外へ送らないことは Content-Security-Policy で守られます</td><td>新しいバージョンで直ったことを取り込むには、置き直しが要ります（<a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更の履歴</a>）</td><td>Mac は Apple Silicon、Windows は x64 に対応します</td></tr>
+            <tr><td>気をつけること</td><td>アプリのプログラムは GitHub から届きます。CSP も配信される HTML に含まれ、配信内容の改変や同一オリジンへの送信は防げません</td><td>新しいバージョンで直ったことを取り込むには、置き直しが要ります（<a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更の履歴</a>）</td><td>Mac は Apple Silicon、Windows は x64 に対応します</td></tr>
           </tbody>
         </table></div>
 
@@ -126,7 +126,7 @@
           </tbody>
         </table></div>
         <ul>
-          <li><strong>マクロを使う場合</strong>　Web サーバーでも Content-Security-Policy を設定する場合は、Worker で WebAssembly を実行できるよう <code>script-src 'self' 'wasm-unsafe-eval'</code> を指定します。<code>'unsafe-eval'</code> は不要です。</li>
+          <li><strong>Worker の接続先も制限する</strong>　アプリの HTML と、Worker を含む JavaScript の両方に、Web サーバーで次のレスポンスヘッダーを設定します。<code>'wasm-unsafe-eval'</code> はマクロの WebAssembly 実行に必要です。開発者ツールの「ネットワーク」で両方のレスポンスを確認してください。<br><code>Content-Security-Policy: connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'</code></li>
           <li><strong>インターネットにつながらない社内でも</strong>：すべての機能が動きます。アプリは置いた場所以外へ通信しません。外へのリンク（「Bluut について」の紹介ページ・GitHub・不具合を報告）は、押しても開けないだけで、ほかの動きは止まりません。紹介ページは公開の場所のものを開きます。</li>
           <li><strong>確かめ方</strong>：途中のパス（<code>/tools/bluut/</code>）に置いて CSV を開くことと、ネットを切って開き直しても使えることを、自動のテストで毎回確かめています。</li>
         </ul>

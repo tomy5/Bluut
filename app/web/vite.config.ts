@@ -148,8 +148,8 @@ function introSite(version: string): Plugin {
 
 /**
  * Content-Security-Policy（ビルドしたアプリだけ。開発中の Vite はページの中にスクリプトを入れるので付けない）。
- * 通信・スクリプト・Worker・フォント・画像は、アプリを置いた場所（'self'）からだけにする。データを外へ送らないことを、
- * ブラウザにも守らせるため（2026-12-10）。GitHub Pages ではレスポンスのヘッダーを付けられないので <meta> で付ける。
+ * ページの接続先や Worker の読み込み元を制限する。URL から起動した Worker 内の通信には、
+ * Worker スクリプト自体に CSP レスポンスヘッダーが必要。
  * 画像の blob: は貼り付けた画像などのため、data: は SVG の中の小さな絵のため。スタイルは React の style（CSSOM）だけで、
  * ページの中の <style> は使わない
  */

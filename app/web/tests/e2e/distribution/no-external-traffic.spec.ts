@@ -59,24 +59,33 @@ test("CSV を開く・直す・探す・保存する・書き出す・開き直�
   expect(outside).toEqual([]);
 });
 
-test("Content-Security-Policy で、同じ場所以外への通信をブラウザが止める", async ({ page }) => {
-  await openApp(page);
-  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
-  expect(csp).toContain("connect-src 'self'");
-  // ページからも Worker からも、外へは通信できない
-  const fromPage = await page.evaluate(() => fetch("https://example.com/").then(() => "sent", (e: unknown) => String(e)));
-  expect(fromPage).not.toBe("sent");
-  const fromWorker = await page.evaluate(
-    () =>
-      new Promise<string>((resolve) => {
-        try {
-          const worker = new Worker(URL.createObjectURL(new Blob(["fetch('https://example.com/').then(() => postMessage('sent'), (e) => postMessage(String(e)))"])));
-          worker.onmessage = (e) => resolve(String(e.data));
-          worker.onerror = () => resolve("blocked");
-        } catch (e) {
-          resolve(String(e));
-        }
-      }),
-  );
-  expect(fromWorker).not.toBe("sent");
-});
+// 別オリジンの応答は Playwright 内で完結させる。CORS や接続失敗を CSP による遮断と混同しない。
+for (const withHeader of [false, true]) {
+  test(`ページと計算エンジンの通信制限（CSP ヘッダー${withHeader ? "あり" : "なし"}）`, async ({ page, context }) => {
+    const target = "https://probe.invalid/check";
+    let requests = 0;
+    await context.route(target, route => {
+      requests++;
+      return route.fulfill({ headers: { "access-control-allow-origin": "*" }, body: "ok" });
+    });
+    const engine = /\/assets\/worker-.*\.js$/;
+    if (withHeader) {
+      await context.route(engine, async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, headers: {
+          ...response.headers(),
+          "content-security-policy": "connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'",
+        } });
+      });
+    }
+    const started = page.waitForEvent("worker", worker => engine.test(worker.url()));
+    await openApp(page);
+    const worker = await started;
+    await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", /connect-src 'self'/);
+    const probe = (url: string) => fetch(url).then(response => response.text(), () => "blocked");
+    expect(await page.evaluate(probe, target)).toBe("blocked");
+    expect(requests).toBe(0);
+    expect(await worker.evaluate(probe, target)).toBe(withHeader ? "blocked" : "ok");
+    expect(requests).toBe(withHeader ? 0 : 1);
+  });
+}
