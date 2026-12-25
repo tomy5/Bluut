@@ -84,6 +84,7 @@
   --danger-soft: #fde2e4;
   --danger-border: #f1aeb5;
   --warn: #9a6700;
+  --unsaved-text: #654300;
   --warn-orange: #9a3412;
   --shadow: rgba(31, 35, 40, 0.18);
   --shadow-soft: rgba(31, 35, 40, 0.15);
@@ -157,6 +158,7 @@
   --danger-soft: #4a2427;
   --danger-border: #8b3a40;
   --warn: #d4a72c;
+  --unsaved-text: #fff4cc;
   --warn-orange: #f0883e;
   --shadow: rgba(0, 0, 0, 0.5);
   --shadow-soft: rgba(0, 0, 0, 0.45);

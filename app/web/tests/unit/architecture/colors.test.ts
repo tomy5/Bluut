@@ -114,6 +114,13 @@ function blend(background: string, overlay: string): string {
 describe("カラーテーマ", () => {
   for (const palette of palettes) {
     for (const mode of ["light", "dark"] as const) {
+      it(`${palette.name}（${mode}）のヘッダーで未保存の表示を読める`, () => {
+        const { css: paletteVars } = paletteColors(palette, mode);
+        const key = /\.save-status\.unsaved\s*\{[^}]*color:\s*var\((--[\w-]+)\)/.exec(css)![1]!;
+        const color = (mode === "light" ? light : dark).get(key)!;
+        expect(contrast(color, paletteVars["topbar-bg"])).toBeGreaterThanOrEqual(4.5);
+      });
+
       it(`${palette.name}（${mode}）の健康診断は選択中もエラーの赤と空欄のグレーを保つ`, () => {
         const { grid } = paletteColors(palette, mode);
         const colors = { ...(mode === "light" ? LIGHT_COLORS : DARK_COLORS), ...grid };

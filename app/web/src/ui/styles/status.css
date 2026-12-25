@@ -21,6 +21,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.save-status.unsaved {
+  color: var(--unsaved-text);
+}
+
 .save-status.blocked {
   padding: 2px 8px;
   border-radius: 4px;

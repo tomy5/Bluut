@@ -63,10 +63,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.save-status.unsaved {
-  color: var(--warn);
-}
-
 /* ---- ブック ---- */
 
 /* ダイアログの下で、左に寄せるボタン（「保存しない」） */
