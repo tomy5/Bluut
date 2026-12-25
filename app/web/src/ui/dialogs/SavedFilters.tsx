@@ -83,7 +83,7 @@ export function useFilterDialogs(ctx: ActionContext, actions: ReturnType<typeof 
     }
   };
   const menu = (disabledReason: string | null) => <RibbonDropdown
-    icon={<SaveIcon size={22} />} label={msg.filter.presets} menuLabel={msg.filter.presets} disabledReason={disabledReason}
+    icon={<SaveIcon />} label={msg.filter.presets} menuLabel={msg.filter.presets} disabledReason={disabledReason}
     options={[
       ...(table?.savedFilters ?? []).map((item, i) => ({ value: String(i), title: item.name })),
       { value: "save", title: msg.filter.saveCurrent, disabled: !table?.filter || table.filter.outdated },

@@ -1265,7 +1265,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             canWriteInPlace={FILE_SAVE}
             samples={
               <RibbonDropdown
-                icon={<TableIcon size={22} />}
+                icon={<TableIcon />}
                 label={msg.ribbon.openSample}
                 menuLabel={msg.ribbon.openSample}
                 title={formatShortcut(SHORTCUTS.openSample)}
@@ -1279,7 +1279,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             download={
               !FILE_SAVE && (
                 <DownloadMenu
-                  icon={<DownloadIcon size={22} />}
+                  icon={<DownloadIcon />}
                   title={`${formatShortcut(SHORTCUTS.download)} / ${formatShortcut(SHORTCUTS.saveAs)}`}
                   disabledReason={cmd("download").disabledReason ?? null}
                   bookName={book.named ? book.name : null}

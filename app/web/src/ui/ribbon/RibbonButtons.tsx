@@ -44,7 +44,7 @@ export function RibbonCommand({ item, closeMenu }: { item: RibbonItem; closeMenu
       aria-pressed={pressed}
       onClick={() => { closeMenu?.(); void command.run(); }}
     >
-      {icon({ size: closeMenu ? 16 : 22 })}
+      {icon({})}
       <span className={closeMenu ? "dropdown-title" : "ribbon-label"}>{label}</span>
     </ActionButton>
   );

@@ -38,7 +38,7 @@ export function RibbonContent({
             {R("save")}
             {canWriteInPlace && R("saveAs")}
             {download}
-            <RibbonDropdown icon={<HistoryIcon size={22} />} label={msg.ribbon.groups.history}
+            <RibbonDropdown icon={<HistoryIcon />} label={msg.ribbon.groups.history}
               menuLabel={msg.ribbon.groups.history} disabledReason={null}>
               {close => ["addSnapshot", "snapshots", "copyWithoutHistory"].map(id => {
                 const item = items[id]!;
