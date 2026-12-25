@@ -5,6 +5,8 @@ import { FormulaError, referencedColumns } from "../formula/parse";
 import { checkSummaryFormula, type FormulaConstants } from "../formula/recalc";
 import type { TextColumn, TypedColumn } from "../store/column";
 import type { Table, TableColumn } from "../store/table";
+import { CompensatedSum } from "../types/compensatedSum";
+import { roundSignificant } from "../types/parseNumber";
 import { formatValue, fractionDigits, shownNumber } from "../types/values";
 import { msg } from "../../shared/i18n";
 
@@ -160,7 +162,7 @@ function accumulate(table: Table, column: TableColumn, rowEnd: number, median: b
   let excluded = 0;
   let empty = 0;
   let count = 0;
-  let sum = 0;
+  const sum = new CompensatedSum();
   let min = Infinity;
   let max = -Infinity;
   let trues = 0;
@@ -184,13 +186,13 @@ function accumulate(table: Table, column: TableColumn, rowEnd: number, median: b
     if (values) {
       const v = values[slot]!;
       if (collected) collected[count - 1] = v;
-      sum += v;
+      sum.add(v);
       if (v < min) min = v;
       if (v > max) max = v;
       if (v === 1) trues++;
     }
   }
-  return { excluded, empty, count, sum, min, max, trues, distinct: distinct?.size ?? 0, collected: collected ? collected.subarray(0, count) : null };
+  return { excluded, empty, count, sum: sum.total(), min, max, trues, distinct: distinct?.size ?? 0, collected: collected ? collected.subarray(0, count) : null };
 }
 
 /** 集めた数から、集計 kind の表示用の文字を作る */
@@ -203,19 +205,18 @@ function format(table: Table, column: TableColumn, kind: SummaryKind, stats: Sta
   const exponent = table.autoExponent(column);
   switch (kind) {
     case "sum":
-      return out(formatValue(meta, sum, auto, exponent));
+      return out(formatValue(meta, roundSignificant(sum), auto, exponent));
     case "average": {
       if (count === 0) return out("");
-      const average = sum / count;
+      const average = roundSignificant(sum / count);
       if (exponent) return out(formatValue(meta, average, auto, true));
       const digits = Math.max(auto ?? 0, Math.min(AVERAGE_DECIMALS, fractionDigits(shownNumber(meta, average))));
       return out(formatValue(meta, average, digits));
     }
     case "median": {
       if (count === 0 || !stats.collected) return out("");
-      const median = medianOf(stats.collected);
-      // 日付は日、日時・時刻はミリ秒の単位にする（真ん中の2つのあいだが半端になるときは、前に寄せる）
-      if (meta.type === "date" || meta.type === "datetime" || meta.type === "time") return out(formatValue(meta, Math.floor(median), auto));
+      const median = medianOf(stats.collected, meta.type);
+      if (meta.type === "date" || meta.type === "datetime" || meta.type === "time") return out(formatValue(meta, median, auto));
       if (exponent) return out(formatValue(meta, median, auto, true));
       const digits = Math.max(auto ?? 0, Math.min(AVERAGE_DECIMALS, fractionDigits(shownNumber(meta, median))));
       return out(formatValue(meta, median, digits));
@@ -241,9 +242,11 @@ function format(table: Table, column: TableColumn, kind: SummaryKind, stats: Sta
  * 中央値（values は並べ替えてよい）。偶数個なら真ん中の2つの平均（Excel の MEDIAN と同じ）。
  * まずは並べ替えて求める（100万行で数十ミリ秒。足りなければ、真ん中だけを探す方法に替える）
  */
-export function medianOf(values: Float64Array): number {
+export function medianOf(values: Float64Array, type: ColumnMeta["type"]): number {
   values.sort();
   const n = values.length;
   const mid = n >> 1;
-  return n % 2 === 1 ? values[mid]! : (values[mid - 1]! + values[mid]!) / 2;
+  const median = n % 2 === 1 ? values[mid]! : (values[mid - 1]! + values[mid]!) / 2;
+  // 日付は日、日時・時刻はミリ秒の単位に切り捨てる。
+  return type === "date" || type === "datetime" || type === "time" ? Math.floor(median) : roundSignificant(median);
 }

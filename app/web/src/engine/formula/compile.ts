@@ -6,6 +6,7 @@ import type { ColumnMeta, ColumnType, CurrencyCode, DatePattern, DatetimePattern
 import { CURRENCIES, DATETIME_PATTERNS, DATE_PATTERNS, DEFAULT_FORMAT, TIME_PATTERNS, isKnownTimePattern } from "../../shared/schema";
 import type { Column } from "../store/column";
 import { MS_PER_DAY, daysFromYmd, formatDate, formatDatetime, formatTime, formatValue, isoDatetime, isoTime, parseTime, partsFromDatetime, ymdFromDays } from "../types/values";
+import { CompensatedSum } from "../types/compensatedSum";
 import { roundAgainst, roundSignificant } from "../types/parseNumber";
 import { FormulaError, columnRefText, parse, type BinaryOp, type Node } from "./parse";
 import { msg } from "../../shared/i18n";
@@ -609,9 +610,7 @@ export function compileFormula(source: Parameters<typeof parse>[0], env: Formula
     let result: Value = null;
     const run = (): Value => {
       let count = 0;
-      let sum = 0;
-      // いちばん大きい値の大きさ（足した結果に残る、それより15桁以上小さい誤差を 0 にするため）
-      let largest = 0;
+      const sum = name === "SUM" || name === "AVERAGE" ? new CompensatedSum() : null;
       let min = Infinity;
       let max = -Infinity;
       const collected: number[] | null = name === "MEDIAN" ? [] : null;
@@ -632,9 +631,7 @@ export function compileFormula(source: Parameters<typeof parse>[0], env: Formula
         }
         count++;
         if (typeof v !== "number") continue;
-        sum += v;
-        if (v > largest) largest = v;
-        else if (-v > largest) largest = -v;
+        sum?.add(v);
         if (v < min) min = v;
         if (v > max) max = v;
         collected?.push(v);
@@ -643,9 +640,9 @@ export function compileFormula(source: Parameters<typeof parse>[0], env: Formula
         case "COUNT":
           return count;
         case "SUM":
-          return finish(roundAgainst(sum, largest));
+          return finish(sum!.total());
         case "AVERAGE":
-          return count === 0 ? null : finish(roundAgainst(sum, largest) / count);
+          return count === 0 ? null : finish(sum!.total() / count);
         case "MIN":
           return count === 0 ? null : min;
         case "MAX":

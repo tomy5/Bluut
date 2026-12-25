@@ -2,6 +2,8 @@ import { groupKinds, isGroupSpec, type GroupKind, type GroupSpec } from "../../s
 import type { EngineResultMap } from "../../shared/protocol";
 import { msg } from "../../shared/i18n";
 import { DEFAULT_FORMAT, defaultWidth, type ColumnMeta } from "../../shared/schema";
+import { CompensatedSum } from "../types/compensatedSum";
+import { roundSignificant } from "../types/parseNumber";
 import { createColumn } from "../store/column";
 import { Table, type TableColumn } from "../store/table";
 import type { CellRaw } from "../types/values";
@@ -103,6 +105,7 @@ function aggregate(kind: GroupKind, input: TableColumn | null, slots: Uint32Arra
   if (kind === "rows") return end - start;
   if (!input) return invalid();
   const distinct = kind === "distinct" ? new Set<CellRaw>() : null;
+  const sum = kind === "sum" || kind === "average" ? new CompensatedSum() : null;
   const values = kind === "median" ? new Float64Array(end - start) : null;
   let count = 0;
   let result = kind === "min" ? Infinity : kind === "max" ? -Infinity : 0;
@@ -114,7 +117,7 @@ function aggregate(kind: GroupKind, input: TableColumn | null, slots: Uint32Arra
       if (values) values[count] = v;
       else if (kind === "min") result = Math.min(result, v);
       else if (kind === "max") result = Math.max(result, v);
-      else if (kind === "sum" || kind === "average") result += v;
+      else sum?.add(v);
     }
     count++;
   }
@@ -122,11 +125,9 @@ function aggregate(kind: GroupKind, input: TableColumn | null, slots: Uint32Arra
   if (kind === "count") return count;
   if (kind === "empty") return end - start - count;
   if (!count && kind !== "sum") return null;
+  if (sum) result = roundSignificant(sum.total());
   if (kind === "average") result /= count;
-  if (values) {
-    result = medianOf(values.subarray(0, count));
-    if (["date", "datetime", "time"].includes(input.meta.type)) result = Math.floor(result);
-  }
+  if (values) result = medianOf(values.subarray(0, count), input.meta.type);
   return Number.isFinite(result) ? result : invalid();
 }
 
